@@ -14,12 +14,12 @@ import {
 } from '@/components/primitives/explorer-icons';
 import { MenuActionRow, MenuGroupSeparator, PortalMenu } from '@/components/primitives/PortalMenu';
 import { useExplorer } from '../../ExplorerContext';
-import { NewDocumentButton } from '../../new-document/NewDocumentButton';
 import { inboxBadge } from '../../sidebar/inbox-badge';
 import { LIBRARY_PAGES } from '../../sidebar/library-pages';
 import type { PaneModel } from '../../usePaneModel';
 import type { SelectedNode } from '../../views';
 import { BarAccount } from '../kit/BarAccount';
+import { BarNew } from '../kit/BarNew';
 import { BarSearch } from '../kit/BarSearch';
 import { DesignMenu } from '../kit/DesignMenu';
 import { useGlide } from '../kit/useGlide';
@@ -80,7 +80,7 @@ function useTabs(): Tab[] {
 }
 
 export function DaybookBar({ pane }: { pane: PaneModel }) {
-  const { selected, go, createFolder } = useExplorer();
+  const { selected, go } = useExplorer();
   const tabs = useTabs();
   const nav = useRef<HTMLElement>(null);
   const at = tabs.find((t) => t.current)?.id ?? (LIBRARY_KINDS.has(selected.kind) ? 'library' : '');
@@ -117,17 +117,7 @@ export function DaybookBar({ pane }: { pane: PaneModel }) {
           <BarSearch />
         </div>
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          {pane.newDocumentPlace ? (
-            <NewDocumentButton
-              place={pane.newDocumentPlace}
-              onCreateFolder={
-                pane.offers.newFolder
-                  ? () => void createFolder(selected.kind === 'folder' ? selected.id : null)
-                  : undefined
-              }
-              folderLabel={selected.kind === 'folder' ? 'New Subfolder' : 'New Folder'}
-            />
-          ) : null}
+          <BarNew pane={pane} />
           <DesignMenu pane={pane} />
           <BarAccount />
         </div>

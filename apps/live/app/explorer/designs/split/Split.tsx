@@ -8,13 +8,13 @@ import { Brand, useMediaQuery } from '@livedoc/ui';
 import { AreaErrorBoundary } from '@/components/primitives/AreaErrorBoundary';
 import { useExplorer } from '../../ExplorerContext';
 import { FileDropZone } from '../../file-drop/FileDropZone';
-import { NewDocumentButton } from '../../new-document/NewDocumentButton';
 import { HamburgerIcon } from '../../PaneHeader';
 import { SectionsDrawer } from '../../SectionsDrawer';
 import { PaneHistoryDialog } from '../../PaneHistoryDialog';
 import { usePaneModel, type PaneModel } from '../../usePaneModel';
 import type { SelectedNode } from '../../views';
 import { BarAccount } from '../kit/BarAccount';
+import { BarNew } from '../kit/BarNew';
 import { BarSearch } from '../kit/BarSearch';
 import { BAR_BUTTON, DesignMenu } from '../kit/DesignMenu';
 import { useListState } from '../kit/ListState';
@@ -119,7 +119,7 @@ function useShownDocument(list: DesignList, placeKey: string): void {
 }
 
 function SplitBar({ pane }: { pane: PaneModel }) {
-  const { selected, createFolder, setMobileNavOpen } = useExplorer();
+  const { setMobileNavOpen } = useExplorer();
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-slate-200 bg-slate-50 px-3 md:h-12 md:flex-nowrap dark:border-slate-700 dark:bg-slate-950">
       <button
@@ -137,17 +137,7 @@ function SplitBar({ pane }: { pane: PaneModel }) {
         <BarSearch />
       </div>
       <div className="ml-auto flex items-center gap-1 md:ml-0">
-        {pane.newDocumentPlace ? (
-          <NewDocumentButton
-            place={pane.newDocumentPlace}
-            onCreateFolder={
-              pane.offers.newFolder
-                ? () => void createFolder(selected.kind === 'folder' ? selected.id : null)
-                : undefined
-            }
-            folderLabel={selected.kind === 'folder' ? 'New Subfolder' : 'New Folder'}
-          />
-        ) : null}
+        <BarNew pane={pane} />
         <DesignMenu pane={pane} />
         <BarAccount />
       </div>

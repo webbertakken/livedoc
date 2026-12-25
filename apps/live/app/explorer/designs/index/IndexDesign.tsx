@@ -10,11 +10,11 @@ import { useIsMobileViewport } from '@/hooks/ui/useIsMobileViewport';
 import { useExplorer } from '../../ExplorerContext';
 import { FileDropZone } from '../../file-drop/FileDropZone';
 import type { LensFieldLook } from '../../lens/LensField';
-import { NewDocumentButton } from '../../new-document/NewDocumentButton';
 import { HamburgerIcon } from '../../PaneHeader';
 import { PaneHistoryDialog } from '../../PaneHistoryDialog';
 import { usePaneModel, type PaneModel } from '../../usePaneModel';
 import { BarAccount } from '../kit/BarAccount';
+import { BarNew } from '../kit/BarNew';
 import { BarSearch } from '../kit/BarSearch';
 import { BAR_BUTTON, DesignMenu } from '../kit/DesignMenu';
 import { DropShelf } from '../kit/DropShelf';
@@ -120,7 +120,7 @@ export function IndexDesign() {
 }
 
 function IndexBar({ pane }: { pane: PaneModel }) {
-  const { selected, createFolder, setMobileNavOpen } = useExplorer();
+  const { setMobileNavOpen } = useExplorer();
   const phone = useIsMobileViewport();
   // The caret waits in the field where there is a keyboard; on a phone that would raise one over the list.
   return (
@@ -141,17 +141,7 @@ function IndexBar({ pane }: { pane: PaneModel }) {
           <BarSearch look={FIELD} autoFocus={!phone} />
         </div>
         <div className="ml-auto flex shrink-0 items-center justify-end gap-1 md:ml-0 xl:w-80 2xl:w-96">
-          {pane.newDocumentPlace ? (
-            <NewDocumentButton
-              place={pane.newDocumentPlace}
-              onCreateFolder={
-                pane.offers.newFolder
-                  ? () => void createFolder(selected.kind === 'folder' ? selected.id : null)
-                  : undefined
-              }
-              folderLabel={selected.kind === 'folder' ? 'New Subfolder' : 'New Folder'}
-            />
-          ) : null}
+          <BarNew pane={pane} />
           <DesignMenu pane={pane} />
           <BarAccount />
         </div>

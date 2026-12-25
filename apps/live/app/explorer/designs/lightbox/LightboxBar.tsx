@@ -4,10 +4,10 @@
 import { useRef, useState } from 'react';
 import { Brand, ChevronDownIcon, useClickOutside } from '@livedoc/ui';
 import { useExplorer } from '../../ExplorerContext';
-import { NewDocumentButton } from '../../new-document/NewDocumentButton';
 import { ExplorerSidebar } from '../../sidebar/ExplorerSidebar';
 import type { PaneModel } from '../../usePaneModel';
 import { BarAccount } from '../kit/BarAccount';
+import { BarNew } from '../kit/BarNew';
 import { BarSearch } from '../kit/BarSearch';
 import { DesignMenu } from '../kit/DesignMenu';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
@@ -37,7 +37,6 @@ export function LightboxBar({
   step: number;
   setStep: (step: number) => void;
 }) {
-  const { selected, createFolder } = useExplorer();
   const filters = useFilters();
   return (
     <header className="z-[var(--z-chrome)] border-b border-slate-200 bg-slate-100 px-4 max-md:relative sm:px-6 md:sticky md:top-0 dark:border-slate-700 dark:bg-slate-900">
@@ -66,17 +65,7 @@ export function LightboxBar({
           <BarSearch />
         </div>
         <div className="flex items-center gap-1 max-xl:ml-auto max-md:order-1 max-md:w-[calc(100%-13rem)] max-md:justify-end">
-          {pane.newDocumentPlace ? (
-            <NewDocumentButton
-              place={pane.newDocumentPlace}
-              onCreateFolder={
-                pane.offers.newFolder
-                  ? () => void createFolder(selected.kind === 'folder' ? selected.id : null)
-                  : undefined
-              }
-              folderLabel={selected.kind === 'folder' ? 'New Subfolder' : 'New Folder'}
-            />
-          ) : null}
+          <BarNew pane={pane} />
           <DesignMenu pane={pane} />
           <BarAccount />
         </div>

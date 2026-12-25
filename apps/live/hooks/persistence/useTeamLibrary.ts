@@ -4,13 +4,10 @@ import { truncateName } from '@livedoc/document';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DocumentSummary, Folder } from '@livedoc/api-schema';
 import {
-  apiCreateFolder,
   apiDeleteDocument,
-  apiDeleteFolder,
   apiGetTeamLibrary,
   apiSaveDocumentMeta,
   apiSetDocumentFolder,
-  apiUpdateFolder,
 } from '@/lib/api-client';
 import { duplicateDocument as duplicateDocumentApi } from '@/lib/duplicate-document';
 import { accepted } from '@/lib/accepted';
@@ -18,7 +15,8 @@ import { track } from '@/lib/telemetry';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { useToast } from '@/hooks/ui/useToast';
 import { logMoveFailure } from '@/lib/move-failure';
-import { DOCUMENT_FAILURE, FOLDER_FAILURE } from '@/lib/write-failure-copy';
+import { DOCUMENT_FAILURE } from '@/lib/write-failure-copy';
+import { useTeamFolderWrites } from './useTeamFolderWrites';
 import { documentMovedBackMessage, type MoveDestination } from '@/lib/document-toast-copy';
 import { offerMoveUndo } from '@/lib/document-move-undo';
 import { indexFolders, folderBreadcrumb, groupDocumentsByFolder } from '@/lib/folder-tree';
@@ -99,74 +97,23 @@ export function useTeamLibrary(
     [folderById],
   );
 
+  const {
+    create,
+    rename: renameFolder,
+    move: moveFolder,
+    remove: deleteFolder,
+  } = useTeamFolderWrites(ownerId, {
+    nameOf: (id) => folders.find((f) => f.id === id)?.name,
+    onWritten: async () => {
+      await refresh();
+      onChange.current?.();
+    },
+  });
+  // `name` defaults to the rename-me stub the tree flow uses; the move
+  // picker's New Folder tile passes a real name up front.
   const createFolder = useCallback(
-    // `name` defaults to the rename-me stub the tree flow uses; the move
-    // picker's New Folder tile passes a real name up front.
-    async (parentId: string | null, name?: string): Promise<Folder | undefined> => {
-      if (!ownerId) return undefined;
-      try {
-        const folder = await apiCreateFolder(ownerId, {
-          id: crypto.randomUUID(),
-          name: name?.trim() || 'New folder',
-          parentId,
-          teamId,
-        });
-        track('Folder', 'Created', 'Team');
-        await refresh();
-        onChange.current?.();
-        return folder;
-      } catch (err) {
-        fail('create-folder', FOLDER_FAILURE.create(name), err);
-        return undefined;
-      }
-    },
-    [ownerId, teamId, refresh, onChange, fail],
-  );
-
-  const renameFolder = useCallback(
-    async (id: string, name: string) => {
-      if (!ownerId || !name.trim()) return;
-      try {
-        await apiUpdateFolder(ownerId, id, { name: name.trim() });
-        track('Folder', 'Renamed', 'Team');
-      } catch (err) {
-        fail('rename-folder', FOLDER_FAILURE.rename(folders.find((f) => f.id === id)?.name), err);
-      }
-      await refresh();
-      onChange.current?.();
-    },
-    [ownerId, folders, refresh, onChange, fail],
-  );
-
-  const moveFolder = useCallback(
-    async (id: string, parentId: string | null) => {
-      if (!ownerId) return;
-      try {
-        await apiUpdateFolder(ownerId, id, { parentId });
-        track('Folder', 'Moved', 'Team');
-      } catch (err) {
-        logMoveFailure('folder', ` folder=${id}`, err);
-        toast.error(FOLDER_FAILURE.move(folders.find((f) => f.id === id)?.name));
-      }
-      await refresh();
-      onChange.current?.();
-    },
-    [ownerId, folders, refresh, onChange, toast],
-  );
-
-  const deleteFolder = useCallback(
-    async (id: string) => {
-      if (!ownerId) return;
-      try {
-        await apiDeleteFolder(ownerId, id);
-        track('Folder', 'Deleted', 'Team');
-      } catch (err) {
-        fail('delete-folder', FOLDER_FAILURE.delete(folders.find((f) => f.id === id)?.name), err);
-      }
-      await refresh();
-      onChange.current?.();
-    },
-    [ownerId, folders, refresh, onChange, fail],
+    (parentId: string | null, name?: string) => create(teamId, parentId, name),
+    [create, teamId],
   );
 
   // Re-folder a document WITHIN the team (folderId null = the team's

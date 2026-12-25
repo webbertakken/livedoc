@@ -59,6 +59,13 @@ const LATEST_IN_FOLDER = 3;
 export const TEAM_PAGE_PARAM = 'page';
 export const TEAM_PAGE_VALUE = 'team';
 
+/** The team folder shown, which the address names; none at a team's root or anywhere else. */
+export function useTeamFolderId(): string | null {
+  const { selected } = useExplorer();
+  const search = useSearchParams();
+  return selected.kind === 'team' ? (search?.get('folder') ?? null) : null;
+}
+
 export function useDesignList(): DesignList {
   const {
     selected,
@@ -77,8 +84,8 @@ export function useDesignList(): DesignList {
   const router = useExplorerRouter();
   const origin = useOrigin();
   const search = useSearchParams();
+  const teamFolderId = useTeamFolderId();
   const viewerId = ownerId ?? '';
-  const teamFolderId = selected.kind === 'team' ? (search?.get('folder') ?? null) : null;
   const teamPage = selected.kind === 'team' && search?.get(TEAM_PAGE_PARAM) === TEAM_PAGE_VALUE;
   const lists = LISTING.has(selected.kind) && !teamPage;
   const narrowed = lens.view !== null && isLensSet(lens.parsed.lens);

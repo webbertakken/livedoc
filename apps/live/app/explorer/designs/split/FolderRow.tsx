@@ -58,10 +58,7 @@ export function FolderRow({
         {menuButton}
       </span>
       {latest ? (
-        <time
-          dateTime={new Date(latest).toISOString()}
-          className={`${QUIET_ON_HOVER} ${folder.own ? '' : 'opacity-100!'}`}
-        >
+        <time dateTime={new Date(latest).toISOString()} className={QUIET_ON_HOVER}>
           {touchedLabel(latest, now)}
         </time>
       ) : null}
