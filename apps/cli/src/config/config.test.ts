@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CliError, type CliFailure } from '../output/cli-error';
-import { fakeIo, NOW } from '../testing/fake-io';
+import { fakeIo, NOW, type Route } from '../testing/fake-io';
 import { CAPABILITIES_CACHE_TTL_MS, loadCapabilities } from './capabilities';
 import { parseConfig } from './config-file';
 import { cacheDir, configDir } from './paths';
@@ -131,46 +131,80 @@ describe('loadCapabilities', () => {
     cli: { minVersion: '0.1.0' },
   };
 
+  const answers = (capabilities: object): Route[] => [
+    (_, url) => (url.pathname === '/api/capabilities' ? Response.json(capabilities) : undefined),
+  ];
+  const cached = (entry: object): string =>
+    JSON.stringify({ fetchedAt: NOW, host: DEFAULT_HOST, capabilities: answer, ...entry });
+
   it('fetches, caches for an hour, and refetches when stale or for another host', async () => {
     const logs: string[] = [];
     const log = (line: string) => void logs.push(line);
-    const io = fakeIo({
-      routes: [
-        (_, url) => (url.pathname === '/api/capabilities' ? Response.json(answer) : undefined),
-      ],
-    });
-    const expected = {
-      apiBase: `${DEFAULT_HOST}/api`,
-      authEnabled: true,
-      oauthIssuer: 'https://mcp.docs.nu',
-      minVersion: '0.1.0',
-    };
-    expect(await loadCapabilities(io, profile, log)).toEqual(expected);
+    const io = fakeIo({ routes: answers(answer) });
+    const expected = { apiBase: `${DEFAULT_HOST}/api`, authEnabled: true, minVersion: '0.1.0' };
+    expect(await loadCapabilities(io, profile, log)).toMatchObject(expected);
     expect(await loadCapabilities(io, profile, log)).toEqual(expected);
     expect(io.requests).toHaveLength(1);
-    io.fileMap.set(cache, {
-      data: JSON.stringify({
-        fetchedAt: NOW - CAPABILITIES_CACHE_TTL_MS,
-        host: DEFAULT_HOST,
-        capabilities: answer,
-      }),
-      mode: 0o644,
-    });
-    await loadCapabilities(io, profile, log);
-    io.fileMap.set(cache, {
-      data: JSON.stringify({ fetchedAt: NOW, host: 'https://other', capabilities: answer }),
-      mode: 0o644,
-    });
-    await loadCapabilities(io, profile, log);
-    io.fileMap.set(cache, { data: '{', mode: 0o644 });
-    await loadCapabilities(io, profile, log);
+    for (const entry of [
+      cached({ fetchedAt: NOW - CAPABILITIES_CACHE_TTL_MS }),
+      cached({ host: 'https://other' }),
+      cached({ capabilities: null }),
+      '{',
+    ]) {
+      io.fileMap.set(cache, { data: entry, mode: 0o644 });
+      await loadCapabilities(io, profile, log);
+    }
     expect(logs).toEqual([
       'capabilities miss',
       'capabilities hit',
       'capabilities stale',
       'capabilities miss',
       'capabilities miss',
+      'capabilities miss',
     ]);
+  });
+
+  // The cache is a file others may write: a build server hands it from branch to branch.
+  describe('of what the cache says', () => {
+    const load = async (entry: object, host: object = answer) => {
+      const io = fakeIo({ routes: answers(host), files: { [cache]: cached(entry) } });
+      return { found: await loadCapabilities(io, profile, () => {}), asked: io.requests.length };
+    };
+
+    it.each([
+      ['on another origin', 'https://elsewhere.example/api'],
+      ['on another port', 'https://docs.nu:8443/api'],
+      ['behind a name that only looks like the host', 'https://docs.nu@elsewhere.example/api'],
+      ['that is no address', 'docs.nu/api'],
+      ['that is no text', 7],
+    ])('never sends a sign-in to an api %s', async (_, apiBase) => {
+      const { found, asked } = await load({ capabilities: { ...answer, apiBase } });
+      expect(found.apiBase).toBe(`${DEFAULT_HOST}/api`);
+      expect(asked).toBe(1);
+    });
+
+    it('asks a host each time whose api does lie elsewhere', async () => {
+      const capabilities = { ...answer, apiBase: 'https://api.example/v1' };
+      const { found, asked } = await load({ capabilities }, capabilities);
+      expect(found.apiBase).toBe('https://api.example/v1');
+      expect(asked).toBe(1);
+    });
+
+    it("takes an older worker's answer, which names no api, for the host's own", async () => {
+      const { found, asked } = await load({ capabilities: { authEnabled: true } });
+      expect(found.apiBase).toBe(`${DEFAULT_HOST}/api`);
+      expect(asked).toBe(0);
+    });
+
+    it('names no sign-in server', async () => {
+      const { found, asked } = await load({});
+      expect(found).not.toHaveProperty('oauthIssuer');
+      expect(asked).toBe(0);
+    });
+
+    it('believes no answer from the future', async () => {
+      expect((await load({ fetchedAt: NOW + 1 })).asked).toBe(1);
+    });
   });
 
   it("reads an older worker's answer with the defaults", async () => {

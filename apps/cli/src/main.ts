@@ -27,7 +27,7 @@ import { passThroughLine } from './commands/sync-hook';
 import { waitFor, type WaitInput } from './commands/wait';
 import { watch, type WatchInput } from './commands/watch';
 import { pairWorkbench, type PairInput } from './commands/workbench-pair';
-import { loadCapabilities } from './config/capabilities';
+import { askCapabilities, loadCapabilities } from './config/capabilities';
 import { withTelemetry, type ConfigFile } from './config/config-file';
 import { configDir } from './config/paths';
 import { readConfig, resolveProfile, type Profile } from './config/profiles';
@@ -103,7 +103,8 @@ async function runOnline(
   json: boolean,
   links: readonly LinkFile[],
 ) {
-  const caps = await loadCapabilities(io, profile, log);
+  const signsIn = verb.id === 'auth.login';
+  const caps = await (signsIn ? askCapabilities : loadCapabilities)(io, profile, log);
   const sink: TelemetrySink = { io, apiBase: caps.apiBase, log };
   reporting(sink);
   if (verb.id === 'telemetry.on' || verb.id === 'telemetry.off') {
@@ -128,8 +129,7 @@ async function runOnline(
     });
   }
   const http = transport(io, caps.apiBase, log);
-  if (verb.id === 'auth.login')
-    return login(io, profile, http.forToken, input, caps.oauthIssuer, log);
+  if (signsIn) return login(io, profile, http.forToken, input, caps.oauthIssuer, log);
   const credential = await resolveCredential(io, profile.name);
   log(`credential ${credential?.source ?? 'none'}`);
   if (!credential)

@@ -1,5 +1,6 @@
 // The real CliIo: the process's streams and environment, the file system, global fetch and the clock.
 
+import { randomUUID } from 'node:crypto';
 import { readdirSync, watch, type Dirent, type FSWatcher } from 'node:fs';
 import {
   chmod,
@@ -115,6 +116,20 @@ function watchTree(dir: string, onChange: (path: string) => void): () => void {
   return () => drop(dir);
 }
 
+// Written beside the file and moved over it, so a reader finds the old one or the new one, never half of it. The
+// name beside it is new each time and only ever made, never opened: a link that waits there leads nowhere.
+async function replaceFile(path: string, data: string | Uint8Array, mode?: number): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, data, { flag: 'wx', ...(mode === undefined ? {} : { mode }) });
+    await rename(temporary, path);
+  } catch (err) {
+    await rm(temporary, { force: true });
+    throw err;
+  }
+}
+
 function readdirSafe(dir: string): Dirent[] {
   try {
     return readdirSync(dir, { withFileTypes: true });
@@ -191,18 +206,8 @@ export function nodeIo(): CliIo {
         const found = await stat(path).catch(() => null);
         return found?.isFile() ? found.size : null;
       },
-      write: async (path, data, mode) => {
-        await mkdir(dirname(path), { recursive: true });
-        const temporary = `${path}.${process.pid}.tmp`;
-        await writeFile(temporary, data, { mode: mode ?? 0o644 });
-        await rename(temporary, path);
-      },
-      writeBytes: async (path, data) => {
-        await mkdir(dirname(path), { recursive: true });
-        const temporary = `${path}.${process.pid}.tmp`;
-        await writeFile(temporary, data);
-        await rename(temporary, path);
-      },
+      write: (path, data, mode) => replaceFile(path, data, mode ?? 0o644),
+      writeBytes: (path, data) => replaceFile(path, data),
       mkdir: async (path, mode) =>
         void (await mkdir(path, { recursive: true, ...(mode ? { mode } : {}) })),
       mode: (path) =>

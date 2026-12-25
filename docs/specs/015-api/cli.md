@@ -314,6 +314,9 @@ The code cites each by its id.
   profile with that host, else an unnamed profile with no stored credential (default).
 - **CLI8** How long capabilities are trusted: One hour per profile in `<cache>/capabilities/<profile>.json`, so a raised
   floor lands within the hour (default).
+  Never for where a sign-in goes, as others may write a cache (a build server hands it from branch to branch): an api
+  base on another origin than the host's is asked of the host by each command, and the sign-in server by each
+  `auth login`.
 - **CLI9** Where the api base comes from: The api answers `${url.origin}/api` from the request (the router forwards
   `/api` as is), so no new variable (default).
 - **CLI10** What the new api settings are called: `OAUTH_ISSUER` in the hosted profile (`hosted-vars.json`),

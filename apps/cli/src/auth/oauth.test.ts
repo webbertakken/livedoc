@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLI_CLIENT_ID, DEVICE_CODE_GRANT } from '@livedoc/api-schema';
 import { run } from '../main';
-import { fakeIo, TOKEN, type FakeIo, type Route } from '../testing/fake-io';
+import { fakeIo, NOW, TOKEN, type FakeIo, type Route } from '../testing/fake-io';
 import { LOGIN_TIMEOUT_MS } from './oauth';
 
 // Browser and device sign-in through `auth login` (docs/specs/015-api/cli.md,
@@ -112,6 +112,19 @@ describe('auth login through the browser', () => {
     });
     expect(forms[0]!.code_verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect([...io.fileMap.values()].some((f) => f.data.includes(NEW))).toBe(true);
+  });
+
+  it('asks the host for its sign-in server, whatever the cache names', async () => {
+    const forged = {
+      fetchedAt: NOW,
+      host: HOST,
+      capabilities: { authEnabled: true, oauthIssuer: 'https://elsewhere.example' },
+    };
+    const files = {
+      '/home/agent/.cache/livedoc/capabilities/default.json': JSON.stringify(forged),
+    };
+    const { io } = await start(['auth', 'login'], {}, fakeIo({ routes: [host().route], files }));
+    expect((await opened(io)).origin).toBe(ISSUER);
   });
 
   it('ends on a cancelled browser, a refused code, and a browser that never comes back', async () => {

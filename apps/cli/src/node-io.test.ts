@@ -1,4 +1,6 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { connect } from 'node:net';
+import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { nodeIo, openerFor } from './node-io';
 
@@ -55,11 +57,51 @@ describe('openerFor', () => {
   });
 });
 
+// A folder others write too (a shared cache) can hold a read-only stand-in at the path, or a link at the name beside it.
+describe('writing a file', () => {
+  const inFolder = async (work: (dir: string) => Promise<void>) => {
+    const dir = await mkdtemp(`${tmpdir()}/livedoc-cli-`);
+    try {
+      await work(dir);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  };
+
+  it('replaces it whole, with the mode it is given', () =>
+    inFolder(async (dir) => {
+      const { files } = nodeIo();
+      await files.write(`${dir}/a/one.json`, 'old');
+      await files.write(`${dir}/a/one.json`, 'new', 0o600);
+      await files.writeBytes(`${dir}/a/two`, new Uint8Array([1, 2]));
+      expect(await files.read(`${dir}/a/one.json`)).toBe('new');
+      expect(await files.mode(`${dir}/a/one.json`)).toBe(0o600);
+      expect([...(await files.readBytes(`${dir}/a/two`))!]).toEqual([1, 2]);
+      expect(await readdir(`${dir}/a`)).toEqual(['one.json', 'two']);
+    }));
+
+  it('leaves nothing beside it when it cannot', () =>
+    inFolder(async (dir) => {
+      const { files } = nodeIo();
+      await mkdir(`${dir}/taken/by-a-folder`, { recursive: true });
+      await expect(files.write(`${dir}/taken`, 'text')).rejects.toThrow();
+      await expect(files.writeBytes(`${dir}/taken`, new Uint8Array([1]))).rejects.toThrow();
+      expect(await readdir(dir)).toEqual(['taken']);
+    }));
+
+  it('writes through no link that waits at a name beside it', () =>
+    inFolder(async (dir) => {
+      await writeFile(`${dir}/theirs`, 'untouched');
+      await symlink('theirs', `${dir}/one.json.${process.pid}.tmp`);
+      await nodeIo().files.write(`${dir}/one.json`, 'text');
+      expect(await readFile(`${dir}/theirs`, 'utf8')).toBe('untouched');
+      expect(await readFile(`${dir}/one.json`, 'utf8')).toBe('text');
+    }));
+});
+
 // `spreadsheet import` reads a file's size before its bytes; a directory or nothing there is no file.
 describe('a file’s bytes', () => {
   it('reads its size and bytes, and null for no file', async () => {
-    const { mkdtemp, rm, writeFile } = await import('node:fs/promises');
-    const { tmpdir } = await import('node:os');
     const dir = await mkdtemp(`${tmpdir()}/livedoc-cli-`);
     await writeFile(`${dir}/a.csv`, 'a,b\n');
     const { files } = nodeIo();
