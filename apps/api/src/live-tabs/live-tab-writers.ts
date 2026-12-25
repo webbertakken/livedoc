@@ -121,7 +121,7 @@ export class LiveTabWriters {
   }
 
   /** The update is taken: each new id is its sender's from here on, kept before anybody else hears of it. */
-  async take({ tabId }: Place, sent: LiveTabSending, read: ChangesRead): Promise<void> {
+  async take({ documentId, tabId }: Place, sent: LiveTabSending, read: ChangesRead): Promise<void> {
     const tab = await this.current(tabId);
     const { key, name, color, ws } = sent;
     const statements: D1PreparedStatement[] = [];
@@ -137,6 +137,10 @@ export class LiveTabWriters {
         tab.owners.set(client, { key, named: name !== null });
       }
       // What is handed in for somebody else makes nobody its writer.
+      if (owner && !isTheirs)
+        console.warn(
+          `${this.kind.tag} author-conflict document=${documentId} tab=${tabId} client=${client}`,
+        );
       if (ws && (owner === null || isTheirs)) tab.voices.set(client, { ws, key });
       if (end !== undefined) tab.ends.set(client, Math.max(end, tab.ends.get(client) ?? 0));
     }

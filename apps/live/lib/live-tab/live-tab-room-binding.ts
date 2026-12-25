@@ -135,13 +135,18 @@ const NOTHING = Y.encodeStateVector(new Map());
 // copy, so a browser that keeps no copy loses no word either.
 const leftToNext = new Map<string, LiveTabCopy>();
 
+/** What of a copy was written here; all of it where the copy does not say. */
+const ownIn = ({ own, update }: LiveTabCopy): ReadonlyMap<number, number> =>
+  own ? new Map(own) : changeEnds(update);
+
 /** A copy as it can be merged into `state`: made again under fresh ids where the state holds others under its own. */
 function mergeable(tag: string, copy: LiveTabCopy, state: Uint8Array): LiveTabCopy {
   const ends = changeEnds(state);
   if (!overlapsHeld(ends, copy.update)) return copy;
   if (readChanges(ends, copy.update, state).otherwise.size === 0) return copy;
   debugLog(`${tag} local-copy made-again`, { tabId: copy.tabId });
-  return { ...copy, update: changesMadeAgain(state, copy.update, changeEnds(copy.update)) };
+  const update = changesMadeAgain(state, copy.update, ownIn(copy));
+  return { ...copy, update, own: [...changeEnds(update)] };
 }
 
 async function readCopy(
@@ -254,6 +259,8 @@ export async function openLiveTabRoom<Frame extends string>(
   let idTaken = false;
   const sending = new Set<Promise<boolean>>();
   let refusedOn: Uint8Array | null = null;
+  // Ids refused once that nothing was written under here.
+  const refusedOthers = new Set<number>();
   // Failed: the door refused an update, or this browser could not keep its copy; both last until the room holds
   // everything here (or, for the copy, until a write succeeds).
   const facts = liveTabSaveFacts(tag, tabId, debugLog);
@@ -292,7 +299,15 @@ export async function openLiveTabRoom<Frame extends string>(
     // Taken now: the document may be gone by the time the write runs.
     const update = beyondRoom();
     const beyond = deps.beyond ? { beyond: deps.beyond(roomDocument(), live) } : {};
-    const copy: LiveTabCopy = { ...key, update, savedAt: Date.now(), ...on, ...beyond };
+    const written = refusedOn ? changeEnds(update) : own;
+    const copy: LiveTabCopy = {
+      ...key,
+      update,
+      own: [...written],
+      savedAt: Date.now(),
+      ...on,
+      ...beyond,
+    };
     if (refusedOn && stopped) leftToNext.set(leftKey, copy);
     chain = chain
       .then(() => deps.copies.write(copy))
@@ -381,8 +396,9 @@ export async function openLiveTabRoom<Frame extends string>(
       const room = await deps.loadSince(NOTHING);
       if (stopped) return;
       // An id nobody wrote under here: refused for what this document holds of it beyond the room, which is left out;
-      // or told of a binding that is gone, which is nothing to this one.
-      const isOurs = client === null || own.has(client);
+      // or told of a binding that is gone, which is nothing to this one. Refused a second time, it is opened anew.
+      const isOurs = client === null || own.has(client) || refusedOthers.has(client);
+      if (client !== null) refusedOthers.add(client);
       if (!isOurs && Y.getState(live.store, client) <= (changeEnds(room.update).get(client) ?? 0)) {
         idTaken = false;
         void catchUp();
@@ -464,7 +480,7 @@ export async function openLiveTabRoom<Frame extends string>(
   // A copy left behind (a closed tab, a crash) merges now; what the room lacks of it goes with the catch-up.
   if (left) {
     Y.applyUpdate(live, left.update, COPY_ORIGIN);
-    for (const [client, end] of changeEnds(left.update)) own.set(client, end);
+    for (const [client, end] of ownIn(left)) own.set(client, end);
     const missing = Y.diffUpdate(left.update, base);
     debugLog(`${tag} merge-offline`, { tabId, bytes: left.update.byteLength });
     if (isEmpty(missing)) ledgerChanged();

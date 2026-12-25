@@ -138,7 +138,7 @@ describe('changesMadeAgain', () => {
 
       expect([...read(room, again).adds]).toEqual([FRESH]);
       const after = load([room, again], OTHER);
-      expect(after.getText('body').toString()).toBe('Offer: w pay 😀 on 5 January');
+      expect(after.getText('body').toJSON()).toBe('Offer: w pay 😀 on 5 January');
       expect(after.getMap('threads').get('a')).toBe(taken);
     }
   });
@@ -151,7 +151,7 @@ describe('changesMadeAgain', () => {
     editor.getText('body').insert(9, 'cd');
     const again = changesMadeAgain(room, stateOf(editor), own(editor), () => FRESH);
     expect(changeEnds(again)).toEqual(new Map([[FRESH, 2]]));
-    expect(load([room, again], OTHER).getText('body').toString()).toBe('Offer: abcd');
+    expect(load([room, again], OTHER).getText('body').toJSON()).toBe('Offer: abcd');
   });
 
   it('makes again only what was written here of a run the room wrote on under the same id', () => {
@@ -166,7 +166,7 @@ describe('changesMadeAgain', () => {
     Y.applyUpdate(editor, room);
     const again = changesMadeAgain(room, stateOf(editor), ends, () => FRESH);
     expect(changeEnds(again)).toEqual(new Map([[FRESH, 2]]));
-    const text = load([room, again], OTHER).getText('body').toString();
+    const text = load([room, again], OTHER).getText('body').toJSON();
     expect([text.includes('xbcd'), text.includes('ab')]).toEqual([true, true]);
   });
 
@@ -186,7 +186,7 @@ describe('changesMadeAgain', () => {
     const again = changesMadeAgain(held, Y.mergeUpdates([dropped, kept]), own(editor), () => FRESH);
     expect([...changeEnds(again).keys()]).toEqual([FRESH]);
     // What stands behind the gap waits for what is missing, as it did in the copy.
-    expect(load([held, again], OTHER).getText('body').toString()).toBe('Offer: ');
+    expect(load([held, again], OTHER).getText('body').toJSON()).toBe('Offer: ');
   });
 
   it('never cuts a character in two', () => {
@@ -197,7 +197,7 @@ describe('changesMadeAgain', () => {
     editor.getText('body').insert(7, '😁!');
     const room = stateOf(forger);
     const again = changesMadeAgain(room, stateOf(editor), own(editor), () => FRESH);
-    expect(load([room, again], OTHER).getText('body').toString()).toContain('😁!');
+    expect(load([room, again], OTHER).getText('body').toJSON()).toContain('😁!');
   });
 
   it('keeps structure and the anchors that stand on it', () => {
@@ -249,7 +249,7 @@ describe('changesMadeAgain', () => {
     editor.getText('body').insert(0, 'mine ');
     const again = changesMadeAgain(held, stateOf(editor), own(editor), () => FRESH);
     expect([...read(held, again).adds]).toEqual([FRESH]);
-    expect(load([held, again], OTHER).getText('body').toString()).toBe('mine Offer: ');
+    expect(load([held, again], OTHER).getText('body').toJSON()).toBe('mine Offer: ');
   });
 
   it('is nothing at all where the room holds everything', () => {

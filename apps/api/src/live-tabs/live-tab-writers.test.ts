@@ -9,7 +9,8 @@ import { PDF_VERSION_TABLES } from '../pdf-documents/pdf-terms';
 import { TEXT_DOCUMENT_VERSIONED } from '../text-documents/text-document-versions';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { appendLiveTabUpdate, compactLiveTab, storedUpdates } from './live-tab-store';
-import { RoomLiveTabs, type LiveTabSender } from './room-live-tabs';
+import { RoomLiveTabVersions } from '../live-versions/room-live-tab-versions';
+import { RoomLiveTabs, type LiveTabSender, type RoomLiveTabHooks } from './room-live-tabs';
 
 // docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under": a client id belongs to whoever
 // brought it, and a change the room holds otherwise is never passed over in silence.
@@ -35,7 +36,11 @@ async function roomsOf() {
   );
   const gone = new Set<WebSocket>();
   // `gathers`: an Editor's updates are kept a moment before they are stored, as the room does.
-  const wake = ({ gathers = false, saysWhoIsHere = true } = {}) => {
+  const wake = ({
+    gathers = false,
+    saysWhoIsHere = true,
+    stored,
+  }: { gathers?: boolean; saysWhoIsHere?: boolean; stored?: RoomLiveTabHooks['stored'] } = {}) => {
     const sequence = vi.fn((..._: unknown[]) => 7);
     const sendTo = vi.fn();
     const room = new RoomLiveTabs(TEXT_DOCUMENT_LIVE_TAB, {
@@ -44,6 +49,7 @@ async function roomsOf() {
       sequence,
       sendTo,
       position: () => ({ epoch: 'e', seq: 0 }),
+      ...(stored ? { stored } : {}),
       ...(gathers ? { enqueueGathering: (step) => step() } : {}),
       ...(saysWhoIsHere ? { isHere: (ws) => !gone.has(ws) } : {}),
     });
@@ -223,7 +229,10 @@ describe('a change the room holds otherwise', () => {
     // An Editor may hand in what the room lacks of somebody who is not here, so this one lands.
     const forged = page(await stored(), EDITOR).types('nothing');
     const { room, sendTo } = wake();
+    const warn = vi.spyOn(console, 'warn');
     expect(await room.accept(sender(socket('other'), 'k-two'), frame(forged), 2)).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[text-document] author-conflict'));
+    warn.mockRestore();
     const back = socket('back');
     expect(await room.accept(sender(back, 'k-ed'), frame(typed), 3)).toBe(false);
     expect(sendTo).toHaveBeenLastCalledWith(back, TAKEN);
@@ -343,6 +352,25 @@ describe('a room that gathers what it stores', () => {
 });
 
 describe('who an id is kept as', () => {
+  it('makes nobody the owner of an id for sending what the room holds under it', async () => {
+    const { db, stored, wake } = await offered();
+    db.sql.prepare('DELETE FROM text_document_clients').run();
+    const versions = new RoomLiveTabVersions({
+      env: db.env,
+      versioned: TEXT_DOCUMENT_VERSIONED,
+      storedUpdates: stored,
+      storeUpdate: async () => {},
+    });
+    const { room } = wake({
+      stored: (place, update, author) => versions.stored(place, update, author),
+    });
+    const commenter = sender(socket('commenter'), 'k-ada', 'participate');
+    const [held] = await stored();
+    await room.accept(commenter, frame(held!), 2);
+    const forged = page(await stored(), EDITOR).comments('ada', 'k-ada');
+    expect(await room.accept(commenter, frame(forged), 3)).toBe(false);
+  });
+
   it('names a writer first heard by the door once they write by the socket', async () => {
     const { db, first, stored } = await offered();
     const theirs = page(await stored(), 3333);

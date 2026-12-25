@@ -126,7 +126,7 @@ export class RoomLiveTabVersions {
     this.tag = deps.versioned.kind.tag;
     this.now = deps.now ?? Date.now;
     this.newId = deps.newId ?? (() => crypto.randomUUID());
-    this.authors = new LiveTabAuthors(deps.env, deps.versioned.tables, this.tag, this.now);
+    this.authors = new LiveTabAuthors(deps.env, deps.versioned.tables, this.now);
   }
 
   private rows(tabId: string): Promise<VersionRow[]> {
@@ -411,7 +411,11 @@ export class RoomLiveTabVersions {
       return { ok: true, version: current };
     }
     await this.deps.storeUpdate(place, update);
-    await this.authors.record(place, update, by).catch((error: unknown) => {
+    const recorded = async () => {
+      await this.authors.claim(place.tabId, update, by);
+      await this.authors.record(place, update, by);
+    };
+    await recorded().catch((error: unknown) => {
       console.warn(`${this.tag} author-record-failed ${where} error=${errorName(error)}`);
     });
     const result = await this.take(place, {

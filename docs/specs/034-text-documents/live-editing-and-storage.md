@@ -316,7 +316,8 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
   somebody who is not here is stored and logged `[text-document] author-conflict`.
 - It records the deletions each sender's updates make, per key, until the next version takes them.
 - A version's **editors** are the keys whose client ids wrote between it and the version before it, and those whose
-  deletions it holds. A sender without an adder key is recorded as none: an unrecorded editor, drawn in the neutral grey.
+  deletions it holds. A sender without an adder key is recorded as none: an unrecorded editor, drawn in the neutral
+  grey.
 - The tab's **last edit** is kept too: when the newest update was stored and its sender (key, name and colour as
   above; none for a sender without a key), one row per tab, replaced with each update.
 - Whose a new client id is, is written before its first update is relayed. Everything else of the record is written

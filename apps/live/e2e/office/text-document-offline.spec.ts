@@ -152,11 +152,17 @@ test('what is typed while away survives a change made under the same client id',
   other.clientID = client;
   const known = TextDocumentState.stateVectorOf(TextDocumentState.encode(other));
   other.getMap('elsewhere').set('a', 'something else');
-  const posted = await page.request.post(`${door}/updates`, {
-    headers: { ...headers, 'Content-Type': 'application/octet-stream' },
-    data: Buffer.from(TextDocumentState.since(TextDocumentState.encode(other), known)),
-  });
-  expect(posted.status()).toBe(204);
+  const update = Buffer.from(TextDocumentState.since(TextDocumentState.encode(other), known));
+  // Refused for as long as the room still counts them as here.
+  await expect
+    .poll(async () => {
+      const posted = await page.request.post(`${door}/updates`, {
+        headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+        data: update,
+      });
+      return posted.status();
+    })
+    .toBe(204);
 
   await link.restore();
   const whole = 'Agenda. Offer: twelve thousand euro.';

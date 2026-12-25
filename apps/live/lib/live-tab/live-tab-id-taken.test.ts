@@ -90,8 +90,8 @@ function harness(opts: { keepsCopies?: boolean } = {}) {
     });
     return page.binding.doc;
   };
-  const inRoom = () => load([state()]).getText('body').toString();
-  const here = () => page.binding!.doc.getText('body').toString();
+  const inRoom = () => load([state()]).getText('body').toJSON();
+  const here = () => page.binding!.doc.getText('body').toJSON();
   /** Somebody else writes under `client`, on what the room holds; relayed only when asked. */
   const forged = (client: number, text: string): Uint8Array => {
     const doc = load([state()]);
@@ -231,6 +231,35 @@ describe('a change under an id that is somebody else’s', () => {
     type(doc, 'yes');
     await settle();
     expect([h.inRoom(), h.page.opened]).toEqual(['Offer: yes', 1]);
+    // Never round and round: refused for it again, the tab is opened anew.
+    bus.idTaken('t1', 77);
+    await settle();
+    expect([h.here(), h.page.opened]).toEqual(['Offer: yes', 2]);
+  });
+});
+
+describe('a copy that holds what somebody else wrote too', () => {
+  it('makes again only what was written here', async () => {
+    h = harness();
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    // Relayed, and lost by the room before it was stored: this page has it, and its writer will send it.
+    const peer = load([h.state()]);
+    const before = Y.encodeStateVector(peer);
+    type(peer, 'theirs ');
+    const theirs = Y.encodeStateAsUpdate(peer, before);
+    bus.deliver({ tabId: 't1', update: base64OfBytes(theirs) });
+    bus.disconnected();
+    doc.getText('body').insert(0, 'mine ');
+    h.page.binding!.close();
+    await settle();
+    h.forged(doc.clientID, 'no');
+    bus.connected();
+    await h.open();
+    await settle();
+    h.stored.push(theirs);
+    expect(h.inRoom()).toBe('mine Offer: theirs ');
   });
 });
 

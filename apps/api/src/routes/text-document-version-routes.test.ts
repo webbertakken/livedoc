@@ -8,6 +8,7 @@ import { RoomLiveTabVersions } from '../live-versions/room-live-tab-versions';
 import { applyLiveTabVersionWrite } from '../live-versions/version-write';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { TEXT_DOCUMENT_VERSIONED } from '../text-documents/text-document-versions';
+import { LiveTabAuthors } from '../live-versions/version-authors';
 import { handleDocuments } from './documents';
 import { makeTestRouteContext } from './test-route-context';
 
@@ -53,11 +54,14 @@ const written = async (res: Response | Promise<Response>) =>
 async function type(text: string) {
   const update = TextDocumentState.fromBody(Body.of(text));
   await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1', update);
-  await versions.stored({ documentId: 'D', tabId: 't1' }, update, {
-    key: 'k',
-    name: 'Ada',
-    color: '#1a73e8',
-  });
+  const ada = { key: 'k', name: 'Ada', color: '#1a73e8' };
+  // As the room does before it relays an update (live-tabs/live-tab-writers.ts).
+  await new LiveTabAuthors(db.env, TEXT_DOCUMENT_VERSIONED.tables, Date.now).claim(
+    't1',
+    update,
+    ada,
+  );
+  await versions.stored({ documentId: 'D', tabId: 't1' }, update, ada);
 }
 
 beforeEach(async () => {
