@@ -26,8 +26,8 @@ export type ThreadPlaces = {
 };
 
 /** The adder key a comment carries, if any. */
-const keyOf = (comment: Y.Map<unknown> | undefined): unknown => {
-  const author = comment?.get('author');
+const keyOf = (comment: Y.Map<unknown>): unknown => {
+  const author = comment.get('author');
   return typeof author === 'object' && author !== null && 'key' in author ? author.key : undefined;
 };
 
