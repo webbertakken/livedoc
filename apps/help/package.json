@@ -29,6 +29,7 @@
   "devDependencies": {
     "@livedoc/next-config": "workspace:*",
     "@livedoc/oxlint-config": "workspace:*",
+    "@livedoc/source-ast": "workspace:*",
     "@livedoc/tailwind-config": "workspace:*",
     "@livedoc/templates": "workspace:*",
     "@livedoc/vitest-config": "workspace:*",

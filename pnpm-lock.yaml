@@ -466,6 +466,9 @@ importers:
       '@livedoc/oxlint-config':
         specifier: workspace:*
         version: link:../../packages/oxlint-config
+      '@livedoc/source-ast':
+        specifier: workspace:*
+        version: link:../../packages/source-ast
       '@livedoc/tailwind-config':
         specifier: workspace:*
         version: link:../../packages/tailwind-config

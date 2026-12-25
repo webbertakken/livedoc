@@ -33,6 +33,7 @@
 import { execSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { nextDevArgs } from './next-dev-args.mjs';
 
 // `cwd` is the app workspace (pnpm runs the script from there). Resolve
 // the app's own `next` binary relative to its package.json so this works
@@ -44,7 +45,7 @@ const args = process.argv.slice(2);
 const portIdx = args.indexOf('--port');
 const port = portIdx !== -1 ? Number(args[portIdx + 1]) : NaN;
 if (!Number.isInteger(port)) {
-  console.error('[dev] usage: next-dev.mjs --port <n> [--webpack]');
+  console.error('[dev] usage: next-dev.mjs --port <n> [--webpack] [--network]');
   process.exit(1);
 }
 
@@ -56,6 +57,10 @@ if (!Number.isInteger(port)) {
 // `next.config.ts` instead, which Turbopack resolves itself. The flag
 // stays as a diagnostic escape hatch, nothing passes it by default.
 const useWebpack = args.includes('--webpack');
+
+// Other devices reach the dev server only when it is started with this flag.
+const onNetwork = args.includes('--network');
+if (onNetwork) console.warn(`[dev] --network: every device on this network can open :${port}`);
 
 function freePort(p) {
   let pids = '';
@@ -95,10 +100,7 @@ const DEV_DIST_DIR = '.next-dev';
 
 freePort(port);
 
-// `dev` must stay first, it's the next subcommand; a flag before it is
-// parsed as the project directory.
-const nextArgs = ['dev', '-p', String(port)];
-if (!useWebpack) nextArgs.splice(1, 0, '--turbopack');
+const nextArgs = nextDevArgs({ port, webpack: useWebpack, network: onNetwork });
 
 // Spawn the locally-installed next CLI with the current Node binary rather
 // than shelling out to `pnpm next`. `spawn('pnpm', ...)` ENOENTs on Windows

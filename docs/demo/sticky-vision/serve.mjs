@@ -1,8 +1,8 @@
-// Static server for the sticky-vision demo (two files, nothing else).
-import { createServer } from 'node:http';
+// Static server for the sticky-vision demo (two files, nothing else), on this machine alone.
 import { readFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fileWithin, listenOnLoopback } from '../../../scripts/loopback-server.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT ?? 4199);
@@ -18,21 +18,24 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
 };
 
-const server = createServer(async (req, res) => {
-  const name = FILES[req.url] ?? FILES[req.url.split('?')[0]];
-  if (!name) {
+async function onRequest(_req, res, pathname) {
+  const name = Object.hasOwn(FILES, pathname) ? FILES[pathname] : null;
+  const file = name && fileWithin(ROOT, name);
+  if (!file) {
     res.writeHead(404);
     res.end('not found');
     return;
   }
   try {
-    const data = await readFile(join(ROOT, name));
+    const data = await readFile(file);
     res.writeHead(200, { 'Content-Type': MIME[extname(name)] });
     res.end(data);
-  } catch {
+  } catch (error) {
+    console.error(`[sticky-vision demo] ${name} did not read:`, error);
     res.writeHead(500);
     res.end('read failed');
   }
-});
+}
 
-server.listen(PORT, () => console.log(`sticky-vision demo at http://localhost:${PORT}`));
+await listenOnLoopback({ port: PORT, onRequest });
+console.log(`sticky-vision demo at http://localhost:${PORT}`);
