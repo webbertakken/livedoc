@@ -15,6 +15,8 @@ import { GeneratedMark } from '../kit/Marks';
 import { openPeek } from '../kit/peek-store';
 import { GAP_PX, mostUsedOf, picturesAcross, PHONE_PICTURES } from './most-used';
 
+/** The menu at the left and the line's own margins (w-56, mx-4). */
+const BESIDE_LINE_PX = 256;
 const PICTURE = 'block aspect-[16/10] w-full overflow-hidden rounded-control border';
 
 export function MostUsedLine({
@@ -29,7 +31,8 @@ export function MostUsedLine({
   const { status, withinReach } = useDesignData();
   const phone = useIsMobileViewport();
   const line = useRef<HTMLUListElement>(null);
-  const [across, setAcross] = useState(0);
+  // What the line will hold, before it is measured: its room is kept from the first paint, so the list never moves.
+  const [across, setAcross] = useState(() => picturesAcross(window.innerWidth - BESIDE_LINE_PX));
   const loading = listing || status === 'loading';
   useLayoutEffect(() => {
     const el = line.current;
