@@ -11417,6 +11417,10 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         "properties": {
           "crossings": {
             "type": "boolean"
+          },
+          "rest": {
+            "const": true,
+            "type": "boolean"
           }
         },
         "required": [
