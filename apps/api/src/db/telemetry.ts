@@ -18,7 +18,10 @@ export async function insertTelemetryEvents(
   ts: number,
 ): Promise<void> {
   if (events.length === 0) return;
-  const counts = new Map<string, { category: string; action: string; type: string; count: number }>();
+  const counts = new Map<
+    string,
+    { category: string; action: string; type: string; count: number }
+  >();
   for (const { category, action, type } of events) {
     const key = JSON.stringify([category, action, type]);
     const counted = counts.get(key) ?? { category, action, type: type ?? '', count: 0 };

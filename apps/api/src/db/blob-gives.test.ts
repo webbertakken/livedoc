@@ -29,7 +29,7 @@ afterEach(() => vi.restoreAllMocks());
 const keyOf = (n: number) => n.toString(16).padStart(64, '0') as BlobKey;
 
 async function stored(owner: string, of: BlobKey = key, size = PDF.byteLength): Promise<string> {
-  const object = await claimBlob(db.env, owner, of, size, null, NOW);
+  const object = (await claimBlob(db.env, owner, of, size, null, NOW))!;
   await bucket.put(object, PDF);
   await markBlobStored(db.env, owner, of, size, NOW);
   return object;

@@ -117,7 +117,11 @@ import { resolveWorkbenchSession } from './auth/workbench-session';
 import { isShareLinkList, withVisitOpened } from './auth/read-only-caller';
 import { workbenchRefusal } from './auth/workbench-confinement';
 import { sweepWorkbench } from './db/workbench';
-import { deleteOldGuestNetworks, GUEST_NETWORK_KEPT_MS, noteGuestNetwork } from './kept-bytes/guest-network';
+import {
+  deleteOldGuestNetworks,
+  GUEST_NETWORK_KEPT_MS,
+  noteGuestNetwork,
+} from './kept-bytes/guest-network';
 import {
   DATABASE_SIZES_KEPT_DAYS,
   deleteOldDatabaseSizes,

@@ -261,6 +261,18 @@ INSERT INTO kept_owners (owner_id, store, bytes)
   ON CONFLICT (owner_id, store) DO UPDATE SET bytes = bytes + excluded.bytes;
 
 INSERT INTO kept_owners (owner_id, store, bytes)
+  SELECT r.scope_id AS owner_id, 'database' AS store, SUM(256) AS bytes FROM timeline_scope_state r WHERE r.scope_id IS NOT NULL AND r.scope_type = 'user' GROUP BY r.scope_id
+  ON CONFLICT (owner_id, store) DO UPDATE SET bytes = bytes + excluded.bytes;
+
+INSERT INTO kept_owners (owner_id, store, bytes)
+  SELECT r.user_id AS owner_id, 'database' AS store, SUM(256 + COALESCE(octet_length(r.email), 0)) AS bytes FROM team_members r WHERE r.user_id IS NOT NULL GROUP BY r.user_id
+  ON CONFLICT (owner_id, store) DO UPDATE SET bytes = bytes + excluded.bytes;
+
+INSERT INTO kept_owners (owner_id, store, bytes)
+  SELECT r.owner_id AS owner_id, 'database' AS store, SUM(256 + COALESCE(octet_length(r.network), 0)) AS bytes FROM guest_networks r WHERE r.owner_id IS NOT NULL GROUP BY r.owner_id
+  ON CONFLICT (owner_id, store) DO UPDATE SET bytes = bytes + excluded.bytes;
+
+INSERT INTO kept_owners (owner_id, store, bytes)
   SELECT p.owner_id AS owner_id, 'database' AS store, SUM(256) AS bytes FROM share_links r JOIN documents p ON p.id = r.document_id WHERE p.owner_id IS NOT NULL GROUP BY p.owner_id
   ON CONFLICT (owner_id, store) DO UPDATE SET bytes = bytes + excluded.bytes;
 
@@ -990,6 +1002,96 @@ BEGIN
   SELECT OLD.actor_id, 'database', -(256 + COALESCE(octet_length(OLD.title), 0) + COALESCE(octet_length(OLD.description), 0) + COALESCE(octet_length(OLD.snapshot), 0)), 'moved' WHERE OLD.actor_id IS NOT NULL;
   INSERT INTO kept_changes (owner_id, store, bytes, how)
   SELECT NEW.actor_id, 'database', 256 + COALESCE(octet_length(NEW.title), 0) + COALESCE(octet_length(NEW.description), 0) + COALESCE(octet_length(NEW.snapshot), 0), 'moved' WHERE NEW.actor_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_timeline_scope_state_added;
+CREATE TRIGGER kept_timeline_scope_state_added AFTER INSERT ON timeline_scope_state
+  WHEN NEW.scope_type = 'user'
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.scope_id, 'database', 256, 'asked' WHERE NEW.scope_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_timeline_scope_state_gone;
+CREATE TRIGGER kept_timeline_scope_state_gone BEFORE DELETE ON timeline_scope_state
+  WHEN OLD.scope_type = 'user'
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT OLD.scope_id, 'database', -(256), 'told' WHERE OLD.scope_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_timeline_scope_state_moved;
+CREATE TRIGGER kept_timeline_scope_state_moved AFTER UPDATE OF scope_id ON timeline_scope_state
+  WHEN NEW.scope_type = 'user' AND NEW.scope_id IS NOT OLD.scope_id
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT OLD.scope_id, 'database', -(256), 'moved' WHERE OLD.scope_id IS NOT NULL;
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.scope_id, 'database', 256, 'moved' WHERE NEW.scope_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_team_members_added;
+CREATE TRIGGER kept_team_members_added AFTER INSERT ON team_members
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.user_id, 'database', 256 + COALESCE(octet_length(NEW.email), 0), 'asked' WHERE NEW.user_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_team_members_gone;
+CREATE TRIGGER kept_team_members_gone BEFORE DELETE ON team_members
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT OLD.user_id, 'database', -(256 + COALESCE(octet_length(OLD.email), 0)), 'told' WHERE OLD.user_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_team_members_changed;
+CREATE TRIGGER kept_team_members_changed AFTER UPDATE OF email ON team_members
+  WHEN NEW.user_id IS OLD.user_id AND (COALESCE(octet_length(NEW.email), 0)) - (COALESCE(octet_length(OLD.email), 0)) <> 0
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.user_id, 'database', (COALESCE(octet_length(NEW.email), 0)) - (COALESCE(octet_length(OLD.email), 0)), 'asked' WHERE NEW.user_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_team_members_moved;
+CREATE TRIGGER kept_team_members_moved AFTER UPDATE OF user_id ON team_members
+  WHEN NEW.user_id IS NOT OLD.user_id
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT OLD.user_id, 'database', -(256 + COALESCE(octet_length(OLD.email), 0)), 'moved' WHERE OLD.user_id IS NOT NULL;
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.user_id, 'database', 256 + COALESCE(octet_length(NEW.email), 0), 'moved' WHERE NEW.user_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_guest_networks_added;
+CREATE TRIGGER kept_guest_networks_added AFTER INSERT ON guest_networks
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.owner_id, 'database', 256 + COALESCE(octet_length(NEW.network), 0), 'asked' WHERE NEW.owner_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_guest_networks_gone;
+CREATE TRIGGER kept_guest_networks_gone BEFORE DELETE ON guest_networks
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT OLD.owner_id, 'database', -(256 + COALESCE(octet_length(OLD.network), 0)), 'told' WHERE OLD.owner_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_guest_networks_changed;
+CREATE TRIGGER kept_guest_networks_changed AFTER UPDATE OF network ON guest_networks
+  WHEN NEW.owner_id IS OLD.owner_id AND (COALESCE(octet_length(NEW.network), 0)) - (COALESCE(octet_length(OLD.network), 0)) <> 0
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.owner_id, 'database', (COALESCE(octet_length(NEW.network), 0)) - (COALESCE(octet_length(OLD.network), 0)), 'asked' WHERE NEW.owner_id IS NOT NULL;
+END;
+
+DROP TRIGGER IF EXISTS kept_guest_networks_moved;
+CREATE TRIGGER kept_guest_networks_moved AFTER UPDATE OF owner_id ON guest_networks
+  WHEN NEW.owner_id IS NOT OLD.owner_id
+BEGIN
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT OLD.owner_id, 'database', -(256 + COALESCE(octet_length(OLD.network), 0)), 'moved' WHERE OLD.owner_id IS NOT NULL;
+  INSERT INTO kept_changes (owner_id, store, bytes, how)
+  SELECT NEW.owner_id, 'database', 256 + COALESCE(octet_length(NEW.network), 0), 'moved' WHERE NEW.owner_id IS NOT NULL;
 END;
 
 DROP TRIGGER IF EXISTS kept_share_links_added;

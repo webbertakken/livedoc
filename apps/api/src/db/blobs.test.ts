@@ -25,7 +25,7 @@ beforeEach(() => {
 describe('what an owner holds', () => {
   it('names a new blob’s object by the owner it is stored for, its key and a mark of its own', async () => {
     expect(blobObjectName('ada', KEY, 'mark')).toBe(`ada/${KEY}.mark`);
-    const first = await claimBlob(db.env, 'ada', KEY, 40, null, T0);
+    const first = (await claimBlob(db.env, 'ada', KEY, 40, null, T0))!;
     expect(first.startsWith(`ada/${KEY}.`)).toBe(true);
     expect(first.slice(`ada/${KEY}.`.length)).toMatch(/^[0-9a-f]{8}$/);
     // A key claimed again after its row went (the sweep's delete) is another object.
@@ -36,7 +36,7 @@ describe('what an owner holds', () => {
   // "The row is written before the first byte, as a claim, and is held only once storage has taken the bytes."
   it('holds nothing by a claim alone, and the blob once it is stored', async () => {
     expect(await heldBlob(db.env, 'ada', KEY)).toBeNull();
-    const object = await claimBlob(db.env, 'ada', KEY, 40, null, T0);
+    const object = (await claimBlob(db.env, 'ada', KEY, 40, null, T0))!;
     expect(await heldBlob(db.env, 'ada', KEY)).toBeNull();
     await markBlobStored(db.env, 'ada', KEY, 40, T0 + 5);
     expect(await heldBlob(db.env, 'ada', KEY)).toEqual({ size: 40, object });
@@ -58,14 +58,14 @@ describe('what an owner holds', () => {
   });
 
   it('renews a claim made again, with the size now said', async () => {
-    const object = await claimBlob(db.env, 'ada', KEY, 1, null, T0);
+    const object = (await claimBlob(db.env, 'ada', KEY, 1, null, T0))!;
     expect(await claimBlob(db.env, 'ada', KEY, 40, null, T0 + 9)).toBe(object);
     const row = db.sql.prepare('SELECT size, claimed_at, stored_at FROM blobs').get();
     expect({ ...row }).toEqual({ size: 40, claimed_at: T0 + 9, stored_at: null });
   });
 
   it('leaves a held blob as it is when its key is claimed again', async () => {
-    const object = await claimBlob(db.env, 'ada', KEY, 40, null, T0);
+    const object = (await claimBlob(db.env, 'ada', KEY, 40, null, T0))!;
     await markBlobStored(db.env, 'ada', KEY, 40, T0 + 5);
     expect(await claimBlob(db.env, 'ada', KEY, 7, null, T0 + 9)).toBe(object);
     await markBlobStored(db.env, 'ada', KEY, 7, T0 + 10);

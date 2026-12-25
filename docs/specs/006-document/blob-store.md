@@ -78,15 +78,19 @@ and belong to an owner's gallery, never held exactly.
   document owner's. A tab-scoped link serves its own tab only.
 - **An upload that names no document** is stored for the person uploading, who is about to make a document of their
   own with it `(default)`: a dropped PDF's bytes are held before the document that names them exists.
-- An unfinished upload is forgotten after `FILE_UPLOAD_ABANDON_HOURS`, by the retention sweep; its parts count for
-  nothing.
+- An unfinished upload is forgotten after `FILE_UPLOAD_ABANDON_HOURS`, by the retention sweep.
 - **Usage is checked before the first byte**: an upload that would pass the owner's allowance is refused with what is
   left ([Open source + distribution](../002-project-scope/open-source-and-business-model.md)): `403 usage_exceeded`
   with `leftBytes`.
+- **What is on its way counts too**, in one request or in parts: the claim takes the file's size from the allowance in
+  the statement that writes it, so files sent at the same moment share what is left. One request's claim counts for an
+  hour, an upload's for as long as it is unfinished. Equal bytes are of one size, so a key has one unfinished upload.
 - **The allowance is the deployment's**: `FILE_MAX_BYTES_PER_OWNER`, the most bytes one owner's blobs
-  may count, the same for every owner, set as the gallery's caps are ([Images](../009-elements/images.md)). Unset,
+  may count, set as the gallery's caps are ([Images](../009-elements/images.md)). Unset,
   there is none, as on a self-host; docs.nu sets 1,073,741,824 (1 GiB), in its hosted profile
-  ([Deployment](../016-platform/deployment.md)). `GET /api/files` answers the caller's own
+  ([Deployment](../016-platform/deployment.md)). A guest has `FILE_MAX_BYTES_PER_GUEST` instead where it is set,
+  209,715,200 (200 MiB) on docs.nu, and what guests add in a day has ceilings of its own
+  ([Kept bytes](../016-platform/kept-bytes.md)). `GET /api/files` answers the caller's own
   `{ bytes, blobs, allowanceBytes }`, `allowanceBytes` null where there is none.
 
 ## Getting bytes out
@@ -250,7 +254,7 @@ the bytes reach a browser to be shown ([Copy out](../013-workspace/copy-out.md))
 Fingerprints with the document id and the key's first 8 characters, never a name: `[blob-store] held` (asked, already
 there), `[blob-store] stored bytes=<n> parts=<n>`, `[blob-store] refused name=<name>`, `[blob-store] read
 bytes=<n> ranged=<bool>`, `[blob-store] upload-begun parts=<n>`, `[blob-store] upload-resumed have=<n>`,
-`[blob-store] part-stored n=<n>`, `[blob-store] swept count=<n> uploads=<n>`, `[blob-store] sweep-paused`,
+`[blob-store] part-stored n=<n>`, `[blob-store] swept count=<n> uploads=<n>`,
 `[blob-store] sweep-tripwire`, `[blob-store] purged`, `[blob-store] unavailable`, `[blob-store] given count=<n>
 reason=<copy|owner>` (with the receiving document, never a key), `[blob-store] upload-superseded` (an upload's bytes
 deleted because its claim became a given row).

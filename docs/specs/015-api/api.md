@@ -444,6 +444,8 @@ mail, Timeline backfills) never fails silently, and never fails the request it c
 A request that throws, at any step from resolving who is calling to the route's own work, is
 answered by the worker, never left to the runtime's bare error page.
 
+- **There is no room for a write: `403 storage_full`** with a `reason` and a `message` in plain words
+  ([Kept bytes](../016-platform/kept-bytes.md#what-a-person-reads)), whichever route wrote it. Never worth a retry.
 - **The database is unavailable: `503 storage_unavailable`** with `Retry-After: 5`, logged as
   `[d1] unavailable route=<route words>` with the error. It is D1 failing on its side, not the
   request: the same call succeeds once D1 recovers, without us changing anything, so the caller

@@ -25,7 +25,13 @@ export const DATABASE_SIZES_KEPT_DAYS = 90;
 // A day's row follows the size this closely, so a quiet minute writes nothing.
 const SIZE_STEP_BYTES = MB;
 
-type Day = { day: string; first_bytes: number; last_bytes: number; mark: number; growth_told: number };
+type Day = {
+  day: string;
+  first_bytes: number;
+  last_bytes: number;
+  mark: number;
+  growth_told: number;
+};
 
 const highestMark = (bytes: number): number =>
   Math.max(0, ...SIZE_MARKS.filter((mark) => bytes >= mark * DATABASE_MAX_BYTES));
@@ -42,7 +48,7 @@ function sizePoints(bytes: number): string[] {
     `It holds ${megabytes(bytes)} of the ${megabytes(DATABASE_MAX_BYTES)} Cloudflare allows.`,
     `Past ${percent(CLOSED_TO_GUESTS_SHARE)} guests can add nothing large, and past ${percent(CLOSED_TO_EVERYONE_SHARE)} nobody can. Signing in, saving, sharing and deleting go on.`,
     'Who keeps the most: SELECT * FROM kept_owners ORDER BY bytes DESC LIMIT 20.',
-    'What guests added today: SELECT * FROM mail_allowance WHERE bucket LIKE \'kept:%\' ORDER BY count DESC LIMIT 20.',
+    "What guests added today: SELECT * FROM mail_allowance WHERE bucket LIKE 'kept:%' ORDER BY count DESC LIMIT 20.",
   ];
 }
 
@@ -66,10 +72,14 @@ export async function watchDatabaseSize(env: Env, now: number): Promise<void> {
   const grown = bytes - first;
   const normal = normalGrowth(before);
   const fast =
-    !row?.growth_told &&
-    grown > DAY_GROWTH_TOLD_BYTES &&
-    grown > DAY_GROWTH_TOLD_TIMES * normal;
-  if (row && !passed && !fast && mark === row.mark && Math.abs(bytes - row.last_bytes) < SIZE_STEP_BYTES)
+    !row?.growth_told && grown > DAY_GROWTH_TOLD_BYTES && grown > DAY_GROWTH_TOLD_TIMES * normal;
+  if (
+    row &&
+    !passed &&
+    !fast &&
+    mark === row.mark &&
+    Math.abs(bytes - row.last_bytes) < SIZE_STEP_BYTES
+  )
     return;
 
   // Written before it is told, and only from what was read: of two looks at once one tells.

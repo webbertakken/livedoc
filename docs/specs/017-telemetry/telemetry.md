@@ -33,29 +33,31 @@ In practice a `type` is either a literal or derived from a closed vocabulary —
 
 ## Storage (existing D1)
 
-A new `events` table on the **existing** `DB` database (migration `apps/api/migrations/0015_*`), deliberately not a separate database so self-hosters who already provisioned `DB` get telemetry with zero extra setup:
+Counters on the **existing** `DB` database, deliberately not a separate database so self-hosters who already provisioned `DB` get telemetry with zero extra setup. `event_counts` holds one row for each event of a UTC day and how often it happened, which is all the dashboard asks for; `type` is `''` for an event without one:
 
 ```sql
-CREATE TABLE events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+CREATE TABLE event_counts (
+  day      TEXT NOT NULL,     -- YYYY-MM-DD, UTC
   category TEXT NOT NULL,
   action   TEXT NOT NULL,
-  type     TEXT,
-  ts       INTEGER NOT NULL  -- ms epoch
-);
-CREATE INDEX idx_events_ts ON events (ts);
+  type     TEXT NOT NULL,
+  count    INTEGER NOT NULL,
+  PRIMARY KEY (day, category, action, type)
+) WITHOUT ROWID;
 ```
+
+**A day has an end** (`EVENT_COUNTS_PER_DAY`, [Kept bytes](../016-platform/kept-bytes.md)). A flood of visits makes numbers larger, never the database, and past that many different events in a day a new one is left out while those there are count on. It is over ten times the busiest day seen `(default)`.
 
 <!-- legacy-names -->
 
 **Renamed history.** Migration `0055_documents.sql` carried every stored event that named the container over to its new name when it became a document ([Document](../006-document/document.md#renaming-from-diagram)): the `Diagram` category, the `Diagram` type under Team and Element·Linked, `DiagramToTeam`, `DiagramJoined`, `NotifyDiagramJoinOn/Off`, the `/diagram` page, the MCP tool tokens and the error route and page labels. Types that name a drawing (`ErDiagram`) or the tab kind are unchanged, so the dashboard reads one continuous line per event.
 <!-- /legacy-names -->
 
-No owner/IP column — rows are anonymous by construction. If write volume ever outgrows D1, the migration path is Workers Analytics Engine (write-optimised, same Cloudflare account, no new vendor); the ingest + summary contract stays the same.
+No owner, address or moment: rows are anonymous by construction. If write volume ever outgrows D1, the migration path is Workers Analytics Engine (write-optimised, same Cloudflare account, no new vendor); the ingest + summary contract stays the same.
 
 ## Retention
 
-The dashboard surfaces three fixed windows that top out at **30 days** (Last 30 days). Rows older than that are dead storage: never read, never aggregated, never user-visible. The api worker's `scheduled` handler runs a daily **60-day sweep** at 03:00 UTC that deletes events older than the retention floor (twice the dashboard's longest window, so a future "Last 60 days" expansion would have data to populate). It shares the cron with the Timeline and image sweeps, dispatched on `event.cron`. Self-hosters with `TELEMETRY_ENABLED` off never accumulate events in the first place, so the sweep is a no-op for them.
+The dashboard surfaces three fixed windows that top out at **30 days** (Last 30 days). Rows older than that are dead storage: never read, never aggregated, never user-visible. The api worker's `scheduled` handler runs a daily **60-day sweep** at 03:00 UTC that deletes the days older than the retention floor (twice the dashboard's longest window, so a future "Last 60 days" expansion would have data to populate). It shares the cron with the Timeline and image sweeps, dispatched on `event.cron`. Self-hosters with `TELEMETRY_ENABLED` off never accumulate events in the first place, so the sweep is a no-op for them.
 
 ## API
 

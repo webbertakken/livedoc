@@ -198,6 +198,9 @@ export async function claimResponseNumber(
 
 // --- Reports -------------------------------------------------------------------------------------------------
 
+// The most reports one form keeps: far past what suspends its link (routes/forms.ts), each a row in the shared database.
+export const FORM_REPORTS_PER_FORM = 200;
+
 // A report, once per browser; then how many distinct browsers on distinct networks have reported the link.
 export async function addFormReport(
   env: Env,
@@ -206,9 +209,18 @@ export async function addFormReport(
 ): Promise<{ added: boolean; distinct: number }> {
   const res = await env.DB.prepare(
     `INSERT OR IGNORE INTO form_reports (code, browser, network, reason, note, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6
+      WHERE (SELECT COUNT(*) FROM form_reports WHERE code = ?1) < ?7`,
   )
-    .bind(report.code, report.browser, report.network, report.reason, report.note, now)
+    .bind(
+      report.code,
+      report.browser,
+      report.network,
+      report.reason,
+      report.note,
+      now,
+      FORM_REPORTS_PER_FORM,
+    )
     .run();
   const row = await env.DB.prepare(
     'SELECT COUNT(DISTINCT network) AS n FROM form_reports WHERE code = ?',

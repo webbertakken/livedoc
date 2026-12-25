@@ -29,6 +29,8 @@ export type OwnedTable = Sized & {
   readonly owner: string;
   /** A SQL condition on `$` for a row that is counted and never refused. */
   readonly told?: string;
+  /** A SQL condition on `$` for the rows that are a person's, where others are a team's. */
+  readonly persons?: string;
   readonly file?: FileBytes;
 };
 
@@ -97,6 +99,17 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
     text: ['title', 'description', 'snapshot'],
   },
 
+  timeline_scope_state: {
+    by: 'owner',
+    owner: 'scope_id',
+    text: [],
+    persons: "$.scope_type = 'user'",
+  },
+  // Joining a team, one's own first of all; a row that waits for an answer is behind the ceilings on mails.
+  team_members: { by: 'owner', owner: 'user_id', text: ['email'] },
+  // A guest who wrote something in the last two days, counted for the network it names.
+  guest_networks: { by: 'owner', owner: 'owner_id', text: ['network'] },
+
   // ---------- Rows of a document or a tag, on its owner's account ----------
   share_links: { by: 'parent', parent: 'documents', key: 'document_id', text: [] },
   form_links: {
@@ -108,7 +121,14 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
   },
   image_grants: { by: 'parent', parent: 'documents', key: 'document_id', text: [], told: '1' },
   // What the document's room told D1, a row for each unit of its outbox (kept-units.ts).
-  kept_units: { by: 'parent', parent: 'documents', key: 'document_id', text: [], bytes: 'bytes', told: '1' },
+  kept_units: {
+    by: 'parent',
+    parent: 'documents',
+    key: 'document_id',
+    text: [],
+    bytes: 'bytes',
+    told: '1',
+  },
   document_tags: { by: 'parent', parent: 'tags', key: 'tag_id', text: [] },
 
   // ---------- Told by a document's room, counted by their unit in `kept_units` ----------
@@ -116,19 +136,21 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
   collab_actions: bound('counted in kept_units'),
   collab_threads: bound('counted in kept_units'),
   inbox_cards: bound('counted in kept_units'),
-  document_images: bound('counted in kept_units; never refused, for an image in use would be swept'),
+  document_images: bound(
+    'counted in kept_units; never refused, for an image in use would be swept',
+  ),
   document_blobs: bound('counted in kept_units; never refused, for a file in use would be swept'),
 
   // ---------- Bounded another way ----------
-  timeline_event_scopes: bound('a few rows for each timeline event, which is counted, and gone with it'),
-  timeline_scope_state: bound('one row for each person and team who opened the Timeline'),
+  timeline_event_scopes: bound(
+    'a few rows for each timeline event, which is counted, and gone with it',
+  ),
   redaction_code_owners: bound('one row for each person who has code sets, which are counted'),
   guest_voters: bound('GUEST_VOTERS_PER_NETWORK and GUEST_VOTERS_PER_DOCUMENT rows for a document'),
   form_reports: bound('FORM_REPORTS_PER_FORM rows for a form'),
   api_tokens: bound('accounts only, MAX_API_TOKENS_PER_OWNER live ones'),
   owner_aliases: bound('one row for each guest id an account took over'),
-  teams: bound('accounts only, TEAMS_PER_OWNER'),
-  team_members: bound('accounts only, TEAM_MEMBERS_MAX for a team'),
+  teams: bound('one row for each team, whose first member is counted; a name of MAX_NAME_LEN'),
   drive_connections: bound('accounts only, one row each'),
   drive_items: bound('accounts only, one row for each document and folder, which are counted'),
   email_lifecycle: bound('one row for each account'),
@@ -147,8 +169,12 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
   room_purges: bound('one row for a deleted document until its room is emptied'),
   event_counts: bound('EVENT_COUNTS_PER_DAY rows a day, swept after 60 days'),
   mail_allowance: bound('one row for each limit and window, swept when it ends'),
-  ai_daily_usage: bound('one row for each network and account a day, behind AI_DAILY_REQUESTS_TOTAL'),
-  identity_users: bound('one row for each mailbox that proved itself; a name and picture of a fixed length'),
+  ai_daily_usage: bound(
+    'one row for each network and account a day, behind AI_DAILY_REQUESTS_TOTAL',
+  ),
+  identity_users: bound(
+    'one row for each mailbox that proved itself; a name and picture of a fixed length',
+  ),
   identity_accounts: bound('one row for each account and provider, written by the server'),
   identity_sessions: bound('one row for each sign-in; its user agent is cut to a fixed length'),
   identity_verifications: bound('one row for each code sent, behind the ceilings on mails; swept'),
@@ -158,6 +184,5 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
   kept_owners: bound('two rows for each person who holds anything'),
   kept_limits: bound('one row for each store, written by the server'),
   kept_transfers: bound('empty outside the batch that uses it'),
-  guest_networks: bound('one row for each guest who wrote something in the last two days'),
   database_sizes: bound('one row a day, swept after 90 days'),
 };

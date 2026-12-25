@@ -29,6 +29,7 @@ import { getGuestSelfSig } from '../local-identity';
 import { notifyApiWrite } from './write-signal';
 import { API_BASE } from './base';
 import { confinementRefusal, noteWorkbenchResponse } from './workbench-confinement';
+import { noteStorageFull } from '../storage-full';
 import { heldDocumentIn, whenDocumentCreated } from '../new-document/create-hold';
 import { takeEarlyRead } from './early-reads';
 import { debugLog } from '../debug-log';
@@ -141,6 +142,7 @@ export async function apiFetch(input: string, init?: RequestInit): Promise<Respo
   }
   if (method !== 'GET' && res.ok && !isTimelinePath(input)) notifyApiWrite();
   void noteWorkbenchResponse(init, res);
+  void noteStorageFull(res);
   // The server release signal rides every response: the document format number and the live build
   // id (docs/specs/016-platform/new-version-prompt.md, docs/specs/016-platform/stale-builds.md).
   noteServerDocumentFormat(res.headers?.get(DOCUMENT_FORMAT_HEADER));

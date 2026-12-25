@@ -69,7 +69,9 @@ const trigger = (
   `CREATE TRIGGER ${name} ${event}${when ? `\n  WHEN ${when}` : ''}\nBEGIN\n  ${body.join('\n  ')}\nEND;`;
 
 function ownedTriggers(name: string, table: OwnedTable): string[] {
-  const { owner, text, derived = [] } = table;
+  const { owner, text, derived = [], persons } = table;
+  const personsOnly = (row: string) => (persons ? on(persons, row) : null);
+  const both = (...conditions: (string | null)[]) => conditions.filter(Boolean).join(' AND ');
   const updated = (columns: readonly string[], suffix: string, how: string) =>
     columns.length === 0
       ? []
@@ -77,7 +79,7 @@ function ownedTriggers(name: string, table: OwnedTable): string[] {
           trigger(
             `kept_${name}_${suffix}`,
             `AFTER UPDATE OF ${columns.join(', ')} ON ${name}`,
-            `NEW.${owner} IS OLD.${owner} AND ${growth(columns)} <> 0`,
+            both(personsOnly('NEW'), `NEW.${owner} IS OLD.${owner}`, `${growth(columns)} <> 0`),
             change('database', `NEW.${owner}`, growth(columns), how),
           ),
         ];
@@ -86,14 +88,14 @@ function ownedTriggers(name: string, table: OwnedTable): string[] {
     trigger(
       `kept_${name}_added`,
       `AFTER INSERT ON ${name}`,
-      null,
+      personsOnly('NEW'),
       change('database', `NEW.${owner}`, rowBytes(table, 'NEW'), howOf(table, 'NEW')),
     ),
     // Before, for the rows that go with it are still there to be counted.
     trigger(
       `kept_${name}_gone`,
       `BEFORE DELETE ON ${name}`,
-      null,
+      personsOnly('OLD'),
       change(
         'database',
         `OLD.${owner}`,
@@ -106,7 +108,7 @@ function ownedTriggers(name: string, table: OwnedTable): string[] {
     trigger(
       `kept_${name}_moved`,
       `AFTER UPDATE OF ${owner} ON ${name}`,
-      `NEW.${owner} IS NOT OLD.${owner}`,
+      both(personsOnly('NEW'), `NEW.${owner} IS NOT OLD.${owner}`),
       change('database', `OLD.${owner}`, `-(${rowBytes(table, 'OLD')}${children})`, `'moved'`),
       change('database', `NEW.${owner}`, `${rowBytes(table, 'NEW')}${children}`, `'moved'`),
     ),
@@ -204,8 +206,8 @@ export function keptTriggers(): ReadonlyMap<string, string> {
 
 /** What each person keeps now, counted from the rows, as SELECTs of `owner_id`, `store` and `bytes`. */
 export function keptCountSelects(): string[] {
-  const select = (store: Store, owner: string, bytes: string, from: string) =>
-    `SELECT ${owner} AS owner_id, '${store}' AS store, SUM(${bytes}) AS bytes FROM ${from} WHERE ${owner} IS NOT NULL GROUP BY ${owner}`;
+  const select = (store: Store, owner: string, bytes: string, from: string, persons?: string) =>
+    `SELECT ${owner} AS owner_id, '${store}' AS store, SUM(${bytes}) AS bytes FROM ${from} WHERE ${owner} IS NOT NULL${persons ? ` AND ${on(persons, 'r')}` : ''} GROUP BY ${owner}`;
   return countedTables.flatMap(([name, table]) => {
     const bytes = rowBytes(table, 'r');
     if (table.by === 'parent')
@@ -219,7 +221,7 @@ export function keptCountSelects(): string[] {
       ];
     const owner = `r.${table.owner}`;
     return [
-      select('database', owner, bytes, `${name} r`),
+      select('database', owner, bytes, `${name} r`, table.persons),
       ...(table.file ? [select('files', owner, `r.${table.file.size}`, `${name} r`)] : []),
     ];
   });

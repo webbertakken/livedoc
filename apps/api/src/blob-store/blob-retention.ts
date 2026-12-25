@@ -22,11 +22,16 @@ export const blobSweepTripped = (old: number, unheld: number): boolean =>
 
 // A hold of the blob's owner that stands at ?1 (now): a tab naming the key, a previous version before its day, or a
 // custom stamp of theirs whose picture it is (custom-stamps.md "Where they are kept").
+//
+// A document whose room has never pushed has unknown holds, and it can only hold its owner's blobs: theirs wait for it,
+// and nobody else's do.
 const HELD = `(EXISTS (SELECT 1 FROM document_blobs h JOIN documents d ON d.id = h.document_id
                 WHERE h.key = blobs.key AND d.owner_id = blobs.owner_id
                   AND (h.until IS NULL OR h.until > ?1))
             OR EXISTS (SELECT 1 FROM custom_stamps s
-                WHERE s.owner_id = blobs.owner_id AND s.picture_key = blobs.key))`;
+                WHERE s.owner_id = blobs.owner_id AND s.picture_key = blobs.key)
+            OR EXISTS (SELECT 1 FROM documents untold
+                WHERE untold.owner_id = blobs.owner_id AND untold.content_summary IS NULL))`;
 
 /** Deletes the objects no row names. A row moved to another owner, or given to one, names its object still. */
 export async function deleteUnnamedObjects(
@@ -115,15 +120,6 @@ async function reapPage(
 
 // Blobs stored before the grace that nothing holds now.
 async function reapUnheld(env: SweepEnv, bucket: R2Bucket, now: number): Promise<number> {
-  // A document whose room has never pushed has unknown holds, so the sweep waits until every document has
-  // (docs/specs/006-document/document-storage.md "The content summary").
-  const { n: unknown } = (await env.DB.prepare(
-    'SELECT COUNT(*) AS n FROM documents WHERE content_summary IS NULL',
-  ).first<{ n: number }>())!;
-  if (unknown > 0) {
-    console.log(`[blob-store] sweep-paused documents=${unknown}`);
-    return 0;
-  }
   const cutoff = now - FILE_UNHELD_GRACE_HOURS * HOUR_MS;
   const { old, unheld } = (await env.DB.prepare(
     `SELECT COUNT(*) AS old, COALESCE(SUM(NOT ${HELD}), 0) AS unheld

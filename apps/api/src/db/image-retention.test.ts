@@ -48,19 +48,16 @@ describe('deleteOldUnusedImages', () => {
     expect(imageIds(sql)).toEqual(['old']);
   });
 
-  it('deletes nothing while a document has not pushed its images (not yet in its room)', async () => {
+  it('waits for the images of a document that has not pushed, its owner’s and those granted to it, and no others', async () => {
     const db = setup();
     liveDoc(db.sql, 'A');
-    images(db.sql, OLD, 'old');
+    images(db.sql, OLD, 'owned', 'granted', 'strangers');
     await db.flush();
-    db.sql.exec("UPDATE documents SET content_summary = NULL WHERE id = 'A'");
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    expect(await deleteOldUnusedImages(db.env, CUTOFF)).toBe(0);
-    expect(imageIds(db.sql)).toEqual(['old']);
-    expect(db.bucket.delete).not.toHaveBeenCalled();
-    expect(log).toHaveBeenCalledWith(
-      'image sweep: paused, 1 documents have not pushed their images',
-    );
+    db.sql.exec(`UPDATE documents SET content_summary = NULL WHERE id = 'A';
+      UPDATE images SET owner_id = 'grace' WHERE id IN ('granted', 'strangers');
+      INSERT INTO image_grants (document_id, image_id, created_at) VALUES ('A', 'granted', 1)`);
+    expect(await deleteOldUnusedImages(db.env, CUTOFF)).toBe(1);
+    expect(imageIds(db.sql)).toEqual(['granted', 'owned']);
   });
 
   it('reaps old unreferenced images only, D1 then R2', async () => {

@@ -135,10 +135,7 @@ async function imagesStatements(
 }
 
 // The Inbox's Plan cards and their threads (docs/specs/013-workspace/inbox.md §2.4, §2.5), replaced whole.
-async function cardsStatements(
-  env: DocumentEnv,
-  documentId: string,
-): Promise<Telling> {
+async function cardsStatements(env: DocumentEnv, documentId: string): Promise<Telling> {
   const { cards, threads } = await readInboxCards(env, documentId);
   const unit = { documentId, unit: 'cards', bytes: rowsBytes(cards) + rowsBytes(threads) };
   const stmts = [
@@ -214,13 +211,7 @@ function parseBody(data: string): Record<string, unknown> {
 
 // The tab's comment threads and actions (docs/specs/013-workspace/inbox.md §2.1), replaced whole. `tab` null: the
 // tab has gone, and its rows with it.
-function collabStatements({
-  env,
-  documentId,
-  tabId,
-  tab,
-  collab,
-}: TabUnitInput): Telling {
+function collabStatements({ env, documentId, tabId, tab, collab }: TabUnitInput): Telling {
   const { rows, anchor } = collab;
   const unit = {
     documentId,
@@ -275,13 +266,7 @@ function collabStatements({
 
 // What the Inbox shows of the tab's form (docs/specs/030-forms/forms.md "Hearing about responses"): its name, its
 // heading and the board its responses land on, on the tab's form links.
-function formLinkStatements({
-  env,
-  documentId,
-  tabId,
-  tab,
-  body,
-}: TabUnitInput): Telling {
+function formLinkStatements({ env, documentId, tabId, tab, body }: TabUnitInput): Telling {
   if (!tab) return telling([]);
   const shown = formLinkShown(tab.name, body);
   return telling([
@@ -352,10 +337,7 @@ function searchStatements({
   tab,
   body,
   storedTexts,
-}: Pick<
-  TabUnitInput,
-  'env' | 'documentId' | 'tabId' | 'tab' | 'body' | 'storedTexts'
->): Telling {
+}: Pick<TabUnitInput, 'env' | 'documentId' | 'tabId' | 'tab' | 'body' | 'storedTexts'>): Telling {
   if (!tab || tab.drawing_of) return contentSearchStatements(env, documentId, tabId, '', null);
   const text = tabSearchText({ ...body, name: tab.name }, storedTexts);
   return contentSearchStatements(env, documentId, tabId, tab.name, text);
@@ -540,10 +522,7 @@ async function documentTeam(env: DocumentEnv, documentId: string): Promise<strin
 }
 
 // The cards' content search row, under ITEMS_SEARCH_KEY; no cards deletes it.
-async function itemsSearchStatements(
-  env: DocumentEnv,
-  documentId: string,
-): Promise<Telling> {
+async function itemsSearchStatements(env: DocumentEnv, documentId: string): Promise<Telling> {
   const text = itemsSearchText(await listItems(env, documentId));
   return contentSearchStatements(env, documentId, ITEMS_SEARCH_KEY, '', text);
 }

@@ -37,7 +37,10 @@ async function usage(ctx: RouteContext): Promise<Response> {
   if (!ctx.env.FILES) return refusedBlob('files_unavailable', {});
   const caller = requireOwner(ctx);
   if (caller instanceof Response) return caller;
-  return json({ ...(await blobUsage(ctx.env, caller)), allowanceBytes: filesAllowance(ctx.env, caller) });
+  return json({
+    ...(await blobUsage(ctx.env, caller)),
+    allowanceBytes: filesAllowance(ctx.env, caller),
+  });
 }
 
 async function storeInOneRequest(ctx: RouteContext, door: BlobDoor): Promise<Response> {

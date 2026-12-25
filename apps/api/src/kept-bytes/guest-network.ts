@@ -29,9 +29,10 @@ export async function noteGuestNetwork(
   const network = clientNetwork(address);
   const noted = `${network} ${Math.floor(now / DAY_MS)}`;
   if (remembered.get(guest.id) === noted) return;
-  const tag = (
-    await sha256Hex(new TextEncoder().encode(`kept-bytes:network:v1:${network}`))
-  ).slice(0, 32);
+  const tag = (await sha256Hex(new TextEncoder().encode(`kept-bytes:network:v1:${network}`))).slice(
+    0,
+    32,
+  );
   await env.DB.prepare(
     `INSERT INTO guest_networks (owner_id, network, seen_at) VALUES (?1, ?2, ?3)
      ON CONFLICT (owner_id) DO ${guest.proven ? 'UPDATE SET network = excluded.network, seen_at = excluded.seen_at' : 'NOTHING'}`,
@@ -42,13 +43,14 @@ export async function noteGuestNetwork(
   if (guest.proven) remembered.set(guest.id, noted);
 }
 
-/** Deletes the networks of guests who wrote nothing since `cutoff`. Answers the rows deleted. */
+/** Deletes the networks of guests who wrote nothing since `cutoff`, and the count of people who keep nothing. */
 export async function deleteOldGuestNetworks(
   env: Pick<Env, 'DB'>,
   cutoff: number,
 ): Promise<number> {
-  const result = await env.DB.prepare('DELETE FROM guest_networks WHERE seen_at < ?')
-    .bind(cutoff)
-    .run();
-  return result.meta.changes ?? 0;
+  const [networks] = await env.DB.batch([
+    env.DB.prepare('DELETE FROM guest_networks WHERE seen_at < ?').bind(cutoff),
+    env.DB.prepare('DELETE FROM kept_owners WHERE bytes = 0'),
+  ]);
+  return networks?.meta.changes ?? 0;
 }

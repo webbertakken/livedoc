@@ -45,7 +45,7 @@ const keyOf = (n: number) => n.toString(16).padStart(64, '0') as BlobKey;
 
 // A blob stored for the owner at that time, with bytes in the bucket.
 async function stored(owner: string, of: BlobKey, at: number): Promise<string> {
-  const object = await claimBlob(db.env, owner, of, PDF.byteLength, null, at);
+  const object = (await claimBlob(db.env, owner, of, PDF.byteLength, null, at))!;
   await bucket.put(object, PDF);
   await markBlobStored(db.env, owner, of, PDF.byteLength, at);
   return object;
@@ -193,8 +193,9 @@ describe('the sweep', () => {
   });
 
   // "waits while any document has not pushed yet"
-  it('waits while any document has not pushed what it holds', async () => {
+  it('waits for the blobs of an owner whose document has not pushed, and for nobody else’s', async () => {
     await stored('ada', key, OLD);
+    const others = await stored('grace', key, OLD);
     db.sql
       .prepare(
         "INSERT INTO documents (id, owner_id, name, saved_at, created_at, shareable) VALUES ('X', 'ada', 'X', 1, 1, 0)",
@@ -202,9 +203,9 @@ describe('the sweep', () => {
       .run();
     await db.flush();
     db.sql.prepare("UPDATE documents SET content_summary = NULL WHERE id = 'X'").run();
-    expect((await sweep()).blobs).toBe(0);
-    expect(console.log).toHaveBeenCalledWith('[blob-store] sweep-paused documents=1');
+    expect((await sweep()).blobs).toBe(1);
     expect(bucket.objects.size).toBe(1);
+    expect(bucket.objects.has(others)).toBe(false);
   });
 
   // "a run that would delete more than half of the old blobs, and more than FILE_SWEEP_TRIPWIRE_MIN of them,
@@ -321,7 +322,7 @@ describe('unfinished uploads and claims', () => {
   });
 
   it('forgets a claim never stored, and whatever storage has under it', async () => {
-    const object = await claimBlob(db.env, 'ada', key, PDF.byteLength, null, ABANDONED);
+    const object = (await claimBlob(db.env, 'ada', key, PDF.byteLength, null, ABANDONED))!;
     await bucket.put(object, PDF);
     await sweep();
     expect(bucket.objects.size).toBe(0);

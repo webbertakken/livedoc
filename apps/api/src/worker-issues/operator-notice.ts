@@ -8,7 +8,11 @@ import { workerIssuesLedger } from './ledger-client';
 import { operatorAddress } from './operator-email';
 
 /** Whether there is nothing more to do: it went, or this host has nobody to tell. Never throws. */
-export async function tellOperator(env: Env, notice: OperatorNotice, now: number): Promise<boolean> {
+export async function tellOperator(
+  env: Env,
+  notice: OperatorNotice,
+  now: number,
+): Promise<boolean> {
   try {
     if (!emailEnabled(env)) return true;
     const to = await operatorAddress(env, workerIssuesLedger(env), now);
