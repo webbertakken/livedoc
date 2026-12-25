@@ -238,6 +238,21 @@ simple = { limit = 120, period = 60 }
 [triggers]
 crons = ["0 3 * * *", "* * * * *"]
 
+# What one network may read in a minute, in units (docs/specs/016-platform/read-limit.md): one for each read and one
+# for every 4 ms the database worked for it. Stored files have a count of their own, as one page shows many. Absent
+# binding: no read is held.
+[[unsafe.bindings]]
+name = "READ_RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "7040"
+simple = { limit = 2000, period = 60 }
+
+[[unsafe.bindings]]
+name = "PICTURE_READ_RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "7041"
+simple = { limit = 6000, period = 60 }
+
 # Per-IP rate limiter for the AI assistance endpoint (POST /api/ai,
 # docs/specs/007-editor/ai-assistance.md). Separate namespace so AI abuse never eats into document-write
 # or telemetry budgets. 20 requests / 60s per IP is generous for a

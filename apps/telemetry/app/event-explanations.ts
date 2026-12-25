@@ -747,6 +747,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Email|Sent|FirstShare': "An email went out marking someone's first time sharing a document.",
   'Email|Sent|Milestone':
     'An email went out congratulating someone on reaching a document-count milestone.',
+  'Email|Sent|OperatorNotice':
+    'The operator was emailed something about the host itself, such as its database being overloaded.',
   'Email|Sent|TeamInviteReminder1':
     'A reminder went out about a team invite nobody had answered, a day after it was sent.',
   'Email|Sent|TeamInviteReminder2':

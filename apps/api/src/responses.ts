@@ -163,7 +163,7 @@ export function imagesUnavailable(): Response {
 }
 
 export function rateLimited(): Response {
-  return json({ error: 'rate_limited' }, { status: 429 });
+  return json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': '60' } });
 }
 
 // session-only surfaces (teams, docs/specs/013-workspace/teams.md). Unlike missingAuth() below —

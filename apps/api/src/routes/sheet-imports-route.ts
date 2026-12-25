@@ -12,6 +12,7 @@ import {
   type WebImportAnswer,
   type WebImportRequest,
 } from '@livedoc/sheets';
+import { isCallerLimited } from '../caller-limit';
 import { allowWorkbookImports, readWorkbook } from '../db/workbook';
 import { fetchPublicPage } from '../public-fetch';
 import { fetchSheetImage } from './sheet-image-route';
@@ -92,8 +93,13 @@ export async function fetchImport(
     const hit = await cache.match(key);
     if (hit) return json(await hit.json());
   }
-  const limiter = ctx.env.SHEET_IMPORT_RATE_LIMITER;
-  if (limiter && !(await limiter.limit({ key: `sheet-import:${documentId}` })).success) {
+  const limited = await isCallerLimited(ctx, ctx.env.SHEET_IMPORT_RATE_LIMITER, {
+    name: 'sheet-import',
+    id: documentId,
+    asker: ctx.resolveOwner(),
+    fetches: true,
+  });
+  if (limited) {
     console.info('[imports] refused', { documentId, host, reason: 'rate_limited' });
     return rateLimited();
   }
