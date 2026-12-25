@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -119,10 +119,11 @@ const SKIP_DIRS = new Set([
 ]);
 
 function sources(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const { name } = entry;
     const path = join(dir, name);
     if (SKIP_DIRS.has(name)) continue;
-    if (statSync(path).isDirectory()) sources(path, out);
+    if (entry.isDirectory()) sources(path, out);
     else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(path);
   }
   return out;
