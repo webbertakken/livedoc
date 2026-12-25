@@ -125,6 +125,7 @@ import { resolveWorkbenchSession } from './auth/workbench-session';
 import { isShareLinkList, withVisitOpened } from './auth/read-only-caller';
 import { workbenchRefusal } from './auth/workbench-confinement';
 import { sweepWorkbench } from './db/workbench';
+import { sweepImageStrip } from './image-strip-sweep';
 import {
   deleteOldGuestNetworks,
   GUEST_NETWORK_KEPT_MS,
@@ -783,6 +784,13 @@ const worker = {
       ctx.waitUntil(
         sweepContentMoves(env, Date.now()).catch((err: unknown) =>
           console.error('[content-move] sweep failed', err),
+        ),
+      );
+      // docs/specs/009-elements/images.md "What a stored picture holds": pictures stored under an older rule are
+      // stripped by today's; idle once each has passed it.
+      ctx.waitUntil(
+        sweepImageStrip(env).catch((err: unknown) =>
+          console.error('[images] strip.sweep_failed', err),
         ),
       );
       // docs/specs/017-telemetry/telemetry.md "The stored summary": every five minutes, the public summary anew.

@@ -6,7 +6,7 @@ describe('failureFromUploadError', () => {
   it.each([
     ['gallery_full', 403, 'gallery-full'],
     ['unsupported_type', 415, 'unsupported'],
-    ['malformed_jpeg', 415, 'unsupported'],
+    ['malformed_image', 415, 'unsupported'],
     ['file_too_large', 413, 'too-large'],
     ['images_unavailable', 503, 'images-unavailable'],
   ] as const)('maps the %s token', (code, status, failure) => {

@@ -2,6 +2,7 @@
 // metadata + owner. Which documents place each image comes from the image
 // reference index (db/image-refs.ts), never from a tab body.
 
+import { IMAGE_STRIP_RULE } from '@livedoc/api-schema';
 import { imageRowToSummary, type ImageRow } from '../image-row';
 import type { Env, ImageSummary } from '../types';
 
@@ -41,7 +42,7 @@ export async function getImage(env: Env, id: string): Promise<{ ownerId: string 
 // The per-owner caps (docs/specs/009-elements/images.md "Size cap"); null = no cap.
 type ImageCaps = { maxImages: number | null; maxBytes: number | null };
 
-// Inserts the row only while the owner stays within the caps. The check rides
+// Inserts the row of bytes that passed today's strip rule (gallery-store.ts), only while the owner stays within the caps. The check rides
 // inside the INSERT, so it is atomic: concurrent uploads that each saw room in
 // an earlier totals query cannot all land (the import pipeline uploads three
 // at once). Returns null when the caps refused it.
@@ -63,8 +64,9 @@ export async function insertImage(
   const result = await env.DB.prepare(
     // OR IGNORE: a concurrent upload of the same bytes holds (owner_id, sha256) already; nothing is inserted
     // and the caller answers with that one (routes/images.ts).
-    `INSERT OR IGNORE INTO images (id, owner_id, content_type, byte_size, width, height, sha256, original_name, created_at)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT OR IGNORE INTO images
+       (id, owner_id, content_type, byte_size, width, height, sha256, original_name, created_at, strip_rule)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?12
      WHERE (?10 IS NULL OR (SELECT COUNT(*) FROM images WHERE owner_id = ?2) < ?10)
        AND (?11 IS NULL OR (SELECT COALESCE(SUM(byte_size), 0) FROM images WHERE owner_id = ?2) + ?4 <= ?11)`,
   )
@@ -80,6 +82,7 @@ export async function insertImage(
       createdAt,
       caps.maxImages,
       caps.maxBytes,
+      IMAGE_STRIP_RULE,
     )
     .run();
   if (!result.meta.changes) return null;

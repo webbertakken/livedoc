@@ -62,7 +62,7 @@ describe('uploadRefusalOf', () => {
   it.each([
     [Response.json({ error: 'file_too_large' }, { status: 413 }), 'too_large'],
     [Response.json({ error: 'unsupported_type' }, { status: 415 }), 'unreadable'],
-    [Response.json({ error: 'malformed_jpeg' }, { status: 415 }), 'unreadable'],
+    [Response.json({ error: 'malformed_image' }, { status: 415 }), 'unreadable'],
     [Response.json({ error: 'images_unavailable' }, { status: 503 }), 'unavailable'],
     [new Response('down', { status: 503 }), 'unavailable'],
     [new Response('oops', { status: 500 }), 'failed'],

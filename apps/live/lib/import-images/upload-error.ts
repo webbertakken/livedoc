@@ -7,7 +7,7 @@ import type { ImportImageFailure } from './types';
 const BY_CODE: Record<string, ImportImageFailure> = {
   gallery_full: 'gallery-full',
   unsupported_type: 'unsupported',
-  malformed_jpeg: 'unsupported',
+  malformed_image: 'unsupported',
   file_too_large: 'too-large',
   images_unavailable: 'images-unavailable',
 };

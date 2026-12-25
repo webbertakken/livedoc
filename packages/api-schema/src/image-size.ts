@@ -3,15 +3,9 @@
 // memory follows the pixels, not the bytes (a flat 8000x8000 PNG is 0.19 MB on disk and 256 MB decoded). Pure and
 // worker-safe; reads only the first bytes it needs and never decodes.
 
-type PixelSize = { width: number; height: number };
+import { tag, u16be, u16le, u24le, u32be } from './image-bytes';
 
-const u16be = (b: Uint8Array, i: number) => (b[i]! << 8) | b[i + 1]!;
-const u16le = (b: Uint8Array, i: number) => b[i]! | (b[i + 1]! << 8);
-const u24le = (b: Uint8Array, i: number) => b[i]! | (b[i + 1]! << 8) | (b[i + 2]! << 16);
-const u32be = (b: Uint8Array, i: number) =>
-  ((b[i]! << 24) >>> 0) + (b[i + 1]! << 16) + u16be(b, i + 2);
-const tag = (b: Uint8Array, i: number, text: string) =>
-  [...text].every((ch, k) => b[i + k] === ch.charCodeAt(0));
+type PixelSize = { width: number; height: number };
 
 // JPEG start-of-frame markers carry the size: C0-CF, except C4 (Huffman tables), C8 (reserved) and CC (arithmetic
 // coding conditioning), which are other segments.

@@ -2,10 +2,9 @@
 // upload meets, wherever its bytes come from: an upload's body (routes/images.ts) or a picture of a file opened
 // (docs/specs/034-text-documents/objects.md "Where the bytes live"). Pure of HTTP: it answers what happened, and the
 // caller says it in its own words.
-import { sha256Hex, type ImageSummary } from '@livedoc/api-schema';
+import { sha256Hex, strippedImage, type ImageSummary } from '@livedoc/api-schema';
 import { findImageBySha, imageTotalsByOwner, insertImage } from './db';
 import { sniffImageType } from './image-sniff';
-import { stripJpegMetadata } from './image-strip';
 import { MAX_IMAGE_BYTES } from './limits';
 import { parsePositiveCap } from './positive-cap';
 import type { Env } from './types';
@@ -23,7 +22,7 @@ export type GalleryFull = {
 export type GalleryStoreRefusal =
   | { error: 'file_too_large'; limitBytes: number }
   | { error: 'unsupported_type' }
-  | { error: 'malformed_jpeg' }
+  | { error: 'malformed_image' }
   | { error: 'upload_conflict' }
   | GalleryFull;
 
@@ -66,8 +65,8 @@ export async function galleryRoom(
 
 /**
  * Stores the bytes as the owner's gallery image: the size cap, the type its first bytes are (which must be the one
- * declared), dedupe on the owner and the SHA-256 of the bytes, JPEG metadata stripped, the bytes put before the row,
- * and the caps refused atomically by the insert. Bytes no row names are never left behind.
+ * declared), dedupe on the owner and the SHA-256 of the bytes, the picture alone kept of them, the bytes put before the
+ * row, and the caps refused atomically by the insert. Bytes no row names are never left behind.
  * Answers the image, or why it was refused. The caller needs `env.IMAGES`.
  */
 export async function storeGalleryImage(
@@ -87,20 +86,14 @@ export async function storeGalleryImage(
   const sniffed = sniffImageType(new Uint8Array(bytes.slice(0, 16)));
   if (!sniffed || sniffed !== input.contentType) return { ok: false, error: 'unsupported_type' };
   // The ORIGINAL bytes are hashed (the client's X-Image-Sha256 is of them too), so the same file dedupes
-  // predictably though the stored bytes may lose a JPEG's metadata.
+  // predictably though the stored bytes hold the picture alone.
   const sha = await sha256Hex(bytes);
   const existing = await findImageBySha(env, ownerId, sha);
   if (existing) return { ok: true, image: existing, deduped: true };
-  // EXIF GPS, camera serial, JFIF / ICC / comment markers leave before the bytes are kept (image-strip.ts); a
-  // malformed JPEG is refused rather than kept with what it would leak.
-  let stored: ArrayBuffer = bytes;
-  if (sniffed === 'image/jpeg') {
-    try {
-      stored = stripJpegMetadata(bytes);
-    } catch {
-      return { ok: false, error: 'malformed_jpeg' };
-    }
-  }
+  // The place, the camera, a film behind the picture: what it says beside itself leaves before the bytes are kept
+  // (images.md "What a stored picture holds"). One that cannot be read is refused rather than kept with what it holds.
+  const stored = await strippedImage(sniffed, new Uint8Array(bytes));
+  if (!stored) return { ok: false, error: 'malformed_image' };
   const caps = galleryCaps(env);
   const id = crypto.randomUUID();
   await env.IMAGES.put(id, stored, {

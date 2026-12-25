@@ -42,7 +42,7 @@ function storeRefused(refusal: GalleryStoreRefusal): Response {
       return json(refusal, { status: 413 });
     case 'unsupported_type':
       return json({ ...refusal, acceptedTypes: ACCEPTED_IMAGE_TYPES }, { status: 415 });
-    case 'malformed_jpeg':
+    case 'malformed_image':
       return json(refusal, { status: 415 });
     case 'gallery_full':
       return json(refusal, { status: 403 });

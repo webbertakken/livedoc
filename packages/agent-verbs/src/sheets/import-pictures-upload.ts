@@ -12,7 +12,7 @@ type Why = Extract<PictureStored, { ok: false }>['why'];
 const REFUSED: Readonly<Record<string, Why>> = {
   file_too_large: 'too_large',
   unsupported_type: 'unreadable',
-  malformed_jpeg: 'unreadable',
+  malformed_image: 'unreadable',
   gallery_full: 'gallery_full',
   images_unavailable: 'unavailable',
 };

@@ -1230,6 +1230,9 @@ importers:
       '@livedoc/items':
         specifier: workspace:*
         version: link:../items
+      '@livedoc/office-packages':
+        specifier: workspace:*
+        version: link:../office-packages
       '@livedoc/sheets':
         specifier: workspace:*
         version: link:../sheets
@@ -1240,6 +1243,9 @@ importers:
       '@livedoc/vitest-config':
         specifier: workspace:*
         version: link:../vitest-config
+      jpeg-js:
+        specifier: 0.4.4
+        version: 0.4.4
       oxlint:
         specifier: ^1.88.0
         version: 1.94.0(oxlint-tsgolint@7.0.2008)

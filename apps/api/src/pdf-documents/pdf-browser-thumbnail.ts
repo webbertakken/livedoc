@@ -3,6 +3,7 @@
 // sent. It is for display only: checked as a JPEG of the sizes allowed, stripped of its metadata, stored apart from
 // the snapshots drawn from it, and placed by this module in an SVG of its own making, so nothing in it reaches a
 // page as markup.
+import { strippedJpeg } from '@livedoc/api-schema';
 import { markup } from '@livedoc/icons/markup-tag';
 import { tabKindOf, type Tab } from '@livedoc/document';
 import { pictureHeader } from '@livedoc/office-packages';
@@ -16,7 +17,6 @@ import {
   snapshotKeys,
 } from '../db/snapshot-keys';
 import { getTabBody } from '../db/tabs';
-import { stripJpegMetadata } from '../image-strip';
 import type { DocumentEnv } from '../types';
 
 export type PdfThumbnailRefusal = 'thumbnail_invalid' | 'thumbnail_too_large';
@@ -37,11 +37,8 @@ export function checkPdfThumbnail(
   const header = pictureHeader(bytes);
   if (header?.mediaType !== 'image/jpeg' || !sideOk(header.width) || !sideOk(header.height))
     return { ok: false, name: 'thumbnail_invalid' };
-  try {
-    return { ok: true, jpeg: new Uint8Array(stripJpegMetadata(bytes.slice().buffer)) };
-  } catch {
-    return { ok: false, name: 'thumbnail_invalid' };
-  }
+  const jpeg = strippedJpeg(bytes);
+  return jpeg ? { ok: true, jpeg } : { ok: false, name: 'thumbnail_invalid' };
 }
 
 /** A white page holding the picture: always light paper. */

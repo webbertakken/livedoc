@@ -1,6 +1,7 @@
 // docs/specs/009-elements/images.md "Size cap", "Dedupe": storing one image in an owner's gallery, wherever its bytes
 // come from; and docs/specs/034-text-documents/objects.md "Where the bytes live": a file's pictures meet the same checks.
 import { sha256Hex } from '@livedoc/api-schema';
+import { phonePhoto, png, toldBy } from '@livedoc/api-schema/testing-photos';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './types';
 
@@ -12,9 +13,7 @@ vi.mock('./db', () => db);
 import { galleryFull, galleryRoom, hasImageStore, storeGalleryImage } from './gallery-store';
 import { MAX_IMAGE_BYTES } from './limits';
 
-const PNG = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3, 4,
-]);
+const PNG = png();
 
 const bucket = () => ({ put: vi.fn(), delete: vi.fn(), get: vi.fn() });
 const envOf = (images = bucket(), vars: Record<string, string> = {}) =>
@@ -85,13 +84,28 @@ describe('storeGalleryImage', () => {
     });
   });
 
-  it('refuses a malformed JPEG rather than keep what it would leak', async () => {
+  it('keeps the picture alone: no place, no phone and no film behind it', async () => {
+    db.findImageBySha.mockResolvedValue(null);
+    db.insertImage.mockImplementation(async (_env: Env, row: { byteSize: number }) => row);
+    const images = bucket();
+    const photo = phonePhoto(6);
+    expect(toldBy(photo)).toHaveLength(3);
+    await storeGalleryImage(envOf(images), 'owner-1', input(photo, 'image/jpeg'));
+    const kept = images.put.mock.calls[0]![1] as Uint8Array;
+    expect(toldBy(kept)).toEqual([]);
+    expect(db.insertImage.mock.calls[0]![1]).toMatchObject({
+      byteSize: kept.length,
+      sha256: await sha256Hex(photo.slice().buffer),
+    });
+  });
+
+  it('refuses a picture that cannot be read rather than keep what it holds', async () => {
     db.findImageBySha.mockResolvedValue(null);
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     const images = bucket();
     expect(await storeGalleryImage(envOf(images), 'owner-1', input(jpeg, 'image/jpeg'))).toEqual({
       ok: false,
-      error: 'malformed_jpeg',
+      error: 'malformed_image',
     });
     expect(images.put).not.toHaveBeenCalled();
   });

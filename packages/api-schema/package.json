@@ -8,7 +8,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./workbook-kept": "./src/workbook-kept.ts"
+    "./workbook-kept": "./src/workbook-kept.ts",
+    "./testing-photos": "./src/image-strip/testing-photos.ts",
+    "./image-bytes": "./src/image-bytes.ts"
   },
   "scripts": {
     "lint": "oxlint",
@@ -20,11 +22,13 @@
     "@livedoc/document": "workspace:*",
     "@livedoc/forms": "workspace:*",
     "@livedoc/items": "workspace:*",
+    "@livedoc/office-packages": "workspace:*",
     "@livedoc/sheets": "workspace:*"
   },
   "devDependencies": {
     "@livedoc/oxlint-config": "workspace:*",
     "@livedoc/vitest-config": "workspace:*",
+    "jpeg-js": "0.4.4",
     "oxlint": "^1.88.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"

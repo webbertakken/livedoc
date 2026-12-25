@@ -4,6 +4,7 @@
 import {
   base64ToBytes,
   sniffImageType,
+  strippedImage,
   type BugReporter,
   type BugReportScreenshot,
   type BugReportScreenshotType,
@@ -40,10 +41,13 @@ export async function putBugScreenshot(
 ): Promise<ScreenshotPut> {
   const bytes = base64ToBytes(screenshot.data);
   if (!bytes || sniffImageType(bytes) !== screenshot.contentType) return { kind: 'mismatch' };
+  // Its place, its camera and what lies behind it stay with the reporter (images.md "What a stored picture holds").
+  const picture = await strippedImage(screenshot.contentType, bytes);
+  if (!picture) return { kind: 'mismatch' };
   if (!env.BUG_SCREENSHOTS) return { kind: 'unstored', why: 'no_bucket' };
   const key = `${await reporterTag(reporter)}/${crypto.randomUUID()}.${EXTENSION[screenshot.contentType]}`;
   try {
-    await env.BUG_SCREENSHOTS.put(`${PREFIX}${key}`, bytes, {
+    await env.BUG_SCREENSHOTS.put(`${PREFIX}${key}`, picture, {
       httpMetadata: { contentType: screenshot.contentType },
     });
   } catch (error) {
