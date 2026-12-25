@@ -134,7 +134,9 @@ A ceiling on emails is counted in one place, `apps/api/src/email/mail-allowance.
 - **The account is counted**, whatever session, token, team or workbench asks. A reminder counts for whoever sent the
   invite. A visitor who reports abuse has no account, so only the mailbox and the totals count.
 - **A sign-in code always finds room.** The provider's day may touch two UTC days, and twice 35% is still less than it
-  sends. Sign-in codes take nothing from these ceilings.
+  sends. Sign-in codes take nothing from these ceilings: they have
+  [their own](auth-and-guest-access.md#how-often-a-code-may-be-asked-for), a tenth of the provider's day for codes that
+  strangers ask for, and accounts keep what is left.
 - **The provider's day** is `EMAIL_DAILY_LIMIT`, 1000 when unset, which is what Cloudflare Email Service allows
   docs.nu. A deployment whose provider sends fewer sets it.
 - **Over a ceiling the email is not sent, and what it was about still stands.** It is not queued, and it is no failure
