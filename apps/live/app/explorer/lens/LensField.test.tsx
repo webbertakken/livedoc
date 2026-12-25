@@ -107,7 +107,7 @@ describe('LensField', () => {
     render(<Harness />);
     type('made-by:ai ');
     expect(lensString()).toBe('made-by:ai ');
-    expect(screen.getByRole('button', { name: 'Remove filter Made by AI' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove filter Made by: Generated' })).toBeTruthy();
   });
 
   it('marks a value that would match nothing, never hiding it', () => {
@@ -119,7 +119,7 @@ describe('LensField', () => {
     ];
     render(<Harness subjects={subjects} />);
     type('made-by:');
-    expect(screen.getByRole('option', { name: 'Made by AI, Made by AI, no matches' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Generated, Made by, no matches' })).toBeTruthy();
     expect(screen.getByText('No matches')).toBeTruthy();
   });
 

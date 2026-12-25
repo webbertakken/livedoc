@@ -26,20 +26,33 @@ import { composeField, removePill, settleField, splitField, writeDraft } from '.
 // "The field"): the lens string's tokens as removable pills, then the draft in a WAI-ARIA combobox
 // with a listbox of suggestions. One line high; pills and text scroll sideways inside it.
 
+/** How a design draws the field (docs/specs/013-workspace/explorer-designs.md); what it does never changes. */
+export type LensFieldLook = {
+  wrap: string;
+  box: string;
+  glyph: number;
+  input: string;
+};
+
 const FIELD_PLACEHOLDER = 'Search or filter documents';
 
-const LOOK = {
+const LOOK: LensFieldLook = {
   wrap: 'relative w-full sm:w-64 lg:w-[22rem]',
   box: 'h-field gap-2 rounded-control border border-slate-300 bg-white pl-2 pr-1 text-body focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/40 dark:border-slate-600 dark:bg-slate-900',
   glyph: 16,
   input: 'text-body',
-} as const;
+};
 
 export function LensField({
   lens,
   subjects,
+  look = LOOK,
+  autoFocus = false,
 }: {
   lens: ExplorerLens;
+  look?: LensFieldLook;
+  /** Takes the caret as the page opens: a design built around typing. */
+  autoFocus?: boolean;
   /** The rows the current view's lens reads, for marking a suggestion that matches nothing. */
   subjects: readonly LensSubject[];
 }) {
@@ -58,7 +71,6 @@ export function LensField({
   const [active, setActive] = useState(-1);
   // Backspace at the start selects the last pill first; a second press removes it.
   const [selectedPill, setSelectedPill] = useState(false);
-  const look = LOOK;
 
   const suggestions = useMemo<LensSuggestion[]>(
     () => (caret === null ? [] : suggestTokens(input, caret, { ...context, subjects, now })),
@@ -221,6 +233,7 @@ export function LensField({
           aria-controls={listId}
           aria-activedescendant={activeSuggestion ? optionId(activeSuggestion) : undefined}
           autoComplete="off"
+          autoFocus={autoFocus}
           spellCheck={false}
           placeholder={pills.length === 0 ? FIELD_PLACEHOLDER : undefined}
           value={parts.draft}

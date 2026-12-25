@@ -1,6 +1,6 @@
 // Tools › Create a New Form's document (docs/specs/029-sheets/settings.md "Create a New Form"): "Untitled Form", one
 // Form tab holding a blank form (030-forms/forms.md "Starting a form") whose responses go to the spreadsheet's new
-// sheet, filed where Make a Copy files a copy (null: the root of My Documents).
+// sheet, filed where Make a Copy files a copy (null: the root of Documents).
 import type { Tab } from '@livedoc/document';
 import { FORM_VERSION, newFormPartId, UNTITLED_FORM, type FormDefinition } from '@livedoc/forms';
 

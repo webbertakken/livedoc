@@ -28,7 +28,7 @@ test('a signed version a rewrite left behind is listed, and opens in version his
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(1));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);

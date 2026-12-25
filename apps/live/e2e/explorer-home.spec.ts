@@ -86,7 +86,7 @@ test('the Explorer lands on Home: Jump Back In, then Recent Activity, no Timelin
     name: /^(Sam and Priya|Priya and Sam) commented and edited in Payments architecture/,
   });
   await expect(summary).toHaveAttribute('aria-expanded', 'false');
-  await expect(summary).toContainText('My Documents');
+  await expect(summary).toContainText('Documents');
   await summary.click();
   await expect(summary).toHaveAttribute('aria-expanded', 'true');
   const actions = page.locator(`#${await summary.getAttribute('aria-controls')}`);

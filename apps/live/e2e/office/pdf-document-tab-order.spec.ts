@@ -13,7 +13,7 @@ test('Tab walks the marks in reading order and Enter opens a thread', async ({
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Tabs.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);

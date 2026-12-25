@@ -11,7 +11,7 @@ import type {
   TemplateValue,
 } from './dimensions';
 
-/** A space as the lens names it: My Documents, Shared With Me, or one team by id. */
+/** A space as the lens names it: Documents, Shared With Me, or one team by id. */
 export type SpaceValue = 'mine' | 'shared' | `team:${string}`;
 
 /** The value type of each dimension. */
@@ -100,7 +100,7 @@ export type LensSubject = {
   savedAt: number;
   space: SpaceValue;
   people: PeopleValue;
-  madeByAi: boolean | null;
+  madeBy: MadeByValue | null;
   opensIn: OpensInValue | null;
   kind: KindValue | null;
   template: TemplateValue | null;

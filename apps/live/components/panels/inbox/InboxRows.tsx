@@ -188,14 +188,14 @@ export const InboxRow = memo(function InboxRow({
           >
             {f.who}
           </span>
-          <span className="shrink-0 text-supporting tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="shrink-0 text-supporting tabular-nums text-slate-600 dark:text-slate-400">
             {formatRelativeTimeShort(now - entry.at)}
           </span>
         </span>
         <span className="block truncate text-body text-slate-900 dark:text-slate-100">
           {f.title}
         </span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1 text-supporting text-slate-500 dark:text-slate-400">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1 text-supporting text-slate-600 dark:text-slate-400">
           {f.reason ? (
             <span
               data-inbox-reason={f.reason.kind}

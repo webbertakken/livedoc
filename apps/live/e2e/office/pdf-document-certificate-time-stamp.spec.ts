@@ -51,7 +51,7 @@ test('signing with a trusted time stamp from the host’s authority', async ({
   const answering = { now: false };
   await hostWithAuthority(page, answering);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Minutes.pdf', await textPdf(1));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -100,7 +100,7 @@ test('Sign without it signs with this computer’s time where the authority does
   await page.setViewportSize({ width: 1280, height: 1000 });
   await hostWithAuthority(page, { now: false });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Minutes.pdf', await textPdf(1));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -130,7 +130,7 @@ test('a time stamp alone replaces the stored file, listed by its authority', asy
   await page.setViewportSize({ width: 1280, height: 1000 });
   await hostWithAuthority(page, { now: true });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Minutes.pdf', await textPdf(1));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

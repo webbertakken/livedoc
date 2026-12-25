@@ -13,7 +13,7 @@ test('a protected PDF asks for its password, says a wrong one, and opens with th
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await protectedPdf({ userPassword: 'open sesame' }));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
 
@@ -55,7 +55,7 @@ test('a PDF encrypted to certificates is refused by name, with Download', async 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Sealed.pdf', lockedPdf('/Adobe.PubSec'));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
 
@@ -82,7 +82,7 @@ test('a PDF that asks not to be changed opens in Viewing until its permissions p
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const asking = await protectedPdf({
     ownerPassword: 'owner',
     permissions: { modify: false, annotate: false, fillForms: false, assemble: false },
@@ -129,7 +129,7 @@ test('a damaged PDF opens repaired, and says so with its Details', async ({ page
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Damaged.pdf', spoiled(await textPdf(2)));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

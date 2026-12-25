@@ -21,7 +21,7 @@ test('a stamp and a Text made on a page the file turns read upright', async ({
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = rotatedPdf();
   await dropPdf(page, 'Turned page.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -84,7 +84,7 @@ test('a Note and a fill Line made on a page the file turns read upright', async 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = rotatedPdf();
   await dropPdf(page, 'Turned glyphs.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

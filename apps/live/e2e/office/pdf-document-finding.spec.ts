@@ -10,6 +10,7 @@ import {
   mintSignedGuest,
   ownerHeaders,
   test,
+  withDocumentsOpen,
 } from '../fixtures';
 import { sha256 } from './pdf-document-pages';
 
@@ -99,6 +100,7 @@ test('a PDF lands in PDFs, is found by its Kind, and shows its page glyph', asyn
   });
 
   // PDFs is offered as every kind's default folder is.
+  await withDocumentsOpen(page);
   await page.goto('/explorer/all');
   const row = nav(page).getByRole('treeitem', { name: 'Papers' });
   await expect(row).toBeVisible({ timeout: 30_000 });

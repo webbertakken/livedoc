@@ -29,9 +29,9 @@ describe('ownerWords', () => {
 describe('locationWords', () => {
   it('names the place, then its folders', () => {
     expect(locationWords({ place: 'this-browser' })).toBe('This Browser');
-    expect(locationWords({ place: 'mine', folders: [] })).toBe('My Documents');
+    expect(locationWords({ place: 'mine', folders: [] })).toBe('Documents');
     expect(locationWords({ place: 'mine', folders: ['Plans', '2027'] })).toBe(
-      'My Documents › Plans › 2027',
+      'Documents › Plans › 2027',
     );
     expect(locationWords({ place: 'team', team: 'Design', folders: ['Q3'] })).toBe('Design › Q3');
     expect(locationWords({ place: 'shared' })).toBe('Shared with you');
@@ -59,7 +59,7 @@ describe('officeDetailsRows', () => {
   it('gives Owner, Location, Created and Modified in order', () => {
     expect(officeDetailsRows(facts, null, when)).toEqual([
       { label: 'Owner', value: 'You' },
-      { label: 'Location', value: 'My Documents › Plans' },
+      { label: 'Location', value: 'Documents › Plans' },
       { label: 'Created', value: '28 Nov 2026, 11:20' },
       { label: 'Modified', value: '28 Nov 2026, 11:42' },
     ]);

@@ -271,7 +271,6 @@ async function createDocument(
     body: JSON.stringify({
       id,
       name,
-      source: 'cli',
       createdAt: o.createdAt,
       savedAt: o.modifiedAt,
       markUsed: false,

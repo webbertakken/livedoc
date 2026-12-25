@@ -8,7 +8,7 @@
 // The read moves the Timeline's unread mark on the server, so a successful one clears the badge.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { HomeGroup } from '@livedoc/api-schema';
+import { HOME_WITHIN_REACH_SENT, type HomeGroup } from '@livedoc/api-schema';
 import { apiReadHome } from '@/lib/api-client';
 import { offlineListOpens, type LocalOpenDocument } from '@/lib/offline/offline-opens';
 import { track } from '@/lib/telemetry';
@@ -20,15 +20,22 @@ type HomeStatus = 'loading' | 'ready' | 'error';
 type HomeData = {
   status: HomeStatus;
   jumpBackIn: JumpBackInSet;
+  /** Every document the read holds to reach for, with its measures: what a design's quick view chooses from. */
+  withinReach: JumpBackInSet;
   recentActivity: HomeGroup[];
   /** The unread mark before this visit's first read; undefined when the person never looked. */
   lastSeenAt: number | undefined;
   retry: () => void;
 };
 
-type Loaded = { jumpBackIn: JumpBackInSet; recentActivity: HomeGroup[] };
+type Loaded = {
+  jumpBackIn: JumpBackInSet;
+  withinReach: JumpBackInSet;
+  recentActivity: HomeGroup[];
+};
 
-const EMPTY: Loaded = { jumpBackIn: { mostUsed: [], recent: [] }, recentActivity: [] };
+const NOTHING: JumpBackInSet = { mostUsed: [], recent: [] };
+const EMPTY: Loaded = { jumpBackIn: NOTHING, withinReach: NOTHING, recentActivity: [] };
 
 // The last successful read, one owner's only: a Home mounted again (the editor's Explorer, reopened) draws it at once
 // and refreshes behind it, rather than flashing its skeleton and jumping as the cards arrive.
@@ -79,6 +86,7 @@ export function useHome(ownerId: string | null, onSeen: () => void): HomeData {
         }
         const next = {
           jumpBackIn: jumpBackInSet(home.jumpBackIn, local, Date.now()),
+          withinReach: jumpBackInSet(home.jumpBackIn, local, Date.now(), HOME_WITHIN_REACH_SENT),
           recentActivity: home.recentActivity,
         };
         lastRead = { ownerId, loaded: next };
@@ -102,6 +110,7 @@ export function useHome(ownerId: string | null, onSeen: () => void): HomeData {
   return {
     status,
     jumpBackIn: loaded.jumpBackIn,
+    withinReach: loaded.withinReach,
     recentActivity: loaded.recentActivity,
     lastSeenAt: lastSeenAt?.at,
     retry,

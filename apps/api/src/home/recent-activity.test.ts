@@ -172,7 +172,6 @@ describe('groupRecentActivity', () => {
       personId: 'priya',
       occurredAt: AT,
       detail: 'Fix',
-      automation: false,
     });
   });
 
@@ -214,24 +213,24 @@ describe('groupRecentActivity', () => {
     expect(group!.actions[0]!.verb).toBe('assigned');
   });
 
-  // explorer-home.md "Automation speaks for its person": the label is the event's own via, never a separate actor.
-  it("marks an agent's action as automation, by the person, and leaves a hand action and an unmarked one unlabelled", () => {
+  // explorer-home.md "An agent's work is its person's": a day of edits by hand and through an agent is one.
+  it("folds a person's edits by hand and by agent into one, the newest, and leaves other people's alone", () => {
     const [group] = groupRecentActivity(
       [
         row({ eventId: 'agent', snapshot: { via: 'automation' } }),
         row({ eventId: 'hand', occurredAt: AT - 1, snapshot: { via: 'person' } }),
-        row({ eventId: 'old', occurredAt: AT - 2, eventType: 'comment_added' }),
+        row({ eventId: 'sam', actorId: 'sam', occurredAt: AT - 2 }),
+        row({ eventId: 'comment', occurredAt: AT - 3, eventType: 'comment_added' }),
       ],
       'UTC',
       READER,
     );
-    expect(group!.actions.map((a) => [a.id, a.personId, a.automation])).toEqual([
-      ['agent', 'priya', true],
-      ['hand', 'priya', false],
-      ['old', 'priya', false],
+    expect(group!.actions.map((a) => [a.id, a.personId])).toEqual([
+      ['agent', 'priya'],
+      ['sam', 'sam'],
+      ['comment', 'priya'],
     ]);
-    expect(group!.people.map((p) => p.id)).toEqual(['priya']);
-    expect(group!.summary).toBe(false);
+    expect(group!.people.map((p) => p.id)).toEqual(['priya', 'sam']);
   });
 
   it('drops a row it has no verb for rather than guessing', () => {

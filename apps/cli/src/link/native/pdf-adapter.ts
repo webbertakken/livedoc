@@ -120,7 +120,8 @@ export const PDF_DOCUMENT_ADAPTER: NativeAdapter = {
     try {
       await ctx.api.json('/documents', {
         method: 'POST',
-        body: JSON.stringify({ id: documentId, name, ...placement, source: 'cli', tabs: [tab] }),
+        // No source: a linked folder's file is the person's own, only mirrored here.
+        body: JSON.stringify({ id: documentId, name, ...placement, tabs: [tab] }),
       });
     } catch (error) {
       if (!(error instanceof ApiError) || error.status >= 500 || error.status === 401) throw error;

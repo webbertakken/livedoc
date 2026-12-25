@@ -22,7 +22,7 @@ test('Tools > Protect > Remove hidden information lists what the file hides, and
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = hiddenInformationPdf();
   await dropPdf(page, 'Lease.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -66,7 +66,7 @@ test('Remove hidden information lists what pages hide, and takes hidden text and
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Pages.pdf', hiddenPagesPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -111,7 +111,7 @@ test('Remove hidden information cuts a cropped photograph to what its page shows
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = croppedPicturesPdf(
     [{ content: 'q 100 0 0 100 0 0 cm /Pic Do Q', crop: '0 0 45 100' }],
     RED_BLUE_JPEG,

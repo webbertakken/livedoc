@@ -79,7 +79,7 @@ describe('useSpreadsheetDetails', () => {
       ]);
       expect([...dialog.querySelectorAll('td')].map((td) => td.textContent)).toEqual([
         'You',
-        'My Documents › Plans',
+        'Documents › Plans',
         '28 Nov 2026, 11:20',
         '28 Nov 2026, 11:42',
         'Excel workbook (.xlsx)',

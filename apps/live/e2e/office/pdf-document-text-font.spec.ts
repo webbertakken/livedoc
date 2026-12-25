@@ -37,7 +37,7 @@ test('a text box set in a document font from the toolbar, drawn and written into
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -78,7 +78,7 @@ test('a text box set in another of its page’s fonts, listed with its glyphs an
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await pageFontsPdf();
   const embedded = (popplerOf(stored).fonts.match(/Lora/g) ?? []).length;
   await dropPdf(page, 'Page fonts.pdf', stored);
@@ -123,7 +123,7 @@ test('a text box set bold in its page’s own bold face, and italic in the docum
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await pageFontsPdf();
   const embedded = (popplerOf(stored).fonts.match(/Lora/g) ?? []).length;
   await dropPdf(page, 'Page fonts.pdf', stored);

@@ -11,6 +11,8 @@ import {
 } from '@livedoc/document';
 import { getPhotoDraftView, setPhotoDraftView } from '@/lib/photo-draft-preview';
 import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
+// A review loads this lazily; loaded with the file, its cost is in no test's time (testing.md "cold module load").
+import '@/lib/element-kinds/families/event-storming';
 import { usePhotoDraft, type PhotoReview } from './usePhotoDraft';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn(), titleCaseType: (s: string) => s }));

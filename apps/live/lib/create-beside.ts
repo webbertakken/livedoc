@@ -1,5 +1,5 @@
 // A new document filed beside another (docs/specs/013-workspace/default-folders.md "Duplicate"): in its team and
-// folder, or, where the person may not file there, at the explicit root of My Documents. A copy and a comparison
+// folder, or, where the person may not file there, at the explicit root of Documents. A copy and a comparison
 // (docs/specs/034-text-documents/review.md "Compare documents") are filed so.
 import type { DocumentPlacement } from '@livedoc/api-schema';
 import { ApiError } from './api/core';

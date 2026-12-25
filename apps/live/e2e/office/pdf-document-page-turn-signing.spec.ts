@@ -20,7 +20,7 @@ test('a visible signature on a page the file turns reads upright', async ({ page
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = rotatedPdf();
   await dropPdf(page, 'Turned lease.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

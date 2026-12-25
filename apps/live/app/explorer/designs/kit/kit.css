@@ -1,0 +1,48 @@
+/* What the drawn Explorer designs share (docs/specs/013-workspace/explorer-designs.md): the Generated mark, the check
+ * box over a picture, and how the dock and the shelf arrive. */
+.design-generated {
+  color: var(--color-slate-500);
+}
+
+.dark .design-generated {
+  color: var(--color-slate-400);
+}
+
+/* The mark keeps its own prism; its word is ink here, or it would change colour with the palette. */
+[data-explorer-design] header a[href='/'] span {
+  color: inherit;
+}
+
+/* Over a picture's corner, on a ground of its own; on touch it always shows, so it costs the row no width. */
+.design-check {
+  position: absolute;
+  left: 0.125rem;
+  top: 0.125rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, white 92%, transparent);
+}
+
+.dark .design-check {
+  background: color-mix(in srgb, var(--color-slate-900) 92%, transparent);
+}
+
+.design-dock > *,
+.design-shelf > * {
+  animation: design-rise var(--transition-duration-short) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes design-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .design-dock > *,
+  .design-shelf > * {
+    animation: none;
+  }
+}

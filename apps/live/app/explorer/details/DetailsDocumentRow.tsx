@@ -9,7 +9,7 @@ import { documentGlyphOf } from '@/lib/document-glyph';
 import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerButton';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
-import { MadeByAiPill, isMadeByAi } from '@/components/primitives/MadeByAiPill';
+import { GeneratedPill, isGenerated } from '@/components/primitives/GeneratedPill';
 import { PdfFactPills } from '@/components/primitives/PdfFactPills';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { isInThisBrowser, readerAccessOf } from '@/lib/document-space';
@@ -112,7 +112,7 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
           {/* The reader's tags (docs/specs/013-workspace/tags.md "Where tags show"), right after the name. */}
           <DocumentRowTags documentId={doc.id} />
           {local ? <ThisBrowserPill /> : null}
-          {isMadeByAi(doc) ? <MadeByAiPill /> : null}
+          {isGenerated(doc) ? <GeneratedPill /> : null}
           <PdfFactPills facts={doc.pdf} />
           {folderChip ? (
             <span className="hidden shrink-0 sm:inline-flex">

@@ -134,7 +134,7 @@ export const SPREADSHEET_ADAPTER: NativeAdapter = {
   adopt: async (ctx, { fileName, name, bytes, placement }) => {
     const made = await importSpreadsheet(
       ctx.api,
-      { fileName, name, bytes: new Uint8Array(bytes), placement },
+      { fileName, name, bytes: new Uint8Array(bytes), placement, mirrored: true },
       'cli',
       ctx.log,
     );

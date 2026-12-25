@@ -41,7 +41,7 @@ export function dedupeKeyForDay(actorId: string | null, at: number): string {
 }
 
 // The coalesced editing event's key (docs/specs/013-workspace/timeline.md §4.2): a person's day of edits, and a
-// separate day for their agent's, so a day of both is two rows and the agent's carries the Automation label.
+// separate day for their agent's, so a day of both is two rows, which Home reads as one.
 export function dedupeKeyForEditDay(actorId: string, at: number, via: TimelineVia): string {
   const day = dedupeKeyForDay(actorId, at);
   return via === 'automation' ? `${day}:automation` : day;

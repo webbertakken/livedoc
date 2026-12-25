@@ -107,7 +107,7 @@ describe('usePaneSelection', () => {
     expect(follow).toHaveBeenCalledOnce();
     expect(mine.result.current.selection.size).toBe(0);
 
-    // This Browser's pane selects them; coming back to My Documents never follows the batch again.
+    // This Browser's pane selects them; coming back to Documents never follows the batch again.
     const there = render([doc('a')], 'offline', follow);
     expect(there.result.current.selection.ids).toEqual(['a']);
     render([doc('x')], 'all', follow);

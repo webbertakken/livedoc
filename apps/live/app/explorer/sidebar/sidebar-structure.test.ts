@@ -39,7 +39,7 @@ describe('sidebarGroups', () => {
     expect(rowsOf(SIGNED_IN, 'overview')).toEqual(['home', 'inbox', 'timeline', 'shared']);
   });
 
-  it('gives a signed-in reader My Documents, teams and New Team last', () => {
+  it('gives a signed-in reader Documents, teams and New Team last', () => {
     expect(rowsOf(SIGNED_IN, 'spaces')).toEqual(['myDocuments', 'teams', 'newTeam']);
   });
 
@@ -140,8 +140,8 @@ describe('isLibraryView', () => {
 });
 
 describe('initialExpanded', () => {
-  it('opens My Documents by default', () => {
-    expect([...initialExpanded({ kind: 'timeline' })]).toEqual([MY_DOCUMENTS_EXPAND_KEY]);
+  it('opens nothing by default', () => {
+    expect([...initialExpanded({ kind: 'timeline' })]).toEqual([]);
   });
 
   it('also opens Library when a Library page is the current view', () => {

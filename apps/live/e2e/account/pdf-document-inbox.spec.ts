@@ -31,7 +31,7 @@ test('a comment assigned on a PDF lists in the teammate’s Inbox, and Open land
 
   // Ann's PDF, moved into the team's library.
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const id = new URL(page.url()).pathname.split('/')[2]!;

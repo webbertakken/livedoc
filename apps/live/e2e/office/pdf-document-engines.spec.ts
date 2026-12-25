@@ -17,7 +17,7 @@ test('is opened, found in, highlighted, undone, downloaded and opened again', as
 }) => {
   test.setTimeout(180_000);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Journey.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

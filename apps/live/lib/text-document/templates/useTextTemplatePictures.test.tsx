@@ -3,6 +3,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render, renderHook, waitFor } from '@testing-library/react';
 import { TEXT_DOCUMENT_TEMPLATE_IDS } from '@livedoc/text-documents/templates/gallery';
+// The hook loads this lazily; loaded with the file, its cost is in no test's time (testing.md "cold module load").
+import '@livedoc/text-documents/templates';
 import { TextTemplatePicture } from './TextTemplatePicture';
 import {
   drawTextTemplatePictures,

@@ -16,7 +16,7 @@ test('Combine files makes one new PDF document of this PDF and a file added, in 
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(3));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -75,7 +75,7 @@ test('Add a LiveDoc document joins another PDF document as its bake and a canvas
 
   // Roadmap, its first page deleted here: it joins as its bake, pages 2 and 3.
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Roadmap.pdf', await textPdf(3), { byAddress: true });
   await pageOneDrawn(page);
   await chooseEditing(page);
@@ -151,7 +151,7 @@ test('Add a LiveDoc document joins a spreadsheet as one row, every sheet as its 
   );
 
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(2), { byAddress: true });
   await pageOneDrawn(page);
   const source = page.url();

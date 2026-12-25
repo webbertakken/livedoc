@@ -31,6 +31,7 @@ export function SidebarRow({
   onActivate,
   depth,
   badge,
+  quietBadge = false,
   expandable = false,
   expanded = false,
   onToggleExpand,
@@ -53,6 +54,8 @@ export function SidebarRow({
   // 0 for a top-level row; aria-level is one more.
   depth: number;
   badge?: number;
+  /** The count as a plain figure: how many a place holds, not something that waits. */
+  quietBadge?: boolean;
   expandable?: boolean;
   expanded?: boolean;
   onToggleExpand?: () => void;
@@ -139,7 +142,13 @@ export function SidebarRow({
         >
           <span className="shrink-0 text-slate-400 pointer-coarse:[&_svg]:size-[17px]">{icon}</span>
           <span className="min-w-0 flex-1 truncate">{label}</span>
-          {badge !== undefined ? <CountBadge count={badge} className="ml-1" /> : null}
+          {badge === undefined ? null : quietBadge ? (
+            <span className="pr-1 text-supporting font-normal tabular-nums text-slate-600 dark:text-slate-400">
+              {badge}
+            </span>
+          ) : (
+            <CountBadge count={badge} className="ml-1" />
+          )}
         </span>
         {trailing}
       </div>

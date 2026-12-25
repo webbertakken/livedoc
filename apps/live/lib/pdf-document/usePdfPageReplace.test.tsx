@@ -168,7 +168,9 @@ describe('usePdfPageReplace', () => {
     const large = new Uint8Array(PDF_PICTURE_MAX_BYTES + 1);
     large.set(PNG);
     await act(() => hook.result.current.choosePicture([fileOf('logo.png', large)]));
-    expect(hook.result.current.picture).toMatchObject({ name: 'logo.png', larger: large });
+    expect(hook.result.current.picture?.name).toBe('logo.png');
+    // Every byte, compared natively: a matcher that walks ten million of them takes seconds.
+    expect(Buffer.compare(hook.result.current.picture!.larger!, large)).toBe(0);
     await act(() => hook.result.current.scaleDown());
     expect(hook.result.current.picture?.kept?.picture).toEqual({
       type: 'png',

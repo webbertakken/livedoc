@@ -1,0 +1,85 @@
+/* Index (docs/specs/013-workspace/explorer-designs.md "Index"): white paper, ink, and a marker. The accent ramp's light
+ * end is the marker, its dark end the ink, so a chosen row is a marked line and a button is a printed one. */
+:root[data-explorer-design='index'] {
+  --color-slate-50: #f8f8f9;
+  --color-slate-100: #f0f0f2;
+  --color-slate-200: #e2e2e6;
+  --color-slate-300: #c9c9cf;
+  --color-slate-400: #92929c;
+  --color-slate-500: #64646e;
+  --color-slate-600: #4c4c55;
+  --color-slate-700: #37373f;
+  --color-slate-800: #25252b;
+  --color-slate-900: #17171b;
+  --color-slate-950: #0e0e11;
+  --color-brand-50: #fff7cf;
+  --color-brand-100: #ffefa3;
+  --color-brand-200: #ffe266;
+  --color-brand-300: #f0c929;
+  --color-brand-400: #b89400;
+  --color-brand-500: #8a6e00;
+  --color-brand-600: #3a3a42;
+  --color-brand-700: #222228;
+  --color-brand-800: #0f0f13;
+  --color-brand-900: #0a0a0d;
+  --color-brand-950: #050507;
+  --index-marker: #ffe45c;
+}
+
+.dark[data-explorer-design='index'] {
+  --color-slate-950: #0c0c0e;
+  --color-slate-900: #141417;
+  --color-slate-800: #1d1d22;
+  --color-slate-700: #2e2e35;
+  --color-slate-600: #484851;
+  --color-slate-500: #787883;
+  --color-slate-400: #a3a3ad;
+  --color-slate-300: #c9c9d0;
+  --color-slate-200: #dfdfe4;
+  --color-slate-100: #eeeef1;
+  --color-slate-50: #f7f7f9;
+  --color-brand-50: #fff9db;
+  --color-brand-100: #fff0ad;
+  --color-brand-200: #ffe580;
+  --color-brand-300: #f7d64e;
+  --color-brand-400: #efca33;
+  --color-brand-500: #c9a400;
+  --color-brand-600: #62626f;
+  --color-brand-700: #52525d;
+  --color-brand-800: #4c3f0b;
+  --color-brand-900: #3a3009;
+  --color-brand-950: #272006;
+  --index-marker: #6e5a00;
+}
+
+/* A matched word is swept with the marker, left to right, as the word is typed. */
+[data-explorer-design='index'] mark[data-title-match] {
+  color: inherit;
+  background: linear-gradient(var(--index-marker), var(--index-marker)) no-repeat 0 60% / 100% 86%;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  animation: index-sweep var(--transition-duration-short) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes index-sweep {
+  from {
+    background-size: 0 86%;
+  }
+}
+
+/* The chosen origin is a marked word. */
+.index-chosen {
+  background: linear-gradient(var(--index-marker), var(--index-marker)) no-repeat center / 100%
+    1.5rem;
+}
+
+.index-row-new {
+  animation: fade-in var(--transition-duration-micro) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-explorer-design='index'] mark[data-title-match],
+  .index-row-new {
+    animation: none;
+  }
+}

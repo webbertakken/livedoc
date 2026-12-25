@@ -30,7 +30,7 @@ test('Insert from a PDF puts a file’s pages chosen after the page in view, kep
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(3));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -108,7 +108,7 @@ test('Insert from a LiveDoc document puts another PDF document’s pages chosen 
   const owner = await mintSignedGuest(page.request);
   await asGuest(page, owner);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Roadmap.pdf', await textPdf(5), { byAddress: true });
   await pageOneDrawn(page);
   await page.goto('/explorer/all');
@@ -142,7 +142,7 @@ test('Insert from a PDF brings the file’s bookmarks under one named for it', a
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

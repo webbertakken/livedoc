@@ -23,7 +23,7 @@ test('Editing outlines a page’s text as boxes, and leaving it shows the page a
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
   await dropPdf(page, 'Two columns.pdf', bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -61,7 +61,7 @@ test('Editing boxes a tagged page by its tags', async ({ page, pageErrors }) => 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Annual report.pdf', taggedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

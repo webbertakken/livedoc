@@ -429,13 +429,14 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
         },
         source: {
           anyOf: [ref('DocumentSource'), { type: 'null' }],
-          description: 'The agent front door that made it; `ai` and `mcp` count as Made by AI.',
+          description:
+            'The tool that made it, so the Explorer marks it Generated; null when made by hand.',
         },
         // Placement (docs/specs/013-workspace/folders.md "Placement on create").
         teamId: {
           type: ['string', 'null'],
           description:
-            "The team library to file into; absent or null = the caller's My documents. " +
+            "The team library to file into; absent or null = the caller's Documents. " +
             'Requires a signed-in caller (or API token) who has joined the team.',
         },
         folderId: {
@@ -451,7 +452,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
             'What the new document is made as, recorded on it (opensIn, tabKind, templateFamily). ' +
             "With no choice of place, the document lands in the caller's default folder for it: " +
             'the tab kind default, else the template family default, else the mode default, else ' +
-            'the root of My documents. Malformed: intent_invalid (400).',
+            'the root of Documents. Malformed: intent_invalid (400).',
           properties: {
             mode: ref('TabOpening'),
             tabKind: { anyOf: [ref('CreationTabKind'), { type: 'null' }] },

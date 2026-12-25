@@ -1,5 +1,5 @@
 // Where documents are filed (docs/specs/015-api/cli.md "Commands": `document move`, `document where`; CLI91, CLI92):
-// a document filed in a folder or at the top of My documents, and where each of up to 20 documents is and whether it
+// a document filed in a folder or at the top of Documents, and where each of up to 20 documents is and whether it
 // is in the Trash. The reMarkable folder mirror makes a sent board's PDF follow its board by these
 // (docs/specs/020-import-export/remarkable-import.md "What the folder mirror reads").
 
@@ -21,11 +21,11 @@ export const documentMove = defineVerb({
   id: 'document.move',
   summary: 'File a document in a folder, or at the top',
   description:
-    'Files the document <doc> names in the folder --to names (its id, id prefix or name), or at the top of My documents with --to root. A team document moved into a folder of My documents becomes yours. Prints where it is now.',
+    'Files the document <doc> names in the folder --to names (its id, id prefix or name), or at the top of Documents with --to root. A team document moved into a folder of Documents becomes yours. Prints where it is now.',
   behaviour: 'write',
   input: z.object({
     doc: z.string().describe('A document name, id prefix or link'),
-    to: z.string().describe('The folder to file it in, or root for the top of My documents'),
+    to: z.string().describe('The folder to file it in, or root for the top of Documents'),
   }),
   output: z.object({
     id: z.string(),

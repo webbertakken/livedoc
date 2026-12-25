@@ -7,7 +7,7 @@
 // Extracted so the two view modes can't drift on what a document's badge
 // says or which actions its menu offers.
 
-import { CloseIcon } from '@livedoc/ui';
+import { CheckIcon, CloseIcon } from '@livedoc/ui';
 import {
   ClockIcon,
   ClockOffIcon,
@@ -94,7 +94,7 @@ export function documentDragProps(
 }
 
 // Who a row's Owner cell names: the team for a team document, the sharer
-// for one shared with you, otherwise you: a document in My Documents or in
+// for one shared with you, otherwise you: a document in Documents or in
 // this browser alike is the reader's own (documentSpace).
 export function ownerLabelFor(liveDoc: PaneDocument): string {
   const space = documentSpace(liveDoc);
@@ -135,6 +135,7 @@ export function DocumentActionsMenu({
   onOpen,
   onRemoveFromTimeline,
   onShare,
+  onSelect,
 }: {
   document: PaneDocument;
   anchor: HTMLElement | null;
@@ -176,6 +177,8 @@ export function DocumentActionsMenu({
   // honours `?share=1`). Offered where a reader is likely to be looking
   // at sharing — the Timeline's share-link cards — rather than everywhere.
   onShare?: () => void;
+  // Begin a selection with it, where no check box waits on the row (a phone, in a drawn design).
+  onSelect?: () => void;
 }) {
   const href = hrefForDocument(liveDoc);
   const offline = liveDoc.ownerId === OFFLINE_OWNER_ID;
@@ -237,6 +240,9 @@ export function DocumentActionsMenu({
           <MenuGroupSeparator />
         </>
       )}
+      {onSelect ? (
+        <MenuActionRow icon={<CheckIcon size={12} />} label="Select" onClick={then(onSelect)} />
+      ) : null}
       {onStartRename ? (
         <MenuActionRow
           icon={<PencilIcon size={12} />}
@@ -342,7 +348,9 @@ export function DocumentEntryMenu({
   anchor,
   beside,
   onClose,
+  onSelect,
 }: {
+  onSelect?: () => void;
   entry: DocumentEntryProps;
   anchor: HTMLElement | null;
   beside?: HTMLElement | null;
@@ -365,6 +373,7 @@ export function DocumentEntryMenu({
       recentExcluded={entry.recentExcluded}
       onToggleRecentExclusion={entry.onToggleRecentExclusion}
       onShowHistory={entry.onShowHistory}
+      onSelect={onSelect}
     />
   );
 }

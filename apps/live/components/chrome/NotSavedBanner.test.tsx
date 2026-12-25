@@ -36,10 +36,10 @@ describe('NotSavedNotice', () => {
     expect(pending.retry).toHaveBeenCalledOnce();
   });
 
-  it('offers Save to My Documents for a refused placement', () => {
+  it('offers Save to Documents for a refused placement', () => {
     const pending = view(failure('choose'));
     render(<NotSavedNotice pending={pending} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Save to My Documents' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save to Documents' }));
     expect(pending.saveToMyDocuments).toHaveBeenCalledOnce();
     expect(pending.retry).not.toHaveBeenCalled();
   });

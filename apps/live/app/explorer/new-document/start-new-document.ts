@@ -57,6 +57,8 @@ export type NewDocumentRequest = {
   template: TemplateKind;
   // A text document template's card (starting-and-finding.md "Where the gallery shows"): made through /new.
   textTemplate?: TextDocumentTemplateId;
+  // What it is called, when the person has already said (the Index's empty search); a kind's own untitled name without.
+  name?: string;
   // The section's place; absent is no choice, where a default folder may answer.
   place: NewDocumentPlace;
   // Says what went wrong where a document cannot open at once (a PDF's file refused), as a toast does.
@@ -294,10 +296,13 @@ async function openNewDocument(
 ): Promise<void> {
   const { choice, template, place } = request;
   const location = newDocumentLocationFor(place, creator);
-  const fromStandby = takeStandby(request, creator, location);
+  // The standby is an untitled document, its editor drawn with that name: one named already is made afresh.
+  const fromStandby = request.name ? null : takeStandby(request, creator, location);
   debugLog(`[new-document] standby=${fromStandby ? 'used' : 'none'}`);
   const kind = kindOf(request);
-  const doc = fromStandby ?? (await prepareDocument(template, choice, creator, location, kind));
+  const prepared =
+    fromStandby ?? (await prepareDocument(template, choice, creator, location, kind));
+  const doc = request.name ? { ...prepared, name: request.name } : prepared;
   const { ids, name, content } = doc;
   const { documentId, tabId } = ids;
   const offline = isOfflineLocation(location);

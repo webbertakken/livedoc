@@ -184,7 +184,7 @@ export async function handleDocumentPlacement(ctx: DocumentRouteContext): Promis
             ? ((await getFolder(env, folderId))?.name ?? 'a folder')
             : moved.teamId
               ? ((await getTeam(env, moved.teamId))?.name ?? 'the team')
-              : 'My Documents';
+              : 'Documents';
           ctx.waitUntil?.(recordDocumentMoved(env, moved, folderName, owner));
         }
       }

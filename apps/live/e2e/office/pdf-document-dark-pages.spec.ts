@@ -39,7 +39,7 @@ test('a PDF’s pages follow the scheme, the photograph as drawn, and one person
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Dark pages.pdf', darkPagesPdf(), { asTheFileSays: false });
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

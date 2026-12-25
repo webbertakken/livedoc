@@ -5,7 +5,7 @@
 
 import {
   HOME_OPENED_EVENT_TYPE,
-  HOME_WITHIN_REACH_PER_GROUP,
+  HOME_WITHIN_REACH_SENT,
   windowStartOf,
   withinReach,
   type HomeDocument,
@@ -137,7 +137,7 @@ export async function readJumpBackIn(
   env: Env,
   personId: string,
   now: number,
-  n: number = HOME_WITHIN_REACH_PER_GROUP,
+  n: number = HOME_WITHIN_REACH_SENT,
 ): Promise<WithinReach<HomeJumpBackInItem>> {
   const res = await env.DB.prepare(JUMP_BACK_IN_SQL)
     .bind(personId, now, windowStartOf(now), n, 2 * n)

@@ -230,7 +230,7 @@ dialog, for every level. The copy is the person's own and keeps the format.
 
 - **Name**: "Copy of ‹name›", focused and selected; an empty name is the default's.
 - **Folder**: where the copy goes, **Change** opening the folder picker Move uses, the person's own folders alone (a
-  copy is theirs, never a team's): the source's folder for its owner, else My Documents. A document in This Browser
+  copy is theirs, never a team's): the source's folder for its owner, else Documents. A document in This Browser
   is copied in This Browser, and has no folder row.
 - **Copy comments and suggestions**, off (Google's): off, the copy holds no comment thread and every pending
   suggestion rejected; on, both as they are. Not offered to a Viewer, who receives neither
@@ -273,7 +273,7 @@ File > Details opens the shell's **Details** dialog, read only, for every level:
 | Row                         | What it says                                                                                                                         |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Owner                       | "You" for the owner, else the owner's name, else "Not known"                                                                         |
-| Location                    | "This Browser"; "My Documents" or the team's name, then its folders ("My Documents › Plans"); "Shared with you" for anyone else's    |
+| Location                    | "This Browser"; "Documents" or the team's name, then its folders ("Documents › Plans"); "Shared with you" for anyone else's          |
 | Created                     | The day and time ("28 Nov 2026, 11:20")                                                                                              |
 | Modified                    | The last edit, "28 Nov 2026, 11:42 by Ada" (the name the save status says) where LiveDoc knows it; else the last save's day and time |
 | Format                      | "OpenDocument text (.odt)" or "Word document (.docx)"                                                                                |

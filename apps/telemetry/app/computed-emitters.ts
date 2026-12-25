@@ -209,6 +209,19 @@ const SELECTION_VIAS = tokensAfter(
   ';',
 ).map((via) => `Selection.${via}`);
 
+// The Explorer's designs and its origin switch (docs/specs/013-workspace/explorer-designs.md "Telemetry"): their
+// labels, as the live app names them.
+const EXPLORER_DESIGN_TYPES = tokensAfter(
+  read('live/app/explorer/designs/explorer-design.ts'),
+  'export const DESIGN_LABELS',
+  '};',
+).map((label) => `Design.${label}`);
+const EXPLORER_ORIGIN_TYPES = tokensAfter(
+  read('live/app/explorer/designs/kit/origin.ts'),
+  'export const ORIGIN_LABELS',
+  '};',
+).map((label) => `Origin.${label.replace(' ', '')}`);
+
 // The Trash a Trash action happened in: TrashGroup's `telemetryType`.
 const TRASH_TYPES = tokensAfter(read('live/lib/trash-groups.ts'), 'telemetryType:', ';');
 
@@ -908,6 +921,12 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   // A delete toast's Undo (lib/document-delete-undo.ts DeletedTrash, the same three).
   'apps/live/lib/document-delete-undo.ts Trash·Restored': { values: TRASH_TYPES },
   'apps/live/app/explorer/sidebar/sidebar-telemetry.ts UI·Selected': { values: SIDEBAR_ROWS },
+  'apps/live/app/explorer/designs/explorer-design.ts Explorer·Selected': {
+    values: EXPLORER_DESIGN_TYPES,
+  },
+  'apps/live/app/explorer/designs/kit/origin.ts Explorer·Selected': {
+    values: EXPLORER_ORIGIN_TYPES,
+  },
   // Plan mode (docs/specs/026-plan/plan-mode.md "Telemetry"): an item type, or a set-up part.
   'apps/live/hooks/plan/usePlanSlice.ts Plan·Added': {
     values: PLAN_ITEM_TYPES,

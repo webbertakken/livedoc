@@ -69,13 +69,13 @@ test('Make a copy files the copy where chosen, without comments unless asked, in
   await expect(page.locator(CARD)).toHaveCount(1);
   const name = (await page.getByRole('textbox', { name: 'Rename' }).inputValue()).trim();
 
-  // The dialog: the name selected, My Documents, the review choices; Change picks the folder.
+  // The dialog: the name selected, Documents, the review choices; Change picks the folder.
   await (await officeMenuItem(page, ['File', 'Make a copy'])).click();
   const dialog = page.getByRole('dialog', { name: 'Copy document' });
   const field = dialog.getByRole('textbox', { name: 'Name' });
   await expect(field).toHaveValue(`Copy of ${name}`);
   await expect(field).toBeFocused();
-  await expect(dialog.locator('[data-office-copy-folder]')).toContainText('My Documents');
+  await expect(dialog.locator('[data-office-copy-folder]')).toContainText('Documents');
   await dialog.getByRole('checkbox', { name: 'Copy comments and suggestions' }).check();
   await expect(
     dialog.getByRole('checkbox', { name: 'Include resolved comments and suggestions' }),
@@ -85,7 +85,7 @@ test('Make a copy files the copy where chosen, without comments unless asked, in
   await dialog.getByRole('checkbox', { name: 'Copy comments and suggestions' }).uncheck();
   await dialog.getByRole('button', { name: /^Change folder/ }).click();
   const picker = page.getByRole('dialog', { name: 'Copy to folder' });
-  await picker.getByRole('radio', { name: /^My Documents/ }).click();
+  await picker.getByRole('radio', { name: /^Documents/ }).click();
   await picker.getByRole('radio', { name: /^Copies/ }).click();
   await picker.getByRole('button', { name: 'Choose' }).click();
   await expect(dialog.locator('[data-office-copy-folder]')).toContainText('Copies');
@@ -133,7 +133,7 @@ test('Make a copy files the copy in the folder picked', async ({ page, baseURL, 
   const dialog = page.getByRole('dialog', { name: 'Copy document' });
   await dialog.getByRole('button', { name: /^Change folder/ }).click();
   const picker = page.getByRole('dialog', { name: 'Copy to folder' });
-  await picker.getByRole('radio', { name: /^My Documents/ }).click();
+  await picker.getByRole('radio', { name: /^Documents/ }).click();
   await picker.getByRole('radio', { name: /^Copies/ }).click();
   await picker.getByRole('button', { name: 'Choose' }).click();
   const [copy] = await Promise.all([

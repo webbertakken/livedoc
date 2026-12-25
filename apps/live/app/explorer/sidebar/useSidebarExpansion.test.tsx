@@ -3,16 +3,34 @@
 // Sidebar expansion (docs/specs/013-workspace/explorer-structure.md#expansion).
 
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SelectedNode } from '../views';
 import { LIBRARY_EXPAND_KEY, MY_DOCUMENTS_EXPAND_KEY } from './sidebar-structure';
-import { useSidebarExpansion } from './useSidebarExpansion';
+import { EXPANDED_STORAGE_KEY, useSidebarExpansion } from './useSidebarExpansion';
+
+beforeEach(() => localStorage.clear());
 
 describe('useSidebarExpansion', () => {
-  it('starts with My Documents open and Library closed', () => {
+  it('starts with every row closed', () => {
     const { result } = renderHook(() => useSidebarExpansion({ kind: 'timeline' }));
-    expect(result.current.expanded.has(MY_DOCUMENTS_EXPAND_KEY)).toBe(true);
-    expect(result.current.expanded.has(LIBRARY_EXPAND_KEY)).toBe(false);
+    expect(result.current.expanded.size).toBe(0);
+  });
+
+  it('keeps what the reader opened, in this browser', () => {
+    const first = renderHook(() => useSidebarExpansion({ kind: 'timeline' }));
+    act(() => first.result.current.toggleExpand(MY_DOCUMENTS_EXPAND_KEY));
+    first.unmount();
+    const again = renderHook(() => useSidebarExpansion({ kind: 'timeline' }));
+    expect([...again.result.current.expanded]).toEqual([MY_DOCUMENTS_EXPAND_KEY]);
+  });
+
+  it('starts closed when what it kept cannot be read', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    localStorage.setItem(EXPANDED_STORAGE_KEY, '{');
+    const { result } = renderHook(() => useSidebarExpansion({ kind: 'timeline' }));
+    expect(result.current.expanded.size).toBe(0);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('opens Library when a Library page becomes current', () => {

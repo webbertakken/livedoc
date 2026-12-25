@@ -48,7 +48,7 @@ test('a signature is drawn, kept, placed, and leaves as a stamp with its picture
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(2);
   await dropPdf(page, 'Contract.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -185,7 +185,7 @@ test('a drawn signature pressed into a signature field is fitted to its box', as
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1400 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = formPdf();
   await dropPdf(page, 'Form.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

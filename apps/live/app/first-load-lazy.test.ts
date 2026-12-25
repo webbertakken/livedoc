@@ -69,7 +69,15 @@ describe('the Explorer’s first load', () => {
     expect(imports).not.toContain('@/components/panels/SearchPanel');
     expect(imports).not.toContain('@/lib/help-search');
     expect(imports).not.toContain('@/lib/settings-search-items');
-    expect(shell).toContain("import('./ExplorerSearch')");
+    expect(staticImports(read('app/explorer/ShellOverlays.tsx'))).not.toContain('./ExplorerSearch');
+    expect(read('app/explorer/explorer-search-code.ts')).toContain("import('./ExplorerSearch')");
+  });
+
+  // docs/specs/013-workspace/explorer-designs.md "Choosing one": Classic weighs what it weighed.
+  it('leaves the drawn designs to the person who uses one', () => {
+    const shell = read('app/explorer/ExplorerShell.tsx');
+    expect(staticImports(shell)).not.toContain('./designs/DesignSurface');
+    expect(read('app/explorer/designs/design-code.ts')).toContain("import('./DesignSurface')");
   });
 
   // Search is fetched ahead beside the editor, and each carries its own copy of what both import: what search names

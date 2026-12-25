@@ -95,14 +95,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('useOfficeCopy', () => {
-  it('starts in the default folder the page works out, and in My Documents for none', () => {
+  it('starts in the default folder the page works out, and in Documents for none', () => {
     expect(openDialog().querySelector('[data-office-copy-folder]')!.textContent).toContain(
       'Reports',
     );
     cleanup();
     expect(
       openDialog({ defaultFolderId: null }).querySelector('[data-office-copy-folder]')!.textContent,
-    ).toContain('My Documents');
+    ).toContain('Documents');
   });
 
   it('makes the copy as chosen, opens it in a new browser tab, counts it and closes', async () => {

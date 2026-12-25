@@ -43,7 +43,7 @@ test('typing in a text box reflows it, draws it for everyone and writes it into 
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
   await dropPdf(page, 'Two columns.pdf', bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

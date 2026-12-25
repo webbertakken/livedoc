@@ -8,6 +8,7 @@ import {
   mintSignedGuest,
   ownerHeaders,
   test,
+  withDocumentsOpen,
 } from './fixtures';
 
 // Folders that sync to a reMarkable tablet, for a guest, in dark mode (docs/specs/020-import-export/remarkable-import.md
@@ -96,6 +97,7 @@ test.describe('folders that sync to a reMarkable tablet', () => {
     const inLevels = await document(page, s, 'Level one', levels);
     await document(page, s, 'Shopping', notes);
 
+    await withDocumentsOpen(page);
     await page.goto('/explorer/all');
     await expect(treeRow(page, 'Games')).toBeVisible({ timeout: 30_000 });
     expect(await synced(page, s)).toEqual([]);
@@ -119,6 +121,7 @@ test.describe('folders that sync to a reMarkable tablet', () => {
     // Inside it, in the folder's own page: a fainter marker, the setting on and unavailable, naming where it
     // syncs through.
     await page.keyboard.press('Escape');
+    await withDocumentsOpen(page);
     await page.goto(`/explorer/folder?id=${games}`);
     const inner = page.getByRole('button', { name: /^Menu for (folder )?Levels$/ }).last();
     await expect(inner).toBeVisible({ timeout: 30_000 });
@@ -139,6 +142,7 @@ test.describe('folders that sync to a reMarkable tablet', () => {
     await page.keyboard.press('Escape');
 
     // Setting it off stops the sync of both.
+    await withDocumentsOpen(page);
     await page.goto('/explorer/all');
     await expect(treeRow(page, 'Games')).toBeVisible({ timeout: 30_000 });
     await openMenu(page, 'Games');
@@ -157,6 +161,7 @@ test.describe('folders that sync to a reMarkable tablet', () => {
         ? route.fulfill({ status: 500, body: '{}' })
         : route.fallback(),
     );
+    await withDocumentsOpen(page);
     await page.goto('/explorer/all');
     await expect(treeRow(page, 'Plans')).toBeVisible({ timeout: 30_000 });
 

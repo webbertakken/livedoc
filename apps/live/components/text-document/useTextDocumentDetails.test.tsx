@@ -92,7 +92,7 @@ describe('useTextDocumentDetails', () => {
     open();
     expect(rows()).toEqual([
       ['Owner', 'You'],
-      ['Location', 'My Documents › Plans'],
+      ['Location', 'Documents › Plans'],
       ['Created', '28 Nov 2026, 11:20'],
       ['Modified', '28 Nov 2026, 11:30'],
       ['Format', 'OpenDocument text (.odt)'],

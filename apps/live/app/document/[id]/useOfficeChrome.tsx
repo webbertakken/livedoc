@@ -215,7 +215,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
         teamDocuments={ctx.teamDocuments}
         onCreateFolder={ctx.createFolder}
         onMoveDocumentToFolder={ctx.moveDocumentToFolder}
-        // A document in This Browser files into My Documents alone: a team holds only documents stored on LiveDoc.
+        // A document in This Browser files into Documents alone: a team holds only documents stored on LiveDoc.
         onMoveDocumentTo={isOffline ? undefined : ctx.moveDocumentTo}
         onClose={() => setMoving(false)}
       />
