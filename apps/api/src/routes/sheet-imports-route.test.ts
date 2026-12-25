@@ -172,6 +172,14 @@ describe('fetching an import', () => {
     });
   });
 
+  it('holds a guest’s network, however many spreadsheets it makes', async () => {
+    await allow();
+    env().GUEST_NETWORK_FETCH_RATE_LIMITER = { limit: async () => ({ success: false }) };
+
+    expect((await ask(TABLE)).status).toBe(429);
+    expect(pageFetches).toBe(0);
+  });
+
   it('holds each spreadsheet to its rate', async () => {
     await allow();
     const keys: string[] = [];

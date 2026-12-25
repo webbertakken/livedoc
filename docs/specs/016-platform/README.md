@@ -2,6 +2,7 @@
 
 Follow the references below only as needed; never upfront.
 
+- ./read-limit.md - when a read is slow for the database, an open route is added, or a network is answered 429
 - ./router-app.md - when working on Router app: Path-based routing across apps (`/` → marketing; `/document`, `/explorer`, `/new`, ... → editor)
 - ./deployment.md - when working on Deployment: GitHub Actions → Cloudflare Workers pipeline for all eight workers
 - ./preview-deployments.md - when working on pull request previews: a complete, isolated copy of the platform per pull request on workers.dev, generated from the production wrangler configs by scripts/preview.mjs, deleted when the pull request closes; noindex at the router

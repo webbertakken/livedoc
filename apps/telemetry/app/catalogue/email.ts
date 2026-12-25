@@ -211,7 +211,7 @@ export const WORKER_ISSUE_EMAILS = email(
 export const OPERATOR_NOTICE_EMAILS = email(
   'OperatorNotice',
   'Operator Notice Emails',
-  'The operator told something about the host itself, such as a daily ceiling being reached.',
+  'The operator told something about the host itself, such as a daily ceiling being reached or its database being overloaded.',
   'bad',
 );
 

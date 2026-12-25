@@ -40,9 +40,12 @@ const D1_TRANSIENT = new RegExp(
 );
 const D1_OVERLOADED = /^D1_ERROR: D1 DB is overloaded/i;
 
+export const isD1Overloaded = (err: unknown): boolean =>
+  err instanceof Error && D1_OVERLOADED.test(err.message);
+
 export function d1FailureMarks(err: unknown): FailureMarks {
   if (!(err instanceof Error)) return { retryable: false, overloaded: false };
-  const overloaded = D1_OVERLOADED.test(err.message);
+  const overloaded = isD1Overloaded(err);
   return { retryable: !overloaded && D1_TRANSIENT.test(err.message), overloaded };
 }
 
