@@ -53,12 +53,13 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 ### Why these numbers
 
 - A normal day of all of docs.nu writes some 50,000 rows, its busiest of a month 513,000 in one room.
-- A person who types for an hour writes some 35,000 rows ([What a room gathers](#what-a-room-gathers)): a network's
-  ceiling is 28 such hours.
-- The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 250,000 rows as it is imported.
-- A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 1 million.
-- A spreadsheet of more than 200,000 cells (a guest's) or 400,000 (an account's) is imported over several days; what is
-  left goes in the next day.
+- A person who types for an hour writes some 20,000 rows ([What a room gathers](#what-a-room-gathers)): a network's
+  ceiling is 50 such hours.
+- A team of ten who type four hours each on one network writes 800,000.
+- The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 100,000 rows as it is imported.
+- A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 400,000.
+- A spreadsheet of more than 500,000 cells (a guest's) or 1 million (an account's) is imported over several days; what
+  is left goes in the next day.
 
 ## Counting
 
@@ -78,7 +79,7 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - Its weight is 50 rows and 5 for each object in its JSON; a short body is weighed by its length.
 - A brace inside a text is no object, and a tab is one row whatever is drawn on it.
 - A change that weighs more than its payer's whole day is refused with `413`, and nothing is held for it.
-- A payer's changes hold 250,000 rows at once at most, what the largest sheet's cells write; a heavier one holds that.
+- A payer's changes hold 250,000 rows at once at most, five of the largest writes of a sheet; a heavier one holds that.
 - A copy of a document or a sheet is weighed by what it copies, since it is asked for in a few bytes. Its rows are
   known, so it may hold them all.
 - What was held and not written is given back as soon as the change is answered, whatever the answer. What its
@@ -113,8 +114,9 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 | A minute of ordinary typing (200 characters, 40 words) | Rows  | Confirmed after |
 | ------------------------------------------------------ | ----- | --------------- |
-| Every update stored by itself                          | 2,017 | 19 ms           |
-| Gathered                                               | 584   | 229 ms          |
+| Every update stored by itself                          | 2,000 | 19 ms           |
+| Gathered                                               | 600   | 229 ms          |
+| Gathered, and the outbox queued once                   | 330   | 226 ms          |
 
 ### The counter
 
@@ -141,6 +143,16 @@ Two designs were weighed:
 - Guests and new accounts wait 30 seconds and try again: an outage must not open what the ceilings close.
 - Older accounts and the operator go on uncounted, logged as `[written-rows] ledger.unreached`.
 - A host without the `WRITTEN_ROWS_LEDGER` binding counts nothing and stops nobody.
+
+## What one cell costs
+
+- A cell is a row and an entry of its index: 2 rows new, 1 row written over.
+- A change queues its tab for the database once, however many cells it writes: the queue's triggers leave a key that
+  is waiting as it is, and queue it anew only once a drain has read it.
+- Queued again by every cell, the same cell would write 5 rows new and 4 written over.
+- A card writes 4 rows new, and its share of the outbox's drain.
+- A table without a row id would save the index entry of a cell. It means writing every stored cell again, which is
+  not worth it while a day of docs.nu writes 50,000 rows.
 
 ## What goes on
 

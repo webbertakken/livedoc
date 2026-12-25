@@ -19,7 +19,7 @@ import { PDF_PREVIOUS_STEP } from '../pdf-documents/pdf-previous';
 import { PDF_FILE_READINGS_STEP } from '../pdf-documents/pdf-file-readings-schema';
 import { PDF_VERSIONS_STEP } from '../pdf-documents/pdf-terms';
 import { versionTermsStep } from '../live-versions/version-schema';
-import { outboxTrigger } from './outbox-trigger';
+import { OUTBOX_TAKEN, outboxTrigger, settleOutboxTriggers } from './outbox-trigger';
 
 const STEP_1 = `
 CREATE TABLE IF NOT EXISTS document (
@@ -955,6 +955,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   PDF_VERSIONS_STEP,
   // A PDF's stored files as read for search (docs/specs/035-pdf-documents/live-editing-and-storage.md "What the servers make").
   PDF_FILE_READINGS_STEP,
+  // How far a drain has read, by which every outbox trigger queues a key once (settleOutboxTriggers, below).
+  OUTBOX_TAKEN,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;
@@ -970,6 +972,7 @@ export function migrateDocumentSchema(exec: Exec): { from: number; to: number } 
   if (at >= DOCUMENT_SCHEMA_STEPS.length) return { from: at, to: at };
   for (let step = at; step < DOCUMENT_SCHEMA_STEPS.length; step++)
     exec(DOCUMENT_SCHEMA_STEPS[step]!);
+  settleOutboxTriggers(exec);
   exec('DELETE FROM _document_schema');
   exec(`INSERT INTO _document_schema (version) VALUES (${DOCUMENT_SCHEMA_STEPS.length})`);
   return { from: at, to: DOCUMENT_SCHEMA_STEPS.length };

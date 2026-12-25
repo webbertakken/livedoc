@@ -1,6 +1,6 @@
 // How many rows a day may cost (docs/specs/016-platform/written-rows.md "Ceilings"). Cloudflare asks one dollar for a
 // million rows written. Provenance: a normal day of all of docs.nu writes 50,000 rows, its busiest 513,000 (25 November
-// to 25 December 2026); the largest sheet's import (SHEET_CELLS_MAX) some 250,000.
+// to 25 December 2026); the largest sheet's import (SHEET_CELLS_MAX) 100,000.
 import type { PayerGroup } from './payer';
 
 const MILLION = 1_000_000;
@@ -27,8 +27,8 @@ export const SHARES: readonly { readonly from: number; readonly share: number }[
 ];
 
 /**
- * The most one payer holds at once for changes that have not run yet: what the largest sheet's cells write
- * (SHEET_CELLS_MAX, 5 rows each). A heavier change holds this much. Safe range 100,000 to a payer's ceiling.
+ * The most one payer holds at once for changes that have not run yet: five of the largest
+ * writes of a sheet as they are weighed (SHEET_WRITE_CELLS_MAX). A heavier change holds this much. Safe range 100,000 to a payer's ceiling.
  */
 export const HELD_ROWS_MAX = 250_000;
 

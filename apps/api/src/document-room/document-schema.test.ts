@@ -6,6 +6,7 @@ import {
   hasDocumentSchema,
   migrateDocumentSchema,
 } from './document-schema';
+import { OUTBOX_TAKEN, settleOutboxTriggers } from './outbox-trigger';
 
 function room() {
   const db = new DatabaseSync(':memory:');
@@ -102,6 +103,34 @@ describe('the room schema', () => {
     ]);
     const layouts = db.prepare('SELECT layout FROM sheets ORDER BY id').all();
     expect(layouts.map((row) => row.layout)).toEqual(['not json', '{"frozenRows":1}']);
+  });
+
+  // docs/specs/016-platform/written-rows.md "What one cell costs".
+  it('gives every outbox trigger of a room from before the body that queues a key once', () => {
+    const { db, run } = room();
+    const before = DOCUMENT_SCHEMA_STEPS.indexOf(OUTBOX_TAKEN);
+    for (const step of DOCUMENT_SCHEMA_STEPS.slice(0, before)) db.exec(step);
+    db.exec(
+      `CREATE TABLE _document_schema (version INTEGER NOT NULL); INSERT INTO _document_schema VALUES (${before})`,
+    );
+    const triggers = () =>
+      db
+        .prepare(
+          `SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'outbox%'`,
+        )
+        .all() as { name: string; sql: string }[];
+    const names = triggers().map((t) => t.name);
+    expect(names.length).toBeGreaterThan(20);
+
+    migrateDocumentSchema(run);
+
+    expect(
+      triggers()
+        .map((t) => t.name)
+        .sort(),
+    ).toEqual(names.sort());
+    for (const { name, sql } of triggers()) expect(sql, name).toContain('EXCEPT SELECT');
+    expect(settleOutboxTriggers(run)).toBe(0);
   });
 
   // docs/specs/006-document/kinds-outside-the-canvas.md "The surface": the row names its tab's kind, read once from the
