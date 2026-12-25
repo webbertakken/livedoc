@@ -583,20 +583,24 @@ export async function pooled<T>(tasks: (() => Promise<T>)[], limit: number): Pro
 // unit: a failed unit keeps its keys (logged) and is counted in `failed`, so the room retries later.
 export async function drainOutbox(env: DocumentEnv, documentId: string): Promise<DrainResult> {
   const db = env.DOCUMENT_DB;
-  const owed = await db.prepare('SELECT 1 AS one FROM outbox LIMIT 1').first<{ one: number }>();
-  if (!owed) return { keys: 0, units: 0, failed: 0, more: false };
-  // Read and marked as read together: a key written from here on is queued anew (outbox-trigger.ts), so it outlives
-  // the delete below.
-  const [read] = await db.batch<OutboxRow>([
-    db
-      .prepare('SELECT id, kind, key FROM outbox WHERE document_id = ? ORDER BY id')
-      .bind(documentId),
-    db.prepare(
-      `INSERT INTO outbox_taken (one, up_to) SELECT 1, MAX(id) FROM outbox WHERE true
+  const last = await db.prepare('SELECT MAX(id) AS id FROM outbox').first<{ id: number | null }>();
+  const upTo = last?.id ?? null;
+  if (upTo === null) return { keys: 0, units: 0, failed: 0, more: false };
+  // Marked as read before it is read: a key written from here on is queued anew (outbox-trigger.ts), under an id past
+  // the mark, so it is neither read now nor deleted below.
+  await db
+    .prepare(
+      `INSERT INTO outbox_taken (one, up_to) VALUES (1, ?)
        ON CONFLICT (one) DO UPDATE SET up_to = excluded.up_to`,
-    ),
-  ]);
-  const all = read!.results;
+    )
+    .bind(upTo)
+    .run();
+  const all = (
+    await db
+      .prepare('SELECT id, kind, key FROM outbox WHERE document_id = ? AND id <= ? ORDER BY id')
+      .bind(documentId, upTo)
+      .all<OutboxRow>()
+  ).results;
   if (all.length === 0) return { keys: 0, units: 0, failed: 0, more: false };
   const tabs = all.filter((r) => r.kind === 'tab');
   const taken = new Set(tabs.slice(0, DRAIN_TABS).map((r) => r.id));
