@@ -15,6 +15,7 @@ import {
   type TextDocumentFileType,
 } from '@livedoc/text-documents';
 
+import { SERVER_PACKAGE_BUDGETS, writeZip } from '@livedoc/office-packages';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { base64OfBytes } from '@livedoc/text-documents';
 import {
@@ -179,6 +180,26 @@ describe('a text document opened from a file', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'xml_doctype_refused' });
     expect((await call(db, 'GET', '/api/documents/D/text-documents/t1/state')).status).toBe(404);
+  });
+
+  it('refuses a small file whose markup would fill the memory of a server', async () => {
+    const paragraphs = '<w:p/>'.repeat(SERVER_PACKAGE_BUDGETS.elements + 1);
+    const sent = async (file: Uint8Array, more: object = {}) => {
+      const textDocuments = [{ tabId: 't1', file: base64OfBytes(file), ...more }];
+      const res = await create(sqliteD1(), { textDocuments });
+      return `${res.status} ${(await res.json<{ error: string }>()).error}`;
+    };
+    const text = (written: string) => new TextEncoder().encode(written);
+    const packed = writeZip([
+      { name: '[Content_Types].xml', data: text('<Types/>') },
+      { name: 'word/document.xml', data: text(`<w:document>${paragraphs}</w:document>`) },
+    ]);
+    expect(packed.byteLength).toBeLessThan(10_000);
+    expect(await sent(packed)).toBe('413 package_too_large');
+    expect(await sent(text(`<?xml version="1.0"?><x>${paragraphs}</x>`))).toBe(
+      '413 document_too_large',
+    );
+    expect(await sent(text('\n'.repeat(60_000)), { type: 'txt' })).toBe('413 document_too_large');
   });
 
   it('answers a spreadsheet with 415', async () => {

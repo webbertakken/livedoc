@@ -110,3 +110,65 @@ export const farAwayPdf = (): Uint8Array<ArrayBuffer> =>
     `<< /Type /Annot /Subtype /Link /Rect [-${FAR_AWAY} 5 ${FAR_AWAY} 20] /Dest [3 0 R /XYZ ${FAR_AWAY} -${FAR_AWAY} 0] >>`,
     `<< /Type /Annot /Subtype /Highlight /Rect [72 700 172 720] /QuadPoints [${FAR_AWAY} 720 172 720 72 700 172 700] >>`,
   ]);
+
+/** One page that draws a form `wide` times, which draws another as often, `deep` forms deep; the last says "words". */
+export function nestedFormsPdf(wide: number, deep: number): Uint8Array<ArrayBuffer> {
+  const form = '/Type /XObject /Subtype /Form /BBox [0 0 600 800]';
+  const drawn = '/X Do\n'.repeat(wide);
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    PAGES,
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /XObject << /X 6 0 R >> >> >>',
+    stream('', drawn),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ...Array.from({ length: deep }, (_, at) =>
+      at === deep - 1
+        ? stream(
+            `${form} /Resources << /Font << /F1 5 0 R >> >>`,
+            'BT /F1 12 Tf 60 110 Td (words) Tj ET\n',
+          )
+        : stream(`${form} /Resources << /XObject << /X ${7 + at} 0 R >> >>`, drawn),
+    ),
+  ]);
+}
+
+/** One page of `resources` that draws `content`, with `more` objects from number 5 on. */
+export const drawingPdf = (
+  resources: string,
+  content: string,
+  more: readonly string[] = [],
+  page = '',
+): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    PAGES,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << ${resources} >> ${page} >>`,
+    stream('', content),
+    ...more,
+  ]);
+
+/** A stream of `bytes` spaces, packed. */
+export const packedSpaces = (bytes: number, dict = ''): string =>
+  stream(
+    `${dict} /Filter [/ASCIIHexDecode /FlateDecode]`,
+    hex(deflateSync(Buffer.alloc(bytes, 32))),
+  );
+
+/** `pages` pages of fifty lines each, as a book has. */
+export const bookPdf = (pages: number): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${Array.from({ length: pages }, (_, at) => `${4 + 2 * at} 0 R`).join(' ')}] /Count ${pages} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ...Array.from({ length: pages }, (_, at) => [
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents ${5 + 2 * at} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+      stream(
+        '',
+        Array.from(
+          { length: 50 },
+          (_, line) =>
+            `BT /F1 11 Tf 50 ${750 - line * 14} Td (Page ${at + 1} line ${line + 1}) Tj ET\n`,
+        ).join(''),
+      ),
+    ]).flat(),
+  ]);

@@ -8,7 +8,8 @@
 //   node scripts/e2e-api.mjs --port <port> [--var NAME:value ...] [--without-optional]
 //
 // --without-optional drops every binding a self-host may leave out (docs/operations/self-hosting.md): the R2 buckets,
-// the rate limiters and the email binding, as the self-hosted specs run it (e2e-smoke.md "Self-hosted").
+// the rate limiters, the email binding and the PDF reader's Worker, as the self-hosted specs run it (e2e-smoke.md
+// "Self-hosted"). With it, that Worker (apps/api/pdf-reader.toml) runs beside the api, asked over its binding.
 //
 // The worker is bundled as a deploy bundles it (`wrangler deploy --dry-run`), its bindings are the ones wrangler
 // derives from apps/api/wrangler.toml (and .dev.vars), and its state persists where `wrangler dev` and
@@ -26,6 +27,7 @@ import { bundleModules } from '../apps/api/scripts/bundle-modules.ts';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API_DIR = path.join(ROOT, 'apps', 'api');
 const CONFIG = path.join(API_DIR, 'wrangler.toml');
+const PDF_READER_CONFIG = path.join(API_DIR, 'pdf-reader.toml');
 const PERSIST_ROOT = path.join(API_DIR, '.wrangler', 'state', 'v3');
 
 const requireFromApi = createRequire(path.join(API_DIR, 'package.json'));
@@ -61,23 +63,42 @@ function withoutOptional(options) {
     ...Object.keys(options.r2Buckets ?? {}),
     ...Object.keys(options.ratelimits ?? {}),
     ...(options.email?.send_email ?? []).map((binding) => binding.name),
+    ...Object.keys(options.serviceBindings ?? {}),
   ];
   console.log(`[e2e-api] optional bindings dropped: ${dropped.join(', ') || 'none'}`);
-  return { ...options, r2Buckets: {}, ratelimits: {}, email: undefined };
+  return { ...options, r2Buckets: {}, ratelimits: {}, email: undefined, serviceBindings: {} };
 }
 
-function bundle(outdir) {
+function bundle(configPath, outdir) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       'pnpm',
-      ['exec', 'wrangler', 'deploy', '--dry-run', '--outdir', outdir, '--config', CONFIG],
+      ['exec', 'wrangler', 'deploy', '--dry-run', '--outdir', outdir, '--config', configPath],
       { cwd: API_DIR, stdio: 'inherit' },
     );
     child.on('error', reject);
     child.on('exit', (code) =>
-      code === 0 ? resolve() : reject(new Error(`bundling the api exited ${code}`)),
+      code === 0
+        ? resolve()
+        : reject(new Error(`bundling ${path.basename(configPath)} exited ${code}`)),
     );
   });
+}
+
+// A worker bundled into `dir`, as Miniflare runs it. Wrangler's options are in Miniflare's v4 shape, which it converts
+// the same way for `wrangler dev`.
+async function worker(configPath, dir) {
+  await bundle(configPath, dir);
+  const config = wrangler.unstable_readConfig({ config: configPath });
+  const { workerOptions } = wrangler.unstable_getMiniflareWorkerOptions(config);
+  return {
+    ...workerOptions,
+    // Named as `wrangler dev` names it: the persisted Durable Objects and databases are keyed by it.
+    name: config.name,
+    modulesRules: undefined,
+    modules: bundleModules(dir, workerOptions.modulesRules),
+    modulesRoot: dir,
+  };
 }
 
 // One folder per port, emptied as the worker starts: Playwright kills its servers, so none can count on cleaning up.
@@ -96,20 +117,17 @@ process.on('SIGTERM', () => void shutdown(0));
 try {
   console.log('[e2e-api] bundling the api worker…');
   rmSync(outdir, { recursive: true, force: true });
-  await bundle(outdir);
-  const config = wrangler.unstable_readConfig({ config: CONFIG });
-  const derived = wrangler.unstable_getMiniflareWorkerOptions(config).workerOptions;
-  const workerOptions = values['without-optional'] ? withoutOptional(derived) : derived;
-  // Wrangler's options are in Miniflare's v4 shape, which it converts the same way for `wrangler dev`.
+  const api = await worker(CONFIG, path.join(outdir, 'api'));
+  const { bindings } = api;
+  const workers = values['without-optional']
+    ? [{ ...withoutOptional(api), bindings: { ...bindings, ...vars } }]
+    : [
+        { ...api, bindings: { ...bindings, ...vars } },
+        await worker(PDF_READER_CONFIG, path.join(outdir, 'pdf-reader')),
+      ];
   mf = new Miniflare(
     convertV4MiniflareOptions({
-      ...workerOptions,
-      // Named as `wrangler dev` names it: the persisted Durable Objects and databases are keyed by it.
-      name: config.name,
-      modulesRules: undefined,
-      modules: bundleModules(outdir, workerOptions.modulesRules),
-      modulesRoot: outdir,
-      bindings: { ...workerOptions.bindings, ...vars },
+      workers,
       rootPath: API_DIR,
       resourcePersistencePath: PERSIST_ROOT,
       host: '127.0.0.1',

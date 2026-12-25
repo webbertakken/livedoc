@@ -1,5 +1,6 @@
 // A PDF document's limits (docs/specs/035-pdf-documents/pdf-document.md "Limits", opening.md "Limits",
 // live-editing-and-storage.md "Limits", marks.md "Limits").
+import type { PdfAskCeilings } from './file-asks/budget';
 
 /** Where readers look for `%PDF-`: a file with leading junk still opens. */
 export const PDF_SNIFF_BYTES = 1_024;
@@ -804,16 +805,49 @@ export const PDF_VERSION_NAME_MAX_CHARS = 100;
 
 // Agents (agents.md "Limits").
 /**
+ * (default) The pages of a stored file one outbox drain reads for search where the engine runs in the room itself: a
+ * room answers one thing at a time, and a page took about 19 ms to read on the developer workstation, so a slice holds
+ * its room about a second (live-editing-and-storage.md "What the servers make"). Safe range 10 to 200.
+ */
+export const PDF_SEARCH_READ_PAGES_A_DRAIN = 50;
+/**
+ * (default) The same where the PDF reader has a Worker of its own: the room only waits, and a file is counted and opened
+ * anew for each slice. Safe range 50 to 1,000.
+ */
+export const PDF_SEARCH_READ_PAGES_BY_WORKER = 250;
+/**
  * (default) The largest stored file the api reads whole for an agent's view: the file, the engine and its work within
  * a Worker's 128 MB (docs/research/pdf-documents/servers.md). Safe range 8 to 48 MiB.
  */
-/**
- * (default) The pages of a stored file one outbox drain reads for search: a room answers one thing at a time, and a
- * page took about 19 ms to read on the developer workstation, so a slice holds its room about a second
- * (live-editing-and-storage.md "What the servers make"). Safe range 10 to 200.
- */
-export const PDF_SEARCH_READ_PAGES_A_DRAIN = 50;
 export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;
+/**
+ * (default) What a file may ask of a server, counted before the engine has it (performance.md "What a file asks for").
+ * The most any file of the corpus asks: 2,070 objects, 1,008 pages, 4.8 MiB unpacked, 0.9 MiB of content on a page and
+ * 4.8 MiB in all, and 419 million units to draw a page.
+ */
+export const PDF_SERVER_ASKS: PdfAskCeilings = {
+  objects: 250_000,
+  pages: 10_000,
+  unpacked: 128 * 1024 * 1024,
+  'page-content': 4 * 1024 * 1024,
+  'file-content': 20 * 1024 * 1024,
+  drawing: 2_000_000_000,
+};
+/**
+ * (default) The memory the engine may hold in a Worker, past which it fails and the Worker stands: the corpus asks 79 MB
+ * at most, and a Worker has 128. Safe range 80 to 100 MiB.
+ */
+export const PDF_SERVER_ENGINE_MAX_BYTES = 96 * 1024 * 1024;
+/**
+ * (default) The largest file of which the engine writes a copy to be counted: it holds the file and the copy at once.
+ * Safe range 4 to 16 MiB.
+ */
+export const PDF_SERVER_COPY_MAX_BYTES = 12 * 1024 * 1024;
+/**
+ * The engine that reads files on a server, and the count before it: a file that stopped one version is tried by the next
+ * (performance.md "A try leaves a mark"). Raise the number behind the engine's own when either changes how it reads.
+ */
+export const PDF_SERVER_ENGINE_VERSION = '2.15.1-1';
 /**
  * (default) The largest bake of another PDF document a changeset's pages insert-from carries between two rooms: one
  * room RPC carries at most 32 MiB serialised (developers.cloudflare.com/workers/runtime-apis/rpc). Safe range 1 to 31 MiB.

@@ -3,6 +3,7 @@
 // one document and runs it here; the tests' rooms (test-sqlite-d1.ts) run the same functions over shared tables.
 // The worker calls these only through document-client.ts.
 
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import type { ImportAnswer } from '@livedoc/sheets';
 import { answerRangeRead, type RangeReadQuery } from '../routes/sheet-range-read';
@@ -79,7 +80,7 @@ export type DocumentRoomRpc = {
   ): Promise<ImportAnswer>;
   // This PDF document baked for another's changeset to insert (docs/specs/035-pdf-documents/agents.md "pages
   // insert-from"), whose owner the asker checked; never reachable as an API path.
-  pdfInsertFile(documentId: string): Promise<PdfInsertRead>;
+  pdfInsertFile(documentId: string, asker: PdfAsker): Promise<PdfInsertRead>;
   // A form's sheet in this spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses"): whether its rows may
   // land, and one written, through the form's connection; never reachable as an API path.
   formSheetThere(documentId: string, ask: SpreadsheetFormAsk): Promise<boolean>;
@@ -127,7 +128,7 @@ export function documentRpc(
       const ctx = documentRouteContext(env, request, identity, waitUntil);
       return answerRangeRead(ctx, documentId, query, nestedFrom(ctx));
     },
-    pdfInsertFile: (documentId) => readPdfForInsert(env, documentId),
+    pdfInsertFile: (documentId, asker) => readPdfForInsert(env, documentId, asker),
     formSheetThere: (documentId, ask) => spreadsheetFormSheetThere(env, documentId, ask),
     writeFormResponse: (documentId, row) =>
       writeSpreadsheetFormRow(env, waitUntil, documentId, row),

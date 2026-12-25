@@ -53,6 +53,8 @@ export type LiveTabReplacementAsked = {
   readonly tab: Readonly<Record<string, unknown>>;
   /** The stored state's updates. */
   readonly stored: readonly Uint8Array[];
+  /** Who asks, as this document knows them; null without an identity. */
+  readonly adderKey: string | null;
   /** The sender's server-verified level. */
   readonly level: AccessLevel;
   readonly now: number;

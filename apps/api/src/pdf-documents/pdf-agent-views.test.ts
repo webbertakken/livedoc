@@ -53,7 +53,7 @@ describe('readPdfTabForAgent', () => {
   it('reads the bake where the room makes one, its marks LiveDoc’s', async () => {
     await pdfDocument(onePage());
     await marked();
-    const read = await readPdfTabForAgent(db.env, 'D', 't1');
+    const read = await readPdfTabForAgent(db.env, 'D', 't1', 'network:test');
     expect(read.ok && read.notBaked).toBeNull();
     expect(read.ok && read.reading.marks.map((mark) => [mark.id, mark.fromFile])).toEqual([
       ['mark-ada-1', false],
@@ -65,7 +65,7 @@ describe('readPdfTabForAgent', () => {
       await protectedPdf({ ownerPassword: 'owner', permissions: { modify: false } }),
     );
     await marked();
-    const read = await readPdfTabForAgent(db.env, 'D', 't1');
+    const read = await readPdfTabForAgent(db.env, 'D', 't1', 'network:test');
     expect(read.ok && read.notBaked).toBe('protected');
   });
 
@@ -73,12 +73,12 @@ describe('readPdfTabForAgent', () => {
     await pdfDocument(onePage());
     const [name] = [...files.objects.keys()];
     files.objects.set(name!, new TextEncoder().encode('other bytes'));
-    expect(await readPdfTabForAgent(db.env, 'D', 't1')).toEqual({
+    expect(await readPdfTabForAgent(db.env, 'D', 't1', 'network:test')).toEqual({
       ok: false,
       refusal: 'pdf_unreadable',
     });
     files.objects.clear();
-    expect(await readPdfTabForAgent(db.env, 'D', 't1')).toEqual({
+    expect(await readPdfTabForAgent(db.env, 'D', 't1', 'network:test')).toEqual({
       ok: false,
       refusal: 'pdf_unreadable',
     });
@@ -89,11 +89,13 @@ describe('readPdfTabForAgent', () => {
 
   it('refuses a file the engine cannot open, and a host with no file storage', async () => {
     await pdfDocument(new Uint8Array(new TextEncoder().encode('%PDF-1.7\nnot really\n%%EOF\n')));
-    expect(await readPdfTabForAgent(db.env, 'D', 't1')).toEqual({
+    expect(await readPdfTabForAgent(db.env, 'D', 't1', 'network:test')).toEqual({
       ok: false,
       refusal: 'pdf_unreadable',
     });
-    expect(await readPdfTabForAgent({ ...db.env, FILES: undefined }, 'D', 't1')).toEqual({
+    expect(
+      await readPdfTabForAgent({ ...db.env, FILES: undefined }, 'D', 't1', 'network:test'),
+    ).toEqual({
       ok: false,
       refusal: 'files_unavailable',
     });

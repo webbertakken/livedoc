@@ -62,6 +62,7 @@ import { noteProbeAnswer, ProbeAnswers } from './worker-issues/probe-answers';
 import { CORS_HEADERS, forbidden, json, notFound, payloadTooLarge, rateLimited } from './responses';
 import { failedRequestResponse } from './request-failure';
 import { withReadRetry } from './safe-read-retry';
+import { deleteOldReaderTries } from './pdf-reader/reader-tries';
 import { underDatabaseUse, withDatabaseUse, type DatabaseUse } from './read-limit/database-use';
 import { tellOfOverload } from './read-limit/overloaded';
 import { withReadLimit } from './read-limit/read-limit';
@@ -627,6 +628,8 @@ const worker = {
       scheduleSweep(ctx, env, 'ai_daily_usage', 'rows', now - DAY_MS, deleteOldAiDailyUsage);
       // docs/specs/014-identity/transactional-email.md "Ceilings": every window that has ended.
       scheduleSweep(ctx, env, 'mail_allowance', 'rows', now, deleteOldMailCounts);
+      // docs/specs/035-pdf-documents/performance.md "A try leaves a mark": the marks of engines before this one.
+      scheduleSweep(ctx, env, 'pdf_reader_tries', 'rows', now, deleteOldReaderTries);
       // docs/specs/016-platform/kept-bytes.md "Guests", "Webber hears of it".
       scheduleSweep(
         ctx,

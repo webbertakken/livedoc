@@ -23,10 +23,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeSlot } from './pr-description.mjs';
 import { readBuild } from './preview-build.mjs';
-import { PREVIEW_APPS, previewConfig, previewWorker } from './preview-config.mjs';
+import {
+  PREVIEW_APPS,
+  PREVIEW_CONFIG,
+  configOf,
+  previewConfig,
+  previewWorker,
+} from './preview-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PREVIEW_CONFIG = 'wrangler.preview.json';
 const LOCATION = 'weur';
 const PREVIEW_DOMAIN = 'preview.docs.nu';
 const DNS_LABEL_MAX = 63;
@@ -303,11 +308,12 @@ const RACE_ATTEMPTS = 6;
 const RACE_PAUSE_MS = 30_000;
 
 async function wranglerDeploy(app, extraArgs) {
-  const cwd = path.join(ROOT, 'apps', app);
+  const { dir, preview } = configOf(app);
+  const cwd = path.join(ROOT, 'apps', dir);
   for (let attempt = 1; attempt <= RACE_ATTEMPTS; attempt++) {
     const { ok, output } = await run(
       'pnpm',
-      ['exec', 'wrangler', 'deploy', '--config', PREVIEW_CONFIG, ...extraArgs],
+      ['exec', 'wrangler', 'deploy', '--config', preview, ...extraArgs],
       cwd,
     );
     if (ok) return;
@@ -415,10 +421,8 @@ async function deploy(pr, branch, folder) {
   for (const app of PREVIEW_APPS) {
     const { built, config: source } = build.get(app);
     const config = previewConfig(source, { app, names, d1Id, built });
-    writeFileSync(
-      path.join(ROOT, 'apps', app, PREVIEW_CONFIG),
-      `${JSON.stringify(config, null, 2)}\n`,
-    );
+    const { dir, preview } = configOf(app);
+    writeFileSync(path.join(ROOT, 'apps', dir, preview), `${JSON.stringify(config, null, 2)}\n`);
   }
   log(`applying D1 migrations to ${names.d1}`);
   const migrated = await run(

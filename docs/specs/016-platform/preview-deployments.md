@@ -18,7 +18,7 @@ Production deploys every merge to `main` once its CI passes ([Deployment](deploy
 | Indexable     | Yes              | **No**: `X-Robots-Tag: noindex, nofollow`                         |
 | Lifetime      | Permanent        | Deleted when the pull request closes                              |
 
-The six path-routed workers deploy (api, marketing, telemetry, help, live, router); the MCP worker does not. Only the router is on workers.dev; the other five are reached through its service bindings, as in production.
+The six path-routed workers deploy (api, marketing, telemetry, help, live, router), and the PDF reader, which the api binds ([Where the engine runs](../035-pdf-documents/performance.md#where-the-engine-runs)); the MCP worker does not. Only the router is on workers.dev; the others are reached through service bindings, as in production.
 
 ## The address
 
@@ -52,7 +52,7 @@ The second run treats the build as a stranger's:
 - **Nothing of it runs there.** The worker is deployed as it is bundled (`no_bundle`), and a build command in its config
   is left behind. Its code runs on Cloudflare alone, with the preview's own bindings.
 - **It lies outside the checkout**, so none of its files can take the place of one of `main`'s.
-- **It holds the six apps and their known parts, all plain files.** A link, or any other file beside a config, is refused.
+- **It holds the seven workers and their known parts, all plain files.** A link, or any other file beside a config, is refused.
 - **Its config is data**, written out anew from a closed list ("Derived, never restated").
 - **GitHub says whose it is.** The pull request is the one of this repository whose branch and newest commit are the
   run's; nothing the build says of itself counts. A build of an older commit deploys nothing.
@@ -62,7 +62,7 @@ A change to these scripts or to `preview-deploy.yml` therefore works from its me
 
 ## Derived, never restated
 
-A preview's configuration is generated from the production `wrangler.toml` of each app by `scripts/preview.mjs`, into a gitignored `wrangler.preview.json` beside it. Nothing about previews is written into the wrangler configs, so a binding added to production is in the next preview without anyone restating it.
+A preview's configuration is generated from the production `wrangler.toml` of each app, and the api's `pdf-reader.toml`, by `scripts/preview.mjs`, into a gitignored `*wrangler.preview.json` beside it. Nothing about previews is written into the wrangler configs, so a binding added to production is in the next preview without anyone restating it.
 
 The config is the pull request's own, read by `scripts/preview-config.mjs` as `main` has it. It renames, repoints, and
 refuses by name every setting it does not know. A new kind of binding is therefore taught to it on `main` first.
@@ -81,8 +81,8 @@ The hosted profile ([Deployment](deployment.md) "Hosted profile") is not applied
 
 ## Lifecycle
 
-- **Open, push or reopen**: build every app, refuse a host that already serves another pull request, create the D1 and R2 when missing, apply migrations, deploy the api first and the router last, detach any host the router kept from a renamed branch, then wait, up to 15 minutes, until the host answers over HTTPS. Only then is the preview named in the pull request's description, in its preview slot: ``Live preview (`<sha>`): https://<branch>.preview.docs.nu``, with the short commit it was built from.
-- **Close or merge**: detach every custom domain, then delete every worker named for the pull request (`docs-nu-pr-<n>-*`: the six apps, router first, so nothing still binds a worker when it goes, then any other, such as an app since retired), the D1, and the R2 bucket after emptying it, and empty the preview slot, so a description never names a preview that is gone.
+- **Open, push or reopen**: build every app, refuse a host that already serves another pull request, create the D1 and R2 when missing, apply migrations, deploy the PDF reader first, then the api, and the router last, detach any host the router kept from a renamed branch, then wait, up to 15 minutes, until the host answers over HTTPS. Only then is the preview named in the pull request's description, in its preview slot: ``Live preview (`<sha>`): https://<branch>.preview.docs.nu``, with the short commit it was built from.
+- **Close or merge**: detach every custom domain, then delete every worker named for the pull request (`docs-nu-pr-<n>-*`: the seven it deploys, router first, so nothing still binds a worker when it goes, then any other, such as an app since retired), the D1, and the R2 bucket after emptying it, and empty the preview slot, so a description never names a preview that is gone.
 - A teardown carries on past a resource it fails to delete and fails at the end, naming each one it left. A Cloudflare answer of `429` or `5xx` is asked again, up to three times, 2 and then 4 seconds apart.
 - **The sweep**: every day at 04:00 UTC, and by hand (`workflow_dispatch`), `preview-deploy.yml` lists every Cloudflare resource named `docs-nu-pr-<n>` and tears down each one whose pull request is closed or merged, so a teardown that failed or never ran is caught by the next day. A preview of an open pull request is never touched. Each run logs `[preview] sweep pr=<n> state=<open|closed> action=<kept|teardown>`; a dry run (`sweep --dry-run`) lists and deletes nothing.
 - One run per pull request at a time; a newer push or the close cancels an unfinished one.

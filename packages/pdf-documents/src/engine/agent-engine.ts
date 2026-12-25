@@ -5,9 +5,15 @@ import type { PdfEngine } from '../engine-contract';
 import { pdfEngineOver } from './engine';
 import type { ReaderLoad } from './text-rewrite';
 
-export { readPdfForAgents, type PdfAgentRead, type PdfAgentReadInput } from '../agent-reading';
+export {
+  readPdfForAgents,
+  type PdfAgentRead,
+  type PdfAgentReading,
+  type PdfAgentReadInput,
+} from '../agent-reading';
+export { heldToAsks, PdfAsksTooMuch, serverEngine } from './server-engine';
 
-/** An engine over the reader `load` starts; the caller closes it. */
+/** An engine over the reader `load` starts, on a person's own machine; a server's is `serverEngine`. The caller closes it. */
 export async function agentEngine(load: ReaderLoad): Promise<PdfEngine> {
   return pdfEngineOver(await load());
 }

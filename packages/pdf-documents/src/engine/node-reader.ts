@@ -16,3 +16,8 @@ export const nodeReader: ReaderLoad = () => {
   loading.catch(() => (loading = null));
   return loading;
 };
+
+/** Lets go of a reader that failed inside a call, as the Worker's (worker-reader.ts). */
+export const forgetNodeReader = (): void => {
+  loading = null;
+};

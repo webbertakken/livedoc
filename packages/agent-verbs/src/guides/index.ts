@@ -471,6 +471,7 @@ Review it with a changeset, all or nothing; text is found as find finds it, once
 
 pdf_protected: it needs a password LiveDoc never holds. Past 32 MiB the server reads no PDF:
 livedoc pdf view reads it on this machine instead; over MCP it is pdf_too_large_for_server.
+pdf_asks_too_much: it draws or unpacks more than the server reads of one file; it opens in the browser.
 not_a_pdf: the bytes do not start a PDF; nothing was made.
 Over MCP: read_pdf {documentId, view, pages, q}; edit_pdf {documentId, ops, summary, dryRun};
 preview_pdf_page {documentId, page, width}; download_pdf {documentId} (a link to download it);

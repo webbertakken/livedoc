@@ -7,6 +7,7 @@
 // Inside the room itself the same call is a plain method call (DocumentRoom's local namespace), so code the worker
 // and the room share (a document read's outline) costs no hop there.
 
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import type { ArticleWritingDigest } from '@livedoc/text-documents';
 import type { PagesRoomRun, PagesRunLanding } from '../pages-migration/pages-migration-run';
 import type { PagesRoomRestore } from '../pages-migration/pages-migration-restore';
@@ -61,7 +62,7 @@ export type DocumentRoomClient = {
   // A range of this spreadsheet for another's IMPORTRANGE, read as `identity` (routes/sheet-range-read.ts).
   readRange(query: RangeReadQuery, identity: RouteIdentity): Promise<ImportAnswer>;
   // This PDF document baked for another's changeset to insert (pdf-documents/pdf-insert-read.ts).
-  pdfInsertFile(): Promise<PdfInsertRead>;
+  pdfInsertFile(asker: PdfAsker): Promise<PdfInsertRead>;
   // A form's sheet in this spreadsheet (forms/spreadsheet-response.ts): whether it holds, and a row written.
   formSheetThere(ask: SpreadsheetFormAsk): Promise<boolean>;
   writeFormResponse(row: SpreadsheetFormRow): Promise<SheetRowOutcome>;
@@ -175,7 +176,7 @@ export function documentRoom(
     item: (itemId) => room.item(documentId, itemId),
     respondToForm: (request, identity) => room.respondToForm(documentId, request, identity),
     readRange: (query, identity) => room.readRange(documentId, query, identity),
-    pdfInsertFile: () => room.pdfInsertFile(documentId),
+    pdfInsertFile: (asker) => room.pdfInsertFile(documentId, asker),
     formSheetThere: (ask) => room.formSheetThere(documentId, ask),
     writeFormResponse: (row) => room.writeFormResponse(documentId, row),
     fileReport: (tabId, report) => room.fileReport(documentId, tabId, report),

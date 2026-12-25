@@ -8,41 +8,25 @@ import type { Env } from '../types';
 import type { DatabaseUse } from './database-use';
 import { heldBackTooLong } from './held-back';
 import { readKindOf } from './read-kind';
+import { LastUnits, takeUnits, type UnitLimiter as Limiter } from './units';
 
 /** Each such stretch of the database's time is one more unit. */
 export const UNIT_MS = 4;
 /** The most units one read takes for its time: each is a call to the limiter. */
 export const TIME_UNITS_MAX = 50;
 
-type Limiter = NonNullable<Env['READ_RATE_LIMITER']>;
 type Background = (work: Promise<unknown>) => void;
 
-// What a route last took for a network's time, by this isolate: taken before the next one, so reads sent all at once
-// are held by what they cost and not only those after the first has answered. Forgotten whole when it is full.
-const REMEMBERED_MAX = 5_000;
-const lastUnits = new Map<string, number>();
-
-function remember(route: string, units: number): void {
-  if (lastUnits.size >= REMEMBERED_MAX) lastUnits.clear();
-  if (units > 0) lastUnits.set(route, units);
-  else lastUnits.delete(route);
-}
+// What a route last took for a network's time, taken before its next read.
+const lastUnits = new LastUnits();
 
 /** For tests: an isolate that has seen nothing. */
 export function forgetReadCosts(): void {
-  lastUnits.clear();
+  lastUnits.forget();
 }
 
-// A limiter that fails stops nobody: it guards the api, and must not be what takes it down.
-async function take(limiter: Limiter, key: string, units: number): Promise<boolean> {
-  try {
-    const taken = await Promise.all(Array.from({ length: units }, () => limiter.limit({ key })));
-    return taken.every(({ success }) => success);
-  } catch (err) {
-    console.error('[read-limit] count_failed', err);
-    return true;
-  }
-}
+const take = (limiter: Limiter, key: string, units: number) =>
+  takeUnits(limiter, key, units, '[read-limit]');
 
 /**
  * Answers `request` with `answer`, or with 429 where its network has read too much this minute; `use` is what the
@@ -66,7 +50,7 @@ export async function withReadLimit(
   const key = `${kind}:${network}`;
   const label = apiRouteLabel(request.method, request.url);
   const route = `${key} ${label}`;
-  const expected = lastUnits.get(route) ?? 0;
+  const expected = lastUnits.of(route);
   if (!(await take(limiter, key, 1 + expected))) {
     console.warn('[read-limit] refused', { kind, route: label });
     const told = heldBackTooLong(env, network, Date.now());
@@ -77,7 +61,7 @@ export async function withReadLimit(
     return await answer();
   } finally {
     const units = Math.min(TIME_UNITS_MAX, Math.floor(use.ms / UNIT_MS));
-    remember(route, units);
+    lastUnits.note(route, units);
     if (units > expected) {
       const more = take(limiter, key, units - expected);
       if (background) background(more);

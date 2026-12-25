@@ -1,0 +1,32 @@
+# The PDF reader's own Worker (docs/specs/035-pdf-documents/performance.md "Where the engine runs"): the engine that
+# reads PDFs for agents, changesets and search runs here, so a file that ends it ends no request and no room of the
+# api. Deployed before the api, which binds it as PDF_READER (wrangler.toml). It holds the files' bucket and nothing
+# else: no database, no secret, no address.
+name = "docs-nu-pdf-reader"
+main = "src/pdf-reader/index.ts"
+compatibility_date = "2026-05-29"
+workers_dev = false
+preview_urls = false
+compatibility_flags = ["nodejs_compat"]
+minify = true
+upload_source_maps = true
+
+# The most processor time one answer may take (docs/specs/016-platform/processor-time.md): a book of 1,000 pages read whole
+# took 6 s on the developer workstation, and one at the ceiling on content takes four times that.
+[limits]
+cpu_ms = 25_000
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "docs-nu-files"
+
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.issues]
+enabled = true

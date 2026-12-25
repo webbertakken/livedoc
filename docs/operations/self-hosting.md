@@ -57,7 +57,7 @@ What you do NOT need:
    pnpm exec wrangler r2 bucket create docs-nu-files
    ```
 
-   It is bound to `FILES`. Without it every file route answers `503 files_unavailable`, no PDF document can be made and the app offers none; remove its `[[r2_buckets]]` block from `apps/api/wrangler.toml` to deploy without it. `FILE_MAX_BYTES_PER_OWNER` (optional, a decimal byte count under `[vars]`) caps what one owner's files may count, as the image gallery caps below; unset, there is no cap. `FILE_MAX_BYTES_PER_GUEST` does the same for a guest; unset, a guest has the owner's. A file past 32 MiB is stored in parts and put together by a copy inside object storage, which needs no extra credential or bucket rule. The daily cron deletes files nothing has held for a day.
+   It is bound to `FILES`, in `apps/api/wrangler.toml` and in `apps/api/pdf-reader.toml`, the Worker that reads PDFs for agents and search ([Where the engine runs](../specs/035-pdf-documents/performance.md#where-the-engine-runs)). To run one Worker less, remove the `PDF_READER` block from `apps/api/wrangler.toml`: the api then reads PDFs itself. Without the bucket every file route answers `503 files_unavailable`, no PDF document can be made and the app offers none; remove its `[[r2_buckets]]` block from `apps/api/wrangler.toml` to deploy without it. `FILE_MAX_BYTES_PER_OWNER` (optional, a decimal byte count under `[vars]`) caps what one owner's files may count, as the image gallery caps below; unset, there is no cap. `FILE_MAX_BYTES_PER_GUEST` does the same for a guest; unset, a guest has the owner's. A file past 32 MiB is stored in parts and put together by a copy inside object storage, which needs no extra credential or bucket rule. The daily cron deletes files nothing has held for a day.
 
 5. **Get an API token + account id**:
    - Account id is at the bottom-right of any Cloudflare dashboard page.
@@ -146,6 +146,7 @@ pnpm --filter @livedoc/marketing exec wrangler deploy
 pnpm --filter @livedoc/live exec wrangler deploy
 pnpm --filter @livedoc/telemetry exec wrangler deploy
 pnpm --filter @livedoc/help exec wrangler deploy
+pnpm --filter @livedoc/api exec wrangler deploy --config pdf-reader.toml   # before the api, which binds it
 pnpm --filter @livedoc/api exec wrangler deploy
 pnpm --filter @livedoc/router exec wrangler deploy   # last, depends on the five above
 ```

@@ -6,6 +6,8 @@
 // historical `*DTO` aliases the worker code already uses, and adds
 // the worker-only `Env` binding shape that has nowhere else to live.
 
+import type { PdfReader } from './pdf-reader/pdf-reader';
+
 export type {
   LiveDoc as DocumentDTO,
   DocumentSummary,
@@ -61,6 +63,11 @@ export type Env = {
   // first, stored files on the second. Optional: a host without them holds no read.
   READ_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
   PICTURE_READ_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
+  // The PDF reader's own Worker, and how long it may work for one asker in a minute (docs/specs/035-pdf-documents/
+  // performance.md "Where the engine runs"). Optional: a host without the first reads where it is asked, one without
+  // the second counts nothing.
+  PDF_READER?: PdfReader;
+  PDF_READER_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
   // Report a Bug (docs/specs/016-platform/bug-reports.md): the screenshots bucket (90-day lifecycle), the burst gate
   // per network, and the Bug Tracker document and board tab reports are filed on. Each optional: without the bucket a
   // report goes without its screenshot, without the limiter only the D1 window limits, and without the two ids every
