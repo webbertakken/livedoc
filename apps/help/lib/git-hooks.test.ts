@@ -89,6 +89,14 @@ describe('pushedShas', () => {
     expect(pushedShas(input)).toEqual(['1'.repeat(40)]);
   });
 
+  it('reads what lands on a branch, however the push names it', () => {
+    // `git push origin HEAD`, and a push of a bare sha.
+    const input = ['HEAD', '4'.repeat(40)]
+      .map((local) => `${local} ${'4'.repeat(40)} refs/heads/a ${ZERO}`)
+      .join('\n');
+    expect(pushedShas(input)).toEqual(['4'.repeat(40), '4'.repeat(40)]);
+  });
+
   it('skips deletions and tags', () => {
     const input = [
       `(delete) ${ZERO} refs/heads/gone ${'2'.repeat(40)}`,
