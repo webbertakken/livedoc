@@ -10,8 +10,8 @@ export type RowLedger = {
   take(payer: Payer, rows: number, takenFor: TakenFor): Promise<Taken>;
   /** `held` rows are free again, `written` were written. Answers whether the counter heard it. */
   settle(payer: Payer, held: number, written: number): Promise<boolean>;
-  /** `rows` gone already for what goes on past a ceiling, and whether more may go. */
-  goOn(payer: Payer, rows: number): Promise<Taken>;
+  /** `rows` spent on what goes on past a ceiling: counted whatever the answer, which says whether more may be. */
+  spend(payer: Payer, rows: number): Promise<Taken>;
 };
 
 /** Null on a host without the binding, which counts nothing and stops nobody. */
@@ -31,7 +31,7 @@ export function rowLedger(env: Pick<Env, 'WRITTEN_ROWS_LEDGER'>): RowLedger | nu
   return {
     take: (payer, rows, takenFor) =>
       asked(payer, () => of(payer).take(Payer.write(payer), rows, takenFor)),
-    goOn: (payer, rows) => asked(payer, () => of(payer).goOn(Payer.write(payer), rows)),
+    spend: (payer, rows) => asked(payer, () => of(payer).spend(Payer.write(payer), rows)),
     settle: async (payer, held, written) => {
       if (held === 0 && written === 0) return true;
       try {

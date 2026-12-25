@@ -36,9 +36,9 @@ type Account = {
   /** The counter's last answer: when he may write again, 0 for now. Null until it has answered since the room woke. */
   answer: number | null;
   asking: Promise<void> | null;
-  /** Rows of what goes on past a ceiling that the counter has not heard of, and whether it is being told of some. */
-  goneOn: number;
-  goingOn: boolean;
+  /** Rows spent on what goes on past a ceiling that the counter has not heard of, and whether it is being told. */
+  spent: number;
+  tellingSpent: boolean;
 };
 
 const isPaused = (account: Account): boolean => (account.answer ?? 0) > Date.now();
@@ -47,7 +47,7 @@ const owedBy = (account: Account): number =>
   account.written - account.held + (account.telling?.rows ?? 0);
 
 // The whole rows of an account's time awake; the rest of it stays.
-function takeRowsAwake(account: Account): number {
+function takeWholeRows(account: Account): number {
   const rows = Math.floor(account.awake / MS_AWAKE_PER_ROW);
   account.awake -= rows * MS_AWAKE_PER_ROW;
   return rows;
@@ -163,14 +163,14 @@ export class RoomRows {
   }
 
   /**
-   * `rows` of what goes on past a ceiling, such as frames that change nothing: told at once, so the room need not stay
-   * awake for them. One call at a time; what comes meanwhile goes with the next.
+   * `rows` spent on what goes on past a ceiling, such as frames that change nothing: told at once, so the room need not
+   * stay awake for them. One call at a time; what comes meanwhile goes with the next.
    */
-  goesOn(payer: Payer, rows: number): void {
+  spend(payer: Payer, rows: number): void {
     if (!this.ledger) return;
     const account = this.accountOf(payer);
-    account.goneOn += rows;
-    if (!account.goingOn) void this.tellGoneOn(account, this.ledger);
+    account.spent += rows;
+    if (!account.tellingSpent) void this.tellSpent(account, this.ledger);
   }
 
   /** The room will set an alarm: what it does then is for whoever wrote here last, also after it slept. */
@@ -199,7 +199,7 @@ export class RoomRows {
     const from = Math.max(now, this.awakeUntil);
     if (until > from) {
       this.awakeUntil = until;
-      this.stayAwake(payer, until - from);
+      this.chargeAwake(payer, until - from);
     }
     const timer = setTimeout(work, ms);
     return () => clearTimeout(timer);
@@ -271,8 +271,8 @@ export class RoomRows {
       telling: null,
       answer: null,
       asking: null,
-      goneOn: 0,
-      goingOn: false,
+      spent: 0,
+      tellingSpent: false,
     };
     this.accounts.set(key, account);
     return account;
@@ -291,11 +291,11 @@ export class RoomRows {
       queueMicrotask(() => void this.tell(account));
   }
 
-  private stayAwake(payer: Payer, ms: number): void {
+  private chargeAwake(payer: Payer, ms: number): void {
     if (!this.ledger) return;
     const account = this.accountOf(payer);
     account.awake += ms;
-    const rows = takeRowsAwake(account);
+    const rows = takeWholeRows(account);
     if (rows > 0) this.count(account, rows);
   }
 
@@ -307,7 +307,7 @@ export class RoomRows {
     this.awakeUntil = now;
     const account = this.accountOf(payer);
     account.awake += unpaid;
-    if (account.awake >= WAIT_TOLD_AT_ONCE_MS) this.goesOn(payer, takeRowsAwake(account));
+    if (account.awake >= WAIT_TOLD_AT_ONCE_MS) this.spend(payer, takeWholeRows(account));
   }
 
   // Rows for what is owed, for `rows` more, and to hold. One question at a time for a payer.
@@ -326,16 +326,16 @@ export class RoomRows {
     return asking;
   }
 
-  private async tellGoneOn(account: Account, ledger: RowLedger): Promise<void> {
-    account.goingOn = true;
-    while (account.goneOn > 0) {
-      const rows = account.goneOn;
-      account.goneOn = 0;
-      const more = await ledger.goOn(account.payer, rows);
+  private async tellSpent(account: Account, ledger: RowLedger): Promise<void> {
+    account.tellingSpent = true;
+    while (account.spent > 0) {
+      const rows = account.spent;
+      account.spent = 0;
+      const more = await ledger.spend(account.payer, rows);
       // A refusal of a minute is about rows that others hold, and may give back.
       if (!more.ok && more.until > Date.now() + HELD_PAUSE_MS) this.hooks.stopped?.(account.payer);
     }
-    account.goingOn = false;
+    account.tellingSpent = false;
   }
 
   private async tell(account: Account): Promise<void> {

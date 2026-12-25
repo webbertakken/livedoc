@@ -15,14 +15,18 @@ export const FRAMES_PAID_AHEAD = 1_000;
 export const ROWS_PAID_AHEAD = FRAMES_PAID_AHEAD / FRAMES_PER_ROW;
 
 /** Answered with the roster to everybody, or with every op the room remembers: each is the work of a hundred others. */
-const ANSWERED_WITH_ALL: ReadonlySet<ClientMessage['kind']> = new Set(['hello', 'identity', 'sync']);
+const ANSWERED_WITH_ALL: ReadonlySet<ClientMessage['kind']> = new Set([
+  'hello',
+  'identity',
+  'sync',
+]);
 const FRAMES_OF_ALL = 100;
 
 const CLOSING = 2;
 
 type FramesRoom = {
-  /** `rows` of frames `payer` may send now. */
-  readonly goesOn: (payer: Payer, rows: number) => void;
+  /** `payer` spends `rows` on the frames he sends next. */
+  readonly spend: (payer: Payer, rows: number) => void;
   /** The room ends every connection it has, by starting anew. */
   readonly startAnew: () => void;
 };
@@ -54,7 +58,7 @@ export class RoomFrames {
     if (!session) return false;
     const came = (session.frames ?? 0) + frames;
     ws.serializeAttachment({ ...session, frames: came % FRAMES_PAID_AHEAD });
-    if (came >= FRAMES_PAID_AHEAD) this.room.goesOn(payerOfSession(session), ROWS_PAID_AHEAD);
+    if (came >= FRAMES_PAID_AHEAD) this.room.spend(payerOfSession(session), ROWS_PAID_AHEAD);
     return true;
   }
 
@@ -67,7 +71,7 @@ export class RoomFrames {
     ws.serializeAttachment({ ...session, lateFrames });
     if (lateFrames < FRAMES_PAID_AHEAD) return;
     this.startsAnew = true;
-    this.room.goesOn(payerOfSession(session), ROWS_PAID_AHEAD);
+    this.room.spend(payerOfSession(session), ROWS_PAID_AHEAD);
     this.room.startAnew();
   }
 }
@@ -77,6 +81,6 @@ export async function payForConnection(
   env: Pick<Env, 'WRITTEN_ROWS_LEDGER'>,
   payer: string | null,
 ): Promise<number | null> {
-  const taken = await rowLedger(env)?.goOn(Payer.read(payer) ?? Payer.unnamed, ROWS_PAID_AHEAD);
+  const taken = await rowLedger(env)?.spend(Payer.read(payer) ?? Payer.unnamed, ROWS_PAID_AHEAD);
   return !taken || taken.ok ? null : taken.until;
 }

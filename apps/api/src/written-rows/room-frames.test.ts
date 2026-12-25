@@ -22,7 +22,7 @@ function socket(payer: string | null = GUEST): Socket {
 }
 
 function room() {
-  const hooks = { goesOn: vi.fn(), startAnew: vi.fn() };
+  const hooks = { spend: vi.fn(), startAnew: vi.fn() };
   return { ...hooks, frames: new RoomFrames(hooks), wake: () => new RoomFrames(hooks) };
 }
 
@@ -34,50 +34,50 @@ const come = (frames: RoomFrames, ws: Socket, times: number) => {
 
 describe('frames', () => {
   it('are paid for by the thousand, the first of them with the connection', () => {
-    const { frames, goesOn } = room();
+    const { frames, spend } = room();
     const ws = socket();
 
     expect(come(frames, ws, FRAMES_PAID_AHEAD - 1)).toBe(FRAMES_PAID_AHEAD - 1);
-    expect(goesOn).not.toHaveBeenCalled();
+    expect(spend).not.toHaveBeenCalled();
     come(frames, ws, 1);
-    expect(goesOn).toHaveBeenCalledExactlyOnceWith({ group: 'guest', key: 'g1' }, ROWS_PAID_AHEAD);
+    expect(spend).toHaveBeenCalledExactlyOnceWith({ group: 'guest', key: 'g1' }, ROWS_PAID_AHEAD);
     come(frames, ws, FRAMES_PAID_AHEAD);
-    expect(goesOn).toHaveBeenCalledTimes(2);
+    expect(spend).toHaveBeenCalledTimes(2);
     expect(ROWS_PAID_AHEAD * FRAMES_PER_ROW).toBe(FRAMES_PAID_AHEAD);
   });
 
   it('stay counted while the room sleeps, beside all else its session holds', () => {
-    const { frames, wake, goesOn } = room();
+    const { frames, wake, spend } = room();
     const ws = socket();
     come(frames, ws, FRAMES_PAID_AHEAD - 1);
 
     come(wake(), ws, 1);
 
-    expect(goesOn).toHaveBeenCalledOnce();
+    expect(spend).toHaveBeenCalledOnce();
     expect(ws.deserializeAttachment()).toMatchObject({ presenceId: 'p', following: 'q' });
   });
 
   it('count for a hundred where the room answers with all it holds', () => {
     for (const kind of ['hello', 'identity', 'sync'] as const) {
-      const { frames, goesOn } = room();
+      const { frames, spend } = room();
       const ws = socket();
       for (let i = 0; i < FRAMES_PAID_AHEAD / 100; i++) {
-        expect(goesOn).not.toHaveBeenCalled();
+        expect(spend).not.toHaveBeenCalled();
         frames.came(ws);
         frames.answeredWithAll(ws, kind);
       }
-      expect(goesOn).toHaveBeenCalledOnce();
+      expect(spend).toHaveBeenCalledOnce();
     }
   });
 
   it('count for one where it does not', () => {
-    const { frames, goesOn } = room();
+    const { frames, spend } = room();
     const ws = socket();
     for (let i = 0; i < FRAMES_PAID_AHEAD - 1; i++) {
       frames.came(ws);
       frames.answeredWithAll(ws, 'op');
     }
-    expect(goesOn).not.toHaveBeenCalled();
+    expect(spend).not.toHaveBeenCalled();
   });
 
   it('are not taken from a socket the room closed', () => {
@@ -91,7 +91,7 @@ describe('frames', () => {
   });
 
   it('have the room start anew, once, where a closed socket goes on sending', () => {
-    const { frames, goesOn, startAnew, wake } = room();
+    const { frames, spend, startAnew, wake } = room();
     const ws = socket();
     come(frames, ws, FRAMES_PAID_AHEAD - 1);
     ws.readyState = CLOSING;
@@ -102,7 +102,7 @@ describe('frames', () => {
     expect(startAnew).not.toHaveBeenCalled();
     come(woken, ws, 1);
     expect(startAnew).toHaveBeenCalledOnce();
-    expect(goesOn).toHaveBeenCalledExactlyOnceWith({ group: 'guest', key: 'g1' }, ROWS_PAID_AHEAD);
+    expect(spend).toHaveBeenCalledExactlyOnceWith({ group: 'guest', key: 'g1' }, ROWS_PAID_AHEAD);
     come(woken, ws, 2 * FRAMES_PAID_AHEAD);
     expect(startAnew).toHaveBeenCalledOnce();
   });

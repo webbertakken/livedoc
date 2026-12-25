@@ -27,6 +27,7 @@ import { deleteOldNoticeSends } from './db/text-document-notice-people';
 import { runTimelineExpirySweep } from './timeline';
 import { runImageRetention } from './image-refs/retention';
 import {
+  deleteExpiredWsTickets,
   deleteOldEvents,
   deleteOldNotifyEmailClaims,
   deleteOldTimelineEvents,
@@ -53,7 +54,7 @@ import { handleOauthExchange } from './routes/oauth';
 import { DocumentRoom } from './document-room/document-room';
 import { LegacyDocumentRoom } from './document-room/legacy-document-room';
 import { WorkerIssuesLedger } from './worker-issues/ledger';
-import { answerCounted, runCounted } from './written-rows/counted-work';
+import { answerCounted, onTheHouse } from './written-rows/counted-work';
 import { WrittenRowsLedger } from './written-rows/ledger';
 import { withMeteredRows } from './written-rows/metered-d1';
 import { payerOf } from './written-rows/payer';
@@ -774,6 +775,8 @@ const worker = {
     // docs/specs/006-document/document-storage-move.md "The sweep": every minute, documents whose content is still
     // in D1 move into their rooms.
     if (event.cron === CONTENT_MOVE_CRON) {
+      // docs/specs/015-api/api.md "Realtime model": room tickets nobody used.
+      scheduleSweep(ctx, env, 'ws_tickets', 'rows', Date.now(), deleteExpiredWsTickets);
       // docs/specs/016-platform/kept-bytes.md "Webber hears of it": the ceilings follow the database's size.
       ctx.waitUntil(
         watchDatabaseSize(env, Date.now()).catch((err: unknown) =>
@@ -862,7 +865,7 @@ const worker = {
 export default {
   ...worker,
   scheduled: (event, env, ctx) =>
-    runCounted(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
+    onTheHouse(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
 } satisfies ExportedHandler<Env>;
 
 // Run one daily retention sweep in the background: delete rows older than

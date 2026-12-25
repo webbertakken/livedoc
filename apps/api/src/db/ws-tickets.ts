@@ -50,9 +50,6 @@ export async function createWsTicket(
   admission: WsAdmission,
   now = Date.now(),
 ): Promise<string> {
-  // Opportunistic sweep so the table never accumulates: every mint
-  // clears anything already expired (volume is one row per room join).
-  await env.DB.prepare('DELETE FROM ws_tickets WHERE expires_at <= ?').bind(now).run();
   const ticket = crypto.randomUUID();
   await env.DB.prepare(
     'INSERT INTO ws_tickets (ticket, document_id, role, expires_at, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -73,6 +70,14 @@ export async function createWsTicket(
     )
     .run();
   return ticket;
+}
+
+/** Deletes every ticket that ended at `cutoff` or before, and answers how many. */
+export async function deleteExpiredWsTickets(env: Env, cutoff: number): Promise<number> {
+  const result = await env.DB.prepare('DELETE FROM ws_tickets WHERE expires_at <= ?')
+    .bind(cutoff)
+    .run();
+  return result.meta.changes ?? 0;
 }
 
 // Atomic single-use consume: DELETE ... RETURNING makes replay

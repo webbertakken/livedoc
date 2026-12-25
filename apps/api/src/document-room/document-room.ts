@@ -299,7 +299,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   readonly rows: RoomRows;
   // What comes in on the sockets, paid for by whoever sends it (written-rows/room-frames.ts).
   private readonly frames = new RoomFrames({
-    goesOn: (payer, rows) => this.rows.goesOn(payer, rows),
+    spend: (payer, rows) => this.rows.spend(payer, rows),
     startAnew: () => this.state.waitUntil(this.startAnew()),
   });
   // The document's content in this room's SQLite (room-content.ts).

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHEET_CELLS_MAX, SHEET_WRITE_CELLS_MAX } from '@livedoc/sheets';
 import { WRITES_PAUSED_UNTIL_HEADER } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
-import { PAYER_ROWS_PER_DAY } from './ceilings';
+import { createWsTicket } from '../db';
+import { PAYER_GRACE_ROWS, PAYER_ROWS_PER_DAY } from './ceilings';
 import { EVERYONE } from './ledger';
 import { guestPayer, Payer } from './payer';
 import { docsNu, planWithSheet, SHEET, typing, type Caller } from './test-visitors';
@@ -159,6 +160,30 @@ describe('what one network writes in a day', () => {
     expect((await site.call(who, 'GET', '/documents/plan/sheets')).status).toBe(200);
     expect((await site.call(who, 'POST', '/documents/plan/room-ticket')).status).toBe(200);
     expect((await site.call(who, 'DELETE', '/documents/plan')).status).toBeLessThan(300);
+  });
+
+  it('keeps nobody out of a room whose own day has not ended', async () => {
+    const site = docsNu();
+    await planWithSheet(site, await site.guest(IP), 'plan');
+    const ticket = await createWsTicket(site.net.env, 'plan', {
+      ...{ role: 'edit', tabScope: null, shareCode: null, account: true, personTag: 'p' },
+      ...{ workbenchPairing: null, adderKey: null, owner: false, payer: 'account:a' },
+    });
+    await leave(site, IP, -PAYER_GRACE_ROWS);
+    // Node makes no socket: a room that is asked and cannot answer says that he was let in.
+    site.net.offline.add('plan.fetch');
+    const join = async () =>
+      (
+        await site.call(
+          { ip: IP, headers: { Upgrade: 'websocket' } },
+          'GET',
+          `/documents/plan/ws?t=${ticket}`,
+        )
+      ).status;
+
+    expect(await join()).toBe(500);
+    expect(await join()).toBe(403);
+    expect(site.net.rows.used(Payer.write(Payer.house))).toBeGreaterThan(0);
   });
 
   it('is far above the largest sheet a person imports', async () => {

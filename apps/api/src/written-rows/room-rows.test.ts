@@ -31,7 +31,7 @@ function room({ until = null as number | null, hears = true } = {}) {
       if (state.hears) add(payer, written - held);
       return state.hears;
     }),
-    goOn: vi.fn(async (payer: Payer, rows: number) => {
+    spend: vi.fn(async (payer: Payer, rows: number) => {
       add(payer, rows);
       return state.goesOnUntil === null
         ? { ok: true as const }
@@ -339,25 +339,25 @@ describe('a request the room waits for', () => {
   it('adds up while it is short', async () => {
     const { rows, ledger } = room();
     for (let i = 0; i < 4; i++) {
-      expect(ledger.goOn).not.toHaveBeenCalled();
+      expect(ledger.spend).not.toHaveBeenCalled();
       void rows.serve(GUEST, takes(250));
       await vi.advanceTimersByTimeAsync(250);
     }
-    expect(ledger.goOn).toHaveBeenCalledExactlyOnceWith(GUEST, 1_000 / MS_AWAKE_PER_ROW);
+    expect(ledger.spend).toHaveBeenCalledExactlyOnceWith(GUEST, 1_000 / MS_AWAKE_PER_ROW);
   });
 });
 
 describe('what goes on past a ceiling in a room', () => {
   it('is told at once, one call at a time, and keeps no timer waiting', async () => {
     const { rows, ledger, used } = room();
-    rows.goesOn(GUEST, 10);
-    rows.goesOn(GUEST, 10);
-    rows.goesOn(GUEST, 10);
-    expect(ledger.goOn).toHaveBeenCalledExactlyOnceWith(GUEST, 10);
+    rows.spend(GUEST, 10);
+    rows.spend(GUEST, 10);
+    rows.spend(GUEST, 10);
+    expect(ledger.spend).toHaveBeenCalledExactlyOnceWith(GUEST, 10);
 
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(ledger.goOn.mock.calls).toEqual([
+    expect(ledger.spend.mock.calls).toEqual([
       [GUEST, 10],
       [GUEST, 20],
     ]);
@@ -368,18 +368,18 @@ describe('what goes on past a ceiling in a room', () => {
   it('stops for the payer whose grace is over, and only for the day', async () => {
     const { rows, state, stopped } = room();
     state.goesOnUntil = NOW + HELD_PAUSE_MS;
-    rows.goesOn(GUEST, 10);
+    rows.spend(GUEST, 10);
     await vi.advanceTimersByTimeAsync(0);
     expect(stopped).not.toHaveBeenCalled();
 
     state.goesOnUntil = NOW + HELD_PAUSE_MS + 1;
-    rows.goesOn(GUEST, 10);
+    rows.spend(GUEST, 10);
     await vi.advanceTimersByTimeAsync(0);
     expect(stopped).toHaveBeenCalledExactlyOnceWith(GUEST);
   });
 
   it('is nothing where nobody counts', () => {
     const storage = { kv: { get: () => undefined } } as unknown as Pick<DurableObjectStorage, 'kv'>;
-    expect(() => new RoomRows(null, storage).goesOn(GUEST, 10)).not.toThrow();
+    expect(() => new RoomRows(null, storage).spend(GUEST, 10)).not.toThrow();
   });
 });

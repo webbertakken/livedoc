@@ -24,6 +24,7 @@ import { personTagFor } from '../person-tag';
 import { answerToUpgrade } from '../room-full';
 import { networkTagFor } from '../vote-integrity';
 import { writesPaused } from '../written-rows/answer';
+import { onTheHouse } from '../written-rows/counted-work';
 import { SESSION_PAYER_HEADER } from '../written-rows/payer';
 import { payForConnection } from '../written-rows/room-frames';
 import { writtenPayer } from '../written-rows/tally';
@@ -134,7 +135,10 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     // trusted an unverified, teammate-visible value, so a removed member
     // (or anyone who learned a member id) could keep joining the room.
     const ticket = url.searchParams.get('t');
-    const admission = ticket ? await consumeWsTicket(env, ticket, id) : null;
+    // On the house: whoever asked for the ticket paid for it then, and the network he comes from may be past its grace.
+    const admission = ticket
+      ? await onTheHouse(env, ctx, () => consumeWsTicket(env, ticket, id))
+      : null;
     const ticketRole = admission?.role ?? null;
     // The bare-`o` owner match is PERSONAL documents only, mirroring the
     // REST access rule (auth/document-access.ts): a TEAM document's owner

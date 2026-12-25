@@ -25,6 +25,8 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - An account younger than 7 days is a `new-account`.
 - The owner of the Bug Tracker (`BUG_REPORT_DOCUMENT_ID`) is the `operator`, whom no ceiling stops.
 - The scheduled jobs and the webhooks are the `house`, whom no ceiling stops.
+- The end of a room ticket is the house's too, used or not. Whoever asked for it paid as it was made, and the network he
+  joins from may be past its grace.
 - Whoever sends the change pays, never the document's owner.
 - A room's after-work (its outbox, its notices) is charged to whoever wrote in it last.
 - A payer is named by a salted hash, so no address or account id is stored for counting.
