@@ -721,6 +721,8 @@ for (const role of ['participate', 'view'] as const)
     );
     // The check shows its answer and opens nothing: an image, with nothing to press.
     await expect(check(guest, IDS.whoCalls)).toHaveRole('img');
+    // The board fits itself again once its controls stand, and would move the check from under the pointer.
+    await expect(guest.getByRole('button', { name: 'Fit to screen' })).toBeVisible();
     await check(guest, IDS.whoCalls).hover();
     await expect(caption(guest)).toContainText(REVIEW_BOARD_ANSWER);
     await check(guest, IDS.whoCalls).click();
