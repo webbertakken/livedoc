@@ -48,6 +48,19 @@ describe('a PNG as it is stored', () => {
     expect(await strippedPng(stored)).toEqual(stored);
   });
 
+  it('reads the first profile and the first way up alone, however many follow', async () => {
+    const [red, green] = ['red.', 'grn.'].map((said) => colourProfile({ rXYZ: asciiBytes(said) }));
+    const [first, second] = [await profileChunk(red!), await profileChunk(green!)];
+    const alone = await strippedPng(png([...first, ...pngChunk('eXIf', tiff(6))]));
+    const several = [
+      ...first,
+      ...second,
+      ...pngChunk('eXIf', tiff(6)),
+      ...pngChunk('eXIf', tiff(3)),
+    ];
+    expect(await strippedPng(png(several))).toEqual(alone);
+  });
+
   it.each([
     ['is no profile', profileChunk(Uint8Array.from(asciiBytes(PLACE)))],
     ['does not unfold', pngChunk('iCCP', [...asciiBytes(PHONE), 0, 0, 1, 2, 3])],

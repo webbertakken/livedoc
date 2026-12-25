@@ -88,6 +88,8 @@ draws one is copied byte for byte, and everything it does not know goes.
 - **Colours stay.** A colour profile keeps the tags that make its colours and loses its names, its maker's words and its
   own metadata; one that cannot be read goes.
 - **A picture cut off** in its pixels is kept as far as it goes; one without any is refused as `malformed_image`.
+- **A file of a million tiny parts** costs a few times its size and no more: each part is copied as it comes, and a
+  picture has one colour profile, which unfolds to 4 MB at most `(default)`; what follows it is not read.
 - **What is stored already** follows the rule. A picture's row names the rule its bytes passed (`images.strip_rule`), and
   each minute the api reads `IMAGE_STRIP_BATCH` of those behind it, strips them and puts them back in their place
   under the same id, only over the bytes it read. It logs numbers alone (`[images] strip.swept`). A stricter rule raises

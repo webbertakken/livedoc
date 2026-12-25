@@ -2,7 +2,7 @@
 // it, its frames where it moves, and nothing else. A drawing program's own copy of the drawing, a screenshot's notes,
 // a camera's Exif, texts, dates and everything behind the end go.
 import { crc32 } from '@livedoc/office-packages';
-import { asciiBytes, joined, nameAt, u32be, u32beBytes } from '../image-bytes';
+import { asciiBytes, byteWriter, joined, nameAt, u32be, u32beBytes } from '../image-bytes';
 import { orientationOnly } from './exif-orientation';
 import { colourProfileOnly } from './icc-profile';
 
@@ -62,7 +62,11 @@ async function profileChunk(data: Uint8Array): Promise<Uint8Array | null> {
 
 /** The PNG with its picture alone, or null where it holds none that can be read. One cut off is kept as far as it goes. */
 export async function strippedPng(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer> | null> {
-  const kept: Uint8Array[] = [];
+  const kept = byteWriter(bytes.length);
+  kept.put(bytes.subarray(0, SIGNATURE_BYTES));
+  // A picture has one profile and lies one way: what more there is of either would only cost time.
+  let profiled = false;
+  let turned = false;
   let drawn = false;
   let at = SIGNATURE_BYTES;
   while (at + HEAD_BYTES + CHECK_BYTES <= bytes.length) {
@@ -73,21 +77,23 @@ export async function strippedPng(bytes: Uint8Array): Promise<Uint8Array<ArrayBu
     const data = bytes.subarray(at + HEAD_BYTES, Math.min(end - CHECK_BYTES, bytes.length));
     // The last pixels of a file cut off: what came of them is drawn, as a browser draws it.
     if (end > bytes.length) {
-      if (name === 'IDAT') kept.push(chunk(name, data));
+      if (name === 'IDAT') kept.put(chunk(name, data));
       drawn ||= name === 'IDAT';
       break;
     }
-    if (DRAWS_PICTURE.has(name)) kept.push(bytes.subarray(at, end));
-    else if (name === 'iCCP') {
-      const profile = await profileChunk(data);
-      if (profile) kept.push(profile);
-    } else if (name === 'eXIf') {
-      const turned = orientationOnly(data);
-      if (turned) kept.push(chunk('eXIf', turned));
+    if (DRAWS_PICTURE.has(name)) kept.put(bytes.subarray(at, end));
+    else if (name === 'iCCP' && !profiled) {
+      profiled = true;
+      kept.put((await profileChunk(data)) ?? []);
+    } else if (name === 'eXIf' && !turned) {
+      turned = true;
+      const way = orientationOnly(data);
+      if (way) kept.put(chunk('eXIf', way));
     }
     drawn ||= name === 'IDAT';
     at = end;
   }
   if (!drawn) return null;
-  return joined([bytes.subarray(0, SIGNATURE_BYTES), ...kept, chunk('IEND', [])]);
+  kept.put(chunk('IEND', []));
+  return kept.written();
 }

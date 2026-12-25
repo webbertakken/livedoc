@@ -1,6 +1,6 @@
 // A GIF with its picture alone (docs/specs/009-elements/images.md "What a stored picture holds"): its frames, how long
 // each stays and how often they repeat; comments, texts, a program's own data and everything behind the end go.
-import { joined, tag } from '../image-bytes';
+import { byteWriter, joined, tag } from '../image-bytes';
 
 const HEAD_BYTES = 13;
 const EXTENSION = 0x21;
@@ -40,7 +40,8 @@ function repeatOnly(bytes: Uint8Array, at: number): Uint8Array | null {
 export function strippedGif(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
   if (bytes.length < HEAD_BYTES) return null;
   let at = HEAD_BYTES + tableBytes(bytes[10]!);
-  const kept: Uint8Array[] = [bytes.subarray(0, at)];
+  const kept = byteWriter(bytes.length);
+  kept.put(bytes.subarray(0, at));
   let drawn = false;
   // How the next frame is shown: a control goes with the frame, or the text, that it stands before.
   let control: Uint8Array | null = null;
@@ -49,9 +50,7 @@ export function strippedGif(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
       const data = at + FRAME_HEAD_BYTES + tableBytes(bytes[at + FRAME_HEAD_BYTES - 1] ?? 0) + 1;
       const end = subBlocksEnd(bytes, data);
       if (data >= bytes.length) break;
-      if (control) kept.push(control);
-      kept.push(bytes.subarray(at, end));
-      if (bytes[end - 1] !== 0) kept.push(Uint8Array.of(0));
+      kept.put(control ?? [], bytes.subarray(at, end), bytes[end - 1] === 0 ? [] : [0]);
       control = null;
       drawn = true;
       at = end;
@@ -62,10 +61,11 @@ export function strippedGif(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
         control = joined([bytes.subarray(at, at + CONTROL_BYTES), [0]]);
       if (label === PLAIN_TEXT) control = null;
       const repeat = label === APPLICATION ? repeatOnly(bytes, at) : null;
-      if (repeat) kept.push(repeat);
+      kept.put(repeat ?? []);
       at = end;
     } else break;
   }
   if (!drawn) return null;
-  return joined([...kept, [TRAILER]]);
+  kept.put([TRAILER]);
+  return kept.written();
 }

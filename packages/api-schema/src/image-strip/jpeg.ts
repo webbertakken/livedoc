@@ -4,7 +4,15 @@
 // drawn, and are written anew without what else they held: JFIF's density, the colour profile, Adobe's colour
 // transform. Which way up a camera noted that it lies goes too: whoever can draw turns the pixels first
 // (`jpegOrientation`), so a stored picture stands as it is seen in every file it goes on in.
-import { asciiBytes, joined, tag, u16be, u16beBytes } from '../image-bytes';
+import {
+  asciiBytes,
+  byteWriter,
+  type ByteWriter,
+  joined,
+  tag,
+  u16be,
+  u16beBytes,
+} from '../image-bytes';
 import { orientationOf, UPRIGHT } from './exif-orientation';
 import { colourProfileOnly } from './icc-profile';
 
@@ -30,6 +38,8 @@ const EXIF = 'Exif\0\0';
 const ICC = 'ICC_PROFILE\0';
 /** The profile's name, its part's number and how many there are. */
 const ICC_HEAD_BYTES = ICC.length + 2;
+/** One byte counts a profile's parts: with more there is none. */
+const ICC_MOST_PARTS = 0xff;
 /** The most a segment holds besides its two bytes of length. */
 const SEGMENT_BYTES = 0xffff - 2;
 
@@ -54,7 +64,7 @@ function scanEnd(bytes: Uint8Array, from: number, restarts: boolean): number {
 
 type Found = {
   /** What draws the picture, in the order it came. */
-  readonly drawing: Uint8Array[];
+  readonly drawing: ByteWriter;
   /** The segments written anew, by what they are. */
   jfif?: Uint8Array;
   exif?: Uint8Array;
@@ -65,13 +75,14 @@ type Found = {
 function keepSaid(found: Found, marker: number, data: Uint8Array): void {
   if (marker === APP0 && tag(data, 0, 'JFIF\0') && data.length >= 12) found.jfif ??= data;
   else if (marker === APP1 && tag(data, 0, EXIF)) found.exif ??= data.subarray(EXIF.length);
-  else if (marker === APP2 && tag(data, 0, ICC)) found.profile.push(data);
+  else if (marker === APP2 && tag(data, 0, ICC) && found.profile.length <= ICC_MOST_PARTS)
+    found.profile.push(data);
   else if (marker === APP14 && tag(data, 0, 'Adobe') && data.length >= 12) found.adobe ??= data;
 }
 
 /** The picture's parts up to its end; null where what stands before its first scan cannot be read. */
 function readPicture(bytes: Uint8Array): Found | null {
-  const found: Found = { drawing: [], profile: [] };
+  const found: Found = { drawing: byteWriter(bytes.length), profile: [] };
   // Before the first scan a fault means there is no picture; after it, the picture ends there, as it is drawn.
   let scanned = false;
   let restarts = false;
@@ -87,13 +98,13 @@ function readPicture(bytes: Uint8Array): Found | null {
     if (length < 2 || end > bytes.length) break;
     if (marker === SOS) {
       at = scanEnd(bytes, end, restarts);
-      found.drawing.push(Uint8Array.of(0xff, SOS), bytes.subarray(end - length, at));
+      found.drawing.put([0xff, SOS], bytes.subarray(end - length, at));
       scanned = true;
       continue;
     }
     const data = bytes.subarray(at + 2, end);
     if (marker === DRI) restarts = u16be(data, 0) > 0;
-    if (drawsPicture(marker)) found.drawing.push(segment(marker, data));
+    if (drawsPicture(marker)) found.drawing.put([0xff, marker], bytes.subarray(end - length, end));
     else if (!scanned) keepSaid(found, marker, data);
     at = end;
   }
@@ -139,7 +150,7 @@ export function strippedJpeg(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null 
     ...(found.jfif ? [segment(APP0, joined([found.jfif.subarray(0, 12), [0, 0]]))] : []),
     ...(found.profile.length ? profileSegments(found.profile) : []),
     ...(found.adobe ? [segment(APP14, found.adobe.subarray(0, 12))] : []),
-    ...found.drawing,
+    found.drawing.written(),
     [0xff, EOI],
   ]);
 }

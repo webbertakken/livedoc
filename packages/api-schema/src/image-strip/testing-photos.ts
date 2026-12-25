@@ -85,16 +85,26 @@ export const pngChunk = (name: string, data: readonly number[] = []): number[] =
   return [...u32beBytes(data.length), ...named, ...u32beBytes(crc32(Uint8Array.from(named)))];
 };
 
-/** A PNG of one red pixel, with the chunks before its pixels and behind them. */
-export const png = (before: readonly number[] = [], after: readonly number[] = []) =>
+const pngFile = (
+  [width, height]: readonly [number, number],
+  before: readonly number[] = [],
+  after: readonly number[] = [],
+) =>
   joined([
     [0x89, ...asciiBytes('PNG'), 0x0d, 0x0a, 0x1a, 0x0a],
-    pngChunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]),
+    pngChunk('IHDR', [...u32beBytes(width), ...u32beBytes(height), 8, 2, 0, 0, 0]),
     before,
     pngChunk('IDAT', [0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0, 0, 3, 1, 1, 0]),
     after,
     pngChunk('IEND'),
   ]);
+
+/** A PNG of one red pixel, with the chunks before its pixels and behind them. */
+export const png = (before?: readonly number[], after?: readonly number[]) =>
+  pngFile([1, 1], before, after);
+
+/** A PNG whose head says that it measures so much, with the pixels of one. */
+export const pngMeasuring = (width: number, height: number) => pngFile([width, height]);
 
 export const webpChunk = (name: string, data: readonly number[]): number[] => [
   ...asciiBytes(name),
