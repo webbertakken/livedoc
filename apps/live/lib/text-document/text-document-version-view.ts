@@ -7,6 +7,7 @@ import { ySyncPlugin, ySyncPluginKey } from 'y-prosemirror';
 import * as Y from 'yjs';
 import { TextDocumentState } from '@livedoc/text-documents';
 import { textDocumentVersionSchema } from './text-document-ychange';
+import { undrawnReporter } from './text-document-undrawn';
 import type { VersionAuthorship } from './text-document-version-authorship';
 
 /** What is drawn: the version, the one before it, and who wrote what. */
@@ -54,7 +55,7 @@ export function openVersionView(
     state: EditorState.create({
       schema: textDocumentVersionSchema,
       // y-prosemirror types its plugin as any.
-      plugins: [ySyncPlugin(TextDocumentState.tabBody(doc, tab))],
+      plugins: [ySyncPlugin(TextDocumentState.tabBody(doc, tab), { onUndrawn: undrawnReporter() })],
     }),
     editable: () => false,
     nodeViews: nodeViews(doc),

@@ -38,6 +38,9 @@ facts.
   store refused this build's open (`VersionError`) or sent its connection `versionchange`.
   That build can no longer read the store, so it is a reason to reload as strong as a newer
   format, and it needs no api response, which an offline document may never make.
+- When the open text document holds [something this build cannot
+  draw](../034-text-documents/live-editing-and-storage.md#what-a-page-cannot-draw) and the live build is another one:
+  a reload may show it.
 - Once seen, it stays shown for the page's life; "Not now" hides it until the page is next
   reloaded or a newer reason arrives (a newer number, or the store upgraded after the dismissal).
 - Only the document editor (`/document/…`, the shared and embedded views included) shows it: it is

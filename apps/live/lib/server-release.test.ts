@@ -52,6 +52,43 @@ describe('the server document format', () => {
   });
 });
 
+// docs/specs/016-platform/new-version-prompt.md "When the prompt shows".
+describe('writing this build cannot draw', () => {
+  const releaseOf = async (build: string) => {
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_BUILD_ID', build);
+    return import('./server-release');
+  };
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('offers a new version once another build is live', async () => {
+    const release = await releaseOf('a1');
+    const listener = vi.fn();
+    release.subscribeServerRelease(listener);
+    release.noteServerBuild('a1');
+    release.noteUndrawnWriting();
+    expect(release.newVersionAvailable()).toBe(false);
+    expect(release.newVersionReason()).toBe(0);
+    release.noteServerBuild('b2');
+    expect(release.newVersionAvailable()).toBe(true);
+    expect(release.newVersionReason()).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it('offers it at once where another build is live already, and tells once', async () => {
+    const release = await releaseOf('a1');
+    release.noteServerBuild('b2');
+    expect(release.newVersionAvailable()).toBe(false);
+    release.noteUndrawnWriting();
+    release.noteUndrawnWriting();
+    expect(release.newVersionAvailable()).toBe(true);
+    expect(release.newVersionReason()).toBe(1);
+  });
+});
+
 // docs/specs/016-platform/stale-builds.md "Knowing which build is live".
 describe('the server build id', () => {
   it('is stale only when both ids are known and differ', () => {

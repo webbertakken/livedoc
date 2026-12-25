@@ -415,6 +415,7 @@ export {
 } from './model/document-tabs';
 export { TAB_FRAGMENT_PREFIX, tabFragment, tabFragmentName } from './live/live-root';
 export { TABS_MAP } from './live/live-names';
+export { LiveShape } from './live/live-shape';
 export {
   LiveThreads,
   TEXT_DOCUMENT_COMMENT_TEXT_MAX,

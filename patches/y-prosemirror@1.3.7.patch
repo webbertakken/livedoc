@@ -1,8 +1,60 @@
+diff --git a/dist/src/plugins/sync-plugin.d.ts b/dist/src/plugins/sync-plugin.d.ts
+index 1fcf63aae3d5ba0152566c584d3ed972b4ba1cce..e6a5955710202d58e6fb26404174eae81e63ffe6 100644
+--- a/dist/src/plugins/sync-plugin.d.ts
++++ b/dist/src/plugins/sync-plugin.d.ts
+@@ -1,6 +1,6 @@
+ export function createEmptyMeta(): BindingMetadata;
+ export function isVisible(item: Y.Item, snapshot?: Y.Snapshot): boolean;
+-export function ySyncPlugin(yXmlFragment: Y.XmlFragment, { colors, colorMapping, permanentUserData, onFirstRender, mapping }?: YSyncOpts): any;
++export function ySyncPlugin(yXmlFragment: Y.XmlFragment, { colors, colorMapping, permanentUserData, onFirstRender, onUndrawn, mapping }?: YSyncOpts): any;
+ export function getRelativeSelection(pmbinding: ProsemirrorBinding, state: import('prosemirror-state').EditorState): {
+     type: any;
+     anchor: any;
+@@ -116,6 +116,10 @@ export type YSyncOpts = {
+      * Fired when the content from Yjs is initially rendered to ProseMirror
+      */
+     onFirstRender?: Function;
++    /**
++     * Told the name of what the schema cannot draw, and why
++     */
++    onUndrawn?: (name: string, why: unknown) => void;
+ };
+ export type NormalizedPNodeContent = Array<Array<PModel.Node> | PModel.Node>;
+ import * as Y from 'yjs';
 diff --git a/src/plugins/sync-plugin.js b/src/plugins/sync-plugin.js
-index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d21f0fbd9 100644
+index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..301bb817efe74a9763b2e19e0842ed59e671d0db 100644
 --- a/src/plugins/sync-plugin.js
 +++ b/src/plugins/sync-plugin.js
-@@ -195,7 +195,7 @@ export const ySyncPlugin = (yXmlFragment, {
+@@ -27,6 +27,7 @@ import * as utils from '../utils.js'
+  * @typedef {Object} BindingMetadata
+  * @property {ProsemirrorMapping} BindingMetadata.mapping
+  * @property {Map<import('prosemirror-model').MarkType, boolean>} BindingMetadata.isOMark - is overlapping mark
++ * @property {function(string, any):void} [BindingMetadata.onUndrawn] - told the name of what the schema cannot draw, and why
+  */
+ 
+ /**
+@@ -66,6 +67,7 @@ export const isVisible = (item, snapshot) =>
+  * @property {Y.PermanentUserData|null} [YSyncOpts.permanentUserData]
+  * @property {ProsemirrorMapping} [YSyncOpts.mapping]
+  * @property {function} [YSyncOpts.onFirstRender] Fired when the content from Yjs is initially rendered to ProseMirror
++ * @property {function(string, any):void} [YSyncOpts.onUndrawn] Told the name of what the schema cannot draw, and why
+  */
+ 
+ /**
+@@ -105,10 +107,12 @@ export const ySyncPlugin = (yXmlFragment, {
+   colorMapping = new Map(),
+   permanentUserData = null,
+   onFirstRender = () => {},
++  onUndrawn = () => {},
+   mapping
+ } = {}) => {
+   let initialContentChanged = false
+   const binding = new ProsemirrorBinding(yXmlFragment, mapping)
++  binding.onUndrawn = onUndrawn
+   const plugin = new Plugin({
+     props: {
+       editable: (state) => {
+@@ -195,7 +199,7 @@ export const ySyncPlugin = (yXmlFragment, {
        }
        onFirstRender()
        return {
@@ -11,7 +63,7 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d
            const pluginState = plugin.getState(view.state)
            if (
              pluginState.snapshot == null && pluginState.prevSnapshot == null
-@@ -212,7 +212,9 @@ export const ySyncPlugin = (yXmlFragment, {
+@@ -212,7 +216,9 @@ export const ySyncPlugin = (yXmlFragment, {
                initialContentChanged = true
                if (
                  pluginState.addToHistory === false &&
@@ -22,7 +74,7 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d
                ) {
                  const yUndoPluginState = yUndoPluginKey.getState(view.state)
                  /**
-@@ -224,10 +226,16 @@ export const ySyncPlugin = (yXmlFragment, {
+@@ -224,10 +230,16 @@ export const ySyncPlugin = (yXmlFragment, {
                  }
                }
                binding.mux(() => {
@@ -43,7 +95,7 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d
                })
              }
            }
-@@ -257,7 +265,14 @@ const restoreRelativeSelection = (tr, relSel, binding) => {
+@@ -257,7 +269,14 @@ const restoreRelativeSelection = (tr, relSel, binding) => {
          relSel.anchor,
          binding.mapping
        )
@@ -59,7 +111,18 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d
      } else {
        const anchor = relativePositionToAbsolutePosition(
          binding.doc,
-@@ -332,8 +347,14 @@ export class ProsemirrorBinding {
+@@ -322,6 +341,10 @@ export class ProsemirrorBinding {
+      * @type {Map<import('prosemirror-model').MarkType, boolean>}
+      */
+     this.isOMark = new Map()
++    /**
++     * @type {function(string, any):void}
++     */
++    this.onUndrawn = () => {}
+     this._observeFunction = this._typeChanged.bind(this)
+     /**
+      * @type {Y.Doc}
+@@ -332,8 +355,14 @@ export class ProsemirrorBinding {
       * current selection as relative positions in the Yjs model
       */
      this.beforeTransactionSelection = null
@@ -75,7 +138,16 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d
          this.beforeTransactionSelection = getRelativeSelection(
            this,
            this.prosemirrorView.state
-@@ -648,10 +669,12 @@ export class ProsemirrorBinding {
+@@ -561,7 +590,7 @@ export class ProsemirrorBinding {
+             return createNodeFromYElement(
+               t,
+               this.prosemirrorView.state.schema,
+-              { mapping: new Map(), isOMark: new Map() },
++              { mapping: new Map(), isOMark: new Map(), onUndrawn: this.onUndrawn },
+               snapshot,
+               prevSnapshot,
+               computeYChange
+@@ -648,10 +677,12 @@ export class ProsemirrorBinding {
    _prosemirrorChanged (doc) {
      this.doc.transact(() => {
        updateYFragment(this.doc, this.type, doc, this)
@@ -92,6 +164,355 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d
      }, ySyncPluginKey)
    }
  
+@@ -676,6 +707,98 @@ export class ProsemirrorBinding {
+   }
+ }
+ 
++/**
++ * What the schema cannot draw (a newer page's element, or a broken one) stays in the Yjs state as it is. The schema's
++ * `undrawn_block` or `undrawn_inline` stands in the editor where it is, mapped to it: a change beside it leaves it
++ * alone, and only taking the stand-in away takes it away.
++ *
++ * @param {any} pnode
++ */
++const isStandIn = (pnode) => pnode?.type?.name === 'undrawn_block' || pnode?.type?.name === 'undrawn_inline'
++
++/**
++ * Writes what a stand-in stands for once more, for a paragraph split or a move: y-prosemirror takes away and writes anew.
++ *
++ * @type {WeakMap<PModel.Node, function():(Y.XmlElement|Y.XmlText)>}
++ */
++const standInWriters = new WeakMap()
++
++/**
++ * @param {any} type
++ * @return {null|function():(Y.XmlElement|Y.XmlText)} Null for what no page writes
++ */
++const writerOf = (type) => {
++  if (type instanceof Y.XmlText) {
++    const delta = type.toDelta()
++    return () => {
++      const copy = new Y.XmlText()
++      copy.applyDelta(delta)
++      return copy
++    }
++  }
++  if (!(type instanceof Y.XmlElement)) return null
++  const name = type.nodeName
++  const attributes = Object.entries(type.getAttributes())
++  const children = type.toArray().map(writerOf).filter((write) => write !== null)
++  return () => {
++    const copy = new Y.XmlElement(name)
++    attributes.forEach(([key, value]) => copy.setAttribute(key, value))
++    copy.insert(0, children.map((write) => /** @type {any} */ (write)()))
++    return copy
++  }
++}
++
++/**
++ * @param {any} type
++ * @param {any} schema
++ * @param {BindingMetadata} meta
++ * @param {any} why
++ * @return {PModel.Node | null} Null where the schema has no stand-ins
++ */
++const createStandIn = (type, schema, meta, why) => {
++  meta.onUndrawn?.(type?.nodeName ?? type?.constructor?.name ?? typeof type, why)
++  const inParagraph = type?.parent instanceof Y.XmlElement && schema.nodes[type.parent.nodeName]?.inlineContent
++  // Nothing to show: two people took away what the other had left of it.
++  const empty = schema.nodes[type?.nodeName]?.isLeaf === false && type.length === 0
++  const node = schema.nodes[inParagraph ? 'undrawn_inline' : 'undrawn_block']?.create({ empty }) ?? null
++  if (node === null) {
++    meta.mapping.delete(type)
++    return null
++  }
++  const write = writerOf(type)
++  if (write !== null) standInWriters.set(node, write)
++  meta.mapping.set(type, node)
++  return node
++}
++
++/**
++ * Whether a stand-in still stands where it stood, though the editor made its node anew.
++ *
++ * @param {any} type
++ * @param {any} pnode
++ * @param {BindingMetadata} meta
++ */
++const leavesStandIn = (type, pnode, meta) => {
++  const stood = meta.mapping.get(type)
++  if (!isStandIn(pnode) || !isStandIn(stood)) return false
++  const write = standInWriters.get(/** @type {PModel.Node} */ (stood))
++  if (write !== undefined) standInWriters.set(pnode, write)
++  meta.mapping.set(type, pnode)
++  return true
++}
++
++/**
++ * The texts drawn without a mark that the schema cannot draw.
++ *
++ * @type {WeakSet<Y.XmlText>}
++ */
++const partlyDrawnTexts = new WeakSet()
++
++/**
++ * An object in a text takes one place in Yjs, so it is drawn as one character.
++ */
++const objectCharacter = '\ufffc'
++
+ /**
+  * @private
+  * @param {Y.XmlElement | Y.XmlHook} el
+@@ -706,7 +829,7 @@ const createNodeIfNotExists = (
+         computeYChange
+       )
+     } else {
+-      throw error.methodUnimplemented() // we are currently not handling hooks
++      return createStandIn(el, schema, meta, new RangeError('Neither an element nor a text'))
+     }
+   }
+   return node
+@@ -720,7 +843,7 @@ const createNodeIfNotExists = (
+  * @param {Y.Snapshot} [snapshot]
+  * @param {Y.Snapshot} [prevSnapshot]
+  * @param {function('removed' | 'added', Y.ID):any} [computeYChange]
+- * @return {PModel.Node | null} Returns node if node could be created. Otherwise it deletes the yjs type and returns null
++ * @return {PModel.Node | null} Returns node if node could be created, otherwise the one that stands in for it
+  */
+ export const createNodeFromYElement = (
+   el,
+@@ -730,12 +853,13 @@ export const createNodeFromYElement = (
+   prevSnapshot,
+   computeYChange
+ ) => {
++  if (!(el instanceof Y.XmlElement)) return createStandIn(el, schema, meta, new RangeError('Not an element'))
+   const children = []
+   /**
+    * @param {Y.XmlElement | Y.XmlText} type
+    */
+   const createChildren = (type) => {
+-    if (type instanceof Y.XmlElement) {
++    if (!(type instanceof Y.XmlText)) {
+       const n = createNodeIfNotExists(
+         type,
+         schema,
+@@ -798,16 +922,17 @@ export const createNodeFromYElement = (
+           : { type: 'added' }
+       }
+     }
+-    const node = schema.node(el.nodeName, attrs, children)
++    const type = schema.nodes[el.nodeName]
++    if (type?.isText) throw new RangeError('An element named as text')
++    // Two people may each take the last paragraph that the other left in a cell: it shows an empty one.
++    const emptied = children.length === 0 && type?.contentMatch.defaultType?.isTextblock
++    const node = emptied ? type.createAndFill(attrs) : schema.node(el.nodeName, attrs, children)
++    const parent = el.parent instanceof Y.XmlElement ? schema.nodes[el.parent.nodeName] : schema.topNodeType
++    if (parent?.contentMatch.matchType(node.type) === null) throw new RangeError('An element out of its place')
+     meta.mapping.set(el, node)
+     return node
+   } catch (e) {
+-    // an error occured while creating the node. This is probably a result of a concurrent action.
+-    /** @type {Y.Doc} */ (el.doc).transact((transaction) => {
+-      /** @type {Y.Item} */ (el._item).delete(transaction)
+-    }, ySyncPluginKey)
+-    meta.mapping.delete(el)
+-    return null
++    return createStandIn(el, schema, meta, e)
+   }
+ }
+ 
+@@ -815,33 +940,35 @@ export const createNodeFromYElement = (
+  * @private
+  * @param {Y.XmlText} text
+  * @param {import('prosemirror-model').Schema} schema
+- * @param {BindingMetadata} _meta
++ * @param {BindingMetadata} meta
+  * @param {Y.Snapshot} [snapshot]
+  * @param {Y.Snapshot} [prevSnapshot]
+  * @param {function('removed' | 'added', Y.ID):any} [computeYChange]
+- * @return {Array<PModel.Node>|null}
++ * @return {Array<PModel.Node>}
+  */
+ const createTextNodesFromYText = (
+   text,
+   schema,
+-  _meta,
++  meta,
+   snapshot,
+   prevSnapshot,
+   computeYChange
+ ) => {
+   const nodes = []
+   const deltas = text.toDelta(snapshot, prevSnapshot, computeYChange)
+-  try {
+-    for (let i = 0; i < deltas.length; i++) {
+-      const delta = deltas[i]
+-      nodes.push(schema.text(delta.insert, attributesToMarks(delta.attributes, schema)))
++  partlyDrawnTexts.delete(text)
++  for (let i = 0; i < deltas.length; i++) {
++    const delta = deltas[i]
++    const marks = []
++    for (const name in delta.attributes) {
++      try {
++        marks.push(attributeToMark(name, delta.attributes[name], schema))
++      } catch (e) {
++        partlyDrawnTexts.add(text)
++        meta.onUndrawn?.(name, e)
++      }
+     }
+-  } catch (e) {
+-    // an error occured while creating the node. This is probably a result of a concurrent action.
+-    /** @type {Y.Doc} */ (text.doc).transact((transaction) => {
+-      /** @type {Y.Item} */ (text._item).delete(transaction)
+-    }, ySyncPluginKey)
+-    return null
++    nodes.push(schema.text(typeof delta.insert === 'string' ? delta.insert : objectCharacter, marks))
+   }
+   // @ts-ignore
+   return nodes
+@@ -895,10 +1022,14 @@ const createTypeFromElementNode = (node, meta) => {
+  * @param {BindingMetadata} meta
+  * @return {Y.XmlElement|Y.XmlText}
+  */
+-const createTypeFromTextOrElementNode = (node, meta) =>
+-  node instanceof Array
+-    ? createTypeFromTextNodes(node, meta)
+-    : createTypeFromElementNode(node, meta)
++const createTypeFromTextOrElementNode = (node, meta) => {
++  if (node instanceof Array) return createTypeFromTextNodes(node, meta)
++  const write = standInWriters.get(node)
++  if (write === undefined) return createTypeFromElementNode(node, meta)
++  const type = write()
++  meta.mapping.set(type, node)
++  return type
++}
+ 
+ /**
+  * @param {any} val
+@@ -1053,6 +1184,8 @@ const ytextTrans = (ytext) => {
+     if (!n.deleted) {
+       if (n.countable && n.content instanceof Y.ContentString) {
+         str += n.content.str
++      } else if (n.countable) {
++        str += objectCharacter.repeat(n.length)
+       } else if (n.content instanceof Y.ContentFormat) {
+         nAttrs[n.content.key] = null
+       }
+@@ -1065,6 +1198,45 @@ const ytextTrans = (ytext) => {
+   }
+ }
+ 
++/**
++ * The formatting of a whole text without what would take away a mark that the schema cannot draw.
++ *
++ * @param {Array<{ retain: number, attributes: Object<string, any> }>} delta
++ * @param {Y.Text} ytext
++ * @param {import('prosemirror-model').Schema} schema
++ */
++const leaveUndrawnMarks = (delta, ytext, schema) => {
++  const undrawn = ytext.toDelta().map(({ insert, attributes = {} }) => ({
++    length: typeof insert === 'string' ? insert.length : 1,
++    names: Object.keys(attributes).filter((name) => {
++      try {
++        attributeToMark(name, attributes[name], schema)
++        return false
++      } catch (e) {
++        return true
++      }
++    })
++  }))
++  const left = []
++  let at = 0
++  delta.forEach(({ retain, attributes }) => {
++    while (retain > 0) {
++      const { length, names } = undrawn[at] ?? { length: retain, names: [] }
++      const step = math.min(retain, length)
++      left.push({
++        retain: step,
++        attributes: Object.fromEntries(
++          Object.entries(attributes).filter(([name, value]) => value !== null || !names.includes(name))
++        )
++      })
++      retain -= step
++      if (step === length) at++
++      else undrawn[at] = { length: length - step, names }
++    }
++  })
++  return left
++}
++
+ /**
+  * @todo test this more
+  *
+@@ -1085,8 +1257,9 @@ const updateYText = (ytext, ptexts, meta) => {
+   )
+   ytext.delete(index, remove)
+   ytext.insert(index, insert)
++  const delta = content.map((c) => ({ retain: c.insert.length, attributes: c.attributes }))
+   ytext.applyDelta(
+-    content.map((c) => ({ retain: c.insert.length, attributes: c.attributes }))
++    partlyDrawnTexts.has(/** @type {Y.XmlText} */ (ytext)) ? leaveUndrawnMarks(delta, ytext, ptexts[0].type.schema) : delta
+   )
+ }
+ 
+@@ -1096,6 +1269,14 @@ const hashedMarkNameRegex = /(.*)(--[a-zA-Z0-9+/=]{8})$/
+  */
+ export const yattr2markname = attrName => hashedMarkNameRegex.exec(attrName)?.[1] ?? attrName
+ 
++/**
++ * @param {string} attrName
++ * @param {any} value
++ * @param {import('prosemirror-model').Schema} schema
++ * @return {import('prosemirror-model').Mark} Throws for a mark that the schema cannot draw
++ */
++const attributeToMark = (attrName, value, schema) => schema.mark(yattr2markname(attrName), value)
++
+ /**
+  * @todo move this to markstoattributes
+  *
+@@ -1109,7 +1290,7 @@ export const attributesToMarks = (attrs, schema) => {
+   const marks = []
+   for (const markName in attrs) {
+     // remove hashes if necessary
+-    marks.push(schema.mark(yattr2markname(markName), attrs[markName]))
++    marks.push(attributeToMark(markName, attrs[markName], schema))
+   }
+   return marks
+ }
+@@ -1152,6 +1333,7 @@ export const updateYFragment = (y, yDomFragment, pNode, meta) => {
+   meta.mapping.set(yDomFragment, pNode)
+   // update attributes
+   if (yDomFragment instanceof Y.XmlElement) {
++    // A node has a value for each attribute of its schema: one that only Yjs has is a newer page's, and stays.
+     const yDomAttrs = yDomFragment.getAttributes()
+     const pAttrs = pNode.attrs
+     for (const key in pAttrs) {
+@@ -1163,12 +1345,6 @@ export const updateYFragment = (y, yDomFragment, pNode, meta) => {
+         yDomFragment.removeAttribute(key)
+       }
+     }
+-    // remove all keys that are no longer in pAttrs
+-    for (const key in yDomAttrs) {
+-      if (pAttrs[key] === undefined) {
+-        yDomFragment.removeAttribute(key)
+-      }
+-    }
+   }
+   // update children
+   const pChildren = normalizePNodeContent(pNode)
+@@ -1211,7 +1387,11 @@ export const updateYFragment = (y, yDomFragment, pNode, meta) => {
+       const leftP = pChildren[left]
+       const rightY = yChildren[yChildCnt - right - 1]
+       const rightP = pChildren[pChildCnt - right - 1]
+-      if (leftY instanceof Y.XmlText && leftP instanceof Array) {
++      if (leavesStandIn(leftY, leftP, meta)) {
++        left += 1
++      } else if (leavesStandIn(rightY, rightP, meta)) {
++        right += 1
++      } else if (leftY instanceof Y.XmlText && leftP instanceof Array) {
+         if (!equalYTextPText(leftY, leftP)) {
+           updateYText(leftY, leftP, meta)
+         }
 diff --git a/src/plugins/undo-plugin.js b/src/plugins/undo-plugin.js
 index 7c9448ba4215a9904390468d8d22d5d7b6656435..cbd35692a26528ee1019ee69b86f3c327d1d2de3 100644
 --- a/src/plugins/undo-plugin.js
