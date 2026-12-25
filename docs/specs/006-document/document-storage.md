@@ -148,6 +148,9 @@ read-failed statement=<the tables it names> error=<SQLite's message>`, and the d
 
 - **Kept by triggers.** Triggers on the room's tables add a key in the same transaction as every write: the summary,
   each changed tab, the document's images. No write path can forget the listing, and a save makes no D1 round trip.
+- **Queued once.** A key that waits is left as it is by every write after the first; one a drain has read
+  (`outbox_taken`) is queued anew, so what is written while a drain runs goes with the next
+  ([What one cell costs](../016-platform/written-rows.md#what-one-cell-costs)).
 - **Drained on idle.** The room's alarm drains the outbox 2 seconds after a write, and at most once a minute.
 - **Bounded.** A drain pushes at most 50 tabs; the rest go in the next drain, straight after.
   At most 6 D1 writes are in flight at once.

@@ -3,10 +3,10 @@
 // a card, an element, a comment) is an object of the JSON that brings it, so the objects are what is counted, and a
 // route that comes later is weighed like the ones there are.
 
-/** Rows the heaviest object writes, its indexes and its place in the outbox included (measured: a new cell, 5). */
+/** Rows the heaviest object writes, its indexes and its place in the outbox included (measured: a new cell 2 with its two objects, a card 4 with its two, a small tab 16). */
 export const ROWS_PER_OBJECT = 5;
-/** Rows a cell writes as a sheet is copied inside its room (measured: a new cell, 5). */
-export const ROWS_PER_CELL = 5;
+/** Rows a cell writes as a sheet is copied inside its room (measured: a new cell, 2). */
+export const ROWS_PER_CELL = 2;
 /** What a change writes beside its objects: the document, its revision, its outbox, its events (default). */
 export const ROWS_PER_CHANGE = 50;
 /** A body shorter than this is weighed by its length alone, unread (default). */

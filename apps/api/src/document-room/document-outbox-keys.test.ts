@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { totalChanges } from '../test-document-sql';
 import { migrateDocumentSchema } from './document-schema';
 
 // Invariant R3 (docs/specs/006-document/document-storage.md "The outbox"): every write of a room table
@@ -15,6 +16,12 @@ function keys(): string[] {
       key: string;
     }[]
   ).map((r) => `${r.document_id}:${r.kind}:${r.key}`);
+}
+
+// As a drain begins (document-outbox.ts): it has read every key queued so far.
+function drainReads(): void {
+  db.exec(`INSERT INTO outbox_taken (one, up_to) SELECT 1, MAX(id) FROM outbox WHERE true
+    ON CONFLICT (one) DO UPDATE SET up_to = excluded.up_to`);
 }
 
 function clear(): void {
@@ -137,12 +144,36 @@ describe('the outbox triggers', () => {
     expect(keys().sort()).toEqual(['d:tab:t', 'd:tab:u']);
   });
 
+  // docs/specs/016-platform/written-rows.md "What one cell costs".
+  it('leave a queued key as it is, however often it is written, until a drain has read it', () => {
+    db.exec(`INSERT INTO sheets (document_id, id, tab_id, title, layout, rev, created_at, updated_at, updated_by)
+      VALUES ('d', 's', 't', 'S', '{}', 1, 1, 1, 'p')`);
+    const cells = (input: string) =>
+      db.exec(`WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+        INSERT INTO sheet_cells (document_id, sheet_id, row_id, col_id, input)
+        SELECT 'd', 's', 'r' || i, 'c', '${input}' FROM n WHERE true
+        ON CONFLICT (document_id, sheet_id, row_id, col_id) DO UPDATE SET input = excluded.input`);
+    const queued = () => db.prepare('SELECT id, kind, key FROM outbox ORDER BY id').all();
+    cells('1');
+    const before = queued();
+    const rows = totalChanges(db);
+
+    cells('2');
+
+    expect(totalChanges(db) - rows).toBe(1_000);
+    expect(queued()).toEqual(before);
+    drainReads();
+    cells('3');
+    expect(totalChanges(db) - rows).toBe(2_000 + 1 + 2);
+  });
+
   it('re-key a key written again, so a drain that read the old id leaves the new one', () => {
     const first = (
       db.prepare("SELECT id FROM outbox WHERE kind = 'tab' AND key = 't'").get() as {
         id: number;
       }
     ).id;
+    drainReads();
     db.exec("UPDATE tabs SET name = 'Again' WHERE id = 't'");
     const again = (
       db.prepare("SELECT id FROM outbox WHERE kind = 'tab' AND key = 't'").get() as {
@@ -159,6 +190,7 @@ describe('the outbox triggers', () => {
     const ids = () =>
       (db.prepare('SELECT id FROM outbox ORDER BY id').all() as { id: number }[]).map((r) => r.id);
     const before = ids();
+    drainReads();
     db.exec("UPDATE tabs SET name = 'Twice' WHERE id = 't'");
     expect(Math.min(...ids())).toBeGreaterThan(Math.max(...before));
   });

@@ -45,9 +45,9 @@ describe('what one network writes in a day', () => {
     expect((await write(site, who, 'plan', cells(1_000, 1))).status).toBe(200);
     await site.settle();
 
-    // Each cell and its place in the room's outbox, and nothing of what was reserved before it ran.
-    expect(site.net.rows.used(payer) - before).toBeGreaterThanOrEqual(3_000);
-    expect(site.net.rows.used(payer) - before).toBeLessThan(3_200);
+    // Each cell, its tab once in the outbox, and nothing of what was reserved before it ran.
+    expect(site.net.rows.used(payer) - before).toBeGreaterThanOrEqual(1_000);
+    expect(site.net.rows.used(payer) - before).toBeLessThan(1_200);
   });
 
   it('refuses a write past the ceiling, whole, and says until when', async () => {
@@ -72,8 +72,8 @@ describe('what one network writes in a day', () => {
     const guests = await Promise.all(Array.from({ length: 20 }, () => site.guest(IP)));
     expect(new Set(guests.map((g) => g.headers['X-Owner-Id'])).size).toBe(20);
     const plans = await Promise.all(guests.map((who, i) => planWithSheet(site, who, `plan-${i}`)));
-    // Room for a few writes of a thousand cells, each held at ten rows a cell before it runs and writing three.
-    await leave(site, IP, 20_000);
+    // Room for a few writes of a thousand cells, each held at ten rows a cell before it runs and writing one.
+    await leave(site, IP, 13_900);
 
     const statuses: number[] = [];
     for (const [i, who] of guests.entries())
@@ -136,7 +136,7 @@ describe('what one network writes in a day', () => {
     const who = await site.guest(IP);
     const { cells } = await planWithSheet(site, who, 'plan');
     await write(site, who, 'plan', cells(1_000, 1));
-    await leave(site, IP, 6_000);
+    await leave(site, IP, 5_700);
 
     const copies = await Promise.all(
       Array.from({ length: 4 }, () => site.call(who, 'POST', '/documents/plan/copy', {})),
@@ -181,7 +181,7 @@ describe('what one network writes in a day', () => {
 
     expect(cellsOf(site, 'plan')).toBe(SHEET_WRITE_CELLS_MAX);
     // Cloudflare counts the index entries too: at most twice this.
-    expect(each * parts * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 2);
+    expect(each * parts * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 4);
   });
 });
 
