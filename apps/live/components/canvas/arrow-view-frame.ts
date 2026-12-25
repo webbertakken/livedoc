@@ -144,5 +144,5 @@ export function arrowViewGeometry(
 ): { frame: ArrowViewFrame; holes: Rect[] } {
   const frame = deriveArrowViewFrame(arrow, elementIndex, finish);
   const near = queryElementGrid(grid, routeBehindQueryRect(frame.from, frame.to));
-  return { frame, holes: routeBehindHoles(arrow, frame.from, frame.to, near) };
+  return { frame, holes: routeBehindHoles(arrow, frame, near) };
 }

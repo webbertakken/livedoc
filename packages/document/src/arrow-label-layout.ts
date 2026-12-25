@@ -27,7 +27,8 @@ import { elementFontId, type Finish } from './finish';
 import { resolveFontStack } from './fonts';
 import { arrowPolyline } from './arrow-path-hits';
 import { elementIndexFor, endpointPosition, type ElementIndex } from './geometry';
-import { rectsIntersect, type Rect } from './geometry-primitives';
+import type { Rect } from './geometry-primitives';
+import { createRectTree, type RectTree } from './rect-tree';
 import {
   isBoxed,
   type ArrowElement,
@@ -333,8 +334,20 @@ function isObstacle(el: BoxedElement): boolean {
   return !(el.type === 'shape' && isContainerKind(el.shape));
 }
 
-function hitsAny(rect: Rect, boxes: Rect[]): boolean {
-  return boxes.some((b) => rectsIntersect(rect, b));
+// One tree per element list, shared by every label laid out over it.
+const obstacleCache = new WeakMap<readonly Element[], RectTree<BoxedElement>>();
+function obstacleTreeFor(elements: readonly Element[]): RectTree<BoxedElement> {
+  let tree = obstacleCache.get(elements);
+  if (!tree) {
+    tree = createRectTree(
+      elements
+        .filter(isBoxed)
+        .filter(isObstacle)
+        .map((el) => [el, { x: el.x, y: el.y, width: el.width, height: el.height }] as const),
+    );
+    obstacleCache.set(elements, tree);
+  }
+  return tree;
 }
 
 // ---------------------------------------------------------------------
@@ -344,7 +357,7 @@ function hitsAny(rect: Rect, boxes: Rect[]): boolean {
 type ArrowLabelContext = {
   elements: Element[];
   // Rects already claimed by earlier labels.
-  claimed: Rect[];
+  claimed: Pick<RectTree<unknown>, 'meetsAny'>;
   options: ArrowLabelLayoutOptions;
 };
 
@@ -363,10 +376,8 @@ export function layoutArrowLabel(
     (o.measureFor ?? defaultMeasureFor)(fontPx, !!arrow.textBold, !!arrow.textItalic, family),
     fontPx,
   );
-  const obstacles: Rect[] = [
-    ...ctx.elements.filter(isBoxed).filter(isObstacle),
-    ...ctx.claimed,
-  ].map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }));
+  const obstacles = obstacleTreeFor(ctx.elements);
+  const hitsAny = (rect: Rect) => obstacles.meetsAny(rect) || ctx.claimed.meetsAny(rect);
   const { route, from, to } = arrowRoute(arrow, ctx.elements);
   const base = { fontPx, lineHeightPx };
 
@@ -419,7 +430,7 @@ export function layoutArrowLabel(
       const b = blockOf(text, width, measure, lineHeightPx);
       for (const sign of [1, -1]) {
         const c = place(b, sign);
-        if (!hitsAny(rectAround(c, b.width, b.height), obstacles)) {
+        if (!hitsAny(rectAround(c, b.width, b.height))) {
           chosen = { b, c };
           break search;
         }
@@ -480,7 +491,7 @@ export function layoutArrowLabel(
     if (footprintAlong(block, u) > 2 * Math.min(s - s0, s1 - s) + 1e-9) continue;
     const center = pointAt(route, s);
     const knockout = rectAround(center, block.width, block.height, KNOCKOUT_MARGIN_PX);
-    if (hitsAny(knockout, obstacles)) continue;
+    if (hitsAny(knockout)) continue;
     return {
       ...base,
       mode: 'on-line',
@@ -509,9 +520,10 @@ export function layoutArrowLabels(
   elements: Element[],
   options: Partial<ArrowLabelLayoutOptions> = {},
 ): Map<ElementId, ArrowLabelLayout> {
+  const claimed = createRectTree<ElementId>();
   const ctx: ArrowLabelContext = {
     elements,
-    claimed: [],
+    claimed,
     options: { ...DEFAULT_ARROW_LABEL_LAYOUT_OPTIONS, ...options },
   };
   const out = new Map<ElementId, ArrowLabelLayout>();
@@ -520,7 +532,7 @@ export function layoutArrowLabels(
     const l = layoutArrowLabel(el, el.label, ctx);
     if (!l) continue;
     out.set(el.id, l);
-    ctx.claimed.push(l.knockout ?? rectAround(l.center, l.width, l.height));
+    claimed.add(el.id, l.knockout ?? rectAround(l.center, l.width, l.height));
   }
   return out;
 }
@@ -574,7 +586,20 @@ export function arrowLabelPass(
     }
     return null;
   };
-  const labelled = [...layouts].filter(([, l]) => l.knockout);
+  // The labels that cut, by where they sit, so a line asks only those on its own track.
+  let cutting: RectTree<ElementId> | null = null;
+  const labelsOnTrack = (pts: Pt[]) => {
+    cutting ??= createRectTree(
+      [...layouts]
+        .filter(([, l]) => l.knockout)
+        .map(([id, l]) => [id, { ...l.center, width: 0, height: 0 }] as const),
+    );
+    const runs = pts.slice(1).flatMap((b, k) => {
+      const a = pts[k]!;
+      return Math.abs(a.y - b.y) < 1 || Math.abs(a.x - b.x) < 1 ? [{ a, b, reach: 1 }] : [];
+    });
+    return cutting.along(runs);
+  };
   return {
     layouts,
     // A label cuts its own line, and any other line run along it on the same track (a bus several arrows share),
@@ -583,10 +608,11 @@ export function arrowLabelPass(
     knockoutsOf: (id) => {
       const own = layouts.get(id)?.knockout;
       const out = own ? [own] : [];
-      for (const [other, l] of labelled) {
-        if (other === id) continue;
+      for (const other of labelsOnTrack(pathOf(id))) {
+        const l = layouts.get(other);
+        if (other === id || !l?.knockout) continue;
         const mine = runAt(pathOf(id), l.center);
-        if (mine && mine === runAt(pathOf(other), l.center)) out.push(l.knockout!);
+        if (mine && mine === runAt(pathOf(other), l.center)) out.push(l.knockout);
       }
       return out;
     },
