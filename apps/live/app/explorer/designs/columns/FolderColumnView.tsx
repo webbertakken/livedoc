@@ -50,6 +50,7 @@ export function FolderColumnView({
   const own = column.key === 'root' || column.key === teamId ? null : column.key;
   const drop = useExplorerDropTarget({ teamId, folderId: own });
   const count = column.folders.length + column.documents.length;
+  const Heading = last ? 'h1' : 'h2';
   return (
     <section
       data-column=""
@@ -60,10 +61,10 @@ export function FolderColumnView({
       } ${drop.isDragOver ? 'bg-brand-50 dark:bg-brand-500/10' : ''}`}
     >
       {last ? <ColumnBack list={{ teamFolderId: teamId ? own : null, narrowed: false }} /> : null}
-      <h2 className="flex h-prominent shrink-0 items-center gap-2 px-4 text-supporting text-slate-600 dark:text-slate-400">
+      <Heading className="flex h-prominent shrink-0 items-center gap-2 px-4 text-supporting text-slate-600 dark:text-slate-400">
         <span className="truncate">{column.title}</span>
-        <span className="tabular-nums">{count}</span>
-      </h2>
+        {loading ? null : <span className="tabular-nums">{count}</span>}
+      </Heading>
       <div ref={scroller} className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-6">
         <span ref={glide} aria-hidden className={COLUMN_MARK} />
         {loading ? <ColumnSkeleton /> : null}
@@ -79,6 +80,7 @@ export function FolderColumnView({
               folder={folder}
               height={rowPx}
               onPath={folder.id === column.openFolderId}
+              counted={!loading}
             />
           ))}
         </ul>
@@ -116,10 +118,13 @@ function FolderRow({
   folder,
   height,
   onPath,
+  counted,
 }: {
   folder: ListedFolder;
   height: number;
   onPath: boolean;
+  /** The documents are read: until then a folder's count is not known, and none is shown. */
+  counted: boolean;
 }) {
   const { root, isDragOver, rename, menuButton, menu } = useDesignFolder(folder);
   return (
@@ -153,7 +158,7 @@ function FolderRow({
         >
           <span className="truncate">{folder.name}</span>
           <span className="ml-auto text-supporting tabular-nums text-slate-600 group-hover:invisible pointer-coarse:visible! dark:text-slate-400">
-            {folder.count}
+            {counted ? folder.count : null}
           </span>
         </button>
       )}

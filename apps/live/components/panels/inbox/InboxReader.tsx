@@ -53,7 +53,7 @@ const VERB =
 const PRIMARY = `${VERB} bg-brand-700 font-medium text-white hover:bg-brand-800 ${SOLID_BRAND_DARK_CONTROL}`;
 const SECONDARY = `${VERB} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700`;
 const KBD =
-  'rounded-control border border-current/30 px-1 font-mono text-glyph opacity-80 pointer-coarse:hidden';
+  'rounded-control border border-current/30 px-1 font-mono text-glyph pointer-coarse:hidden';
 
 export function InboxReader({
   ref,
