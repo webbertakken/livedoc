@@ -1,10 +1,12 @@
 // One request's written rows (docs/specs/016-platform/written-rows.md "Counting"): what it reserved before it ran, what
 // D1 said it wrote, and the difference told to its payer's counter once everything it started has ended. What a room
 // writes for it, the room tells by itself.
+import { HELD_ROWS_MAX, PAYER_ROWS_PER_DAY } from './ceilings';
+import type { TakenFor } from './ledger';
 import type { RowLedger } from './ledger-client';
 import type { WriteMode } from './going-on';
 import { Payer } from './payer';
-import { WritesPausedError, type RowTally } from './tally';
+import { ChangeTooLargeError, WritesPausedError, type RowTally } from './tally';
 
 /** What a request that was not weighed holds from its first write on. */
 const UNWEIGHED_ROWS = 50;
@@ -18,7 +20,7 @@ export class RequestRows implements RowTally {
   private asked: Promise<number | null> | null = null;
   // Who asks is known only a few reads into the request; until then its network stands in and is never refused.
   private known = false;
-  private readonly owed: { payer: Payer; rows: number }[] = [];
+  private readonly before: { payer: Payer; held: number; written: number }[] = [];
 
   // What the request may write, weighed from its body.
   private readonly weight: number;
@@ -36,7 +38,7 @@ export class RequestRows implements RowTally {
 
   /** Who asks is known now. What was written before stays with the network that stood in. */
   isPaidBy(payer: Payer): void {
-    this.owed.push({ payer: this.who, rows: this.written - this.held });
+    this.before.push({ payer: this.who, held: this.held, written: this.written });
     this.written = this.held = 0;
     this.asked = null;
     this.who = payer;
@@ -48,7 +50,7 @@ export class RequestRows implements RowTally {
   }
 
   async admit(): Promise<'go' | 'skip'> {
-    this.asked ??= this.hold(UNWEIGHED_ROWS);
+    this.asked ??= this.hold(UNWEIGHED_ROWS, this.mode === 'change' ? 'change' : 'goes-on');
     const until = await this.asked;
     if (until === null) return 'go';
     if (this.mode === 'read' || (this.mode === 'change' && !this.known)) return 'skip';
@@ -58,25 +60,33 @@ export class RequestRows implements RowTally {
   /** A change holds what it weighs before it runs, or meets WritesPausedError; anything else asks as it first writes. */
   async open(): Promise<void> {
     if (this.mode !== 'change') return;
-    this.asked = this.hold(this.weight);
+    // More than he may write in a whole day is no change he can make, today or tomorrow: nothing is held for it.
+    if (Payer.isCapped(this.who) && this.weight > PAYER_ROWS_PER_DAY[this.who.group])
+      throw new ChangeTooLargeError(this.weight);
+    this.asked = this.hold(Math.min(this.weight, HELD_ROWS_MAX), 'change');
     const until = await this.asked;
     if (until !== null) throw new WritesPausedError(until);
   }
 
   async reserve(rows: number): Promise<void> {
-    const until = await this.hold(rows);
+    const until = await this.hold(rows, 'known');
     if (until !== null) throw new WritesPausedError(until);
   }
 
+  /** Gives back what was held and tells what was written, so far. */
   async settle(): Promise<void> {
-    const owed = [...this.owed.splice(0), { payer: this.who, rows: this.written - this.held }];
+    const now = { payer: this.who, held: this.held, written: this.written };
     this.written = this.held = 0;
-    await Promise.all(owed.map(({ payer, rows }) => this.ledger.settle(payer, rows)));
+    await Promise.all(
+      [...this.before.splice(0), now].map(({ payer, held, written }) =>
+        this.ledger.settle(payer, held, written),
+      ),
+    );
   }
 
   // Null once held, or when the payer may write again.
-  private async hold(rows: number): Promise<number | null> {
-    const taken = await this.ledger.take(this.who, rows, this.mode !== 'change');
+  private async hold(rows: number, takenFor: TakenFor): Promise<number | null> {
+    const taken = await this.ledger.take(this.who, rows, takenFor);
     if (!taken.ok) return taken.until;
     this.held += rows;
     return null;
@@ -108,6 +118,6 @@ export class HouseRows implements RowTally {
   async settle(): Promise<void> {
     const rows = this.written;
     this.written = 0;
-    await this.ledger.settle(this.payer, rows);
+    await this.ledger.settle(this.payer, 0, rows);
   }
 }

@@ -5,6 +5,7 @@ import {
   GROUP_STOPS_AT_ROWS,
   PAYER_GRACE_ROWS,
   PAYER_ROWS_PER_DAY,
+  SHARES,
   type CappedGroup,
 } from './ceilings';
 
@@ -19,6 +20,16 @@ export function payerIsFull(
   goesOn: boolean,
 ): boolean {
   return used + rows > PAYER_ROWS_PER_DAY[group] + (goesOn ? PAYER_GRACE_ROWS : 0);
+}
+
+/** What one payer may write of a day that holds `written` already. */
+export function shareOf(group: CappedGroup, written: { group: number; all: number }): number {
+  const filled = Math.max(
+    written.group / GROUP_ROWS_PER_DAY[group],
+    written.all / GROUP_STOPS_AT_ROWS[group],
+  );
+  const { share } = SHARES.find(({ from }) => filled >= from)!;
+  return PAYER_ROWS_PER_DAY[group] * share;
 }
 
 export function groupIsFull(

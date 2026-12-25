@@ -24,8 +24,8 @@ function room({ until = null as number | null, hears = true } = {}) {
       add(payer, rows);
       return { ok: true as const };
     }),
-    settle: vi.fn(async (payer: Payer, rows: number) => {
-      if (state.hears) add(payer, rows);
+    settle: vi.fn(async (payer: Payer, held: number, written: number) => {
+      if (state.hears) add(payer, written - held);
       return state.hears;
     }),
   } satisfies RowLedger;
@@ -35,8 +35,10 @@ function room({ until = null as number | null, hears = true } = {}) {
     put: (key: string, value: unknown) => void kept.set(key, value),
   };
   const storage = { kv } as unknown as Pick<DurableObjectStorage, 'kv'>;
+  const goesOn = vi.fn();
   return {
-    rows: new RoomRows(ledger, storage),
+    goesOn,
+    rows: new RoomRows(ledger, storage, goesOn),
     wake: () => new RoomRows(ledger, storage),
     ledger,
     used,
@@ -92,6 +94,26 @@ describe("a room's written rows", () => {
     expect(rows.pausedUntil(GUEST)).toBeNull();
   });
 
+  it('are asked for again a minute after a refusal, and go on when there is room', async () => {
+    const { rows, state, goesOn } = room({ until: NOW + 8 * 3_600_000 });
+    rows.pausedUntil(GUEST);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rows.pausedUntil(GUEST)).toBe(NOW + 8 * 3_600_000);
+    state.until = null;
+
+    await vi.advanceTimersByTimeAsync(59_000);
+    rows.pausedUntil(GUEST);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rows.pausedUntil(GUEST)).not.toBeNull();
+    expect(goesOn).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    rows.pausedUntil(GUEST);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rows.pausedUntil(GUEST)).toBeNull();
+    expect(goesOn).toHaveBeenCalledWith(GUEST);
+  });
+
   it('are kept and told again when the counter did not hear them', async () => {
     const { rows, used, state } = room({ hears: false });
     rows.run(GUEST, () => rows.add(30));
@@ -125,7 +147,7 @@ describe("a room's written rows", () => {
   it('are reserved for a step its request does not show', async () => {
     const { rows, ledger, state } = room();
     await rows.run(GUEST, () => reserveRows(50_000));
-    expect(ledger.take).toHaveBeenCalledWith(GUEST, 50_000 + ROOM_HOLDS_ROWS, false);
+    expect(ledger.take).toHaveBeenCalledWith(GUEST, 50_000 + ROOM_HOLDS_ROWS, 'known');
     await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
     state.until = NOW + 60_000;
     await expect(rows.run(GUEST, () => reserveRows(50_000))).rejects.toThrow('writes_paused');

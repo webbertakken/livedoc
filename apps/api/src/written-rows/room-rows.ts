@@ -14,17 +14,24 @@ const OWED_MAX_ROWS = 10_000;
 /** A room quiet this long tells its counters what it wrote. It keeps the room awake no longer than the runtime does. */
 export const ROOM_SETTLES_MS = 5_000;
 
+/** A paused payer's counter is asked again this long after it refused, when he tries to change something. */
+const ASKS_AGAIN_MS = 60_000;
+
 type Account = {
   readonly payer: Payer;
-  /** Held and not written yet; below none, written and still to be told. */
-  left: number;
+  /** Held in advance, and written since the counter was last told. */
+  held: number;
+  written: number;
   /** Written, and on the way to the counter. */
   telling: { readonly rows: number; readonly heard: Promise<void> } | null;
   pausedUntil: number;
+  /** Paused, when the counter is asked again: a day that was full may have room. */
+  askAgainAt: number;
   asking: Promise<void> | null;
 };
 
-const owedBy = (account: Account): number => -account.left + (account.telling?.rows ?? 0);
+const owedBy = (account: Account): number =>
+  account.written - account.held + (account.telling?.rows ?? 0);
 
 type Storage = Pick<DurableObjectStorage, 'kv'>;
 const LAST_PAYER_KEY = 'rows-payer';
@@ -39,8 +46,16 @@ export class RoomRows {
   private stored: string | null = null;
   private readonly begun = new WeakSet<RowTally>();
 
-  constructor(ledger: RowLedger | null, storage: Storage) {
+  // Told when a paused payer may write again.
+  private readonly goesOn: (payer: Payer) => void;
+
+  constructor(
+    ledger: RowLedger | null,
+    storage: Storage,
+    goesOn: (payer: Payer) => void = () => {},
+  ) {
     this.ledger = ledger;
+    this.goesOn = goesOn;
     this.storage = storage;
     if (!ledger) return;
     const stored = storage.kv?.get(LAST_PAYER_KEY);
@@ -74,8 +89,11 @@ export class RoomRows {
     if (!this.ledger || !Payer.isCapped(payer)) return null;
     const account = this.accountOf(payer);
     const now = Date.now();
-    if (account.pausedUntil > now) return account.pausedUntil;
-    if (account.left <= 0) void this.ask(account, 0);
+    if (account.pausedUntil > now) {
+      if (now >= account.askAgainAt) void this.ask(account, 0);
+      return account.pausedUntil;
+    }
+    if (account.held <= account.written) void this.ask(account, 0);
     // The counter has not answered for a great many frames: they wait until it does.
     return owedBy(account) >= OWED_MAX_ROWS ? now + UNREACHED_PAUSE_MS : null;
   }
@@ -108,7 +126,7 @@ export class RoomRows {
         if (!this.ledger || !Payer.isCapped(payer)) return;
         const account = this.accountOf(payer);
         await account.asking;
-        if (account.pausedUntil <= Date.now() && account.left < rows) await this.ask(account, rows);
+        if (account.held - account.written < rows) await this.ask(account, rows);
         if (account.pausedUntil > Date.now()) throw new WritesPausedError(account.pausedUntil);
       },
     };
@@ -143,7 +161,15 @@ export class RoomRows {
     const key = Payer.write(payer);
     const known = this.accounts.get(key);
     if (known) return known;
-    const account: Account = { payer, left: 0, telling: null, pausedUntil: 0, asking: null };
+    const account: Account = {
+      payer,
+      held: 0,
+      written: 0,
+      telling: null,
+      pausedUntil: 0,
+      askAgainAt: 0,
+      asking: null,
+    };
     this.accounts.set(key, account);
     return account;
   }
@@ -151,9 +177,9 @@ export class RoomRows {
   private addTo(payer: Payer, rows: number): void {
     if (payer.group !== 'house') this.last = payer;
     const account = this.accountOf(payer);
-    account.left -= rows;
+    account.written += rows;
     // After this turn, so a batch is told once and whole.
-    if (account.left <= -TOLD_AT_ONCE_ROWS && !account.telling)
+    if (account.written - account.held >= TOLD_AT_ONCE_ROWS && !account.telling)
       queueMicrotask(() => void this.tell(account));
     this.settleSoon();
   }
@@ -166,12 +192,16 @@ export class RoomRows {
   // Rows for what is owed, for `rows` more, and to hold. One question at a time for a payer.
   private ask(account: Account, rows: number): Promise<void> {
     if (account.asking && rows === 0) return account.asking;
-    const wanted = Math.max(rows - account.left, 0) + ROOM_HOLDS_ROWS;
+    const wanted = Math.max(rows + account.written - account.held, 0) + ROOM_HOLDS_ROWS;
     this.settleSoon();
-    const asking = this.ledger!.take(account.payer, wanted, false).then((taken) => {
-      if (taken.ok) account.left += wanted;
-      else account.pausedUntil = taken.until;
+    account.askAgainAt = Date.now() + ASKS_AGAIN_MS;
+    const takenFor = rows > 0 ? 'known' : 'change';
+    const asking = this.ledger!.take(account.payer, wanted, takenFor).then((taken) => {
+      const wasPaused = account.pausedUntil > Date.now();
+      if (taken.ok) account.held += wanted;
+      account.pausedUntil = taken.ok ? 0 : taken.until;
       if (account.asking === asking) account.asking = null;
+      if (taken.ok && wasPaused) this.goesOn(account.payer);
     });
     account.asking = asking;
     return asking;
@@ -180,16 +210,17 @@ export class RoomRows {
   private async tell(account: Account): Promise<void> {
     await account.asking;
     await account.telling?.heard;
-    const rows = -account.left;
-    if (rows === 0) return;
-    account.left = 0;
-    const heard = this.ledger!.settle(account.payer, rows).then((told) => {
+    const { held, written } = account;
+    if (held === 0 && written === 0) return;
+    account.held = account.written = 0;
+    const heard = this.ledger!.settle(account.payer, held, written).then((told) => {
       account.telling = null;
       if (told) return;
-      account.left -= rows;
+      account.held += held;
+      account.written += written;
       this.settleSoon();
     });
-    account.telling = { rows, heard };
+    account.telling = { rows: Math.max(0, written - held), heard };
     await heard;
   }
 }

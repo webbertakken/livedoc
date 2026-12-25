@@ -8,12 +8,32 @@ const MILLION = 1_000_000;
 /** The groups a ceiling can stop; the operator and the house are counted and never stopped. */
 export type CappedGroup = Exclude<PayerGroup, 'operator' | 'house'>;
 
-/** One payer's rows a day: a guest's whole network, or one account. Safe range 1 to 20 million. */
+/** One payer's rows a day: a guest's whole network, or one account. Safe range 500,000 to 5 million. */
 export const PAYER_ROWS_PER_DAY: Record<CappedGroup, number> = {
-  guest: 3 * MILLION,
-  'new-account': 5 * MILLION,
-  account: 5 * MILLION,
+  guest: 1 * MILLION,
+  'new-account': 1 * MILLION,
+  account: 2 * MILLION,
 };
+
+/**
+ * The fuller the day, the smaller what one payer may take of it, so a few cannot close it for everybody: his ceiling
+ * times `share` once `from` of his group's day is written. By these it takes 40 networks to use up all guests' day, 40
+ * new accounts to use up theirs, and 80 older accounts to reach the last mark (default).
+ */
+export const SHARES: readonly { readonly from: number; readonly share: number }[] = [
+  { from: 0.75, share: 0.1 },
+  { from: 0.5, share: 0.25 },
+  { from: 0, share: 1 },
+];
+
+/**
+ * The most one payer holds at once for changes that have not run yet: what the largest sheet's cells write
+ * (SHEET_CELLS_MAX, 5 rows each). A heavier change holds this much. Safe range 100,000 to a payer's ceiling.
+ */
+export const HELD_ROWS_MAX = 250_000;
+
+/** How long to wait when rows others hold, and may yet give back, stand in the way. */
+export const HELD_PAUSE_MS = 60_000;
 
 /** A whole group's rows a day; the older accounts have only the mark below. Safe range 5 to 50 million. */
 export const GROUP_ROWS_PER_DAY: Record<CappedGroup, number> = {

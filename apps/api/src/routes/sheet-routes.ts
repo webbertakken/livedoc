@@ -4,6 +4,8 @@
 // writes (sheet-write-route.ts). People and agents use the same doors; every change reaches the room as an
 // ordered `sheets` op.
 
+import { reserveRows } from '../written-rows/tally';
+import { ROWS_PER_CELL } from '../written-rows/weigh';
 import { stampedBatch } from '../sheet-history/stamp';
 import { submitSheetChangeset } from '../sheet-changesets/routes';
 import type { SheetCreateRequest, SheetResponse, SheetsResponse } from '@livedoc/api-schema';
@@ -150,6 +152,7 @@ async function makeSheet(
     if (!source || (caller.scopeTab && source.tabId !== caller.scopeTab)) return sheetNotFound();
     if (totals.cells + source.cellCount > limits.documentCells)
       return sheetRejected('sheets_full', 413);
+    await reserveRows(source.cellCount * ROWS_PER_CELL);
     const grid = spreadsheet ? await newGridProblem(ctx, documentId, id, source.layout) : null;
     if (grid) return grid;
     await ctx.env.DOCUMENT_DB.batch(
