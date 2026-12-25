@@ -2,7 +2,7 @@
 // /api/pdf/time-stamp hands a page's RFC 3161 query to the authority the host names, and its reply back as it came.
 // Most authorities answer no browser, so the api asks for it; it asks that address alone, follows no redirect, and
 // logs no bytes. With no authority named it is not there.
-import { bytesUpTo } from '../request-body';
+import { bytesUpTo } from '@livedoc/api-schema';
 import { isCallerLimited } from '../caller-limit';
 import {
   PDF_TIME_STAMP_QUERY_MAX_BYTES,

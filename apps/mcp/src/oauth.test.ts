@@ -2,7 +2,14 @@ import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './env';
 import { pkceChallenge } from '@livedoc/api-schema';
-import { isAllowedRedirectUri, registerOauthRoutes } from './oauth';
+import {
+  isAllowedRedirectUri,
+  REDIRECT_URI_MAX_LENGTH,
+  REDIRECT_URIS_MAX,
+  registerOauthRoutes,
+  REGISTRATION_MAX_BYTES,
+  REGISTRATIONS_PER_HOUR,
+} from './oauth';
 
 function mockKV(): KVNamespace {
   const m = new Map<string, string>();
@@ -45,6 +52,46 @@ async function register(): Promise<string> {
   expect(res.status).toBe(201);
   return (await res.json<{ client_id: string }>()).client_id;
 }
+
+describe('registration', () => {
+  const ask = (body: unknown, ip = '2001:db8:1:1::1') =>
+    app.request(
+      '/oauth/register',
+      {
+        method: 'POST',
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+      },
+      env,
+    );
+  const uris = (count: number, length = 30) =>
+    Array.from({ length: count }, (_, n) => `https://client.test/${n}/`.padEnd(length, 'x'));
+
+  it('counts a home network once, whatever addresses it has', async () => {
+    const statuses: number[] = [];
+    for (let n = 0; n < REGISTRATIONS_PER_HOUR + 2; n++)
+      statuses.push((await ask({ redirect_uris: uris(1) }, `2001:db8:1:1::${n + 1}`)).status);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(REGISTRATIONS_PER_HOUR);
+    expect((await ask({ redirect_uris: uris(1) }, '2001:db8:2:1::1')).status).toBe(201);
+  });
+
+  it('is refused by the minute’s limiter, which requests at the same moment cannot pass', async () => {
+    const limit = vi.fn(async () => ({ success: false }));
+    env = { ...env, REGISTER_RATE_LIMITER: { limit } };
+    expect((await ask({ redirect_uris: uris(1) })).status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: 'register:2001:0db8:0001:0000::/56' });
+  });
+
+  it('keeps no more than ten addresses of a known length, and reads no longer body', async () => {
+    expect(
+      (await ask({ redirect_uris: uris(REDIRECT_URIS_MAX, REDIRECT_URI_MAX_LENGTH) })).status,
+    ).toBe(201);
+    expect((await ask({ redirect_uris: uris(REDIRECT_URIS_MAX + 1) })).status).toBe(400);
+    expect((await ask({ redirect_uris: uris(1, REDIRECT_URI_MAX_LENGTH + 1) })).status).toBe(400);
+    expect((await ask('x'.repeat(REGISTRATION_MAX_BYTES + 1))).status).toBe(413);
+    expect((await ask('{')).status).toBe(400);
+  });
+});
 
 describe('discovery', () => {
   it('advertises S256 + none auth + the endpoints', async () => {

@@ -825,6 +825,8 @@ export * from './share-preview';
 export * from './copy-out';
 export * from './http-errors';
 export * from './storage-full';
+export * from './client-network';
+export * from './bytes-up-to';
 export * from './oauth-clients';
 // Workbench embeds (docs/specs/013-workspace/workbench-embeds.md).
 export * from './workbench';
