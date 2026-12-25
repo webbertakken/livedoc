@@ -3676,7 +3676,10 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Explorer|Added': 'Someone put one of their tags on a document.',
   'Explorer|Removed': 'Someone took one of their tags off a document.',
   'Explorer|Renamed': 'Someone renamed one of their tags.',
-  'Explorer|Changed': 'Someone changed one of their tags (its colour).',
+  'Explorer|Changed':
+    'Someone changed one of their tags (its colour), or the size of the pictures in the Explorer.',
+  'Explorer|Used':
+    'Someone used a part of the Explorer, such as the shelf a document is dropped on.',
   'Explorer|Deleted': 'Someone deleted one of their tags.',
   'Explorer|Imported': 'Someone dropped files from their computer on the Explorer.',
   'Explorer|Selected':
