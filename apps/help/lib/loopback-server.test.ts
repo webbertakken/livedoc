@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  createReadStream,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -30,8 +38,9 @@ beforeAll(async () => {
     port: 0,
     onRequest: (_req, res, pathname) => {
       const file = fileWithin(out, pathname, `${pathname}.html`, path.join(pathname, 'index.html'));
-      res.writeHead(file ? 200 : 404);
-      res.end(file ? `served ${path.relative(parent, file)}` : 'not found');
+      res.writeHead(file ? 200 : 404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      if (file) createReadStream(file).pipe(res);
+      else res.end('not found');
     },
     onUpgrade: (_req, socket) => socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n'),
   });
@@ -69,13 +78,13 @@ function ask(requestPath: string, headers: http.OutgoingHttpHeaders = {}): Promi
 
 describe('a local server’s files', () => {
   it.each([
-    ['/new', 'out/new.html'],
-    ['/a%20name.txt', 'out/a name.txt'],
-    ['/docs', 'out/docs/index.html'],
-    ['/docs/../new.html', 'out/new.html'],
-    ['/link-in.html', 'out/new.html'],
-  ])('serves %s from the build', async (requestPath, file) => {
-    expect(await ask(requestPath)).toEqual({ status: 200, body: `served ${file}` });
+    ['/new', 'a page'],
+    ['/a%20name.txt', 'a spaced name'],
+    ['/docs', 'an index'],
+    ['/docs/../new.html', 'a page'],
+    ['/link-in.html', 'a page'],
+  ])('serves %s from the build', async (requestPath, body) => {
+    expect(await ask(requestPath)).toEqual({ status: 200, body });
   });
 
   it.each([
