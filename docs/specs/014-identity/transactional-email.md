@@ -70,6 +70,9 @@ invite** — read from the [User preferences](../007-editor/user-preferences.md)
 14. **Worker issue** (transactional, operator only, kind `WorkerIssue`): a new or returning worker error, to the
     Bug Tracker's owner, at most 10 an hour. Not opt-out: it stops when the Issues automations or the webhook secret
     go. See [Worker issues](../016-platform/worker-issues.md#the-email).
+15. **Operator notice** (transactional, operator only, kind `OperatorNotice`): this host tells the Bug Tracker's owner
+    something about itself that needs a person, each kind of news once a day at most. Not opt-out. See
+    [Read limit](../016-platform/read-limit.md#webber-hears-of-it).
 
 The three opt-out lifecycle/notification categories (`notifyComments`,
 `notifyTips`, `notifyMilestones`) join the [Account settings & email notifications](profile-and-email-notifications.md) pair in `getNotificationPrefs`

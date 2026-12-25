@@ -201,6 +201,14 @@ export const WORKER_ISSUE_EMAILS = email(
   'bad',
 );
 
+// docs/specs/016-platform/read-limit.md "Webber hears of it": the host tells its operator something about itself.
+export const OPERATOR_NOTICE_EMAILS = email(
+  'OperatorNotice',
+  'Operator Notice Emails',
+  'The operator told something about the host itself, such as its database being overloaded.',
+  'bad',
+);
+
 // docs/specs/016-platform/abuse-reports.md "Filing" step 7: a notifier's receipt for an abuse report.
 export const ABUSE_REPORT_RECEIPT_EMAILS = email(
   'AbuseReportReceipt',
@@ -238,6 +246,7 @@ export const EMAIL_KIND_METRICS: readonly Metric[] = [
   ACCOUNT_DELETED_EMAILS,
   SIGN_IN_CODE_EMAILS,
   WORKER_ISSUE_EMAILS,
+  OPERATOR_NOTICE_EMAILS,
   ABUSE_REPORT_RECEIPT_EMAILS,
 ];
 
