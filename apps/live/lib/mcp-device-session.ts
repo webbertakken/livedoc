@@ -5,16 +5,16 @@
 import {
   CLI_CLIENT_ID,
   RUNA_CLIENT_ID,
-  normaliseUserCode,
-  formatUserCode,
+  normaliseTypedCode,
+  formatTypedCode,
   isUserCode,
 } from '@livedoc/api-schema';
 import { MCP_ORIGIN } from './mcp-config';
 
 // What a person typed, as the code the server knows, or null when it cannot be one.
 export function userCodeOf(typed: string): string | null {
-  const code = normaliseUserCode(typed);
-  return isUserCode(code) ? formatUserCode(code) : null;
+  const code = normaliseTypedCode(typed);
+  return isUserCode(code) ? formatTypedCode(code) : null;
 }
 
 export async function fetchDeviceSession(

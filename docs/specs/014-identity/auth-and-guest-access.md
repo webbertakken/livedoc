@@ -52,8 +52,8 @@ Two methods ship first:
   On an address that already has an account it joins that account only when Google verified the address.
   It is proven end to end against a fake Google on the signed-in e2e stack
   ([Signed-in specs](../003-system-architecture/e2e-smoke.md#signed-in-specs)).
-- **Email code.** Type an email, receive a 6-digit code valid for 5 minutes, type it. Three wrong tries spend the
-  code. A code is checked only by signing in with it: no other route reads one, so guesses sent at once can't race the
+- **Email code.** Type an email, receive an 8-character code valid for 5 minutes, type or paste it. Three wrong tries
+  spend the code ([The chance to guess a code](#the-chance-to-guess-a-code)). A code is checked only by signing in with it: no other route reads one, so guesses sent at once can't race the
   count of tries. The first sign-in with a new address creates the account with that address verified.
 - **Not in the first release:** passwords (they need hashing budget on the worker and a reset flow), magic links (a
   second email method for the same job), Google One Tap, passkeys and two-factor. Each is a later addition to this list.
@@ -69,6 +69,62 @@ An email code is only as good as its delivery, so sign-in email is not best-effo
   `EMAIL` Workers binding) when bound, else Resend (`RESEND_API_KEY`). With neither configured, email codes are off and
   only the other methods show.
 - Codes are stored hashed, never in plain text.
+
+### The chance to guess a code
+
+**The chance to guess into one account stays below one in a hundred thousand a year**, whatever the number of networks
+and locations that try.
+
+- A code is eight characters of 32: capitals and digits without 0, 1, I and O, which look alike. That is 40 bits, some
+  1.1 million million codes. The person reads it as `K7QM-4XPB`.
+- One mailbox gets at most 24 codes a day: 12 that strangers ask for and 12 that its own browsers ask for.
+- Each code takes three tries, so a year holds 24 × 3 × 366 = 26,352 tries.
+- That is a chance of 26,352 in 2^40: one in 41 million a year.
+- The length carries the rule, not the count: without any ceiling it takes 30,000 tries a day, which is 10,000 emails
+  to that one mailbox, to reach one in a hundred thousand.
+- A code is chosen over a lock on the address after wrong tries, because anybody could keep a person out with a lock.
+
+### Typing the code
+
+- The field takes capitals and small letters alike, with or without the dash, and spaces.
+- A paste may hold the whole sentence around the code. Subject, preview text and body all show the code.
+- The field asks the phone for a one-time code (`autocomplete="one-time-code"`), so a phone that finds the code in the
+  mail can offer it, and it opens the letter keyboard in capitals.
+- The last character sends the code. The api reads what is typed the same way as the page does.
+
+### How often a code may be asked for
+
+D1 counts every code when it is asked for, across all locations
+([Ceilings](transactional-email.md#ceilings), `apps/api/src/auth/code-ceilings.ts`):
+
+| What is counted                                     | An hour | A day (UTC)                       |
+| --------------------------------------------------- | ------- | --------------------------------- |
+| One mailbox, whoever asks                           | 6       | 12                                |
+| One mailbox, from one network                       | 4       | 8                                 |
+| One mailbox, from a browser of its own              | 6       | 12, beside the 12 above           |
+| All codes that strangers ask for, on the whole host |         | a tenth of the provider's day     |
+| All codes that strangers ask for, from one network  |         | a twentieth of the provider's day |
+
+- **A browser of one's own** is one that is signed in to the address, or signed in to it with a code in the last 180
+  days. A signed cookie says the latter (`livedoc.known_browser`, `HttpOnly`, `Path=/api/auth`). It names no address and
+  opens nothing: a code still goes to the mailbox.
+- **A refusal says when.** The answer is `429 CODES_USED_UP` with `nextAt`, and the page shows the time on "Send a new
+  code".
+- **A refusal leaves the last code alone.** It works until it runs out, whoever asked for it, so the page still offers
+  the field.
+- **What somebody else can do to a person.** Somebody who asks for codes in a person's name from one network leaves two
+  an hour and four a day for the others. From several networks they can use up what strangers may ask. The person then
+  signs in with Google, with the last code sent, in a browser of their own, or when the next hour or day begins.
+- **New addresses wait first.** Once the host's or the network's day is used up, only an address with an account is
+  sent a code. An address without one waits for the next day (UTC).
+- **No answer tells whether an address has an account.** On such a day both get the same answer, at the same speed:
+  `newAddressesFrom` says when a new address can ask again. Every stranger's code counts, for an account or not, so the
+  count tells nothing either.
+- **Only sign-in codes are sent.** The library's other kinds of code answer `404`: it would send those to accounts only.
+- **A code that was not counted is not sent**, and neither is one that D1 could not count.
+- A code whose email failed counts too, because it can be guessed all the same.
+- The logs name what was refused and never the address: `[auth] code_refused ceiling=…`, `[auth] new_addresses_wait`,
+  `[auth] code_rejected reason=…` for a wrong or spent code.
 
 ## Sessions
 
@@ -350,6 +406,7 @@ be deleted again. The goodbye email goes to the address the account had.
 - **What an account stores:** the name, the email and whether it is verified, the picture URL, the Google account's
   subject id (for a Google sign-in), and per session its expiry and the user agent. Not the IP address: rate limits
   read it from the request (`CF-Connecting-IP`) and count it in Cloudflare's rate limiter, which writes nothing to D1.
+  The count of sign-in codes keeps a hash of the mailbox and the network in D1 until the day after.
 - **No provider tokens kept.** Signing in with Google keeps no Google access or refresh token: sign-in needs only who
   the person is. (The Drive mirror's grant is its own, stored encrypted as today.)
 - **No tracking by the auth library.** better-auth's own telemetry is off unless switched on, and LiveDoc switches it
@@ -448,8 +505,8 @@ The code cites each by its id.
   `user_`, so one prefix test tells them apart (default).
 - **D11** When better-auth's schema is checked: In CI (`identity-schema.test.ts`), not per request: the runtime check
   costs 15 ms a request and is what hangs a cached instance (default).
-- **D12** How sign-in is rate limited: Two Cloudflare limiters in front of `/api/auth/*`, like every other limit in the
-  api; better-auth's own limiter off (it would store IPs in D1) (default).
+- **D12** How sign-in is rate limited: A Cloudflare limiter for each network in front of `/api/auth/*`, and D1 for how
+  often a code may be asked for; better-auth's own limiter off (it would store IPs in D1) (default).
 - **D13** When cookies are `Secure`: Always, except an `http://localhost` base URL for local development (default).
 - **D14** Whether a session keeps the IP address: Never: blanked before the row is written; the user agent is kept to
   name the session in Settings (default).
@@ -481,3 +538,5 @@ The code cites each by its id.
   server rows stay unreachable (no upgrade path) (default).
 - **D31** What becomes of an address to come back to that is too long: The front page, for being signed in matters more
   than where (default).
+- **D32** How many codes a mailbox, a network and the host get: the table in
+  [How often a code may be asked for](#how-often-a-code-may-be-asked-for) (default).

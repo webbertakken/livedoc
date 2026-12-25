@@ -40,7 +40,7 @@ export function everyEmail(env: Env): Record<string, RenderedEmail> {
     milestone: milestoneEmail(env, 10),
     'first-share': firstShareEmail(env),
     // Transactional
-    'sign-in-code': signInCodeEmail(env, '482913'),
+    'sign-in-code': signInCodeEmail(env, 'K7QM4XPB'),
     'team-invite': teamInviteEmail(env, 'Acme Inc', 'decline-token'),
     'team-invite-reminder-1': teamInviteReminderEmail(env, 'Acme Inc', 1, 'decline-token'),
     'team-invite-reminder-2': teamInviteReminderEmail(env, 'Acme Inc', 2, 'decline-token'),

@@ -196,10 +196,8 @@ export type Env = {
   // Google sign-in: the OAuth client (a var) and its secret. Separate from the Drive mirror's client.
   GOOGLE_AUTH_CLIENT_ID?: string;
   GOOGLE_AUTH_CLIENT_SECRET?: string;
-  // Sign-in rate limits: every POST under /api/auth per IP, and code sends per
-  // address. Absent bindings (self-host) allow.
+  // Sign-in rate limit: every POST under /api/auth per IP. An absent binding (self-host) allows.
   AUTH_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
-  AUTH_EMAIL_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
   // Public origin of the deployment: links in emails, and sign-in's base URL and token issuer. Defaults to
   // "https://docs.nu" for emails; sign-in is off without it.
   APP_BASE_URL?: string;

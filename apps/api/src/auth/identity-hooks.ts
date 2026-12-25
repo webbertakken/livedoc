@@ -102,6 +102,10 @@ export function identityHooks(env: Env, executionCtx?: ExecutionContextLike) {
   };
 }
 
+// A code that may be sent: its address in lower case, and, where only an address with an account is sent one now,
+// when the others can ask again (code-ceilings.ts).
+export type AdmittedCode = { email: string; newAddressesFrom: number | null };
+
 // Send a sign-in code; answers whether it left (docs/specs/014-identity/auth-and-guest-access.md "Email for sign-in").
 export async function sendSignInCode(
   env: Env,
@@ -114,4 +118,22 @@ export async function sendSignInCode(
   }
   console.error(`[auth] code_send_failed status=${outcome.status}`);
   return false;
+}
+
+// Send a code only where the address has an account. The answer never waits for it and never says which it was: how
+// long it took, or a send that failed, would tell.
+export function sendCodeToAccount(
+  env: Env,
+  executionCtx: ExecutionContextLike | undefined,
+  code: { email: string; otp: string },
+): void {
+  inBackground(
+    executionCtx,
+    guarded('code.account_only', async () => {
+      const account = await env.DB.prepare('SELECT 1 AS one FROM identity_users WHERE email = ?')
+        .bind(code.email.toLowerCase())
+        .first<{ one: number }>();
+      if (account) await sendSignInCode(env, code);
+    }),
+  );
 }

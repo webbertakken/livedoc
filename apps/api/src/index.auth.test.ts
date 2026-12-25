@@ -38,7 +38,7 @@ async function signIn(email: string): Promise<{ cookie: string; token: string; i
   }>();
   const res = await call('/api/auth/sign-in/email-otp', {
     method: 'POST',
-    body: JSON.stringify({ email, otp: mail.subject.slice(0, 6), name: 'Ada' }),
+    body: JSON.stringify({ email, otp: mail.subject.split(' ')[0], name: 'Ada' }),
   });
   const cookie = res.headers
     .getSetCookie()

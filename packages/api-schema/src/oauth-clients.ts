@@ -31,11 +31,6 @@ export function newUserCode(randomBytes: (n: number) => Uint8Array): string {
     .join('');
 }
 
-export const formatUserCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
-
-// What a person typed, as the stored code: upper case, without hyphens or spaces.
-export const normaliseUserCode = (typed: string) => typed.toUpperCase().replace(/[\s-]/g, '');
-
 export function isUserCode(code: string): boolean {
   return code.length === USER_CODE_LENGTH && [...code].every((c) => USER_CODE_ALPHABET.includes(c));
 }

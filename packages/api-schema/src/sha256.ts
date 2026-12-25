@@ -25,6 +25,10 @@ function bytesToHex(buf: Uint8Array): string {
   return out;
 }
 
+export async function sha256Base64Url(text: string): Promise<string> {
+  return bytesToBase64Url(await sha256(new TextEncoder().encode(text)));
+}
+
 export async function sha256Hex(bytes: BufferSource): Promise<string> {
   return bytesToHex(await sha256(bytes));
 }
@@ -32,7 +36,4 @@ export async function sha256Hex(bytes: BufferSource): Promise<string> {
 // The OAuth PKCE S256 code challenge for a verifier (RFC 7636 section 4.2): the
 // base64url SHA-256 of its ASCII bytes. The CLI computes it and the MCP server
 // checks it, so both take it from here and cannot drift.
-export async function pkceChallenge(verifier: string): Promise<string> {
-  const digest = await sha256(new TextEncoder().encode(verifier));
-  return bytesToBase64Url(digest);
-}
+export const pkceChallenge = (verifier: string): Promise<string> => sha256Base64Url(verifier);

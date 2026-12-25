@@ -5,6 +5,8 @@
 export const AUTH_ERROR_COPY = {
   EMAIL_SEND_FAILED: "We couldn't send the code. Try again in a minute.",
   RATE_LIMITED: 'Too many attempts. Wait a minute and try again.',
+  CODES_USED_UP:
+    'This address was sent several codes already. Use the newest one, or ask for another later.',
   INVALID_OTP: "That code isn't right. Check it, or use the newest code we sent.",
   OTP_EXPIRED: 'That code has expired. Send a new one.',
   TOO_MANY_ATTEMPTS: 'That code has been used up. Send a new one.',

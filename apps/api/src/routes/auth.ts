@@ -1,7 +1,6 @@
 // /api/auth/* (docs/specs/014-identity/auth-and-guest-access.md): better-auth's
-// own routes, behind LiveDoc's gates. Off (404) on a guest-only host. Every POST is rate limited per IP, a code send
-// per address too, and linking or unlinking a sign-in method needs a fresh session.
-import { sha256Hex } from '@livedoc/api-schema';
+// own routes, behind LiveDoc's gates. Off (404) on a guest-only host. Every POST is rate limited per IP, a code is
+// counted for its address before it is asked for (auth/code-request.ts), and linking or unlinking a sign-in method needs a fresh session.
 import { clientRateKey } from '../client-ip';
 import {
   createIdentity,
@@ -10,11 +9,14 @@ import {
   type ExecutionContextLike,
 } from '../auth/identity';
 import { throughAuthDoor } from '../auth/auth-doors';
+import { admitCodeRequest } from '../auth/code-request';
+import { knownBrowserCookie } from '../auth/known-browser';
 import { json, notFound } from '../responses';
 import { readOptionalBody } from './context';
 import type { Env } from '../types';
 
 const CODE_SEND_PATH = '/api/auth/email-otp/send-verification-otp';
+const CODE_SIGN_IN_PATH = '/api/auth/sign-in/email-otp';
 const FRESH_PATHS = new Set(['/api/auth/link-social', '/api/auth/unlink-account']);
 
 function rateLimited(limiter: string, path: string): Response {
@@ -27,12 +29,23 @@ function rateLimited(limiter: string, path: string): Response {
   );
 }
 
-async function emailOf(request: Request): Promise<string | null> {
-  const body = await readOptionalBody(request.clone());
-  // An unreadable body names no address: the route answers it as better-auth does.
-  if (body instanceof Response) return null;
-  const { email } = body;
-  return typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null;
+// A sign-in with a code: the browser is known to the address from now on, and a refused try is logged, by its reason.
+async function afterCodeSignIn(env: Env, request: Request, response: Response): Promise<Response> {
+  const body = await readOptionalBody(request);
+  if (body instanceof Response || typeof body.email !== 'string') return response;
+  if (!response.ok) {
+    const answer: unknown = await response
+      .clone()
+      .json()
+      .catch(() => null);
+    const { code } = (answer ?? {}) as { code?: string };
+    console.warn(`[auth] code_rejected status=${response.status} reason=${code ?? 'unknown'}`);
+    return response;
+  }
+  const cookie = await knownBrowserCookie(env, body.email.toLowerCase(), Date.now());
+  const answer = new Response(response.body, response);
+  if (cookie) answer.headers.append('Set-Cookie', cookie);
+  return answer;
 }
 
 export async function handleAuth(
@@ -40,7 +53,7 @@ export async function handleAuth(
   env: Env,
   executionCtx?: ExecutionContextLike,
 ): Promise<Response> {
-  const codeSend: CodeSend = { failed: false };
+  const codeSend: CodeSend = { admitted: null, failed: false };
   const identity = createIdentity(env, executionCtx, codeSend);
   if (!identity) return notFound();
   const path = new URL(incoming.url).pathname.replace(/\/+$/, '');
@@ -54,13 +67,9 @@ export async function handleAuth(
   if (request instanceof Response) return request;
 
   if (request.method === 'POST') {
-    if (path === CODE_SEND_PATH && env.AUTH_EMAIL_RATE_LIMITER) {
-      const email = await emailOf(request);
-      if (email) {
-        const key = `auth-email:${await sha256Hex(new TextEncoder().encode(email))}`;
-        const { success } = await env.AUTH_EMAIL_RATE_LIMITER.limit({ key });
-        if (!success) return rateLimited('email', path);
-      }
+    if (path === CODE_SEND_PATH) {
+      const refusal = await admitCodeRequest(request, env, identity, codeSend);
+      if (refusal) return refusal;
     }
     if (FRESH_PATHS.has(path)) {
       const current = await identity.api.getSession({ headers: request.headers });
@@ -76,6 +85,7 @@ export async function handleAuth(
       }
     }
   }
+  const typed = path === CODE_SIGN_IN_PATH ? request.clone() : null;
   const response = await identity.handler(request);
   if (codeSend.failed) {
     return json(
@@ -83,5 +93,7 @@ export async function handleAuth(
       { status: 502 },
     );
   }
-  return response;
+  const newAddressesFrom = codeSend.admitted?.newAddressesFrom;
+  if (response.ok && newAddressesFrom) return json({ success: true, newAddressesFrom });
+  return typed ? afterCodeSignIn(env, typed, response) : response;
 }

@@ -421,19 +421,14 @@ namespace_id = "7012"
 simple = { limit = 20, period = 60 }
 
 # Sign-in (docs/specs/014-identity/auth-and-guest-access.md): every POST under
-# /api/auth, keyed on CF-Connecting-IP, and each sign-in code send, keyed on a hash of the address. better-auth's
-# own limiter stays off (it would keep IP keys in D1). Absent bindings → allow (self-host).
+# /api/auth, keyed on CF-Connecting-IP. How often a code may be asked for is counted in D1, across locations
+# (src/auth/code-ceilings.ts). better-auth's own limiter stays off (it would keep IP keys in D1). Absent → allow
+# (self-host).
 [[unsafe.bindings]]
 name = "AUTH_RATE_LIMITER"
 type = "ratelimit"
 namespace_id = "7013"
 simple = { limit = 20, period = 60 }
-
-[[unsafe.bindings]]
-name = "AUTH_EMAIL_RATE_LIMITER"
-type = "ratelimit"
-namespace_id = "7014"
-simple = { limit = 3, period = 60 }
 
 # Cloudflare Email Service (docs/specs/014-identity/transactional-email.md): the preferred email transport. Sending
 # needs the From domain onboarded under Email Service > Email Sending; a self-host without it removes this block

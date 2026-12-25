@@ -20,6 +20,7 @@ import { useAppNavigation } from '@/hooks/navigation/useAppNavigation';
 import { authClient } from '@/lib/auth-client';
 import { useAuthConfig } from '@/lib/auth-config';
 import { authErrorCopy, googleReturnError } from '@/lib/auth-errors';
+import { askForSignInCode } from '@/lib/sign-in-code-request';
 import {
   AuthCard,
   AuthDisabledNotice,
@@ -74,6 +75,8 @@ export function AuthFlow({ kind }: { kind: AuthFlowKind }) {
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [sentAt, setSentAt] = useState(0);
+  const [nextCodeAt, setNextCodeAt] = useState(0);
+  const [newAddressesFrom, setNewAddressesFrom] = useState<number | null>(null);
 
   // Already signed in when the page opened: go on, never show a form.
   const alreadySignedIn = auth.authLoaded && auth.isSignedIn && step === 'email';
@@ -106,22 +109,17 @@ export function AuthFlow({ kind }: { kind: AuthFlowKind }) {
   const sendCode = async () => {
     setError('');
     setBusy(true);
-    try {
-      const { error: failed } = await authClient.emailOtp.sendVerificationOtp({
-        email: email.trim(),
-        type: 'sign-in',
-      });
-      if (failed) {
-        setError(authErrorCopy(failed));
-        return;
-      }
+    const answer = await askForSignInCode(authClient, email.trim());
+    setBusy(false);
+    if (answer.kind !== 'sent') setError(answer.error);
+    if (answer.kind === 'failed') return;
+    setNextCodeAt(answer.nextCodeAt);
+    if (answer.kind === 'sent') {
       setSentAt(Date.now());
-      setStep('code');
-    } catch (err) {
-      setError(authErrorCopy(err));
-    } finally {
-      setBusy(false);
+      setNewAddressesFrom(answer.newAddressesFrom);
     }
+    // Used up too: the last code sent still works, whoever asked for it.
+    setStep('code');
   };
 
   const verify = async (otp: string) => {
@@ -239,7 +237,8 @@ export function AuthFlow({ kind }: { kind: AuthFlowKind }) {
         <EmailCodeStep
           key={sentAt}
           email={email.trim()}
-          sentAt={sentAt}
+          nextCodeAt={nextCodeAt}
+          newAddressesFrom={newAddressesFrom}
           busy={busy}
           outboxHref={config.emailOutbox ? outboxHref(email.trim()) : null}
           errorId={error ? errorId : undefined}

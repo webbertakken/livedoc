@@ -28,7 +28,7 @@ test('a new person signs up with an email code and lands on /new, signed in', as
   await expect(page.getByRole('link', { name: /This preview sends no email/ })).toBeVisible();
   const code = await readSignInCode(context.request, baseURL!, email, since);
   // The sixth digit signs in by itself, as typing or pasting the code does.
-  await page.getByLabel('6-digit code').fill(code);
+  await page.getByLabel('8-character code').fill(code);
 
   await expect(page).toHaveURL(/\/new\/?$/);
   const trigger = page.getByRole('button', { name: 'Account menu' });

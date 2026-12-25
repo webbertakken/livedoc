@@ -17,7 +17,11 @@ beforeEach(() => {
 describe('sendReverifyCode', () => {
   it('sends a sign-in code to the account email', async () => {
     client.emailOtp.sendVerificationOtp.mockResolvedValue({ data: { success: true }, error: null });
-    expect(await sendReverifyCode('ada@example.com')).toBeNull();
+    expect(await sendReverifyCode('ada@example.com')).toEqual({
+      kind: 'sent',
+      nextCodeAt: expect.any(Number),
+      newAddressesFrom: null,
+    });
     expect(client.emailOtp.sendVerificationOtp).toHaveBeenCalledWith({
       email: 'ada@example.com',
       type: 'sign-in',
@@ -29,9 +33,15 @@ describe('sendReverifyCode', () => {
       data: null,
       error: { code: 'EMAIL_SEND_FAILED', status: 502 },
     });
-    expect(await sendReverifyCode('ada@example.com')).toBe(AUTH_ERROR_COPY.EMAIL_SEND_FAILED);
+    expect(await sendReverifyCode('ada@example.com')).toEqual({
+      kind: 'failed',
+      error: AUTH_ERROR_COPY.EMAIL_SEND_FAILED,
+    });
     client.emailOtp.sendVerificationOtp.mockRejectedValue(new TypeError('offline'));
-    expect(await sendReverifyCode('ada@example.com')).toBe(AUTH_ERROR_COPY.network);
+    expect(await sendReverifyCode('ada@example.com')).toEqual({
+      kind: 'failed',
+      error: AUTH_ERROR_COPY.network,
+    });
   });
 });
 

@@ -11,10 +11,10 @@ import {
   DEVICE_CODE_TTL_S,
   DEVICE_POLL_INTERVAL_S,
   DEVICE_SLOW_DOWN_S,
-  formatUserCode,
+  formatTypedCode,
   isUserCode,
   newUserCode,
-  normaliseUserCode,
+  normaliseTypedCode,
   objectOrEmpty,
 } from '@livedoc/api-schema';
 import type { Context, Hono } from 'hono';
@@ -103,7 +103,7 @@ async function pendingByUserCode(
   typed: unknown,
 ): Promise<{ deviceCode: string; record: DeviceRecord } | null> {
   if (typeof typed !== 'string') return null;
-  const userCode = normaliseUserCode(typed);
+  const userCode = normaliseTypedCode(typed);
   if (!isUserCode(userCode)) return null;
   const deviceCode = await env.OAUTH_KV.get(userCodeKey(userCode));
   if (!deviceCode) return null;
@@ -140,9 +140,9 @@ export function registerDeviceRoutes(app: Hono<{ Bindings: Env }>): void {
     const page = `${appBase(c.env)}/oauth/device`;
     return c.json({
       device_code: deviceCode,
-      user_code: formatUserCode(userCode),
+      user_code: formatTypedCode(userCode),
       verification_uri: page,
-      verification_uri_complete: `${page}?code=${formatUserCode(userCode)}`,
+      verification_uri_complete: `${page}?code=${formatTypedCode(userCode)}`,
       expires_in: DEVICE_CODE_TTL_S,
       interval: DEVICE_POLL_INTERVAL_S,
     });

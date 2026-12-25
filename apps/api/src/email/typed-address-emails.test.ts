@@ -60,10 +60,19 @@ async function mailsTo(address?: string): Promise<Mail[]> {
 const invitations = async (address?: string) =>
   (await mailsTo(address)).filter((m) => m.html.includes('/join/decline?token='));
 
+const askForCode = (email: string) =>
+  post('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' });
+
 // Signs in with a code read from the outbox: a new session each time, for the same account.
 async function signIn(email: string): Promise<string> {
-  await post('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' });
-  const code = (await mailsTo(email)).map((m) => /^\d{6}/.exec(m.subject)?.[0]).findLast(Boolean);
+  await askForCode(email);
+  return enterCode(email);
+}
+
+async function enterCode(email: string): Promise<string> {
+  const code = (await mailsTo(email))
+    .map((m) => /^(\S+) is your LiveDoc code/.exec(m.subject)?.[1])
+    .findLast(Boolean);
   const res = await post('/api/auth/sign-in/email-otp', { email, otp: code, name: 'Ada' });
   const cookie = res.headers
     .getSetCookie()
@@ -332,13 +341,17 @@ describe('the ceilings of the deployment', () => {
     for (let i = 0; i < 12; i++) await invite(ada, 't', `stranger${i}@b.test`);
 
     expect(await invitations()).toHaveLength(4);
-    expect(await signIn('new@c.test')).toBeTruthy();
+    expect(await signInLater('ada@a.test')).toBeTruthy();
   });
 
-  it('hold every best-effort email, whoever it goes to, and still no sign-in code', async () => {
-    start({ EMAIL_DAILY_LIMIT: '5' });
+  it('hold every best-effort email, whoever it goes to, and still no code of an account', async () => {
+    start();
+    const people = Array.from({ length: 6 }, (_, i) => `new${i}@c.test`);
+    for (const person of people) await askForCode(person);
+    env.EMAIL_DAILY_LIMIT = '5';
 
-    for (let i = 0; i < 6; i++) expect(await signIn(`new${i}@c.test`)).toBeTruthy();
+    for (const person of people) expect(await enterCode(person)).toBeTruthy();
+    expect(await signInLater(people[0]!)).toBeTruthy();
 
     const welcomes = (await mailsTo()).filter((m) => m.subject === 'Welcome to LiveDoc');
     expect(welcomes).toHaveLength(1);

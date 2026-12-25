@@ -84,14 +84,14 @@ describe('identityHooks', () => {
 
 describe('sendSignInCode', () => {
   it('sends the code and answers true', async () => {
-    expect(await sendSignInCode(env, { email: 'a@b.c', otp: '123456' })).toBe(true);
+    expect(await sendSignInCode(env, { email: 'a@b.c', otp: 'K7QM4XPB' })).toBe(true);
     const row = sql.prepare('SELECT subject FROM email_outbox').get() as { subject: string };
-    expect(row.subject).toBe('123456 is your LiveDoc code');
+    expect(row.subject).toBe('K7QM-4XPB is your LiveDoc code');
   });
 
   it('answers false when the transport fails', async () => {
     const failing = { ...env, EMAIL_OUTBOX: undefined } as Env;
-    expect(await sendSignInCode(failing, { email: 'a@b.c', otp: '123456' })).toBe(false);
+    expect(await sendSignInCode(failing, { email: 'a@b.c', otp: 'K7QM4XPB' })).toBe(false);
     expect(console.error).toHaveBeenCalledWith('[auth] code_send_failed status=not_configured');
   });
 });

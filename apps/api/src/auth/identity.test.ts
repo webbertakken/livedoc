@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UNAMBIGUOUS_ALPHABET, SIGN_IN_CODE_LENGTH } from '@livedoc/api-schema';
 import { sqliteD1 } from '../test-sqlite-d1';
 import { handleAuth } from '../routes/auth';
 import { handlePreviewOutbox } from '../routes/preview-outbox';
 import type { Env } from '../types';
-import { createIdentity, identityOptions, UNUSED_CODE_PATHS } from './identity';
+import { CODES_PER_MAILBOX_PER_DAY } from './code-ceilings';
+import {
+  createIdentity,
+  EMAIL_CODE_ATTEMPTS,
+  identityOptions,
+  UNUSED_CODE_PATHS,
+} from './identity';
 import { getAccountSession, resetSessionKeyCache } from './session-token';
 
 const ORIGIN = 'https://docs.test';
@@ -34,7 +41,7 @@ async function codeFor(env: Env, email: string): Promise<string> {
     env,
   );
   const { subject } = await res.json<{ subject: string }>();
-  return subject.slice(0, 6);
+  return subject.split(' ')[0]!;
 }
 
 // Signs `email` in with a code, as the browser does, and answers the session cookie.
@@ -236,6 +243,23 @@ describe('identity', () => {
     expect(check.status).toBe(404);
     const signedIn = await handleAuth(post('/api/auth/sign-in/email-otp', { email, otp }), env);
     expect(signedIn.status).toBe(200);
+  });
+
+  it('sends no code that the ceilings did not admit', async () => {
+    const { env, sql } = sqliteD1(SIGN_IN_ENV);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await createIdentity(env)!.handler(
+      post('/api/auth/email-otp/send-verification-otp', { email: 'a@b.co', type: 'sign-in' }),
+    );
+    expect(error).toHaveBeenCalledWith('[auth] code_not_admitted');
+    expect(sql.prepare('SELECT COUNT(*) AS n FROM email_outbox').get()).toEqual({ n: 0 });
+  });
+
+  it('leaves a chance below one in a hundred thousand a year to guess into an account', () => {
+    // Strangers ask one count of codes and the person's own browsers another; each code takes its tries.
+    const guessesAYear = 2 * CODES_PER_MAILBOX_PER_DAY * EMAIL_CODE_ATTEMPTS * 366;
+    const codes = UNAMBIGUOUS_ALPHABET.length ** SIGN_IN_CODE_LENGTH;
+    expect(guessesAYear / codes).toBeLessThan(1 / 100_000);
   });
 
   it('turns off every code route but sending one and signing in with it', async () => {
