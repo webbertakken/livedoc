@@ -2077,8 +2077,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Explorer|Selected|Design.Classic': 'Someone went back to the Classic design of the Explorer.',
   'Explorer|Selected|Design.Daybook':
     'Someone chose the Daybook design of the Explorer, which lists documents by day.',
-  'Explorer|Selected|Design.Columns':
-    'Someone chose the Columns design of the Explorer, which shows folders, documents and a preview side by side.',
+  'Explorer|Selected|Design.Split':
+    'Someone chose the Split design of the Explorer, which shows one list with the chosen document large beside it.',
   'Explorer|Selected|Design.Index':
     'Someone chose the Index design of the Explorer, a search field over one table.',
   'Explorer|Selected|Design.Lightbox':

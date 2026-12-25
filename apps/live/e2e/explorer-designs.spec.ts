@@ -40,7 +40,7 @@ const entry = (page: Page, name: string) =>
     .locator('[data-explorer-document]')
     .getByRole('link', { name: new RegExp(`^${name}`) });
 
-for (const design of ['daybook', 'columns', 'index', 'lightbox'] as const) {
+for (const design of ['daybook', 'split', 'index', 'lightbox'] as const) {
   test(`the ${design} design lists, splits, peeks and moves`, async ({
     page,
     pageErrors,
@@ -63,8 +63,8 @@ for (const design of ['daybook', 'columns', 'index', 'lightbox'] as const) {
     for (const name of TOOL) await expect(entry(page, name)).toBeVisible();
     for (const name of HAND) await expect(entry(page, name)).toHaveCount(0);
 
-    // In Columns a press shows a document in the preview, and never opens it.
-    if (design === 'columns') {
+    // In Split a press shows a document in the preview, and never opens it.
+    if (design === 'split') {
       await entry(page, TOOL[1]!).click();
       await expect(page.getByRole('complementary', { name: 'Preview' })).toContainText(TOOL[1]!);
       await expect(page).toHaveURL(/\/explorer\/home$/);

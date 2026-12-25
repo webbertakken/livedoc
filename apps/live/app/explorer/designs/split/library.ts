@@ -1,4 +1,4 @@
-// What the Library's column lists (docs/specs/013-workspace/explorer-designs.md "Columns"): the places looked up now
+// The Library's places (docs/specs/013-workspace/explorer-designs.md "Split"): the places looked up now
 // and then, one press further than the ones used all day.
 import {
   ImageIcon,

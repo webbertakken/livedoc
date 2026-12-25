@@ -7,7 +7,7 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { useExplorerSurface } from '../explorer-surface';
 
-export const EXPLORER_DESIGNS = ['classic', 'daybook', 'columns', 'index', 'lightbox'] as const;
+export const EXPLORER_DESIGNS = ['classic', 'daybook', 'split', 'index', 'lightbox'] as const;
 export type ExplorerDesign = (typeof EXPLORER_DESIGNS)[number];
 /** The designs that draw the whole surface themselves. */
 export type DrawnDesign = Exclude<ExplorerDesign, 'classic'>;
@@ -15,7 +15,7 @@ export type DrawnDesign = Exclude<ExplorerDesign, 'classic'>;
 export const DESIGN_LABELS: Readonly<Record<ExplorerDesign, string>> = {
   classic: 'Classic',
   daybook: 'Daybook',
-  columns: 'Columns',
+  split: 'Split',
   index: 'Index',
   lightbox: 'Lightbox',
 };
