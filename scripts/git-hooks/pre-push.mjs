@@ -64,7 +64,8 @@ export function prePushPlan(changedFiles, coverageFilters) {
     steps.push(pnpmStep('format', ['exec', 'prettier', '--check', ...formatted]));
   }
   steps.push(
-    pnpmStep('lint and typecheck', ['exec', 'turbo', 'run', 'lint', 'typecheck', '--affected']),
+    pnpmStep('lint', ['exec', 'turbo', 'run', 'lint', '--affected']),
+    pnpmStep('typecheck', ['typecheck']),
     pnpmStep('tests', [
       'exec',
       'turbo',

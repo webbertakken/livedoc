@@ -28,10 +28,11 @@ describe('prePushPlan', () => {
     ]);
   });
 
-  it('runs lint, typecheck and both test tasks for the affected workspaces, as CI splits them', () => {
+  it('runs lint and both test tasks for the affected workspaces, as CI splits them, and checks every type', () => {
     const steps = prePushPlan(['apps/live/a.png'], COVERAGE_FILTERS);
     expect(steps.map((s) => s.args.join(' '))).toEqual([
-      'exec turbo run lint typecheck --affected',
+      'exec turbo run lint --affected',
+      'typecheck',
       'exec turbo run test --affected --concurrency=2 --filter=!@x/api',
       'exec turbo run test:coverage --affected --concurrency=2',
     ]);

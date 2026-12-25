@@ -73,7 +73,9 @@ the merge commit, it ships to docs.nu ([Deployment](../specs/016-platform/deploy
 
 ### TypeScript
 
-Every workspace that type-checks lists one TypeScript, **TypeScript 7**, the Go compiler: `"typescript": "^7.0.2"`. It type-checks this monorepo about **7x faster** than 6 did (21.4s to 2.9s cold, all fourteen projects). `pnpm typecheck` runs its `tsc`, and so does `next build`, which type-checks through the project's `tsc` rather than a compiler API.
+Every workspace that type-checks lists one TypeScript, **TypeScript 7**, the Go compiler: `"typescript": "^7.0.2"`. It type-checks this monorepo about **7x faster** than 6 did (21.4s to 2.9s cold, all fourteen projects). `next build` type-checks through the project's `tsc` rather than a compiler API.
+
+`pnpm typecheck` (`scripts/typecheck.mjs`) checks every project as **one build of `tsrs`**, the Rust port of TypeScript 7: what the projects share is read once. Measured on 25 December 2026 on a busy machine with nothing cached, it takes 19 to 22 s, where `turbo run typecheck` took 82 s and 6.5 GB for 43 runs of `tsc`; `tsrs` takes 2.3 GB. Errors planted in five projects gave the same 45 reports from both. The build is forced, because left to itself it goes by the time of a file and not by what is in it. `pnpm typecheck:reference` asks `tsc` the same: run it after an upgrade of either, or when a report looks wrong. A workspace's own `typecheck` script stays on `tsc`.
 
 TypeScript 7.0 ships no classic compiler API (`import ts from 'typescript'` finds nothing to call). Code that reads TypeScript source does it one of two ways:
 

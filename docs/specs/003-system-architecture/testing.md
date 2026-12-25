@@ -261,7 +261,7 @@ a deterministic failure surfaces in seconds on the machine rather than minutes l
      added and removed again is still pushed; where gitleaks is not installed it says so and skips,
      leaving the gate to CI's Secrets job;
   2. `prettier --check` on the changed files Prettier formats;
-  3. `turbo run lint typecheck test --affected`, against that merge base, for the workspaces the
+  3. `pnpm typecheck`, and `turbo run lint test --affected` against that merge base, for the workspaces the
      change touches and their dependants;
   4. the help app's suite whenever a changed file sits outside `apps/` and `packages/`, since
      its guards (repo paths and spec links in docs and code) read the whole repository and
