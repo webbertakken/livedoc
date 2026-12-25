@@ -77,7 +77,7 @@ function room() {
     enqueue: (step) => step(),
     sequence: (_from, op) => everyone.push(op),
     sendTo: () => {},
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
     stored: (place, update, by) => versions.stored(place, update, by),
     replaced: (place, replaced) => versions.replaced(place, replaced),
   });

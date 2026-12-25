@@ -36,12 +36,16 @@ constructor under `blockConcurrencyWhile`, so no request can observe the
 pre-restore values. A client that reconnects fully caught-up matches the epoch
 **and** satisfies `lastSeq >= this.seq`, so it gets an empty delta.
 
-Cost is one storage `put` per mutation op, un-awaited — the DO output gate
+The stored `seq` runs 64 ahead while ops flow and is exact after 5 quiet seconds
+([What a room gathers](../016-platform/written-rows.md#what-a-room-gathers)): a room
+that hibernates comes back exact, and one that stopped mid-flow comes back ahead of
+every op it handed out, so its clients resync and no `seq` is given twice.
+
+Cost is one storage `put` per 64 mutation ops, un-awaited — the DO output gate
 holds outbound messages until pending writes land, so a peer can never see an
 op whose seq failed to persist. The original comment rejected this as "a
 storage write per mutation for no correctness gain"; the gain isn't
-correctness, it's not reloading the user's page, and the write is dwarfed by
-the fan-out broadcast beside it.
+correctness, it's not reloading the user's page.
 
 **`opLog` stays in memory.** It's a replay buffer, not identity: a client that
 fell behind across a wake genuinely did miss ops that can no longer be sent to

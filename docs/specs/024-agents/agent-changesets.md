@@ -447,7 +447,7 @@ The code cites each by its id.
 - **CS37** The outline's animation: A fade over the short duration of [Motion](../004-interface-design/motion.md); none under reduced motion
   (default).
 - **CS38** Where the room keeps selections and how many ids: DO storage `selection:<presenceId>`, at most 500 ids,
-  pruned on close and on read (default).
+  pruned on close and on read, the last one within 400 ms stored (default).
 - **CS39** Which identity marks the agent owner's sessions in the room: The agent presence person tag on the session
   attachment (`personTagFor`); `/selections` takes it as `person` (default).
 - **CS40** The code of the 409 after a second lost race: `tab_busy` (default).

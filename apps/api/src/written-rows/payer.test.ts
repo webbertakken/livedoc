@@ -36,7 +36,9 @@ describe('who pays', () => {
     expect(await payerOf(env, from('203.0.113.200'), 'guest-2', NOW)).toEqual(one);
     expect(await payerOf(env, from('203.0.114.7'), 'guest-1', NOW)).not.toEqual(one);
     const wide = await payerOf(env, from('2001:db8:1:1200::1'), null, NOW);
-    expect(await payerOf(env, from('2001:db8:1:12ff:9::2'), null, NOW)).toEqual(wide);
+    // A home or a free tunnel holds a whole /48.
+    expect(await payerOf(env, from('2001:db8:1:ff00:9::2'), null, NOW)).toEqual(wide);
+    expect(await payerOf(env, from('2001:db8:2:1200::1'), null, NOW)).not.toEqual(wide);
   });
 
   it('is the account for a person, new for a week, and the operator by his Bug Tracker', async () => {

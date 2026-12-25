@@ -416,7 +416,7 @@ describe('the update door', () => {
       enqueue: (step) => step(),
       sequence: (_from, op) => relayed.push(op),
       sendTo: () => {},
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
     });
     const binding = {
       idFromName: (name: string) => name,

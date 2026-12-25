@@ -182,6 +182,11 @@ const OP_LOG_LIMIT = 256;
 // identity across a hibernation wake (docs/specs/012-collaboration/resync-without-reload.md).
 const ORDER_STATE_KEY = 'order-state';
 
+// How far ahead of the last op the stored seq runs while ops flow, and how long a quiet room takes to store the seq
+// itself: shorter than the 10 s after which the runtime may let a quiet room go. Safe ranges 16 to 512, and 1 to 8 s.
+const ORDER_AHEAD = 64;
+const ORDER_RESTS_MS = 5_000;
+
 // Close code for a socket whose share link was revoked or rescoped. In the
 // 4000-4999 application range; the client reloads or leaves on the op itself.
 const SHARE_LINK_CHANGED_CLOSE = 4003;
@@ -387,10 +392,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         new RoomLiveTabs(kind, {
           env: roomEnv,
           enqueue: (step) => this.queueTabWrite(step),
+          enqueueGathering: (step) => this.queueGathering(step),
           sequence: (from, op, except, forViewers) =>
             this.sequenceMutation(from, op, except, forViewers),
           sendTo: (ws, payload) => this.sendTo(ws, payload),
-          position: () => ({ epoch: this.epoch }),
+          position: () => ({ epoch: this.epoch, seq: this.seq }),
           // Who wrote what, for a text document's versions and its notification window's removals.
           ...((versions || notices) && kind === TEXT_DOCUMENT_LIVE_TAB
             ? {
@@ -499,6 +505,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (saved) {
       this.epoch = saved.epoch;
       this.seq = saved.seq;
+      this.storedSeq = saved.seq;
     } else {
       // First instantiation for this document: adopt the random epoch above.
       await this.state.storage.put(ORDER_STATE_KEY, { epoch: this.epoch, seq: this.seq });
@@ -558,6 +565,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // RoomContent's gate before every RPC, after it bound the room to `documentId`.
   private async prepareForRpc(documentId: string): Promise<void> {
     this.wake.take();
+    await this.gatheredStored();
     if (this.handedOver) return;
     const failed = await this.handOver(documentId);
     if (failed) throw new RoomNotReadyError(documentId, 'handover');
@@ -605,8 +613,25 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Record the seq we just handed out. Not awaited: the DO output gate holds
   // outbound messages until pending writes land, so a peer can never see an
   // op whose seq failed to persist.
+  //
+  // Storage holds a number ahead of the seq while ops flow, so ORDER_AHEAD of them cost one row, and the seq itself
+  // once the room is quiet (docs/specs/016-platform/written-rows.md "What a room gathers"). A room that stops without
+  // that quiet comes back further on than any op it handed out: its clients re-hydrate, and no seq is given twice.
   private persistOrder(): void {
-    void this.state.storage.put(ORDER_STATE_KEY, { epoch: this.epoch, seq: this.seq });
+    if (this.seq > this.storedSeq) this.storeOrder(this.seq + ORDER_AHEAD);
+    if (this.orderRest !== null) clearTimeout(this.orderRest);
+    this.orderRest = setTimeout(() => {
+      this.orderRest = null;
+      if (this.storedSeq !== this.seq) this.storeOrder(this.seq);
+    }, ORDER_RESTS_MS);
+  }
+
+  private storedSeq = 0;
+  private orderRest: ReturnType<typeof setTimeout> | null = null;
+
+  private storeOrder(seq: number): void {
+    this.storedSeq = seq;
+    void this.state.storage.put(ORDER_STATE_KEY, { epoch: this.epoch, seq });
   }
 
   // Any RPC below, its rows charged to `payer` (document-client.ts sends every one this way where rows are counted).
@@ -627,6 +652,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     this.wake.take();
     const notReady = await this.ensureReady(request);
     if (notReady) return notReady;
+    await this.gatheredStored();
     const url = new URL(request.url);
     const internal = await answerInternal(this.internal, request, url);
     if (internal) return internal;
@@ -921,6 +947,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     await this.content.leaveShares();
     this.closeSockets(() => [DOCUMENT_TRASHED_CLOSE, 'document-purged']);
     this.opLog = [];
+    for (const tabs of this.liveTabs.values()) tabs.letGathered();
+    this.selections.forget();
+    if (this.orderRest !== null) clearTimeout(this.orderRest);
+    this.orderRest = null;
     await this.ledger.settled();
     await this.state.storage.deleteAlarm();
     await this.state.storage.deleteAll();
@@ -982,14 +1012,33 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return this.queueTabWrite(() => copies.state(place, reader));
   }
 
-  /** Once every write asked for so far has landed. */
+  /** Once every write asked for so far has landed, the gathered ones too. */
   async settledWrites(): Promise<void> {
-    await this.tabWriteQueue;
+    await this.queueTabWrite(() => Promise.resolve());
+  }
+
+  // What is read or written from here on finds every relayed update stored.
+  private async storeGathered(): Promise<void> {
+    for (const tabs of this.liveTabs.values()) if (tabs.isGathering) await tabs.storeGathered();
+  }
+
+  // Before a request is answered from this room's content: an update relayed a moment ago is stored first.
+  private async gatheredStored(): Promise<void> {
+    for (const tabs of this.liveTabs.values())
+      if (tabs.isGathering) return this.queueTabWrite(() => Promise.resolve());
   }
 
   // One step on the tab write queue (SR2), after every step before it. A failed step must not wedge
   // every write after it.
   private queueTabWrite<T>(step: () => Promise<T>): Promise<T> {
+    return this.queueGathering(async () => {
+      await this.storeGathered();
+      return step();
+    });
+  }
+
+  // The same queue for a step that gathers updates, which leaves the gathered as they are (room-live-tabs.ts).
+  private queueGathering<T>(step: () => Promise<T>): Promise<T> {
     const run = this.tabWriteQueue.then(step);
     this.tabWriteQueue = run.catch(() => undefined);
     return run;
@@ -1231,7 +1280,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       // "Held elements"). The DO's output gate holds
       // what follows until the write lands.
       if (opKind === 'select' && this.rows.pausedUntil(payerOfSession(session)) === null) {
-        void this.selections.note(sender.id, selectionFromOp(clientOp)).catch(() => {});
+        this.selections.note(sender.id, selectionFromOp(clientOp));
       }
       if (opKind === 'tab-focus') {
         const { tabId, besideTabId } = clientOp as { tabId?: unknown; besideTabId?: unknown };
@@ -1423,7 +1472,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // The alarm as last set or read (null: none; undefined: not known), so a wake that changes no deadline writes none.
   private armedAt: number | null | undefined = undefined;
 
+  // Whether an alarm's parts are running: what they ask for is armed once, when all of them have.
+  private alarming = false;
+
   private armAlarm(): void {
+    if (this.alarming) return;
     const deadlines = [
       this.baton.deadline(),
       this.agents.nextExpiry() ?? undefined,
@@ -1433,6 +1486,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     ].filter((d): d is number => d !== undefined);
     const at = deadlines.length === 0 ? null : Math.min(...deadlines);
     if (at === this.armedAt) return;
+    // Setting one is a written row, so one that comes sooner than needed is left: it finds nothing due and arms the next.
+    if (this.armedAt != null && this.armedAt > Date.now() && (at === null || at > this.armedAt))
+      return;
     this.armedAt = at;
     if (at !== null) this.rows.rememberPayer();
     const asked = at === null ? this.state.storage.deleteAlarm() : this.state.storage.setAlarm(at);
@@ -1451,8 +1507,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   private async runAlarm(): Promise<void> {
     this.wake.take();
-    // A fired alarm is spent: none is set until this sets the next.
+    // A fired alarm is spent: none is set until this sets the next. The runtime runs one again that did not finish.
     this.armedAt = null;
+    this.alarming = true;
     const id = this.content.boundId;
     try {
       await alarmPart(id, 'agents', async () => {
@@ -1465,6 +1522,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       await alarmPart(id, 'sheet-notices', () => this.sheetNotices?.alarm(Date.now()));
       await this.content.alarm(Date.now());
     } finally {
+      this.alarming = false;
       this.armAlarm();
     }
   }

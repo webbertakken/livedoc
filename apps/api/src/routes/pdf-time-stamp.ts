@@ -2,6 +2,7 @@
 // /api/pdf/time-stamp hands a page's RFC 3161 query to the authority the host names, and its reply back as it came.
 // Most authorities answer no browser, so the api asks for it; it asks that address alone, follows no redirect, and
 // logs no bytes. With no authority named it is not there.
+import { bytesUpTo } from '../request-body';
 import { isCallerLimited } from '../caller-limit';
 import {
   PDF_TIME_STAMP_QUERY_MAX_BYTES,
@@ -42,31 +43,6 @@ const STATUS: Record<Exclude<TimeStampRefusal, 'forbidden' | 'rate_limited'>, nu
 /** The type a request or reply names, without its parameters, lower-cased. */
 const typeOf = (headers: Headers): string =>
   (headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
-
-/** A body read whole only up to `most` bytes; null where it is longer. */
-export async function bytesUpTo(body: ReadableStream<Uint8Array> | null, most: number) {
-  if (!body) return new Uint8Array();
-  const reader = body.getReader();
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    length += value.byteLength;
-    if (length > most) {
-      await reader.cancel();
-      return null;
-    }
-    parts.push(value);
-  }
-  const bytes = new Uint8Array(length);
-  let at = 0;
-  for (const part of parts) {
-    bytes.set(part, at);
-    at += part.byteLength;
-  }
-  return bytes;
-}
 
 export async function relayTimeStamp(ctx: RouteContext): Promise<Response> {
   const { env, request } = ctx;

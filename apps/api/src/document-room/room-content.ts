@@ -37,7 +37,7 @@ import {
 } from '../pages-migration/pages-migration-restore';
 import { markBorn, moveIntoRoom, storedMove, type MoveOutcome } from './content-move';
 import { DocumentDb } from './document-db';
-import { noteRoomEdit, readRoomEdits } from './room-edits';
+import { noteRoomEdit, readRoomEdits, type RoomEdits } from './room-edits';
 import { json } from '../responses';
 import { RETRY_AFTER_S } from './document-route';
 import { documentRoom } from './document-client';
@@ -122,6 +122,7 @@ export class RoomContent {
   private upkeepAt: number | null = null;
   private lastFlushAt = 0;
   private draining = false;
+  private editedAt: number | null = null;
   // Upkeep's own writes, as the drain's, are no edit (room-edits.ts).
   private upkeeping = false;
 
@@ -218,7 +219,7 @@ export class RoomContent {
       documentName,
       now: Date.now(),
       newId: () => crypto.randomUUID(),
-      edits: () => readRoomEdits(this.state.storage.kv),
+      edits: () => this.edits(),
       landing,
     });
     return { ...run, room: this.state.id.toString() };
@@ -269,7 +270,7 @@ export class RoomContent {
       documentName,
       now: Date.now(),
       newTabId: () => crypto.randomUUID(),
-      edits: () => readRoomEdits(this.state.storage.kv),
+      edits: () => this.edits(),
       spreadsheet,
     });
     return { ...run, room: this.state.id.toString() };
@@ -518,6 +519,7 @@ export class RoomContent {
   // After the room's storage was deleted (a purge): this instance forgets the document it held, so a later create of
   // the same id (a document synced back from This Browser) starts from an empty room, schema and move record alike.
   forget(): void {
+    this.editedAt = null;
     this.documentId = null;
     this.schemaReady = false;
     this.migrated = false;
@@ -526,6 +528,12 @@ export class RoomContent {
     this.shareAt = null;
     this.upkeepAt = null;
     this.lastFlushAt = 0;
+  }
+
+  // The room's record of the writes made to it from outside. Whoever read it is told of the next write, whenever.
+  private edits(): RoomEdits {
+    this.editedAt = null;
+    return readRoomEdits(this.state.storage.kv);
   }
 
   private owedKeys(): number {
@@ -562,7 +570,12 @@ export class RoomContent {
   private noteWrite(): void {
     if (!this.schemaReady) return;
     const edits = this.state.storage.kv;
-    if (edits && !this.draining && !this.upkeeping) noteRoomEdit(edits, Date.now());
+    const now = Date.now();
+    // One record for all that a step writes at one moment, which is all a step's statements do.
+    if (edits && !this.draining && !this.upkeeping && now !== this.editedAt) {
+      this.editedAt = now;
+      noteRoomEdit(edits, now);
+    }
     let armed = false;
     const owes = !this.draining && this.owesD1();
     if (owes) noteOwed(this.state.storage.kv, Date.now());

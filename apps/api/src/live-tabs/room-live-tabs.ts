@@ -1,7 +1,8 @@
 // A live tab kind's edits in its room (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"): the room is
 // the one writer. Each frame of the kind is checked (its tab is of the kind and in this document, its update decodes,
-// no limit is passed), appended to the tab's log on the room's write queue, and only then sequenced to everyone else,
-// so nothing relayed is unstored. Updates commute, so the order the queue keeps is for storage, not for merging.
+// no limit is passed) and sequenced to everyone else at once. An Editor's are gathered for a moment and appended to the
+// tab's log as one row, on the room's write queue, and only then confirmed to their senders: a page sends again what was
+// not confirmed. Updates commute, so the order the queue keeps is for storage, not for merging.
 // An Editor's update is stored as it is; anyone else's is judged by what it changes ("The level an update asks").
 // A kind whose state stands on something its tab's row names refuses a frame made on anything else, and may have
 // the state replaced together with its row ("Replacing a state with its row").
@@ -17,6 +18,13 @@ import { isTabRevStale, tabWriteStatements } from '../db/tabs';
 import { imageRefAddStatements } from '../db/image-refs';
 import type { DocumentEnv } from '../types';
 import type { LiveTabCaps, LiveTabKind, LiveTabLimit, LiveTabOpening } from './live-tab-kind';
+import {
+  changesNothing,
+  GatheredUpdates,
+  type LiveTabPlace,
+  ROOM_GATHERS_BYTES,
+  ROOM_GATHERS_MS,
+} from './gathered-updates';
 import { liveTabLimitOf } from './live-tab-limits';
 import {
   appendLiveTabUpdate,
@@ -31,10 +39,14 @@ import {
 export type RoomLiveTabHooks = {
   env: DocumentEnv | undefined;
   enqueue: <T>(step: () => Promise<T>) => Promise<T>;
+  // The same queue for a step that only gathers, or stores what was: any other step first has the gathered stored, so
+  // it reads the tab whole.
+  // None: every update is stored as it comes.
+  enqueueGathering?: <T>(step: () => Promise<T>) => Promise<T>;
   // `forViewers`: what Viewers receive in place of the op, where the kind keeps a Viewer's copy (null for nothing).
   sequence: (from: string, op: unknown, except?: WebSocket, forViewers?: unknown) => number;
   sendTo: (ws: WebSocket, payload: ServerMessage) => void;
-  position: () => { epoch: string };
+  position: () => { epoch: string; seq: number };
   // The limits checked; the kind's unless a test sizes them.
   caps?: LiveTabCaps;
   // Told of each update stored from a socket or the door, after it is relayed, on the write queue: who wrote it
@@ -136,6 +148,8 @@ export type LiveTabReplaced =
 export class RoomLiveTabs {
   private readonly kind: LiveTabKind;
   private readonly hooks: RoomLiveTabHooks;
+  // Each tab's updates relayed and not stored yet, by tab id.
+  private readonly gathered = new Map<string, GatheredUpdates>();
 
   constructor(kind: LiveTabKind, hooks: RoomLiveTabHooks) {
     this.kind = kind;
@@ -336,7 +350,10 @@ export class RoomLiveTabs {
       this.refused(documentId, frame.tabId, 'no-store');
       return false;
     }
-    return this.hooks.enqueue(async () => {
+    // An Editor's is stored as it is, so it may be gathered. Anyone else's is judged against the state, which has to be
+    // whole for that.
+    const gathering = sender.level === 'edit' ? this.hooks.enqueueGathering : undefined;
+    return (gathering ?? this.hooks.enqueue)(async () => {
       const tab = await storedLiveTab(env, kind, documentId, frame.tabId);
       if (!tab) {
         this.refused(documentId, frame.tabId, 'wrong-kind');
@@ -356,44 +373,122 @@ export class RoomLiveTabs {
           });
         return false;
       }
-      const limit = await liveTabLimitOf(env, kind, frame.tabId, update, this.hooks.caps);
+      const place = { documentId, tabId: frame.tabId };
+      const echo = isRoomOpRef(ref) ? { ref } : {};
+      const confirm = (seq: number) =>
+        this.hooks.sendTo(sender.ws, {
+          kind: 'cursor',
+          epoch: this.hooks.position().epoch,
+          seq,
+          ...echo,
+        });
+      if (changesNothing(update)) {
+        // Nothing to store or to tell anyone: confirmed, so its sender does not wait or send it again.
+        confirm(this.hooks.position().seq);
+        return true;
+      }
+      const gathered =
+        this.gathered.get(frame.tabId) ?? new GatheredUpdates(place, kind.state.merge);
+      const limit = await liveTabLimitOf(
+        env,
+        kind,
+        frame.tabId,
+        gathered.with(update),
+        this.hooks.caps,
+      );
       if (limit) {
         // Refused whole: nothing stored or relayed; the sender alone is told which limit.
         this.refusedEdit(documentId, frame.tabId, limit);
         this.tell(sender.ws, { kind: `${kind.frame}-refused`, tabId: frame.tabId, limit });
         return false;
       }
-      const started = Date.now();
-      const place = { documentId, tabId: frame.tabId };
-      await this.hooks.viewers?.ready(place);
-      await this.hooks.notices?.ready(place);
-      const log = await appendLiveTabUpdate(env, kind, frame.tabId, update);
+      // Before the first of them, while what is stored is still what the tab held.
+      if (!this.gathered.has(frame.tabId)) {
+        await this.hooks.viewers?.ready(place);
+        await this.hooks.notices?.ready(place);
+      }
       await indexPlacedImages(env, kind, frame.tabId, update);
       const forViewers = await this.forViewers(place, update);
       const seq = this.hooks.sequence(sender.presenceId, frame, sender.ws, forViewers);
-      const echo = isRoomOpRef(ref) ? { ref } : {};
-      this.hooks.sendTo(sender.ws, {
-        kind: 'cursor',
-        epoch: this.hooks.position().epoch,
-        seq,
-        ...echo,
-      });
-      console.info(
-        `${kind.tag} persisted document=${documentId} tab=${frame.tabId} bytes=${update.byteLength} log=${log.bytes} updates=${log.updates} ms=${Date.now() - started}`,
-      );
-      if (compactionDue(kind, log)) {
-        const chunks = await compactLiveTab(env, kind, frame.tabId);
-        console.info(
-          `${kind.tag} compacted document=${documentId} tab=${frame.tabId} chunks=${chunks}`,
-        );
-      }
-      await this.hooks.stored?.({ documentId, tabId: frame.tabId }, update, {
+      const author = {
         key: sender.adderKey,
         name: sender.author?.name ?? null,
         color: sender.author?.color ?? null,
-      });
+      };
+      gathered.add(update, author, () => confirm(seq));
+      this.gathered.set(frame.tabId, gathered);
+      if (gathering && gathered.update.byteLength < ROOM_GATHERS_BYTES) this.storeSoon(gathering);
+      else await this.storeGathered();
       return true;
     });
+  }
+
+  private storing: ReturnType<typeof setTimeout> | null = null;
+
+  // Counted from the first gathered, not the last, so steady typing is stored as it goes.
+  private storeSoon(enqueue: NonNullable<RoomLiveTabHooks['enqueueGathering']>): void {
+    this.storing ??= setTimeout(() => void enqueue(() => this.storeGathered()), ROOM_GATHERS_MS);
+  }
+
+  /** Whether updates were relayed that are not stored yet. */
+  get isGathering(): boolean {
+    return this.gathered.size > 0;
+  }
+
+  /** The room holds no document any more: nothing gathered is stored. */
+  letGathered(): void {
+    if (this.storing !== null) clearTimeout(this.storing);
+    this.storing = null;
+    this.gathered.clear();
+  }
+
+  /**
+   * Stores what each tab gathered as one row, with one round of what follows a stored update, and only then confirms
+   * each to its sender. On the write queue its caller is already on. What cannot be stored is confirmed to nobody, so
+   * the pages that hold it send it again.
+   */
+  async storeGathered(): Promise<void> {
+    const { env } = this.hooks;
+    const all = [...this.gathered.values()];
+    this.letGathered();
+    if (!env) return;
+    for (const { place, update, byAuthor, confirm } of all) {
+      const { documentId, tabId } = place;
+      const started = Date.now();
+      try {
+        const log = await this.append(env, place, update);
+        for (const tell of confirm) tell();
+        console.info(
+          `${this.kind.tag} persisted document=${documentId} tab=${tabId} gathered=${confirm.length} bytes=${update.byteLength} ${log} ms=${Date.now() - started}`,
+        );
+      } catch (error) {
+        console.error(
+          `${this.kind.tag} gathered-not-stored document=${documentId} tab=${tabId} gathered=${confirm.length} error=${String(error)}`,
+        );
+        continue;
+      }
+      for (const each of byAuthor.values())
+        await this.hooks.stored?.(place, each.update, each.author);
+    }
+  }
+
+  // One row of the log, or folded into the chunks when no row could hold it or the log has grown enough.
+  private async append(
+    env: DocumentEnv,
+    { documentId, tabId }: LiveTabPlace,
+    update: Uint8Array,
+  ): Promise<string> {
+    const { kind } = this;
+    if (update.byteLength > kind.sizes.chunkBytes) {
+      await compactLiveTab(env, kind, tabId, update);
+      return 'folded=true';
+    }
+    const log = await appendLiveTabUpdate(env, kind, tabId, update);
+    if (compactionDue(kind, log)) {
+      const chunks = await compactLiveTab(env, kind, tabId);
+      console.info(`${kind.tag} compacted document=${documentId} tab=${tabId} chunks=${chunks}`);
+    }
+    return `log=${log.bytes} updates=${log.updates}`;
   }
 
   /**
@@ -466,12 +561,7 @@ export class RoomLiveTabs {
     const place = { documentId, tabId };
     await this.hooks.viewers?.ready(place);
     await this.hooks.notices?.ready(place);
-    const folded = update.byteLength > kind.sizes.chunkBytes;
-    if (folded) await compactLiveTab(env, kind, tabId, update);
-    else {
-      const log = await appendLiveTabUpdate(env, kind, tabId, update);
-      if (compactionDue(kind, log)) await compactLiveTab(env, kind, tabId);
-    }
+    const log = await this.append(env, place, update);
     await indexPlacedImages(env, kind, tabId, update);
     const encoded = base64OfBytes(update);
     const op =
@@ -480,7 +570,7 @@ export class RoomLiveTabs {
         : { kind: kind.frame, tabId, stale: true as const };
     this.hooks.sequence('system', op, undefined, await this.forViewers(place, update));
     console.info(
-      `${kind.tag} persisted document=${documentId} tab=${tabId} bytes=${update.byteLength} via=${via} folded=${folded} relay=${'stale' in op ? 'stale' : 'op'} ms=${Date.now() - started}`,
+      `${kind.tag} persisted document=${documentId} tab=${tabId} bytes=${update.byteLength} via=${via} ${log} relay=${'stale' in op ? 'stale' : 'op'} ms=${Date.now() - started}`,
     );
   }
 }

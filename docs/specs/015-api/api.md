@@ -529,7 +529,7 @@ The limiters, each a Cloudflare Workers Rate Limiting binding declared under `[[
 
 Every read counts for its network ([Read limit](../016-platform/read-limit.md)); only `OPTIONS` is unmetered. The write ceiling sits well above realistic editing traffic (autosave fires once per debounce window, comments are typed by humans) but low enough to stop a bot from spamming document / image creation into D1 + R2 quota exhaustion. The room-ticket mint is exempt because it shares the per-owner budget with the autosave, and a 429 there would cost a team member the whole session's realtime; `/api/events` is exempt so telemetry never competes with a user's real writes.
 
-Before any limiter, a write whose `Content-Length` exceeds the body cap (`MAX_BODY_BYTES`, or `MAX_IMAGE_BYTES` for `/api/images`, `limits.ts`) is refused with `413`.
+Before any limiter, a write whose `Content-Length` exceeds the body cap (`MAX_BODY_BYTES`, or `MAX_IMAGE_BYTES` for `/api/images`, `limits.ts`) is refused with `413`. A body that declares no length is counted as it comes, at the api's one door (`request-body.ts`), and refused with the same `413` as it passes its cap, the rest unread. `/api/files` asks for a length instead (`411`), and `/api/auth` counts to a few kilobytes of its own.
 
 Self-host: every limiter is optional. When a binding is absent its check short-circuits to "allow", so deployments without the feature still serve. The bindings are a Cloudflare paid-tier capability; the open-source path stays unaffected (per [Open source + distribution](../002-project-scope/open-source-and-business-model.md)).
 

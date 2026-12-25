@@ -126,9 +126,10 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 ## Storage
 
 - The **room** holds the text document's CRDT and is the **one writer** of its storage: it applies every edit (a
-  person's, an agent's changeset, a sync), appends each update to the tab's log as it applies it and before it
-  relays it (default), so nothing relayed is unstored and a hibernating room holds no unsaved edit; never through
-  the editor's whole-tab save
+  person's, an agent's changeset, a sync), relays it, and appends it to the tab's log before it confirms it, what
+  arrives within 400 ms as one row ([What a room gathers](../016-platform/written-rows.md#what-a-room-gathers)). An
+  edit is on its way until it is confirmed, and its page sends it again; a hibernating room holds no unsaved edit.
+  Never through the editor's whole-tab save
   ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-room)); it is the first live tab kind
   ([Live state](../006-document/kinds-outside-the-canvas.md#live-state)).
 - **Chunked under the row cap**: the encoded state is split into rows of at most `TEXT_DOCUMENT_CHUNK_BYTES` in a table

@@ -1,3 +1,4 @@
+import { Body, TextDocumentState } from '@livedoc/text-documents';
 import worker from '../index';
 import { roomNetwork, type RoomNetwork } from '../test-room-network';
 
@@ -98,6 +99,15 @@ export async function planWithSheet(
       },
     }),
   };
+}
+
+/** What a page sends as it is typed in: an update for each of `texts`, each taking the place of the one before. */
+export function typing(...texts: string[]): Uint8Array[] {
+  const doc = TextDocumentState.load([TextDocumentState.seed()]);
+  const updates: Uint8Array[] = [];
+  doc.on('update', (update: Uint8Array) => void updates.push(update));
+  for (const text of texts) TextDocumentState.replaceBody(doc, Body.of(text));
+  return updates;
 }
 
 const ids = (prefix: string, count: number): string[] =>

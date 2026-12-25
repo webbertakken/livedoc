@@ -106,7 +106,7 @@ function withRoom(caps?: { characters: number; stateBytes: number }) {
     enqueue: (step) => step(),
     sequence: (_from, op) => relayed.push(op),
     sendTo: (_ws, payload) => void told.push(payload),
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
     ...(caps ? { caps } : {}),
   });
   // The room's own internal endpoint, over the live tab alone.

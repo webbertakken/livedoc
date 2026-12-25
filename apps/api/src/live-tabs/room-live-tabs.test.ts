@@ -53,7 +53,7 @@ async function roomWith(db: SqliteD1, caps?: typeof ROOMY) {
     enqueue: (step) => step(),
     sequence,
     sendTo,
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
     ...(caps ? { caps } : {}),
   });
   return { room, sequence, sendTo };
@@ -315,7 +315,7 @@ describe('RoomLiveTabs, for a text document', () => {
       enqueue: (step) => step(),
       sequence: () => 0,
       sendTo: () => {},
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
     });
     expect(await room.acceptPosted('D', 't1', TextDocumentState.fromBody(Body.of('y')))).toBe(
       'no-store',
@@ -506,7 +506,7 @@ describe('a text document update, once stored', () => {
       enqueue: (step) => step(),
       sequence,
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
       stored,
     });
     return { db, room, stored, sequence };
@@ -554,7 +554,7 @@ describe('a text document update, once stored', () => {
       enqueue: (step) => step(),
       sequence: vi.fn(() => 7),
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
     });
     await expect(
       room.storeAndRelay('D', 't1', TextDocumentState.fromBody(Body.of('x'))),
@@ -627,7 +627,7 @@ describe("a text document update, for a Viewer's copy", () => {
       enqueue: (step) => step(),
       sequence,
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
       viewers,
     });
     return { room, sequence, viewers, calls };
@@ -645,7 +645,7 @@ describe("a text document update, for a Viewer's copy", () => {
     const { room, sequence, viewers, calls } = await watched(answer);
     const op = frame('t1', 'Typed');
     await room.accept(editor, op);
-    expect(calls).toEqual(['ready stored=0', 'relay stored=1']);
+    expect(calls).toEqual(['ready stored=0', 'relay stored=0']);
     expect(viewers.relay).toHaveBeenCalledWith(
       { documentId: 'D', tabId: 't1' },
       expect.any(Uint8Array),
@@ -685,7 +685,7 @@ describe('a text document update, for its notification window', () => {
       enqueue: (step) => step(),
       sequence: vi.fn(() => 1),
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
       notices,
     });
     await room.accept(
@@ -694,5 +694,21 @@ describe('a text document update, for its notification window', () => {
     );
     await room.storeAndRelay('D', 't1', TextDocumentState.fromBody(Body.of('Restored')));
     expect(calls).toEqual(['t1 stored=0', 't1 stored=1']);
+  });
+});
+
+describe('what a room gathered', () => {
+  it('is let go where no store is bound', async () => {
+    const enqueue = vi.fn();
+    const room = new RoomLiveTabs(TEXT_DOCUMENT_LIVE_TAB, {
+      env: undefined,
+      enqueue,
+      sequence: vi.fn(() => 1),
+      sendTo: vi.fn(),
+      position: () => ({ epoch: 'e', seq: 0 }),
+    });
+    await room.storeGathered();
+    expect(room.isGathering).toBe(false);
+    expect(enqueue).not.toHaveBeenCalled();
   });
 });

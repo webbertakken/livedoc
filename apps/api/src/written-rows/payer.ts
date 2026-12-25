@@ -1,7 +1,7 @@
 // Who pays for a written row (docs/specs/016-platform/written-rows.md "Who pays"): resolved once by the worker, then
 // carried to the rooms and the counter as a group and a salted hash, so neither holds an address or an account id.
 import { isAccountIdShape, sha256Hex } from '@livedoc/api-schema';
-import { clientIp, clientNetwork } from '../client-ip';
+import { clientDayNetwork, clientIp } from '../client-ip';
 import type { Env } from '../types';
 import { NEW_ACCOUNT_MS } from './ceilings';
 
@@ -51,7 +51,10 @@ async function keyOf(env: Env, name: string): Promise<string> {
 }
 
 export async function guestPayer(env: Env, request: Request): Promise<Payer> {
-  return { group: 'guest', key: await keyOf(env, `network:${clientNetwork(clientIp(request))}`) };
+  return {
+    group: 'guest',
+    key: await keyOf(env, `network:${clientDayNetwork(clientIp(request))}`),
+  };
 }
 
 // What the isolate remembers, so a write costs no read of its own: when an account was made never changes, and who owns

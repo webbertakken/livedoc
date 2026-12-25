@@ -32,7 +32,7 @@ function withRoom() {
     enqueue: (step) => step(),
     sequence: () => 0,
     sendTo: () => {},
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
   });
   (db.env as unknown as { DOCUMENT_ROOM: unknown }).DOCUMENT_ROOM = {
     idFromName: (name: string) => name,

@@ -67,7 +67,7 @@ import { tellOfOverload } from './read-limit/overloaded';
 import { withReadLimit } from './read-limit/read-limit';
 import { deleteOldDocumentOpens } from './db/document-opens';
 import { clientIp, clientNetwork, clientRateKey } from './client-ip';
-import { MAX_BODY_BYTES, MAX_IMAGE_BYTES } from './limits';
+import { MAX_BODY_BYTES } from './limits';
 import { handleAccount } from './routes/account';
 import { handleAiReadNotes } from './routes/ai-read-notes';
 import { handleStormAsk } from './routes/storm-ask-route';
@@ -141,6 +141,7 @@ import { backgroundWaitUntil } from './background';
 import type { Env } from './types';
 import { isWriteMethod } from './request-method';
 import { isCallerLimited } from './caller-limit';
+import { bodyCapOf, withCountedBody } from './request-body';
 import { discardUnreadBody } from './unread-body';
 
 export { DocumentRoom, LegacyDocumentRoom, ProbeAnswers, WorkerIssuesLedger, WrittenRowsLedger };
@@ -336,14 +337,10 @@ async function routeApiRequest(
   if (isWrite) {
     const len = Number(request.headers.get('content-length'));
     // Image uploads carry raw bytes with their own, larger cap (docs/specs/009-elements/images.md);
-    // the route re-checks it and answers with file_too_large + limitBytes.
-    const cap = segments[1] === 'images' ? MAX_IMAGE_BYTES : MAX_BODY_BYTES;
-    // A file for the blob store is refused by its own route, by name, before any byte is read
-    // (docs/specs/006-document/blob-store.md "Refusals").
-    const isFileUpload = segments[1] === 'files';
-    if (!isFileUpload && Number.isFinite(len) && len > cap) {
-      return payloadTooLarge();
-    }
+    // the route re-checks it and answers with file_too_large + limitBytes. A file for the blob store is refused by its
+    // own route, by name, before any byte is read (docs/specs/006-document/blob-store.md "Refusals").
+    const cap = bodyCapOf(url.pathname);
+    if (cap !== null && len > cap) return payloadTooLarge();
   }
   // Room-ticket mints (docs/specs/015-api/api.md) are exempt like /api/events: the mint
   // is the auth handshake for opening the realtime room, and a 429 —
@@ -588,11 +585,14 @@ const worker = {
       // request writes is counted and charged (docs/specs/016-platform/written-rows.md "Counting").
       response = await timing.measure('api', () =>
         underDatabaseUse(use, () =>
-          withReadLimit(request, env, use, background, () =>
-            answerCounted(request, reading, executionCtx, (weighed, ctx, rows) =>
+          withReadLimit(request, env, use, background, async () => {
+            // A body of no declared length is counted before anything reads it (api.md "Request bodies").
+            const counted = await withCountedBody(request);
+            if (!counted) return payloadTooLarge();
+            return answerCounted(counted, reading, executionCtx, (weighed, ctx, rows) =>
               routeApiRequest(weighed, reading, ctx, rows),
-            ),
-          ),
+            );
+          }),
         ),
       );
     } catch (err) {

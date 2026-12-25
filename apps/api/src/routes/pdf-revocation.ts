@@ -21,7 +21,8 @@ import {
 import { fetchPublicBytes } from '../public-fetch';
 import { forbidden, json, rateLimited } from '../responses';
 import { requireOwner, type RouteContext } from './context';
-import { bytesUpTo, pdfTimeStampAuthorityOf } from './pdf-time-stamp';
+import { bytesUpTo } from '../request-body';
+import { pdfTimeStampAuthorityOf } from './pdf-time-stamp';
 
 export const REVOCATION_USER_AGENT = 'livedoc-revocation/1.0 (+https://docs.nu)';
 

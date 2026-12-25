@@ -33,7 +33,7 @@ export function pdfRoom(env: Env, kind = PDF_LIVE_TAB) {
     enqueue: (step) => step(),
     sequence: (from, op) => everyone.push({ from, op }),
     sendTo: (_ws, payload) => void told.push(payload),
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
   });
   return { tabs, told, everyone };
 }
