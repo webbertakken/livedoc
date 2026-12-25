@@ -3,7 +3,14 @@
 import { deflateSync } from 'node:zlib';
 import { rawPdf, stream } from './fixtures';
 
-const PAGES = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
+/** What a file starts at: its page tree is object 2, and `more` is said of the file besides. */
+export const catalog = (more = ''): string => `<< /Type /Catalog /Pages 2 0 R ${more} >>`;
+
+/** A branch of a page tree over `kids`, saying of itself that it has `count` pages; what is left out it does not say. */
+export const pageTree = (kids?: string, count?: number): string =>
+  `<< /Type /Pages ${kids === undefined ? '' : `/Kids [${kids}]`} ${count === undefined ? '' : `/Count ${count}`} >>`;
+
+const PAGES = pageTree('3 0 R', 1);
 const hex = (bytes: Uint8Array): string => `${Buffer.from(bytes).toString('hex')}>`;
 
 /** What every script of `scriptsPdf` would do, were one ever run. */

@@ -201,6 +201,14 @@ A file that ends the engine would end it again each time it is asked for.
 - What a room reads for search by itself is taken from nobody: each stored file is read once.
 - A host without the limiter holds nobody back.
 
+## What the reader logs
+
+Never a name, an address or content; `blob` is the first eight characters of the file's key.
+
+- `[pdf] reader-ended blob=<8>`: the reader's Worker ended with the file in its hands, or could not be reached.
+- `[pdf] reader-failed`, with the error: the engine failed in the reader and was let go of.
+- `[pdf] reader-refused reason=time asker=<network|token|person>`: an asker out of its time.
+
 ## How it is measured
 
 - The production build on the e2e stack (`scripts/e2e-stack.mjs`), Chromium, dark, 1440 by 900:

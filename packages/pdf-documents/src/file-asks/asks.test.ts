@@ -5,7 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { PDF_SERVER_ASKS } from '../limits';
 import { corpusBytes, corpusFiles } from '../testing/corpus';
 import { rawPdf, stream, textPdf } from '../testing/fixtures';
-import { bookPdf, drawingPdf, nestedFormsPdf, packedSpaces } from '../testing/hostile';
+import {
+  bookPdf,
+  catalog,
+  drawingPdf,
+  nestedFormsPdf,
+  packedSpaces,
+  pageTree,
+} from '../testing/hostile';
 import { pdfAsks } from './asks';
 import type { PdfAskCeilings } from './budget';
 
@@ -57,8 +64,8 @@ describe('what a file asks for', () => {
   it('stops unpacking at the ceiling', () => {
     const bomb = (bytes: number) =>
       rawPdf([
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        catalog(),
+        pageTree('3 0 R', 1),
         '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 9 9] /Contents 4 0 R /Resources << >> >>',
         packedSpaces(bytes),
       ]);
@@ -78,8 +85,8 @@ describe('what a file asks for', () => {
   });
 
   it('finds the objects an object stream holds', () => {
-    const held =
-      '1 0 2 34 << /Type /Catalog /Pages 2 0 R >> << /Type /Pages /Kids [4 0 R 4 0 R 4 0 R] >>';
+    const root = catalog();
+    const held = `1 0 2 ${root.length + 1} ${root} ${pageTree('4 0 R 4 0 R 4 0 R')}`;
     const packed = `${Buffer.from(deflateSync(held)).toString('hex')}>`;
     const file = rawPdf([
       'null',
@@ -92,13 +99,8 @@ describe('what a file asks for', () => {
 
   it('counts a page tree as it is walked and as it says of itself', () => {
     const tree = (kids: string, count: number, more: readonly string[] = []) =>
-      rawPdf([
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        `<< /Type /Pages /Kids [${kids}] /Count ${count} >>`,
-        ...more,
-        '<< /Type /Page /MediaBox [0 0 9 9] >>',
-      ]);
-    const twice = '<< /Type /Pages /Kids [4 0 R 4 0 R] >>';
+      rawPdf([catalog(), pageTree(kids, count), ...more, '<< /Type /Page /MediaBox [0 0 9 9] >>']);
+    const twice = pageTree('4 0 R 4 0 R');
     expect(asks(tree('3 0 R 3 0 R 3 0 R', 3, [twice])).pages).toBe(6);
     expect(refusal(tree('3 0 R', 2_000_000_000))).toBe('pages');
     expect(refusal(tree('3 0 R '.repeat(20_000), 1))).toBe('pages');
@@ -108,8 +110,8 @@ describe('what a file asks for', () => {
   it('counts the fields of a form as they are walked', () => {
     const level = (kid: number) => `<< /T (f) /Kids [${`${kid} 0 R `.repeat(10)}] >>`;
     const file = rawPdf([
-      '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>',
-      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      catalog('/AcroForm << /Fields [4 0 R] >>'),
+      pageTree('3 0 R', 1),
       '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 9 9] >>',
       ...Array.from({ length: 9 }, (_, at) => level(5 + at)),
       '<< /FT /Tx /T (x) >>',
@@ -120,31 +122,21 @@ describe('what a file asks for', () => {
   it('reads a page tree a hundred thousand deep without falling over', { timeout: 20_000 }, () => {
     const deep = 100_000;
     const file = rawPdf([
-      '<< /Type /Catalog /Pages 2 0 R >>',
-      ...Array.from(
-        { length: deep },
-        (_, at) => `<< /Type /Pages /Kids [${at + 3} 0 R] /Count 1 >>`,
-      ),
+      catalog(),
+      ...Array.from({ length: deep }, (_, at) => pageTree(`${at + 3} 0 R`, 1)),
       '<< /Type /Page /MediaBox [0 0 9 9] >>',
     ]);
     expect(asks(file).pages).toBe(1);
   });
 
   it('reads on past a cross-reference that points in a circle', () => {
-    const file = rawPdf(
-      [
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page >>',
-      ],
-      '/Prev 9',
-    );
+    const file = rawPdf([catalog(), pageTree('3 0 R', 1), '<< /Type /Page >>'], '/Prev 9');
     expect(asks(file).pages).toBe(1);
   });
 
   it('says a file is encrypted', () => {
-    expect(asks(rawPdf(['<< /Type /Catalog >>'], '/Encrypt 2 0 R')).encrypted).toBe(true);
-    expect(asks(rawPdf(['<< /Type /Catalog >>'])).encrypted).toBe(false);
+    expect(asks(rawPdf([catalog()], '/Encrypt 2 0 R')).encrypted).toBe(true);
+    expect(asks(rawPdf([catalog()])).encrypted).toBe(false);
   });
 });
 
@@ -436,7 +428,7 @@ describe('what a page names', () => {
   it('hides nothing behind a glyph without end of which nothing is shown', () => {
     // The first run ends with the font set, so the second shows no character before its first word.
     const file = rawPdf([
-      '<< /Type /Catalog /Pages 2 0 R >>',
+      catalog(),
       '<< /Kids [3 0 R] >>',
       '<< /Contents [4 0 R 5 0 R] /Resources << /Font << /T 6 0 R >> /XObject << /X 8 0 R /Y 9 0 R >> >> >>',
       stream('', '/T 9 Tf'),
@@ -482,12 +474,10 @@ describe('what a page names', () => {
 
 describe('the pages of a file', () => {
   const pagesOf = (tree: string, more: readonly string[] = []) =>
-    asks(
-      rawPdf(['<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields (none) >> >>', tree, ...more]),
-    );
+    asks(rawPdf([catalog('/AcroForm << /Fields (none) >>'), tree, ...more]));
 
   it('are those its tree reaches, written in it or elsewhere, empty branches among them', () => {
-    expect(pagesOf('<< /Type /Pages >>').pages).toBe(0);
+    expect(pagesOf(pageTree()).pages).toBe(0);
     expect(pagesOf('<< /Kids (none) >>').pages).toBe(0);
     expect(pagesOf('<< /Kids [<< /Type /Page >> << /Kids [<< >> << >>] >> null] >>').pages).toBe(4);
     expect(pagesOf('<< /Kids [3 0 R 3 0 R] >>', ['<< /Kids [] >>']).pages).toBe(2);
