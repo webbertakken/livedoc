@@ -259,6 +259,36 @@ describe('an admission has an end', () => {
     expect(guest.closed()).toEqual(CHANGED);
   });
 
+  it('lets a page go that lets too much wait, and what waited with it', async () => {
+    const site = await accessSite();
+    const ann = await site.open('ann', { account: 'ann' });
+    const ben = await site.open('ben', { account: 'ben' });
+    vi.advanceTimersByTime(ADMISSION_HOLD_MS);
+    const name = 'x'.repeat(200 * 1024);
+    for (let i = 0; i < 6; i++) ben.say({ kind: 'op', op: { kind: 'document-meta', name } });
+    vi.advanceTimersByTime(1);
+    expect(ben.closed()).toEqual(LAPSED);
+    expect(await ben.renew()).toBe(409);
+    expect(ann.heard('op')).toEqual([]);
+    expect(ann.closed()).toBeNull();
+  });
+
+  it('forgets the ask of a page that closed by itself', async () => {
+    const site = await accessSite();
+    const ann = await site.open('ann', { account: 'ann' });
+    const ben = await site.open('ben', { account: 'ben' });
+    vi.advanceTimersByTime(ADMISSION_HOLD_MS);
+    ben.say({ kind: 'op', op: { kind: 'document-meta', name: 'Bye' } });
+    ben.leave();
+    // The list without him is what she is asked for.
+    expect(await ann.renew()).toBe(200);
+    expect(ann.people()).toEqual([]);
+    expect(await ben.renew()).toBe(409);
+    vi.advanceTimersByTime(RENEWAL_ANSWER_MS);
+    expect(ben.closed()).toBeNull();
+    expect(ann.closed()).toBeNull();
+  });
+
   it('answers only an ask the room put, once', async () => {
     const site = await accessSite();
     const ann = await site.open('ann', { account: 'ann' });

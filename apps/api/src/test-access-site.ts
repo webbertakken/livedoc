@@ -29,6 +29,8 @@ export type OpenPage = {
   // The code and reason the room closed it with.
   closed: () => [number, string] | null;
   say: (msg: unknown) => void;
+  // The page closes its side.
+  leave: () => void;
   // Types into the text document tab.
   write: (text: string) => void;
   // Shows its access again at the door, as the page does; the door's status.
@@ -161,6 +163,7 @@ export async function accessSite(documents: readonly string[] = ['A']) {
       heard,
       closed: () => closed,
       say,
+      leave: () => roomOf(id).webSocketClose(ws),
       write: (text) => {
         const before = TextDocumentState.stateVectorOf(TextDocumentState.encode(copy));
         TextDocumentState.replaceBody(copy, [{ text }]);

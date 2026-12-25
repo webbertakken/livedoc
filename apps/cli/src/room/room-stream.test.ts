@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createApiClient } from '@livedoc/api-client';
-import { DOCUMENT_TRASHED_CLOSE, ROOM_FULL_CLOSE } from '@livedoc/api-schema';
+import { ACCESS_CHANGED_CLOSE, DOCUMENT_TRASHED_CLOSE, ROOM_FULL_CLOSE } from '@livedoc/api-schema';
 import { fakeIo, type Route } from '../testing/fake-io';
 import {
   openRoomStream,
@@ -79,6 +79,24 @@ describe('openRoomStream', () => {
     expect(bodies).toEqual([{ renew: 'A1' }]);
     expect(logs).toContain('room access renewed');
     expect(io.sockets).toHaveLength(1);
+  });
+
+  it('ends when the door refuses to renew it, once the room lets it go', async () => {
+    let refused = false;
+    const { io, logs, stream } = setUp((request, url) =>
+      refused ? Response.json({ error: 'not_found' }, { status: 404 }) : ticketing(request, url),
+    );
+    const ended = stream.ended.catch((err: unknown) => String(err));
+    await tick();
+    io.sockets[0]!.open();
+    refused = true;
+    io.sockets[0]!.send({ kind: 'renew', ask: 'A1' });
+    await tick();
+    await tick();
+    expect(logs.some((line) => line.startsWith('room access not renewed'))).toBe(true);
+    io.sockets[0]!.drop(ACCESS_CHANGED_CLOSE);
+    await io.advance(ROOM_RECONNECT_MIN_MS);
+    expect(await ended).toContain('404');
   });
 
   it('logs a frame that is not JSON and carries on', async () => {

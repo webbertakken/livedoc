@@ -22,6 +22,8 @@ describe('parseAccessCloseMatch', () => {
     { match: 'person', personTag: 'x' },
     { match: 'person', personTag: TAG },
     { match: 'people' },
+    { match: 'people', people: [null] },
+    { match: 'people', people: [{ personTag: TAG, adderKey: 'x' }] },
     // One unreadable name would close that person's session, so the whole list is refused.
     { match: 'people', people: [{ personTag: TAG, adderKey: KEY }, { personTag: 'x' }] },
   ])('refuses %j', (body) => {

@@ -31,7 +31,7 @@ export type AccountSession = {
   // When the session was created (seconds): how fresh a sign-in is.
   authTime: number | null;
   // When the token itself ends (ms).
-  endsAt: number | null;
+  endsAt: number;
 };
 
 type KeyCache = { keys: JSONWebKeySet; readAt: number };
@@ -93,6 +93,8 @@ export async function getAccountSession(
       issuer: origin,
       audience: origin,
       algorithms: ['EdDSA'],
+      // Checked when present, whatever is asked: one without an end is no session token.
+      requiredClaims: ['exp'],
       clockTolerance: SESSION_TOKEN_SKEW_S,
       currentDate: new Date(now),
     });
@@ -110,7 +112,7 @@ export async function getAccountSession(
       email,
       emailVerified: payload.email_verified === true,
       authTime,
-      endsAt: typeof payload.exp === 'number' ? payload.exp * 1000 : null,
+      endsAt: Number(payload.exp) * 1000,
     };
   } catch (err) {
     console.warn(`[auth] session_token_rejected reason=${rejectionReason(err)}`);

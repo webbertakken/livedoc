@@ -95,6 +95,17 @@ describe('getAccountSession', () => {
     });
   });
 
+  it('is null for a token without an end', async () => {
+    const key = await addKey(sql, 'k1');
+    const endless = await new SignJWT(CLAIMS)
+      .setProtectedHeader({ alg: 'EdDSA', kid: key.kid })
+      .setSubject(ACCOUNT)
+      .setIssuer(ORIGIN)
+      .setAudience(ORIGIN)
+      .sign(key.privateKey);
+    expect(await getAccountSession(env, endless, NOW)).toBeNull();
+  });
+
   it('is null when sign-in is off, without reading anything', async () => {
     const key = await addKey(sql, 'k1');
     const token = await sign(key, CLAIMS);
