@@ -370,6 +370,7 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         await upsertDocumentMeta(env, {
           id: body.id,
           ownerId: owner,
+          roomBytes: JSON.stringify(incomingTabs).length,
           name,
           shareable: body.shareable ?? false,
           shareCode: body.shareCode ?? null,

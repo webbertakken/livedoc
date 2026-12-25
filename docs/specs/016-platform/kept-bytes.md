@@ -9,27 +9,28 @@ own.
 ## Vocabulary
 
 - **Kept bytes**: what a person's rows cost now, less what they deleted.
-- **Store**: where bytes are kept: `database` is D1, `files` the object storage behind blobs and images.
+- **Store**: where bytes are kept: `database` is D1, `files` the object storage behind blobs and images, `rooms` the
+  database each document has of its own.
 - **Large addition**: one of more than `SMALL_BYTES`; any other is **small**.
 - **Asked** and **told**: a row that is refused past a ceiling, and one that is counted and never refused.
 - **Mark**: a share of the 10 GB at which something changes, or the operator hears of it.
 
 ## The ceilings
 
-| What                                   | Database | Files                      |
-| -------------------------------------- | -------- | -------------------------- |
-| One guest keeps                        | 10 MB    | `FILE_MAX_BYTES_PER_GUEST` |
-| One account keeps                      | 100 MB   | `FILE_MAX_BYTES_PER_OWNER` |
-| The guests of one network add in a day | 20 MB    | 500 MB                     |
-| All guests add in a day                | 200 MB   | 3 GB                       |
-| All accounts under a week add in a day | 500 MB   | 20 GB                      |
+| What                                   | Database | Files                      | Rooms  |
+| -------------------------------------- | -------- | -------------------------- | ------ |
+| One guest keeps                        | 10 MB    | `FILE_MAX_BYTES_PER_GUEST` | 200 MB |
+| One account keeps                      | 100 MB   | `FILE_MAX_BYTES_PER_OWNER` | 10 GB  |
+| The guests of one network add in a day | 20 MB    | 500 MB                     | 500 MB |
+| All guests add in a day                | 200 MB   | 3 GB                       | 5 GB   |
+| All accounts under a week add in a day | 500 MB   | 20 GB                      | 20 GB  |
 
 - They were chosen from what people keep `(default)`: in December 2026 the largest account kept 4 MB, the largest
   guest under 20 KB, and the whole database 9 MB.
 - A day is a UTC day, and what is deleted in it makes room in it again. A file deleted from storage does not.
 - **A small addition may go to twice every ceiling**, so a rename, a share or a new empty document still works for
   someone whose storage is full.
-- A guest's network is `clientNetwork`, an IPv6 address by its wide prefix, so new guest ids and new addresses of one
+- A guest's network is `clientDayNetwork`, an IPv6 address by its /48, so new guest ids and new addresses of one
   home share one day.
 - Where nobody can sign in, a guest has an account's ceiling and no ceiling by the day.
 
@@ -57,6 +58,16 @@ own.
 - Words, comments and cards are asked for: a unit that does not fit leaves D1 as it was, and the document is safe in
   its room.
 - Images and files in use are told: one that nothing says is in use would be swept.
+
+## Rooms
+
+Each document's content lies in its room, a database of its own, whose bytes cost money by the month.
+
+- A room tells its size with its summary, in steps of 256 KB, and it counts for the document's owner.
+- **A new document and a copy are asked for whole**, by the size of their content, before they are listed: a copy is a
+  request of a few bytes that keeps as much as its source.
+- **What is open grows and is never refused**: it is told. Past the ceiling the owner makes no further document until
+  something goes.
 
 ## Copies
 
