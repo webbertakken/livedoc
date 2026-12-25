@@ -45,6 +45,7 @@ function setup(start: ShapeElement, room: 'live' | 'none' = 'live') {
         : null,
   };
   const onRefused = vi.fn();
+  const onTaken = vi.fn();
   let tabs: Tab[] = [{ id: 't1', name: 'T', elements: [start] }];
   const hook = renderHook(
     ({ tabs: ts }: { tabs: Tab[] }) =>
@@ -56,6 +57,7 @@ function setup(start: ShapeElement, room: 'live' | 'none' = 'live') {
         },
         roomRef,
         onRefused,
+        onTaken,
       }),
     { initialProps: { tabs } },
   );
@@ -65,7 +67,7 @@ function setup(start: ShapeElement, room: 'live' | 'none' = 'live') {
       hook.rerender({ tabs });
     });
   const el = () => tabs[0]!.elements[0] as ShapeElement;
-  return { hook, answers, sent, onRefused, peer, el, setTabs: (t: Tab[]) => (tabs = t) };
+  return { hook, answers, sent, onRefused, onTaken, peer, el, setTabs: (t: Tab[]) => (tabs = t) };
 }
 
 describe('useIdeaPosts', () => {
@@ -86,6 +88,16 @@ describe('useIdeaPosts', () => {
     await act(async () => s.answers[0]!(true));
     expect(await landed).toBe(true);
     expect(s.hook.result.current.pendingIdeaIds('t1', 'box')).toEqual([]);
+  });
+
+  // docs/specs/012-collaboration/unsigned-contributions.md "The save"
+  it('leaves an idea the room took to the room, and one it could not say to our own save', async () => {
+    const s = setup(box(0));
+    act(() => void s.hook.result.current.post('t1', box(0), 'Coffee'));
+    act(() => void s.hook.result.current.post('t1', box(0), 'Tea'));
+    await act(async () => s.answers[0]!(true));
+    await act(async () => s.answers[1]!(false));
+    expect(s.onTaken.mock.calls).toEqual([[s.sent[0]]]);
   });
 
   it('gives its card up for a peer card numbered first, and says so', async () => {

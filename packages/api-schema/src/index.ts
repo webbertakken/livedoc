@@ -727,6 +727,7 @@ export * from './storm-export';
 export * from './storm-ask';
 export * from './poll';
 export * from './room-messages';
+export * from './room-sender';
 export * from './room-capacity';
 export * from './changesets';
 export * from './items';

@@ -32,17 +32,10 @@ being reintroduced. The two that had to be closed deliberately:
   [Live app](../007-editor/live-app.md) concurrent-selection highlight doesn't put a coloured ring and a name
   on the box at the moment somebody types into it.
 
-### The limit, stated plainly
+### On the way to the others
 
-This is anonymity **against the other people in the room**, not against a
-determined observer. The `el` op that carries the new card is rebroadcast with
-the sender's participant id in the envelope (`from`), because the room adds it
-to every frame — so a peer reading their own devtools can tell who submitted
-what. Closing that would mean relaying idea submissions through a separate
-unattributed path, which is a second sync route for one element.
-
-The same honesty [Live poll (ephemeral pulse-check)](live-poll.md) applies to the poll's costs applies here: the feature
-is worth having with this limit, and the limit is written down.
+An idea leaves the room without its sender, live and in every replay, and no save, feed or log puts a name beside it
+([Unsigned contributions](unsigned-contributions.md)).
 
 ## The element
 

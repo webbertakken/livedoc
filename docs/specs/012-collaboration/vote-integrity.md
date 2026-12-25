@@ -32,8 +32,8 @@ address (a conference on venue wi-fi) can exceed it; past that, the extra guests
 ## Live poll answers (the room)
 
 The answer key is decided by the room, never taken from the sender as given ([Live poll](live-poll.md)). The room
-relays an answer only once it has accepted it, and relays it under the key it decided, so a refused answer reaches
-nobody's tally.
+relays an answer only once it has accepted it, so a refused answer reaches nobody's tally. The key never leaves the
+room: the answer goes on under a random name ([Live poll](live-poll.md#anonymity)).
 
 - **Account sessions** (a ticket with a person tag): one answer per account per poll. The first key the account
   answers under becomes its key; a later answer from any of its sessions replaces that one answer.

@@ -242,8 +242,8 @@ export function PollComposerBody({
         {missing ?? 'Ask everyone'}
       </StudioButton>
       <p className="text-center text-supporting text-slate-500 dark:text-slate-400">
-        Everyone here who can take part is asked; view-only visitors are not. Answers are anonymous
-        and nothing is saved to the document.
+        Everyone here who can take part is asked; view-only visitors are not. No name goes with an
+        answer, and nothing is saved to the document.
       </p>
     </div>
   );

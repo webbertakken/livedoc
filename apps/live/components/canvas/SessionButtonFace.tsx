@@ -36,7 +36,7 @@ const TOOL_BLURB: Record<SessionPlan['tool'], string> = {
   timer: 'Starts a countdown everyone in the room can see.',
   stopwatch: 'Counts up from zero for everyone, until you stop it.',
   vote: 'Starts a dot vote on this tab for everyone.',
-  poll: 'Opens this poll on everyone’s screen; answers are anonymous.',
+  poll: 'Opens this poll on everyone’s screen; no name goes with an answer.',
 };
 
 const ICON_BOX = 'flex items-center justify-center [&>svg]:h-[22px] [&>svg]:w-[22px]';

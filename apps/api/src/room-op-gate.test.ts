@@ -8,10 +8,10 @@ const as = (role: unknown, over: Partial<GateSender> = {}): GateSender => ({
   key: 'me',
   ...over,
 });
-const relay = (presence: boolean, participantAnswers = false) => ({
+const relay = (presence: boolean, roomWrites = false) => ({
   kind: 'relay',
   presence,
-  participantAnswers,
+  roomWrites,
 });
 const DROP = { kind: 'drop' };
 const say = { kind: 'avatar-say', tabId: 't', id: 'a', text: 'hi', x: 0, y: 0 };

@@ -254,6 +254,9 @@ export const SYSTEM_OP_KINDS = [
   // `pdf-refused` (docs/specs/035-pdf-documents/live-editing-and-storage.md "The room's op kinds"): the room telling
   // one sender its change was refused; it comes from the room alone.
   'pdf-refused',
+  // `poll-answered` (docs/specs/012-collaboration/live-poll.md "Anonymity"): the room telling one session which of the
+  // poll's answers is its own.
+  'poll-answered',
 ] as const;
 
 // The whole vocabulary. Every op the editor sends or handles is one of these
@@ -292,6 +295,13 @@ export function isParticipationOp(op: unknown): boolean {
   return (PARTICIPATION_DELTA_KINDS as readonly unknown[]).includes(
     (delta as { kind?: unknown }).kind,
   );
+}
+
+/** An idea put in an Idea box, which nothing ties to who put it there (docs/specs/012-collaboration/idea-box.md). */
+export function isIdeaPost(op: unknown): boolean {
+  if (typeof op !== 'object' || op === null) return false;
+  const { kind, delta } = op as { kind?: unknown; delta?: { kind?: unknown } | null };
+  return kind === 'el-delta' && delta?.kind === 'idea';
 }
 
 export function isSystemOpKind(kind: unknown): kind is (typeof SYSTEM_OP_KINDS)[number] {
@@ -790,14 +800,14 @@ export type RoomOp =
   // rather than stacking a second one. Allowed from view-role senders
   // too (docs/specs/012-collaboration/live-poll.md) — polling an audience on a view link is the point.
   //
-  // `key` is the answerer's collab key (docs/specs/012-collaboration/collab-race-hardening.md): answers used to be keyed
-  // by the per-socket presence id, so re-answering after a reconnect counted
-  // twice. Optional so an older client still parses.
-  //
-  // `proof` is the sender's per-browser collab secret (docs/specs/012-collaboration/vote-integrity.md): it proves the
-  // key is the sender's own. The room checks it and NEVER relays it; a relayed or replayed answer carries the key the
-  // room decided and no proof.
+  // On the way in, `key` is the answerer's collab key (docs/specs/012-collaboration/collab-race-hardening.md), so
+  // re-answering after a reconnect counts once, and `proof` the sender's per-browser collab secret
+  // (docs/specs/012-collaboration/vote-integrity.md), which proves the key is the sender's own. The room relays
+  // neither: on the way out `key` is the random name the room gave the answer for as long as the poll runs, which
+  // stands beside nobody (docs/specs/012-collaboration/live-poll.md "Anonymity").
   | { kind: 'poll-answer'; pollId: string; value: string | null; key?: string; proof?: string }
+  // From the room, to the answerer alone: the name of their own answer.
+  | { kind: 'poll-answered'; pollId: string; key: string }
   // The host ended the poll: drop the question, the answers, and the
   // panel everywhere. Edit-role only, like poll-start.
   | { kind: 'poll-end'; pollId: string }

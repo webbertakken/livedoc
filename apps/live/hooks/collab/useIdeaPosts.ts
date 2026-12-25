@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { ElementDelta, ShapeElement, Tab } from '@livedoc/document';
+import type { RoomOp } from '@livedoc/api-schema';
 import type { connectRoom } from '@/lib/api-client';
 import { applyDeltaToTabs, type PendingIdeaIds } from '@/app/document/[id]/room-op-apply';
 import { useLatest } from '@/hooks/ui/useLatest';
@@ -32,6 +33,9 @@ export function useIdeaPosts(deps: {
   tickTabs: (mapTabs: (ts: Tab[]) => Tab[]) => void;
   roomRef: RefObject<ReturnType<typeof connectRoom> | null>;
   onRefused: (message: string) => void;
+  // The room has the idea and stores it itself: our own saves leave it out, or the save it alone would make goes out
+  // under our name (docs/specs/012-collaboration/unsigned-contributions.md "The save").
+  onTaken: (op: RoomOp) => void;
 }): {
   post: (tabId: string, element: ShapeElement, text: string) => Promise<boolean>;
   pendingIdeaIds: PendingIdeaIds;
@@ -39,6 +43,7 @@ export function useIdeaPosts(deps: {
   const { tabs, tickTabs, roomRef } = deps;
   const pending = useRef(new Map<string, IdeaPost>());
   const onRefused = useLatest(deps.onRefused);
+  const onTaken = useLatest(deps.onTaken);
 
   const settle = useCallback((id: string, landed: boolean) => {
     const post = pending.current.get(id);
@@ -60,11 +65,13 @@ export function useIdeaPosts(deps: {
         if (!room) return settle(id, true);
         // Answered, or never reached the room (a dropped socket, no answer in time): either way it is no
         // longer this browser's to give up.
-        void room
-          .sequence({ kind: 'el-delta', tabId, elementId: element.id, delta })
-          .then(() => settle(id, true));
+        const op: RoomOp = { kind: 'el-delta', tabId, elementId: element.id, delta };
+        void room.sequence(op).then((taken) => {
+          if (taken) onTaken.current(op);
+          settle(id, true);
+        });
       }),
-    [tickTabs, roomRef, settle],
+    [tickTabs, roomRef, settle, onTaken],
   );
 
   const pendingIdeaIds = useCallback<PendingIdeaIds>((tabId, elementId) => {

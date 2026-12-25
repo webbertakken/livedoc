@@ -28,6 +28,7 @@ import { capStoredName } from '../names';
 import { badRequest, conflict, forbidden, json, payloadTooLarge } from '../responses';
 import { applyRoomLedger, fetchRoomLedger } from '../room-client';
 import { recordTabSave } from '../timeline';
+import { bringsOnlyIdeas } from '../timeline/ideas-only';
 import type { TabSaveDocument } from '../db/tab-save-document';
 import { keepStoredStructure } from '../tab-structure';
 import { keepStoredFile, TAB_BLOB_STATUS, tabBlobRefusal } from '../blob-store/tab-blobs';
@@ -186,17 +187,23 @@ export async function handleTabPut(
     }
     logMerge(id, tabId, merge);
     // docs/specs/013-workspace/timeline.md: the coalesced "worked on" event plus anything the save
-    // added that the feed cares about. Off the response path: this fires on every autosave.
-    ctx.waitUntil?.(
-      recordTabSave(
-        env,
-        existing,
-        owner,
-        sanitised.elements,
-        existingTab?.elements ?? [],
-        viaOf(ctx),
-      ),
-    );
+    // added that the feed cares about. Off the response path: this fires on every autosave. A save that only
+    // brings ideas says nothing: the feed would put its sender beside them
+    // (docs/specs/012-collaboration/unsigned-contributions.md "The save").
+    if (existingTab && bringsOnlyIdeas(sanitised, existingTab)) {
+      console.info('[timeline] save-not-told', { documentId: id, tabId, reason: 'ideas-only' });
+    } else {
+      ctx.waitUntil?.(
+        recordTabSave(
+          env,
+          existing,
+          owner,
+          sanitised.elements,
+          existingTab?.elements ?? [],
+          viaOf(ctx),
+        ),
+      );
+    }
     // docs/specs/014-identity/transactional-email.md (#1): an edit-role visitor adding a comment
     // notifies the owner. Their own comment only, read from the authors the server just set.
     if (

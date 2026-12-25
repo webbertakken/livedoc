@@ -19,6 +19,7 @@ vi.mock('./db', async (orig) => ({
   },
 }));
 
+import { UNSIGNED_SENDER } from '@livedoc/api-schema';
 import { DocumentRoom } from './document-room/document-room';
 import { roomSqlStorage } from './test-document-room';
 import { ANSWERS_FLUSH_MS } from './room-participant';
@@ -292,7 +293,7 @@ describe("DocumentRoom: a Participant's answers", () => {
     const forged = { ...dot, voter: 'key-E' };
     room.webSocketMessage(wsOf(part), JSON.stringify({ kind: 'op', op: forged }));
     room.webSocketMessage(wsOf(part), JSON.stringify({ kind: 'op', op: dot }));
-    expect(ops(editor)).toEqual([expect.objectContaining({ from: 'P', op: dot })]);
+    expect(ops(editor)).toEqual([expect.objectContaining({ from: UNSIGNED_SENDER, op: dot })]);
     expect(store.writes).toBe(0);
     await vi.advanceTimersByTimeAsync(ANSWERS_FLUSH_MS);
     expect(JSON.parse(store.data)).toHaveProperty('vote.votes', { ed: ['key-P'] });

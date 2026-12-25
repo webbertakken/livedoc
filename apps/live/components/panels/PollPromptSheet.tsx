@@ -146,7 +146,7 @@ export function PollPromptSheet({
 
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
             <span className="text-supporting text-slate-500 dark:text-slate-400">
-              Answers aren&apos;t shown against names.
+              Your name doesn&apos;t go with your answer.
             </span>
             <button
               type="button"

@@ -481,3 +481,43 @@ describe('a tab-scoped save', () => {
     ]);
   });
 });
+
+// docs/specs/012-collaboration/unsigned-contributions.md "The save"
+describe('the timeline of a save that brings an idea', () => {
+  const ideas = (cards: string[], over: Partial<Element> = {}) =>
+    ({
+      ...box('ideas'),
+      shape: 'idea-box',
+      ideaCards: cards,
+      ideaCardIds: cards.map((_, i) => `card-${i}`),
+      ...over,
+    }) as Element;
+  async function told(before: Element[], after: Element[]) {
+    const db = await documentWith(before);
+    const background: Promise<unknown>[] = [];
+    const ctx = makeTestRouteContext('PUT', '/api/documents/D/tabs/t1', {
+      env: db.env,
+      owner: OWNER,
+      sessionAccountId: OWNER,
+      verifiedAccountId: OWNER,
+      body: { id: 't1', name: 'Board', elements: after },
+      waitUntil: (work) => void background.push(work),
+    });
+    db.sql.exec('DELETE FROM timeline_events');
+    expect((await handleDocuments(ctx)).status).toBe(200);
+    while (background.length > 0) await background.shift();
+    return db.sql
+      .prepare("SELECT 1 FROM timeline_events WHERE event_type = 'document_edited'")
+      .all().length;
+  }
+
+  it('says nothing: it would put a name beside the idea', async () => {
+    expect(await told([box('n1'), ideas(['a'])], [box('n1'), ideas(['a', 'b'])])).toBe(0);
+  });
+
+  it('says who worked on the document when anything else changed', async () => {
+    const before = [box('n1'), ideas(['a'])];
+    expect(await told(before, [box('n1', 'Renamed'), ideas(['a', 'b'])])).toBe(1);
+    expect(await told(before, [box('n1'), ideas(['a'], { label: 'New question' })])).toBe(1);
+  });
+});

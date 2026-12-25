@@ -130,25 +130,73 @@ describe('surviving reconnects and refreshes (docs/specs/012-collaboration/colla
   it("a replayed poll-start for the poll on screen keeps everyone's answers", () => {
     const { result } = withKey('me');
     act(() => result.current.receivePoll(poll('p1')));
-    act(() => result.current.receiveAnswer('socket-1', 'p1', 'pizza', 'ada'));
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-ada'));
     act(() => result.current.receivePoll(poll('p1')));
-    expect(result.current.answers.get('ada')).toBe('pizza');
+    expect(result.current.answers.get('n-ada')).toBe('pizza');
   });
 
-  it('keys an answer by who gave it, so a reconnect re-answer replaces it', () => {
+  it('takes an answer under a name it has for a change of mind', () => {
     const { result } = withKey('me');
     act(() => result.current.receivePoll(poll('p1')));
-    act(() => result.current.receiveAnswer('socket-1', 'p1', 'pizza', 'ada'));
-    act(() => result.current.receiveAnswer('socket-2', 'p1', 'sushi', 'ada'));
-    expect([...result.current.answers.entries()]).toEqual([['ada', 'sushi']]);
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-ada'));
+    act(() => result.current.receiveAnswer('p1', 'sushi', 'n-ada'));
+    expect([...result.current.answers.entries()]).toEqual([['n-ada', 'sushi']]);
   });
 
   it('knows its own answer and its own poll after a refresh', () => {
+    const before = withKey('me');
+    act(() => before.result.current.receivePoll({ ...poll('p1'), hostKey: 'me' }));
+    act(() => before.result.current.answerPoll('pizza'));
+    act(() => before.result.current.receiveOwnAnswerName('p1', 'n-me'));
+    before.unmount();
+
     const { result } = withKey('me');
     act(() => result.current.receivePoll({ ...poll('p1'), hostKey: 'me' }));
-    act(() => result.current.receiveAnswer('system', 'p1', 'pizza', 'me'));
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-me'));
     expect(result.current.isHost).toBe(true);
     expect(result.current.myAnswer).toEqual({ value: 'pizza' });
+    expect(result.current.answers.size).toBe(1);
+  });
+
+  // docs/specs/012-collaboration/live-poll.md "Anonymity"
+  it('counts its own answer once, before the room has named it and after', () => {
+    const { result } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.answerPoll('pizza'));
+    expect([...result.current.answers.values()]).toEqual(['pizza']);
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-me'));
+    act(() => result.current.answerPoll('sushi'));
+    act(() => result.current.receiveAnswer('p1', 'sushi', 'n-me'));
+    expect([...result.current.answers.entries()]).toEqual([['n-me', 'sushi']]);
+  });
+
+  it('is told the answer its account gave on another device', () => {
+    const { result } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-account'));
+    expect(result.current.myAnswer).toBeNull();
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-account'));
+    expect(result.current.myAnswer).toEqual({ value: 'pizza' });
+  });
+
+  it('answers again when it comes back before the room named its answer', () => {
+    const { result, send } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.answerPoll('pizza'));
+    act(() => result.current.receivePoll(poll('p1')));
+    expect(sentOps(send).map((op) => op?.kind)).toEqual(['poll-answer', 'poll-answer']);
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-me'));
+    act(() => result.current.receivePoll(poll('p1')));
+    expect(sentOps(send)).toHaveLength(2);
+  });
+
+  it('keeps nothing of its answer once the poll ends', () => {
+    const { result } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.answerPoll('pizza'));
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-me'));
+    act(() => result.current.receivePollEnd('p1'));
+    expect(sessionStorage).toHaveLength(0);
   });
 
   it('sends its key with a start and an answer', () => {
