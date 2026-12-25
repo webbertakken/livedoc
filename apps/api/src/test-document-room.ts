@@ -143,7 +143,8 @@ export function testDocumentRoom(
       writes++;
       return kv.delete(key);
     },
-    list: async () => new Map(kv),
+    list: async ({ prefix = '' }: { prefix?: string } = {}) =>
+      new Map([...kv].filter(([key]) => key.startsWith(prefix))),
     deleteAll: async () => {
       writes++;
       kv.clear();

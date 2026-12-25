@@ -264,7 +264,8 @@ describe('whoever leaves', () => {
   it('pays for it himself, and nothing when he had nothing selected', async () => {
     const { net, seat, written } = await room();
     seat('edit', HOST).change(typing('a')[0]!);
-    const [looked, selected] = [seat('view'), seat('edit')];
+    await quiet();
+    const [looked, selected] = [seat('edit'), seat('edit')];
     selected.say({ kind: 'op', op: { kind: 'select', tabId: 't', elementIds: ['e'] } });
     await quiet();
     const [host, rows] = [net.rows.used(HOST), written()];
