@@ -1,7 +1,6 @@
 // What an agent reads of a PDF document (docs/specs/035-pdf-documents/agents.md "What a view reads"): the file as
 // Download writes it, read by the engine, with LiveDoc's own marks, threads, field values and recognised words from the
 // live changes. A plain value the views in `@livedoc/document-views` print; the api and the CLI build it alike.
-import { PDF_SERVER_READ_MAX_PAGES } from './limits';
 import type * as Y from 'yjs';
 import type { PdfDocumentInfo, PdfEngine } from './engine-contract';
 import type { PageField, PdfFieldType } from './file-field';
@@ -100,9 +99,10 @@ export type PdfReadRefused = {
 };
 
 export type PdfAgentRead =
-  | { readonly ok: true; readonly reading: PdfAgentReading }
-  | PdfReadRefused
-  | { readonly ok: false; readonly refusal: 'pdf_too_large_for_server' };
+  { readonly ok: true; readonly reading: PdfAgentReading } | PdfReadRefused;
+
+/** The file holds more pages than its reader asked for at most. */
+export type PdfTooManyPages = { readonly ok: false; readonly refusal: 'pdf_too_large_for_server' };
 
 export type PdfAgentReadInput = {
   /** The stored file. */
@@ -112,8 +112,6 @@ export type PdfAgentReadInput = {
   /** Whether `file` is the bake, the live changes' pages in it. */
   readonly baked: boolean;
   readonly liveChanges: Y.Doc;
-  /** The most pages it reads (PDF_SERVER_READ_MAX_PAGES). */
-  readonly mostPages?: number;
 };
 
 /** A file the engine opened for an agent: its pages' names, labels and turns, and the document's properties. */
@@ -211,13 +209,22 @@ function fieldsOf(
 /** The PDF as an agent reads it, or why it cannot be read; the engine is left holding the file, for its caller to close. */
 export async function readPdfForAgents(
   engine: PdfEngine,
+  // A server reads so many pages (PDF_SERVER_READ_MAX_PAGES); on a person's own computer there is no such end.
+  input: PdfAgentReadInput & { readonly mostPages: number },
+): Promise<PdfAgentRead | PdfTooManyPages>;
+export async function readPdfForAgents(
+  engine: PdfEngine,
   input: PdfAgentReadInput,
-): Promise<PdfAgentRead> {
+): Promise<PdfAgentRead>;
+export async function readPdfForAgents(
+  engine: PdfEngine,
+  input: PdfAgentReadInput & { readonly mostPages?: number },
+): Promise<PdfAgentRead | PdfTooManyPages> {
   const { liveChanges: live } = input;
   // The stored file's page names place LiveDoc's marks; the bake holds its pages in the live changes' order.
   const stored = await openForAgents(engine, input.stored);
   if (isReadRefusal(stored)) return stored;
-  if (stored.names.length > (input.mostPages ?? PDF_SERVER_READ_MAX_PAGES))
+  if (stored.names.length > (input.mostPages ?? Infinity))
     return { ok: false, refusal: 'pdf_too_large_for_server' };
   const order = input.baked ? PdfLiveChanges.pageOrder(live, stored.names) : [...stored.names];
   const numberOf = new Map(order.map((name, index) => [name, index + 1]));

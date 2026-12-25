@@ -52,7 +52,11 @@ async function read(address: string): Promise<Picture | null> {
     const bytes = new Uint8Array(await hit.arrayBuffer());
     if (type === 'png') return { type, body: bytes };
     if (type === 'file')
-      return { type, body: bytes, headers: JSON.parse(hit.headers.get(FILE_HEADERS) ?? '{}') };
+      return {
+        type,
+        body: bytes,
+        headers: JSON.parse(hit.headers.get(FILE_HEADERS) ?? '{}') as Record<string, string>,
+      };
     return { type: 'too-large' };
   } catch (error) {
     console.warn('[drawing] kept picture unreadable', { error: String(error) });

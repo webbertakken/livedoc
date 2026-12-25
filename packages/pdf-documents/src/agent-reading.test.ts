@@ -167,6 +167,8 @@ describe('readPdfForAgents', () => {
       refusal: 'pdf_too_large_for_server',
     });
     expect(await readPdfForAgents(engine, { ...input, mostPages: 3 })).toMatchObject({ ok: true });
+    // The CLI reads such a file on the person's own computer instead.
+    expect(await readPdfForAgents(engine, input)).toMatchObject({ ok: true });
   });
 
   it('refuses a protected file and one that does not open, by name', async () => {
