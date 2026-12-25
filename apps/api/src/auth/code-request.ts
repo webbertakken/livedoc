@@ -22,11 +22,10 @@ async function isOwnMailbox(
   return current?.user.email.toLowerCase() === email;
 }
 
-// Another site's page, or a body better-auth does not read: it refuses these itself, so they cost the mailbox nothing.
-const isReadByBetterAuth = (request: Request, env: Env): boolean => {
+// better-auth refuses another site's page itself, so its request costs the mailbox nothing.
+const isFromOurPage = (request: Request, env: Env): boolean => {
   const origin = request.headers.get('Origin');
-  const json = request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json');
-  return Boolean(json) && (origin === null || origin === identityConfigOf(env).origin);
+  return origin === null || origin === identityConfigOf(env).origin;
 };
 
 function codesUsedUp(nextAt: number, now: number): Response {
@@ -46,7 +45,7 @@ export async function admitCodeRequest(
   identity: Identity,
   codeSend: CodeSend,
 ): Promise<Response | null> {
-  if (!isReadByBetterAuth(request, env)) return null;
+  if (!isFromOurPage(request, env)) return null;
   const body = await readOptionalBody(request.clone());
   if (body instanceof Response || typeof body.email !== 'string' || !body.email) return null;
   // Every other kind of code is off, and better-auth would send one only where there is an account.
