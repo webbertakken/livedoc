@@ -1,6 +1,7 @@
 // What an agent reads of a PDF document (docs/specs/035-pdf-documents/agents.md "What a view reads"): the file as
 // Download writes it, read by the engine, with LiveDoc's own marks, threads, field values and recognised words from the
 // live changes. A plain value the views in `@livedoc/document-views` print; the api and the CLI build it alike.
+import { PDF_SERVER_READ_MAX_PAGES } from './limits';
 import type * as Y from 'yjs';
 import type { PdfDocumentInfo, PdfEngine } from './engine-contract';
 import type { PageField, PdfFieldType } from './file-field';
@@ -99,7 +100,9 @@ export type PdfReadRefused = {
 };
 
 export type PdfAgentRead =
-  { readonly ok: true; readonly reading: PdfAgentReading } | PdfReadRefused;
+  | { readonly ok: true; readonly reading: PdfAgentReading }
+  | PdfReadRefused
+  | { readonly ok: false; readonly refusal: 'pdf_too_large_for_server' };
 
 export type PdfAgentReadInput = {
   /** The stored file. */
@@ -109,6 +112,8 @@ export type PdfAgentReadInput = {
   /** Whether `file` is the bake, the live changes' pages in it. */
   readonly baked: boolean;
   readonly liveChanges: Y.Doc;
+  /** The most pages it reads (PDF_SERVER_READ_MAX_PAGES). */
+  readonly mostPages?: number;
 };
 
 /** A file the engine opened for an agent: its pages' names, labels and turns, and the document's properties. */
@@ -212,6 +217,8 @@ export async function readPdfForAgents(
   // The stored file's page names place LiveDoc's marks; the bake holds its pages in the live changes' order.
   const stored = await openForAgents(engine, input.stored);
   if (isReadRefusal(stored)) return stored;
+  if (stored.names.length > (input.mostPages ?? PDF_SERVER_READ_MAX_PAGES))
+    return { ok: false, refusal: 'pdf_too_large_for_server' };
   const order = input.baked ? PdfLiveChanges.pageOrder(live, stored.names) : [...stored.names];
   const numberOf = new Map(order.map((name, index) => [name, index + 1]));
   const file = input.file === input.stored ? stored : await openForAgents(engine, input.file);

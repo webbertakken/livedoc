@@ -159,6 +159,16 @@ describe('readPdfForAgents', () => {
     expect(answer.ok && answer.reading.pages).toHaveLength(2);
   });
 
+  it('does not read a file of more pages than a server reads', async () => {
+    const stored = await textPdf(3);
+    const input = { stored, file: stored, baked: false, liveChanges: PdfLiveChanges.load() };
+    expect(await readPdfForAgents(engine, { ...input, mostPages: 2 })).toEqual({
+      ok: false,
+      refusal: 'pdf_too_large_for_server',
+    });
+    expect(await readPdfForAgents(engine, { ...input, mostPages: 3 })).toMatchObject({ ok: true });
+  });
+
   it('refuses a protected file and one that does not open, by name', async () => {
     const locked = await protectedPdf({ userPassword: 'secret', ownerPassword: 'owner' });
     expect(
