@@ -37,17 +37,17 @@ export type BlobDoor = {
   readonly documentId: string | null;
 };
 
-/** Why bytes of that size are not taken for the owner, before the first of them: the cap, then the allowance. */
-export async function sizeRefusal(
+/** The refusal of a file larger than any is taken, before the first byte; null for one that may be asked room for. */
+export const tooLarge = ({ documentId, key }: BlobDoor, size: number): Response | null =>
+  size > FILE_TAB_MAX_BYTES
+    ? refusedBlob('file_too_large', { documentId, key }, { limitBytes: FILE_TAB_MAX_BYTES })
+    : null;
+
+/** The refusal of a file its owner's allowance has no room for, with what is left. */
+export async function noRoomFor(
   ctx: RouteContext,
-  door: BlobDoor,
-  size: number,
-): Promise<Response | null> {
-  const { documentId, key } = door;
-  if (size > FILE_TAB_MAX_BYTES)
-    return refusedBlob('file_too_large', { documentId, key }, { limitBytes: FILE_TAB_MAX_BYTES });
-  const left = await allowanceLeft(ctx.env, door.ownerId, key);
-  if (left !== null && size > left)
-    return refusedBlob('usage_exceeded', { documentId, key }, { leftBytes: left });
-  return null;
+  { ownerId, documentId, key }: BlobDoor,
+): Promise<Response> {
+  const leftBytes = await allowanceLeft(ctx.env, ownerId, key);
+  return refusedBlob('usage_exceeded', { documentId, key }, { leftBytes });
 }

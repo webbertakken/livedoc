@@ -19,7 +19,14 @@ import {
   type BlobUpload,
 } from '../db';
 import { json } from '../responses';
-import { declaredLength, refusedBlob, short, sizeRefusal, type BlobDoor } from './blob-door';
+import {
+  declaredLength,
+  noRoomFor,
+  refusedBlob,
+  short,
+  tooLarge,
+  type BlobDoor,
+} from './blob-door';
 import type { RouteContext } from './context';
 
 const resumed = (upload: BlobUpload, status: number): Response =>
@@ -34,7 +41,7 @@ async function begin(ctx: RouteContext, door: BlobDoor): Promise<Response> {
     console.info(`[blob-store] held document=${documentId ?? '-'} key=${short(key)}`);
     return json({ held: true });
   }
-  const refusal = await sizeRefusal(ctx, door, size);
+  const refusal = tooLarge(door, size);
   if (refusal) return refusal;
   const unfinished = await unfinishedBlobUpload(ctx.env, ownerId, key, size);
   if (unfinished) {
@@ -46,7 +53,7 @@ async function begin(ctx: RouteContext, door: BlobDoor): Promise<Response> {
   const now = Date.now();
   const allowance = filesAllowance(ctx.env, ownerId);
   if ((await claimBlob(ctx.env, ownerId, key, size, allowance, now)) === null)
-    return refusedBlob('usage_exceeded', { documentId, key });
+    return noRoomFor(ctx, door);
   const id = crypto.randomUUID();
   const r2Upload = await beginParts(bucket, id);
   if (r2Upload === null) return refusedBlob('store_failed', { documentId, key });
@@ -100,7 +107,7 @@ async function complete(ctx: RouteContext, door: BlobDoor, uploadId: string): Pr
     return refusedBlob('upload_incomplete', { documentId, key }, { parts: storedParts(upload) });
   const allowance = filesAllowance(ctx.env, ownerId);
   const object = await claimBlob(ctx.env, ownerId, key, upload.size, allowance, Date.now());
-  if (object === null) return refusedBlob('usage_exceeded', { documentId, key });
+  if (object === null) return noRoomFor(ctx, door);
   const outcome = await completeParts(bucket, upload, object, key);
   if (outcome === 'store_failed') return refusedBlob(outcome, { documentId, key });
   // Stored or refused, the upload is over: its parts are gone.

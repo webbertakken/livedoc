@@ -105,6 +105,24 @@ describe('files sent at the same moment', () => {
   });
 });
 
+describe('an upload in parts', () => {
+  it('is not put together once the allowance has no room for it any more', async () => {
+    const guest = await visitor();
+    const bytes = file(1);
+    const key = await blobKeyOf(bytes);
+    const begun = await ask(guest, 'POST', `/files/${key}/uploads?size=${FILE}`);
+    const upload = `/files/${key}/uploads/${String(begun.json.upload)}`;
+    expect((await ask(guest, 'PUT', `${upload}/parts/1`, bytes)).status).toBe(200);
+    db.env.FILE_MAX_BYTES_PER_GUEST = String(FILE - 1);
+    expect(await ask(guest, 'POST', `${upload}/complete`)).toMatchObject({
+      status: 403,
+      json: { error: 'usage_exceeded', leftBytes: FILE - 1 },
+    });
+    db.env.FILE_MAX_BYTES_PER_GUEST = String(FILE);
+    expect((await ask(guest, 'POST', `${upload}/complete`)).status).toBe(201);
+  });
+});
+
 describe('a file whose bytes never came', () => {
   it('gives its room back within the hour', async () => {
     const guest = await visitor();
