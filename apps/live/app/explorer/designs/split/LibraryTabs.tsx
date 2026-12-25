@@ -5,7 +5,7 @@ import { SIDEBAR_LABELS } from '../../sidebar/sidebar-structure';
 import { LIBRARY_PLACES } from './library';
 
 const PLACE =
-  'flex shrink-0 cursor-default items-center gap-2 whitespace-nowrap rounded-control px-2.5 text-body transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 h-field pointer-coarse:min-h-11';
+  'flex shrink-0 cursor-default items-center gap-2 whitespace-nowrap rounded-control px-3 text-body transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 h-field pointer-coarse:min-h-11';
 
 /** The Library's places on one line over the one shown (docs/specs/013-workspace/explorer-designs.md "Split"). */
 export function LibraryTabs() {
