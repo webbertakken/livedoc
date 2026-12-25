@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -33,30 +33,29 @@ const SKIP_DIRS = new Set([
 ]);
 const EXTS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.css', '.json', '.md'];
 
+// Tab (0x09), LF (0x0a) and CR (0x0d) are ordinary whitespace. Everything else below 0x20 is what makes a file read
+// as binary.
+const CONTROL_BYTE = /[^\t\n\r\u0020-\u00ff]/;
+
 function sourceFiles(dir: string, acc: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    if (SKIP_DIRS.has(entry)) continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) sourceFiles(full, acc);
-    else if (EXTS.some((e) => entry.endsWith(e))) acc.push(full);
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(entry.name)) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) sourceFiles(full, acc);
+    else if (EXTS.some((e) => entry.name.endsWith(e))) acc.push(full);
   }
   return acc;
 }
 
 describe('apps/live source files are text', () => {
   it('contains no C0 control bytes outside tab / newline / carriage return', () => {
-    // Tab (0x09), LF (0x0a) and CR (0x0d) are ordinary whitespace. Everything
-    // else below 0x20 is what makes a file read as binary.
-    const allowed = new Set([0x09, 0x0a, 0x0d]);
     const offenders: string[] = [];
     for (const file of sourceFiles(ROOT)) {
-      const bytes = readFileSync(file);
-      for (const byte of bytes) {
-        if (byte < 0x20 && !allowed.has(byte)) {
-          offenders.push(`${relative(ROOT, file)} (byte 0x${byte.toString(16).padStart(2, '0')})`);
-          break;
-        }
-      }
+      // One character per byte, so the regex engine scans what a loop over every byte is slow at.
+      const found = CONTROL_BYTE.exec(readFileSync(file, 'latin1'));
+      if (!found) continue;
+      const byte = found[0].charCodeAt(0).toString(16).padStart(2, '0');
+      offenders.push(`${relative(ROOT, file)} (byte 0x${byte})`);
     }
     expect(
       offenders,
