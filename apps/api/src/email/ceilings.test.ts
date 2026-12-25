@@ -30,10 +30,15 @@ describe('emailLimits', () => {
     expect(TYPED_ADDRESS_SHARE).toBeLessThan(BEST_EFFORT_SHARE);
   });
 
-  it('counts an account’s own address against the deployment alone', () => {
-    expect(emailLimits({}, 'a@b.test', 'account').map((l) => l.name)).toEqual([
-      'best-effort-total',
+  it('counts an account’s own address by its mailbox, a tenth of what all of them share', () => {
+    expect(emailLimits({}, 'A+x@b.test', 'account')).toEqual([
+      { name: 'account-mailbox:a@b.test', per: 'day', most: 35 },
+      { name: 'best-effort-total', per: 'day', most: 350 },
     ]);
+  });
+
+  it('leaves a mailbox ten a day where the provider sends few', () => {
+    expect(emailLimits({ EMAIL_DAILY_LIMIT: '100' }, 'a@b.test', 'account')[0]!.most).toBe(10);
   });
 
   it('counts a visitor’s typed address without a sender', () => {
