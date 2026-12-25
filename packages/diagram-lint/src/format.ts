@@ -68,5 +68,7 @@ export function formatLintReport(report: LintReport): string {
     const extra = more.get(f.code);
     if (extra && next?.code !== f.code) lines.push(`… ${extra} more ${f.code}`);
   }
+  // LN41.
+  if (report.skipped.rest) lines.push('… the rest of this tab was not checked');
   return lines.join('\n');
 }

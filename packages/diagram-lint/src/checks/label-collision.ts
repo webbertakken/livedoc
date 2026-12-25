@@ -12,7 +12,9 @@ import { arrowName, arrowSelector } from '../arrow-names';
 import { boxBounds, isLintBox } from '../boxes';
 import { LINT_LABEL_RUN_PAD, LINT_OVERLAP_TOLERANCE_PX } from '../constants';
 import { padded, refOf } from '../context';
+import { collect } from '../collect';
 import { fixes } from '../fixes';
+import { plateOf } from '../neighbours';
 import type { Check } from './types';
 
 // Overlap deeper than the tolerance on both axes.
@@ -85,15 +87,11 @@ function pointAt(pts: readonly Point[], t: number): Point {
 // other line.
 const CLEAR_SPOTS = [0.25, 0.75, 0.33, 0.67, 0.5, 0.15, 0.85] as const;
 
-const plateOf = (layout: { center: { x: number; y: number }; width: number; height: number }) => ({
-  x: layout.center.x - layout.width / 2,
-  y: layout.center.y - layout.height / 2,
-  width: layout.width,
-  height: layout.height,
-});
-
-export const labelCollision: Check = (ctx) =>
-  ctx.drawable.flatMap((d, i) => {
+export const labelCollision: Check = (ctx) => {
+  const place = new Map(ctx.drawable.map((d, i) => [d, i]));
+  const byArrow = new Map(ctx.drawable.map((d) => [d.arrow, d]));
+  return collect(ctx, byArrow.keys(), (arrow) => {
+    const d = byArrow.get(arrow)!;
     const layout = ctx.labels.layouts.get(d.arrow.id);
     if (!layout) return [];
     const plate = plateOf(layout);
@@ -101,41 +99,39 @@ export const labelCollision: Check = (ctx) =>
       .filter(isLintBox)
       .filter((box) => overlaps(plate, boxBounds(box)));
     // Another arrow's label over this one (two exits' "Yes" and "No" stacked on one point): each pair once.
-    const labels = ctx.drawable.slice(i + 1).filter((o) => {
+    const labels = ctx.near.labelledNear(plate).filter((o) => {
       const other = ctx.labels.layouts.get(o.arrow.id);
-      return !!other && overlaps(plate, plateOf(other));
+      return place.get(o)! > place.get(d)! && !!other && overlaps(plate, plateOf(other));
     });
     // Another arrow's line crossing the plate, its runs along the label's own track aside.
     const strikesOf = (r: Rect, centre: Point) => {
       const axis = axisAt(d.polyline, centre);
-      return ctx.drawable.filter(
-        (o) =>
-          o.arrow.id !== d.arrow.id &&
-          o.polyline.some(
-            (p, k) =>
-              k > 0 &&
-              !onTrack(o.polyline[k - 1]!, p, centre, axis) &&
-              pathPassesThrough([o.polyline[k - 1]!, p], asBox(r)),
-          ),
-      );
+      const striking = ctx.near
+        .runsInto(r)
+        .filter(
+          ({ of, a, b }) =>
+            of.arrow.id !== d.arrow.id &&
+            !onTrack(a, b, centre, axis) &&
+            pathPassesThrough([a, b], asBox(r)),
+        );
+      return [...new Set(striking.map(({ of }) => of))];
     };
     const struck = strikesOf(plate, layout.center);
     if (hit.length === 0 && labels.length === 0 && struck.length === 0) return [];
     // No box in the way: another label or a line. The label moves along its own line to a spot clear of boxes, lines
     // and every other label; shortening a 7-character label to "at most 51" fixed nothing.
     if (hit.length === 0) {
-      const others = ctx.drawable
-        .filter((o) => o.arrow.id !== d.arrow.id)
-        .flatMap((o) => {
-          const l = ctx.labels.layouts.get(o.arrow.id);
-          return l ? [plateOf(l)] : [];
+      const meetsLabel = (r: Rect) =>
+        ctx.near.labelledNear(r).some((o) => {
+          const other = ctx.labels.layouts.get(o.arrow.id);
+          return o !== d && !!other && overlaps(r, plateOf(other));
         });
       const clear = CLEAR_SPOTS.find((t) => {
         const c = pointAt(d.polyline, t);
         const r = { ...plate, x: c.x - plate.width / 2, y: c.y - plate.height / 2 };
         return (
           strikesOf(r, c).length === 0 &&
-          !others.some((o) => overlaps(r, o)) &&
+          !meetsLabel(r) &&
           !queryElementGrid(ctx.grid, padded(ctx, r))
             .filter(isLintBox)
             .some((box) => overlaps(r, boxBounds(box)))
@@ -192,3 +188,4 @@ export const labelCollision: Check = (ctx) =>
       },
     ];
   });
+};
