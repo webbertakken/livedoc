@@ -11,6 +11,8 @@ import { currentTally, underTally, WritesPausedError, type RowTally } from './ta
 export const ROOM_HOLDS_ROWS = 1_000;
 /** Rows written beyond what is held at which the payer's counter is told at once, not after the quiet spell. */
 const TOLD_AT_ONCE_ROWS = 200;
+/** Time awake for a request (ms) that is told as it ends; less waits for the next. Safe range 500 to 5,000. */
+const WAIT_TOLD_AT_ONCE_MS = 1_000;
 /** Such rows at which the next step waits until the counter has heard of them. */
 const OWED_MAX_ROWS = 10_000;
 /**
@@ -43,6 +45,13 @@ const isPaused = (account: Account): boolean => (account.answer ?? 0) > Date.now
 
 const owedBy = (account: Account): number =>
   account.written - account.held + (account.telling?.rows ?? 0);
+
+// The whole rows of an account's time awake; the rest of it stays.
+function takeRowsAwake(account: Account): number {
+  const rows = Math.floor(account.awake / MS_AWAKE_PER_ROW);
+  account.awake -= rows * MS_AWAKE_PER_ROW;
+  return rows;
+}
 
 type Storage = Pick<DurableObjectStorage, 'kv'>;
 const LAST_PAYER_KEY = 'rows-payer';
@@ -87,6 +96,19 @@ export class RoomRows {
   /** Runs `work` for `payer`: every row it leads to, now or later, is charged to it. */
   run<T>(payer: Payer, work: () => T): T {
     return this.ledger ? underTally(this.tallyOf(payer), work) : work();
+  }
+
+  /**
+   * Runs what a request asks of the room. `payer` is charged for the time it takes too: a room that waits for a slow
+   * page of the web, or for an answer of the AI, is awake all the while.
+   */
+  async serve<T>(payer: Payer, work: () => Promise<T>): Promise<T> {
+    const from = Date.now();
+    try {
+      return await this.run(payer, work);
+    } finally {
+      this.waited(payer, from);
+    }
   }
 
   /** Runs the room's own after-work, for whoever wrote here last. */
@@ -273,9 +295,19 @@ export class RoomRows {
     if (!this.ledger) return;
     const account = this.accountOf(payer);
     account.awake += ms;
-    const rows = Math.floor(account.awake / MS_AWAKE_PER_ROW);
-    account.awake -= rows * MS_AWAKE_PER_ROW;
+    const rows = takeRowsAwake(account);
     if (rows > 0) this.count(account, rows);
+  }
+
+  // Told by itself: a request that wrote nothing leaves the room nothing else to tell, and no reason to stay awake.
+  private waited(payer: Payer, from: number): void {
+    const now = Date.now();
+    const unpaid = now - Math.max(from, this.awakeUntil);
+    if (!this.ledger || unpaid <= 0) return;
+    this.awakeUntil = now;
+    const account = this.accountOf(payer);
+    account.awake += unpaid;
+    if (account.awake >= WAIT_TOLD_AT_ONCE_MS) this.goesOn(payer, takeRowsAwake(account));
   }
 
   // Rows for what is owed, for `rows` more, and to hold. One question at a time for a payer.

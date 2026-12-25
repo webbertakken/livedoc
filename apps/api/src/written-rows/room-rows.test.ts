@@ -302,6 +302,51 @@ describe("a room's storage with its rows counted", () => {
   });
 });
 
+describe('a request the room waits for', () => {
+  const takes = (ms: number) => () => new Promise<void>((done) => setTimeout(done, ms));
+
+  it('is paid for by the time it takes, and keeps the room awake no longer', async () => {
+    const { rows, used } = room();
+    void rows.serve(GUEST, takes(10_000));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(used.get('g')).toBe(10_000 / MS_AWAKE_PER_ROW);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('is paid for when it fails too', async () => {
+    const { rows, used } = room();
+    const failed = rows.serve(GUEST, async () => {
+      await takes(2_000)();
+      throw new Error('no answer');
+    });
+    const caught = expect(failed).rejects.toThrow('no answer');
+    await vi.advanceTimersByTimeAsync(2_000);
+    await caught;
+    expect(used.get('g')).toBe(2_000 / MS_AWAKE_PER_ROW);
+  });
+
+  it('pays once for the time it shares with another', async () => {
+    const { rows, used } = room();
+    void rows.serve(GUEST, takes(10_000));
+    void rows.serve(ANN, takes(12_000));
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(Object.fromEntries(used)).toEqual({
+      g: 10_000 / MS_AWAKE_PER_ROW,
+      ann: 2_000 / MS_AWAKE_PER_ROW,
+    });
+  });
+
+  it('adds up while it is short', async () => {
+    const { rows, ledger } = room();
+    for (let i = 0; i < 4; i++) {
+      expect(ledger.goOn).not.toHaveBeenCalled();
+      void rows.serve(GUEST, takes(250));
+      await vi.advanceTimersByTimeAsync(250);
+    }
+    expect(ledger.goOn).toHaveBeenCalledExactlyOnceWith(GUEST, 1_000 / MS_AWAKE_PER_ROW);
+  });
+});
+
 describe('what goes on past a ceiling in a room', () => {
   it('is told at once, one call at a time, and keeps no timer waiting', async () => {
     const { rows, ledger, used } = room();

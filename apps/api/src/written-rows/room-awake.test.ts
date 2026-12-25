@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRESENCE_OP_KINDS, ROOM_OP_KINDS, type AccessLevel } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
+import { NO_ONE_IDENTITY } from '../document-room/document-route';
 import { roomNetwork, tabSeed } from '../test-room-network';
 import { MS_AWAKE_PER_ROW, PAYER_GRACE_ROWS, PAYER_ROWS_PER_DAY } from './ceilings';
+import { rowLedger } from './ledger-client';
+import { Payer } from './payer';
+import { RequestRows } from './request-rows';
 import { FRAMES_PAID_AHEAD, ROWS_PAID_AHEAD } from './room-frames';
+import { underTally } from './tally';
 import { typing } from './test-visitors';
 
 // docs/specs/016-platform/written-rows.md "Time awake", in a real room on SQLite with the real counters.
@@ -269,6 +274,28 @@ describe('a room', () => {
   );
 });
 
+describe('a request the room waits for', () => {
+  it.each(['outline', 'route'] as const)('is charged to whoever asked (%s)', async (asked) => {
+    const { net, handle } = await room();
+    const { documentRoom } = await import('../document-room/document-client');
+    await quiet();
+    const before = net.rows.used(GUEST);
+    const TAKES_MS = 10_000;
+    const slowly = () => new Promise<never>((done) => setTimeout(done, TAKES_MS));
+    vi.spyOn(handle.room, asked).mockImplementation(slowly);
+    const rows = new RequestRows(rowLedger(net.env)!, Payer.read(GUEST)!, 'read', 0);
+
+    void underTally(rows, () => {
+      const his = documentRoom(net.env, 'd');
+      const request = new Request('https://docs.nu/api/documents/d');
+      return asked === 'route' ? his.route(request, NO_ONE_IDENTITY) : his.outline();
+    });
+    await vi.advanceTimersByTimeAsync(TAKES_MS);
+
+    expect(net.rows.used(GUEST) - before).toBe(TAKES_MS / MS_AWAKE_PER_ROW);
+  });
+});
+
 describe('the frames of a session', () => {
   const POINTER = { kind: 'op', op: { kind: 'cursor', tabId: 't', x: 1, y: 1 } };
 
@@ -278,7 +305,14 @@ describe('the frames of a session', () => {
     await quiet();
     const before = net.rows.used(GUEST);
 
-    const ODD = ['{', 'null', '5', 'x'.repeat(300_000), new ArrayBuffer(8), JSON.stringify(POINTER)];
+    const ODD = [
+      '{',
+      'null',
+      '5',
+      'x'.repeat(300_000),
+      new ArrayBuffer(8),
+      JSON.stringify(POINTER),
+    ];
     for (let i = 0; i < FRAMES_PAID_AHEAD; i++) me.send(ODD[i % ODD.length]!);
     await vi.advanceTimersByTimeAsync(0);
 

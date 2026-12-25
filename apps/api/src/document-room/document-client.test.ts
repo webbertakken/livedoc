@@ -50,41 +50,33 @@ describe('documentRoom', () => {
         return null;
       };
     const names = [
-      'route',
       'create',
       'outline',
       'hasTab',
       'placesImage',
-      'image',
       'exportCopy',
       'importCopy',
       'item',
-      'respondToForm',
     ];
     const { env, named } = envWith(Object.fromEntries(names.map((n) => [n, record(n)])));
     const room = documentRoom(env, 'doc-3');
-    const request = new Request('https://api/x');
-    const identity = { ownerId: 'o' } as never;
-    await room.route(request, identity);
     await room.create({} as never);
     await room.outline();
     await room.hasTab('t1');
     await room.placesImage('img', null);
-    await room.image(request, identity);
     await room.exportCopy('t1', 'me');
     await room.importCopy({} as never);
     await room.item('i1');
-    await room.respondToForm(request, identity);
     expect(named).toEqual(['doc-3']);
     expect(calls.map((c) => c[0])).toEqual(names);
     expect(calls.every((c) => c[1] === 'doc-3')).toBe(true);
   });
 
   it.each(['route', 'respondToForm', 'fetch'] as const)(
-    'asks the room by %s once a body that is sent slowly is whole',
+    'asks the room (%s) once a body that is sent slowly is whole',
     async (way) => {
       const asked = vi.fn(async (...args: unknown[]) => args.find((a) => a instanceof Request));
-      const { env } = envWith({ [way]: asked });
+      const { env } = envWith({ fetch: asked });
       let sender!: ReadableStreamDefaultController<Uint8Array>;
       const body = new ReadableStream<Uint8Array>({ start: (c) => void (sender = c) });
       const slow = new Request('https://api/x', {

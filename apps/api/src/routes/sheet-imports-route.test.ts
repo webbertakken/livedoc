@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentResponse, WorkbookSettingsResponse } from '@livedoc/api-schema';
 import { importParams, IMPORT_WORDS, type ImportRequest } from '@livedoc/sheets';
 import { workbookKit, type WorkbookKit } from './workbook-test-kit';
+import { MS_AWAKE_PER_ROW } from '../written-rows/ceilings';
+import { underTally, WritesPausedError, type RowTally } from '../written-rows/tally';
+import { IMPORT_FETCH_MS } from './sheet-import-bounds';
 
 let kit: WorkbookKit;
 const TABLE: ImportRequest = { kind: 'html', url: 'https://a.example/', query: 'table', index: 1 };
@@ -124,6 +127,34 @@ describe('fetching an import', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ rows: [['1', 'x']] });
   });
+
+  // docs/specs/016-platform/written-rows.md "Time awake".
+  it.each(['a page', 'a picture'])(
+    'has the room wait for %s for nobody who is paused',
+    async (of) => {
+      await allow();
+      const web = vi.fn();
+      vi.stubGlobal('fetch', web);
+      const reserved: number[] = [];
+      const paused = {
+        payer: { group: 'guest', key: 'g' },
+        add: () => {},
+        admit: async () => 'go',
+        reserve: async (rows: number) => {
+          reserved.push(rows);
+          throw new WritesPausedError(1);
+        },
+      } as RowTally;
+      const picture = '/book1/workbook/imports?kind=image&url=https%3A%2F%2Fexample.com%2Fa.png';
+      const asked = underTally(paused, () =>
+        of === 'a page' ? ask(TABLE) : kit.call({ method: 'GET', path: picture }),
+      );
+
+      expect((await asked).status).toBe(429);
+      expect(reserved).toEqual([IMPORT_FETCH_MS / MS_AWAKE_PER_ROW]);
+      expect(web).not.toHaveBeenCalled();
+    },
+  );
 
   it('answers the refusal where the deployment does not fetch', async () => {
     delete env().SHEET_IMPORTS;

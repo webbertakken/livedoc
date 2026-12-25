@@ -136,7 +136,7 @@ describe('a connection', () => {
   });
 
   it('opens on a host that counts nothing', async () => {
-    expect(await payForConnection({} as Env, GUEST)).toBeNull();
+    expect(await payForConnection({}, GUEST)).toBeNull();
   });
 
   it('that names no payer is charged to the shared guest', async () => {

@@ -100,6 +100,7 @@ import type { RouteIdentity } from './document-route';
 import type { ImportAnswer } from '@livedoc/sheets';
 import type { RangeReadQuery } from '../routes/sheet-range-read';
 import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
+import { askedAtDoor } from './room-door';
 import { RoomWake } from './room-wake';
 import { rowLedger } from '../written-rows/ledger-client';
 import { withMeteredRows } from '../written-rows/metered-d1';
@@ -661,15 +662,20 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       method
     ];
     if (typeof rpc !== 'function') throw new TypeError(`no room RPC ${method}`);
-    return this.rows.run(Payer.read(payer) ?? Payer.unnamed, () => rpc.apply(this, args));
+    return this.rows.serve(Payer.read(payer) ?? Payer.unnamed, async () => rpc.apply(this, args));
   }
 
   override fetch(request: Request): Promise<Response> {
     const payer = Payer.read(request.headers.get(PAYER_HEADER)) ?? Payer.unnamed;
-    return this.rows.run(payer, () => this.answerFetch(request));
+    return this.rows.serve(payer, () => this.answerFetch(request));
   }
 
   private async answerFetch(request: Request): Promise<Response> {
+    const asked = askedAtDoor(request);
+    if (asked) {
+      const documentId = request.headers.get(DOCUMENT_ID_HEADER)!;
+      return this[asked.door](documentId, asked.request, asked.identity);
+    }
     this.wake.take();
     const notReady = await this.ensureReady(request);
     if (notReady) return notReady;

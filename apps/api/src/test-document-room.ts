@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { DocumentRoom } from './document-room/document-room';
+import { askedAtDoor } from './document-room/room-door';
 import { nodeDocumentSql, nodeTransaction } from './test-document-sql';
 import type { DocumentEnv, Env } from './types';
 
@@ -48,6 +49,12 @@ function namespaceOver(
             if (prop === 'fetch') {
               return async (input: RequestInfo | URL, init?: RequestInit) => {
                 const url = input instanceof Request ? input.url : String(input);
+                const asked = input instanceof Request ? askedAtDoor(input) : null;
+                if (asked) {
+                  const { documentRpc } = await import('./document-room/document-rpc');
+                  const rpc = documentRpc(env, background.waitUntil);
+                  return rpc[asked.door](id.documentName, asked.request, asked.identity);
+                }
                 const purging = new URL(url, 'https://room.invalid').pathname === '/purge';
                 if (purging) purge(id.documentName);
                 if (!real) return new Response(null, { status: purging ? 200 : 404 });
