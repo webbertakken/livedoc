@@ -69,6 +69,11 @@ entrypoint = "ProbeAnswers"
 binding = "OAUTH_KV"
 id = "f19dbd83b22d45058cf2dcfcce3f4eb7"
 
+# The most processor time one request may take (docs/specs/016-platform/processor-time.md). The slowest in 30 days took
+# 1.5 s, a preview drawn as a PNG.
+[limits]
+cpu_ms = 5_000
+
 # Workers Logs (docs/specs/016-platform/worker-logs.md): the worker's own log lines are kept in this Cloudflare
 # account, so a failure nobody was tailing can still be read. Invocation logs stay off (they store each request's
 # headers, address and location), and query strings are cut from the path every log line is stored with.
