@@ -1,4 +1,4 @@
-// Something the product must tell its operator (docs/specs/016-platform/written-rows.md "Webber hears of it"): the way
+// Something the product must tell its operator (docs/specs/014-identity/transactional-email.md "Operator notice"): the way
 // a worker issue's email goes, to the same address, which the ledger remembers while D1 is down. The caller says how
 // often: this sends each notice it is given.
 import { emailEnabled, sendEmail } from '../email/client';
