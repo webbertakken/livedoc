@@ -38,6 +38,12 @@ shared configuration, and which Next.js features they use or decline, with the r
 - **An experimental flag stays only while it measures a gain.** Each row above records what it was adopted for;
   one that stops paying is removed.
 
+## The dev server
+
+- **It listens on this machine alone.** `scripts/next-dev.mjs` starts `next dev` on `localhost`.
+- **`--network` opens it to the network**, for a look from a phone, and says so in the log; nothing else does.
+- The api, router and MCP dev servers (`wrangler dev`) listen on `localhost`, which is wrangler's own default.
+
 ## The Turbopack cache
 
 - **Dev keeps its cache between starts.** Turbopack's file-system cache (on by default for dev and build) reuses the

@@ -8,6 +8,7 @@ import { markup } from '@livedoc/icons/markup-tag';
 import { xmlEscape } from '@livedoc/icons';
 import type { Env } from '../types';
 import { appBaseUrl } from './client';
+import { holdsAddress, oneLine, typedHtml, typedText } from './typed-words';
 
 const BRAND = '#0ea5e9';
 // The wordmark's "live" accent: brand-600, as in the site header's light mode.
@@ -68,6 +69,7 @@ export type EmailKind =
   | 'TeamInviteReminder1'
   | 'TeamInviteReminder2'
   | 'TeamInviteReminder3'
+  | 'InviteeWaiting'
   | 'InviteResponse'
   | 'DocumentJoined'
   | 'CommentNotification'
@@ -258,6 +260,9 @@ function declineInviteHref(env: Env, declineToken: string): string {
 
 type TeamInviteCopy = { subject: string; heading: string; intro: string; preheader?: string };
 
+const INVITEE_FOOTER =
+  'You’re receiving this because someone invited you to a team on LiveDoc. If it wasn’t expected, you can safely ignore it, nothing happens unless you accept.';
+
 // The invite and its reminders share one body (docs/specs/014-identity/transactional-email.md #4, #13): what the
 // team is, how to accept, and a quiet Decline link that needs no account. Only the opening lines differ.
 function teamInviteSection(
@@ -273,15 +278,16 @@ function teamInviteSection(
     outro: `Sign in (or sign up, it’s free) with this email address and the invite will be waiting on your invites page.${decline}`,
     ctaText: 'View your invite',
     ctaHref: `${appBaseUrl(env)}/explorer/invites`,
-    footer:
-      'You’re receiving this because someone invited you to a team on LiveDoc. If it wasn’t expected, you can safely ignore it, nothing happens unless you accept.',
+    footer: INVITEE_FOOTER,
   };
 }
 
+// These go to an address somebody typed, whose owner may know neither the team nor LiveDoc: a name that holds an
+// address to follow is left out altogether.
 function teamNames(teamName: string | null): { html: string; text: string } {
   const trimmed = teamName?.trim();
-  return trimmed
-    ? { html: escapeHtml(trimmed), text: escapeText(trimmed) }
+  return trimmed && !holdsAddress(trimmed)
+    ? { html: typedHtml(trimmed), text: typedText(trimmed) }
     : { html: 'a team', text: 'a team' };
 }
 
@@ -342,9 +348,28 @@ export function teamInviteReminderEmail(
   };
 }
 
+// docs/specs/014-identity/transactional-email.md "Before they accept": a teammate assigned an action to, or mentioned,
+// someone who has not answered their invite. It carries no word that anybody typed, the team's name included.
+export function inviteeWaitingEmail(env: Env): RenderedEmail {
+  return {
+    kind: 'InviteeWaiting',
+    subject: 'Something is waiting for you on LiveDoc',
+    html: shell(env, {
+      heading: 'Something is waiting for you',
+      intro:
+        'A team that invited you to LiveDoc has something for you. Accept the invite to see what it is.',
+      outro:
+        'Sign in (or sign up, it’s free) with this email address and the invite will be waiting on your invites page.',
+      ctaText: 'View your invite',
+      ctaHref: `${appBaseUrl(env)}/explorer/invites`,
+      footer: INVITEE_FOOTER,
+    }),
+  };
+}
+
 // A sign-in code (docs/specs/014-identity/auth-and-guest-access.md "Email code"). The code leads the subject so it
 // reads in a notification without opening the email; nothing in it is tracked.
-export function signInCodeEmail(env: Env, code: string): RenderedEmail {
+export function signInCodeEmail(env: Env, code: string): RenderedEmail & { kind: 'SignInCode' } {
   return {
     kind: 'SignInCode',
     subject: `${code} is your LiveDoc code`,
@@ -388,10 +413,10 @@ export function documentJoinedEmail(
   joinerName: string | null,
 ): RenderedEmail {
   const base = appBaseUrl(env);
-  const who = joinerName && joinerName.trim() ? escapeHtml(joinerName.trim()) : 'Someone';
+  const who = joinerName && joinerName.trim() ? typedHtml(joinerName.trim()) : 'Someone';
   const named =
-    documentName && documentName.trim() ? escapeHtml(documentName.trim()) : 'your document';
-  const whoText = joinerName && joinerName.trim() ? escapeText(joinerName.trim()) : 'Someone';
+    documentName && documentName.trim() ? typedHtml(documentName.trim()) : 'your document';
+  const whoText = joinerName && joinerName.trim() ? typedText(joinerName.trim()) : 'Someone';
   return {
     kind: 'DocumentJoined',
     subject: `${whoText} opened one of your documents`,
@@ -422,13 +447,13 @@ export function inviteResponseEmail(
   accepted: boolean,
 ): RenderedEmail {
   const base = appBaseUrl(env);
-  const team = teamName && teamName.trim() ? escapeHtml(teamName.trim()) : 'your team';
-  const teamText = teamName && teamName.trim() ? escapeText(teamName.trim()) : 'your team';
-  const who = escapeHtml(responderEmail);
+  const team = teamName && teamName.trim() ? typedHtml(teamName.trim()) : 'your team';
+  const teamText = teamName && teamName.trim() ? typedText(teamName.trim()) : 'your team';
+  const who = xmlEscape(responderEmail);
   const verb = accepted ? 'accepted' : 'declined';
   return {
     kind: 'InviteResponse',
-    subject: `${escapeText(responderEmail)} ${verb} your invitation to ${teamText}`,
+    subject: `${oneLine(responderEmail)} ${verb} your invitation to ${teamText}`,
     html: shell(env, {
       heading: accepted ? 'Invitation accepted' : 'Invitation declined',
       intro: accepted
@@ -450,7 +475,7 @@ export function inviteResponseEmail(
 // (notifyActionAssigned). Everything user-influenced here (assigner name,
 // document name, action name, description) is either the assigner's own words
 // being delivered on their behalf or a document/team fact the two already
-// share (docs/specs/014-identity/transactional-email.md §7), and all of it is escaped.
+// share (docs/specs/014-identity/transactional-email.md §7), and all of it goes through typed-words.ts.
 const ACTION_DESCRIPTION_PREVIEW_CHARS = 200;
 
 export function actionAssignedEmail(
@@ -463,14 +488,14 @@ export function actionAssignedEmail(
   description: string | null,
 ): RenderedEmail {
   const base = appBaseUrl(env);
-  const who = assignerName && assignerName.trim() ? escapeHtml(assignerName.trim()) : 'A teammate';
+  const who = assignerName && assignerName.trim() ? typedHtml(assignerName.trim()) : 'A teammate';
   const whoText =
-    assignerName && assignerName.trim() ? escapeText(assignerName.trim()) : 'A teammate';
+    assignerName && assignerName.trim() ? typedText(assignerName.trim()) : 'A teammate';
   const liveDoc =
-    document && document.name.trim() ? escapeHtml(document.name.trim()) : 'a shared document';
-  const action = escapeHtml(actionName.trim());
+    document && document.name.trim() ? typedHtml(document.name.trim()) : 'a shared document';
+  const action = typedHtml(actionName.trim());
   const detail = description?.trim()
-    ? escapeHtml(
+    ? typedHtml(
         description.trim().length > ACTION_DESCRIPTION_PREVIEW_CHARS
           ? `${description.trim().slice(0, ACTION_DESCRIPTION_PREVIEW_CHARS)}…`
           : description.trim(),
@@ -525,19 +550,19 @@ export function mentionedEmail(
 ): RenderedEmail {
   const base = appBaseUrl(env);
   const docHref = `${base}/document/${encodeURIComponent(documentId)}`;
-  const who = authorName && authorName.trim() ? escapeHtml(authorName.trim()) : 'A teammate';
-  const whoText = authorName && authorName.trim() ? escapeText(authorName.trim()) : 'A teammate';
+  const who = authorName && authorName.trim() ? typedHtml(authorName.trim()) : 'A teammate';
+  const whoText = authorName && authorName.trim() ? typedText(authorName.trim()) : 'A teammate';
   const liveDoc =
-    documentName && documentName.trim() ? escapeHtml(documentName.trim()) : 'a shared document';
+    documentName && documentName.trim() ? typedHtml(documentName.trim()) : 'a shared document';
   const documentText =
-    documentName && documentName.trim() ? escapeText(documentName.trim()) : 'a document';
+    documentName && documentName.trim() ? typedText(documentName.trim()) : 'a document';
   return {
     kind: 'Mentioned',
     subject: `${whoText} mentioned you in ${documentText}`,
     html: shell(env, {
       heading: 'You were mentioned',
       intro: `<strong>${who}</strong> mentioned you in a comment on <strong>${liveDoc}</strong>:`,
-      outro: `“${escapeHtml(mentionQuote(commentText))}”`,
+      outro: `“${typedHtml(mentionQuote(commentText))}”`,
       ctaText: itemId ? 'Open the card' : 'Open the document',
       ctaHref: itemId ? `${docHref}#item=${encodeURIComponent(itemId)}` : docHref,
       footer: manageNotificationsFooter(
@@ -547,15 +572,6 @@ export function mentionedEmail(
     }),
     unsubscribeUrl: profilePath(env),
   };
-}
-
-// Escaping for the one piece of user-influenced text in an email body (the
-// team name): the repo's one markup escaper for the body, and a plain-text
-// variant for the subject line. A local copy used to skip the apostrophe.
-export const escapeHtml = xmlEscape;
-
-export function escapeText(s: string): string {
-  return s.replace(/[\r\n]+/g, ' ').slice(0, 80);
 }
 
 // docs/specs/014-identity/transactional-email.md (#3): a one-time heads-up that an API token (docs/specs/015-api/public-api-and-tokens.md) is within a week
@@ -581,7 +597,7 @@ export function tokenExpiringEmail(
   expiresAt: number,
 ): RenderedEmail {
   const base = appBaseUrl(env);
-  const name = tokenName && tokenName.trim() ? escapeHtml(tokenName.trim()) : 'an API token';
+  const name = tokenName && tokenName.trim() ? typedHtml(tokenName.trim()) : 'an API token';
   const d = new Date(expiresAt);
   const when = `${EXPIRY_MONTHS[d.getUTCMonth()]!} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
   return {
@@ -640,12 +656,12 @@ export function commentNotificationEmail(
 ): RenderedEmail {
   const base = appBaseUrl(env);
   const whoText =
-    commenterName && commenterName.trim() ? escapeText(commenterName.trim()) : 'Someone';
+    commenterName && commenterName.trim() ? typedText(commenterName.trim()) : 'Someone';
   const nameText =
-    documentName && documentName.trim() ? escapeText(documentName.trim()) : 'your document';
-  const who = commenterName && commenterName.trim() ? escapeHtml(commenterName.trim()) : 'Someone';
+    documentName && documentName.trim() ? typedText(documentName.trim()) : 'your document';
+  const who = commenterName && commenterName.trim() ? typedHtml(commenterName.trim()) : 'Someone';
   const name =
-    documentName && documentName.trim() ? escapeHtml(documentName.trim()) : 'your document';
+    documentName && documentName.trim() ? typedHtml(documentName.trim()) : 'your document';
   return {
     kind: 'CommentNotification',
     subject: `${whoText} commented on ${nameText}`,
@@ -672,10 +688,10 @@ export function formResponseEmail(
   more: number,
 ): RenderedEmail {
   const base = appBaseUrl(env);
-  const headingText = escapeText(form.heading.trim() || 'your form');
-  const heading = escapeHtml(form.heading.trim() || 'your form');
-  const title = escapeHtml(cardTitle.trim() || 'A new response');
-  const docName = escapeHtml(form.documentName.trim() || 'your document');
+  const headingText = typedText(form.heading.trim() || 'your form');
+  const heading = typedHtml(form.heading.trim() || 'your form');
+  const title = typedHtml(cardTitle.trim() || 'A new response');
+  const docName = typedHtml(form.documentName.trim() || 'your document');
   const since =
     more > 0
       ? ` And ${more} more ${more === 1 ? 'response has' : 'responses have'} arrived since the last email.`
@@ -704,9 +720,9 @@ export function formSuspendedEmail(
   form: { heading: string; documentId: string; documentName: string },
 ): RenderedEmail {
   const base = appBaseUrl(env);
-  const headingText = escapeText(form.heading.trim() || 'your form');
-  const heading = escapeHtml(form.heading.trim() || 'your form');
-  const docName = escapeHtml(form.documentName.trim() || 'your document');
+  const headingText = typedText(form.heading.trim() || 'your form');
+  const heading = typedHtml(form.heading.trim() || 'your form');
+  const docName = typedHtml(form.documentName.trim() || 'your document');
   return {
     kind: 'FormSuspended',
     subject: `The link to ${headingText} was suspended`,

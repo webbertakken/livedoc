@@ -90,6 +90,12 @@ export const TEAM_INVITE_REMINDER_3_EMAILS = email(
   'neutral',
 );
 
+export const INVITEE_WAITING_EMAILS = email(
+  'InviteeWaiting',
+  'Waiting for Invitees',
+  'Someone with an unanswered invite told that a team has something for them.',
+);
+
 export const INVITE_RESPONSE_EMAILS = email(
   'InviteResponse',
   'Invite Responses',
@@ -229,6 +235,7 @@ export const EMAIL_KIND_METRICS: readonly Metric[] = [
   TEAM_INVITE_REMINDER_1_EMAILS,
   TEAM_INVITE_REMINDER_2_EMAILS,
   TEAM_INVITE_REMINDER_3_EMAILS,
+  INVITEE_WAITING_EMAILS,
   INVITE_RESPONSE_EMAILS,
   DOCUMENT_JOINED_EMAILS,
   COMMENT_EMAILS,

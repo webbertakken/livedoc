@@ -13,6 +13,7 @@ import {
 import type { TeamDetailResponse } from '@/lib/api/teams';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { track } from '@/lib/telemetry';
+import { invitationEmailHeld } from './team-invite-copy';
 import { memberName } from './team-pane-parts';
 import {
   teamDeleteCopy,
@@ -96,6 +97,7 @@ export function useTeamPaneActions({
       }
       track('Team', 'Added', 'Member');
       setInviteEmail('');
+      if (result.invitationEmail === 'held') setNotice(invitationEmailHeld(email));
       await refresh();
       onTeamsChanged();
     } catch {

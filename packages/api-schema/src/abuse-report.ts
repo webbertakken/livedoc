@@ -3,6 +3,8 @@
 // their good-faith statement. Never the document's content. The editor builds the same shape, so both read one
 // definition.
 
+import { EMAIL_ADDRESS_MAX, isEmailAddress } from './email-address';
+
 // The reasons a notifier picks from (D667), child sexual abuse material first: the one reason Art. 16(2)(c) lets a
 // notifier leave out their name and email for.
 export const ABUSE_REPORT_REASONS = [
@@ -27,7 +29,7 @@ export const ABUSE_REPORT_LIMITS = {
   explanationMin: 20,
   explanationMax: 5000,
   name: 200,
-  email: 254,
+  email: EMAIL_ADDRESS_MAX,
   bodyBytes: 65_536,
 } as const;
 
@@ -83,15 +85,6 @@ export function abuseReasonLabel(reason: AbuseReason): string {
 const isAbuseReason = (v: unknown): v is AbuseReason =>
   ABUSE_REPORT_REASONS.some((r) => r.id === v);
 
-// An address: one `@`, something before it, a dot inside what follows, at most 254 characters.
-export function isAbuseReportEmail(email: string): boolean {
-  if (email.length > ABUSE_REPORT_LIMITS.email) return false;
-  const [local, domain, ...rest] = email.split('@');
-  if (rest.length > 0 || !local || !domain) return false;
-  const dot = domain.indexOf('.');
-  return dot > 0 && dot < domain.length - 1 && !/\s/.test(email);
-}
-
 function parseSelection(raw: unknown): AbuseReportSelection | null {
   if (!isRecord(raw) || !isPosition(raw.from) || !isPosition(raw.to)) return null;
   return raw.from < raw.to ? { from: raw.from, to: raw.to } : null;
@@ -110,7 +103,7 @@ function parseNotifier(raw: Record<string, unknown>, reason: AbuseReason): Notif
   if (name.length > ABUSE_REPORT_LIMITS.name) return 'name_too_long';
   if (raw.email !== undefined && typeof raw.email !== 'string') return 'email_invalid';
   if (!email && !optional) return 'email_missing';
-  if (email && !isAbuseReportEmail(email)) return 'email_invalid';
+  if (email && !isEmailAddress(email)) return 'email_invalid';
   return { ...(name ? { name } : {}), ...(email ? { email } : {}) };
 }
 

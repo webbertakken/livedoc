@@ -13,7 +13,7 @@
 // deletion) additionally requires the interactive session: a leaked
 // token must not be able to manage membership.
 
-import { isKeyId } from '@livedoc/api-schema';
+import { isEmailAddress, isKeyId, type TeamInvited } from '@livedoc/api-schema';
 import { withoutShareCodes } from '../auth/read-only-caller';
 import {
   acceptTeamMember,
@@ -52,7 +52,7 @@ import {
   signInRequired,
 } from '../responses';
 import { declineTeamInvite } from '../db/team-invite-decline';
-import { emailEnabled, sendEmail } from '../email/client';
+import { startEmail } from '../email/client';
 import { notifyInviteResponse } from '../email/notifications';
 import { teamInviteEmail } from '../email/templates';
 import {
@@ -77,11 +77,6 @@ import { handleTeamMentionRoutes } from './team-mention-routes';
 import { handleTeamInviteDecline } from './team-invite-decline-route';
 import { memberDisplayName } from './team-member-name';
 import type { RouteContext } from './context';
-
-// Light shape check, not RFC 5322: something@something.tld. The real
-// gate is that the address only ever matters if its owner can sign in
-// with it; this just catches paste accidents.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const TEAM_NAME_MAX = 80;
 const ORGANISATION_MAX = 120;
@@ -349,9 +344,13 @@ export async function handleTeams(ctx: RouteContext): Promise<Response> {
       if (!isAdmin) return adminRequired();
       const body = (await request.json().catch(() => null)) as { email?: string } | null;
       const email = typeof body?.email === 'string' ? normaliseEmail(body.email) : '';
-      if (!email || !EMAIL_PATTERN.test(email)) return badRequest('invalid email');
+      if (!isEmailAddress(email)) return badRequest('invalid email');
       if (await teamHasEmail(env, teamId, email)) return conflict('already_member');
-      const { member, declineToken } = await addTeamMember(env, { teamId, email });
+      const { member, declineToken } = await addTeamMember(env, {
+        teamId,
+        email,
+        invitedBy: userId,
+      });
       // docs/specs/013-workspace/timeline.md §4.4: emitted with NO scope — the invitee is an email
       // address until they sign in, so there is nobody to scope it to.
       // attachClaimedInviteEvents hands it to them once the lazy claim
@@ -360,14 +359,17 @@ export async function handleTeams(ctx: RouteContext): Promise<Response> {
         recordInviteReceived(env, team, { id: member.id, userId: null }, userId, member.createdAt),
       );
       // docs/specs/014-identity/transactional-email.md: tell the invitee they've been invited, with a link to their
-      // invites page and a Decline link that needs no account (docs/specs/013-workspace/teams.md). Best-effort,
-      // in the background; no-op when email is off.
-      if (emailEnabled(env)) {
-        ctx.waitUntil?.(
-          sendEmail(env, { to: email, ...teamInviteEmail(env, team.name, declineToken) }),
-        );
-      }
-      return json({ member }, { status: 201 });
+      // invites page and a Decline link that needs no account (docs/specs/013-workspace/teams.md). Its ceilings
+      // are counted first, so the admin hears whether an email goes out; the send itself is best-effort, in
+      // the background. The answer never says which ceiling, nor anything about the address.
+      const started = await startEmail(env, {
+        to: email,
+        addressFrom: { typedBy: userId },
+        ...teamInviteEmail(env, team.name, declineToken),
+      });
+      if (started.state === 'sending') ctx.waitUntil?.(started.sent);
+      const invited: TeamInvited = { member, invitationEmail: started.state };
+      return json(invited, { status: 201 });
     }
     return notFound();
   }

@@ -130,6 +130,7 @@ export async function handleTeamActionRoutes(
       notifyActionAssigned(env, {
         assigneeUserId: assignee.userId,
         assigneeFallbackEmail: assignee.email,
+        assigneeJoined: assignee.status === 'joined',
         assignerUserId: userId,
         assignerName,
         document: { id: liveDoc.id, name: liveDoc.name },

@@ -119,6 +119,7 @@ export async function handleTeamMentionRoutes(
       notifyMentioned(env, {
         recipientUserId: m.userId,
         recipientFallbackEmail: m.email,
+        recipientJoined: m.status === 'joined',
         authorUserId: userId,
         authorName,
         document: { id: liveDoc.id, name: liveDoc.name },

@@ -30,7 +30,9 @@ export async function handleAccount(ctx: RouteContext): Promise<Response> {
     const address = await deleteIdentity(env, sessionAccountId);
     // docs/specs/014-identity/transactional-email.md: a parting confirmation (best-effort, after the rows are gone).
     if (address && emailEnabled(env)) {
-      ctx.waitUntil?.(sendEmail(env, { to: address, ...accountDeletedEmail(env) }));
+      ctx.waitUntil?.(
+        sendEmail(env, { to: address, addressFrom: 'account', ...accountDeletedEmail(env) }),
+      );
     }
     return json(
       { deleted },

@@ -45,6 +45,7 @@ describe('decline tokens', () => {
   it('mints a member-scoped token and stores only its hash', async () => {
     const db = seedTeam();
     const { member, declineToken } = await addTeamMember(db.env, {
+      invitedBy: 'acct_admin',
       teamId: 't',
       email: 'a@x.test',
     });
@@ -59,6 +60,7 @@ describe('decline tokens', () => {
   it('resolves its own invite, with the team name and status', async () => {
     const db = seedTeam();
     const { member, declineToken } = await addTeamMember(db.env, {
+      invitedBy: 'acct_admin',
       teamId: 't',
       email: 'a@x.test',
     });
@@ -74,6 +76,7 @@ describe('decline tokens', () => {
   it('refuses a wrong secret, a malformed token, an unknown id and a row with no hashes alike', async () => {
     const db = seedTeam();
     const { member, declineToken } = await addTeamMember(db.env, {
+      invitedBy: 'acct_admin',
       teamId: 't',
       email: 'a@x.test',
     });
@@ -90,7 +93,11 @@ describe('decline tokens', () => {
 
   it('accepts any of the invite’s email tokens, and reads no more than the cap', async () => {
     const db = seedTeam();
-    const { member } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { member } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     const tokens = await Promise.all(
       Array.from({ length: DECLINE_TOKEN_MAX_HASHES + 1 }, () => mintDeclineToken(member.id)),
     );
@@ -107,7 +114,11 @@ describe('decline tokens', () => {
 describe('declineTeamInvite', () => {
   it('flips an invited row once, so only one request tells anyone', async () => {
     const db = seedTeam();
-    const { member } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { member } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     const [a, b] = await Promise.all([
       declineTeamInvite(db.env, member.id),
       declineTeamInvite(db.env, member.id),
@@ -127,7 +138,11 @@ describe('declineTeamInvite', () => {
 describe('rejected rows are records, not memberships', () => {
   it('stays on the list as declined, but grants no membership', async () => {
     const db = seedTeam();
-    const { member } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { member } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     db.sql.prepare(`UPDATE team_members SET user_id = 'user-a' WHERE id = ?`).run(member.id);
     await declineTeamInvite(db.env, member.id);
     const list = await listTeamMembers(db.env, 't');
@@ -138,7 +153,11 @@ describe('rejected rows are records, not memberships', () => {
 
   it('reads an expired row as expired', async () => {
     const db = seedTeam();
-    const { member } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { member } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     db.sql.prepare(`UPDATE team_members SET status = 'expired' WHERE id = ?`).run(member.id);
     const list = await listTeamMembers(db.env, 't');
     expect(list.find((m) => m.id === member.id)?.status).toBe('expired');
@@ -146,7 +165,11 @@ describe('rejected rows are records, not memberships', () => {
 
   it('is never claimed by the lazy email claim', async () => {
     const db = seedTeam();
-    const { member } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { member } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     await declineTeamInvite(db.env, member.id);
     await connectInvitesByEmail(db.env, 'user-a', 'a@x.test');
     expect(rowOf(db, member.id).user_id).toBeNull();
@@ -154,11 +177,19 @@ describe('rejected rows are records, not memberships', () => {
 
   it('does not block inviting the address again, which replaces it with a fresh invite', async () => {
     const db = seedTeam();
-    const first = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const first = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     await expect(teamHasEmail(db.env, 't', 'a@x.test')).resolves.toBe(true);
     await declineTeamInvite(db.env, first.member.id);
     await expect(teamHasEmail(db.env, 't', 'a@x.test')).resolves.toBe(false);
-    const second = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const second = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     expect(second.member.id).not.toBe(first.member.id);
     expect(rowOf(db, first.member.id)).toBeUndefined();
     expect(rowOf(db, second.member.id).status).toBe('invited');
@@ -173,7 +204,11 @@ describe('rejected rows are records, not memberships', () => {
         `UPDATE teams SET invite_link_token = 'link', invite_link_expires_at = ? WHERE id = 't'`,
       )
       .run(Date.now() + 60_000);
-    const { member } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { member } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     db.sql.prepare(`UPDATE team_members SET user_id = 'user-a' WHERE id = ?`).run(member.id);
     await declineTeamInvite(db.env, member.id);
     await expect(joinTeamByInviteToken(db.env, 'link', 'user-a', 'a@x.test')).resolves.toEqual({

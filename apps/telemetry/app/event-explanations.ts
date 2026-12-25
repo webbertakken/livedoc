@@ -755,6 +755,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'A reminder went out about a team invite nobody had answered, a week after it was sent.',
   'Email|Sent|TeamInviteReminder3':
     'The last reminder went out about a team invite nobody had answered, three weeks after it was sent.',
+  'Email|Sent|InviteeWaiting':
+    'Someone who had not answered a team invite yet was emailed that something is waiting for them there.',
   'Email|Sent|Week1': 'The one-week onboarding email went out.',
   'Email|Sent|Week2': 'The two-week onboarding email went out.',
   'Email|Sent|Welcome': 'The welcome email went out just after someone signed up.',

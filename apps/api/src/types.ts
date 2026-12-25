@@ -177,6 +177,9 @@ export type Env = {
   // From identity for outbound email (optional). Defaults to "LiveDoc <hello@docs.nu>". Its domain must be one
   // the transport may send from.
   EMAIL_FROM?: string;
+  // The emails a day the provider sends for this deployment (a plain var); 1000 unset. The ceilings that keep room for
+  // sign-in codes are shares of it (email/ceilings.ts).
+  EMAIL_DAILY_LIMIT?: string;
   // Sign-in (docs/specs/014-identity/auth-and-guest-access.md). The secret is the switch: unset, the deployment is
   // guest-only. BETTER_AUTH_SECRETS ("2:new,1:old") rotates it. Secrets via `wrangler secret put`.
   BETTER_AUTH_SECRET?: string;

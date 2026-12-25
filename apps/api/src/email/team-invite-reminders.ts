@@ -8,6 +8,7 @@ import {
   dueForInviteReminder,
   expireStaleInvites,
   markInviteReminderSent,
+  markInviteReminderSkipped,
   recordInviteReminderFailure,
   type InviteReminderStage,
 } from '../db/team-invite-reminders';
@@ -25,13 +26,13 @@ export const INVITE_EXPIRY_BATCH = 500;
 // disjoint, so the order changes nothing else).
 const STAGES: readonly InviteReminderStage[] = [3, 2, 1];
 
-export type InviteSweepResult = { expired: number; sent: number; failed: number };
+export type InviteSweepResult = { expired: number; sent: number; held: number; failed: number };
 
 export async function runTeamInviteSweep(
   env: Env,
   now: number = Date.now(),
 ): Promise<InviteSweepResult> {
-  const result: InviteSweepResult = { expired: 0, sent: 0, failed: 0 };
+  const result: InviteSweepResult = { expired: 0, sent: 0, held: 0, failed: 0 };
   try {
     result.expired = await expireStaleInvites(env, now, INVITE_EXPIRY_BATCH);
   } catch (err) {
@@ -47,7 +48,7 @@ export async function runTeamInviteSweep(
     }
   }
   console.log(
-    `[team-invites] sweep: expired ${result.expired}, reminded ${result.sent}, failed ${result.failed}`,
+    `[team-invites] sweep: expired ${result.expired}, reminded ${result.sent}, held ${result.held}, failed ${result.failed}`,
   );
   return result;
 }
@@ -63,13 +64,19 @@ async function sendStage(
     // A fresh token per email; its hash is stored only once the email is out, so a failed send leaves
     // nothing behind and the invite never holds more than one hash per email it was sent.
     const decline = await mintDeclineToken(invite.memberId);
-    const { sent } = await sendEmail(env, {
+    const { sent, held } = await sendEmail(env, {
       to: invite.email,
+      addressFrom: { typedBy: invite.sender },
       ...teamInviteReminderEmail(env, invite.teamName, stage, decline.token),
     });
     if (sent) {
       await markInviteReminderSent(env, invite.memberId, stage, decline.hash);
       result.sent += 1;
+      continue;
+    }
+    if (held) {
+      await markInviteReminderSkipped(env, invite.memberId, stage);
+      result.held += 1;
       continue;
     }
     result.failed += 1;

@@ -40,6 +40,7 @@ import {
   formResponseEmail,
   formSuspendedEmail,
   inviteResponseEmail,
+  inviteeWaitingEmail,
   firstShareEmail,
   milestoneEmail,
 } from './templates';
@@ -83,6 +84,14 @@ async function claimTeamNotifyEmail(
   return claimed;
 }
 
+// docs/specs/014-identity/transactional-email.md "Before they accept": someone invited to a team who has not said yes,
+// at an address an admin typed. They hear that something waits for them and nothing of what it says, once a day from
+// each sender, under the ceilings of typed addresses.
+async function notifyInvitee(env: Env, senderId: string, to: string): Promise<void> {
+  if (!(await claimTeamNotifyEmail(env, senderId, ['invitee', to]))) return;
+  await sendEmail(env, { to, addressFrom: { typedBy: senderId }, ...inviteeWaitingEmail(env) });
+}
+
 // docs/specs/012-collaboration/assigned-actions.md: a teammate assigned the recipient an action on a document element.
 // A text document's Comments setting of None (docs/specs/034-text-documents/review.md "Notifications") stops every
 // comment email of that document, a mention's and an assignment's too, as Google's "Never receive emails about comments
@@ -104,6 +113,8 @@ export async function notifyActionAssigned(
     // then, and prefs default to on (no account, no prefs row).
     assigneeUserId: string | null;
     assigneeFallbackEmail: string | null;
+    // False while the invite is unanswered: they then get none of the sender's words (notifyInvitee).
+    assigneeJoined: boolean;
     // The assigner's verified account id: the dedupe key's sender and whose hourly cap the email counts against.
     assignerUserId: string;
     assignerName: string | null;
@@ -125,6 +136,7 @@ export async function notifyActionAssigned(
     if (!prefs.notifyActionAssigned) return;
     if (await commentsSilenced(env, input.document.id, input.assigneeUserId)) return;
   }
+  if (!input.assigneeJoined) return notifyInvitee(env, input.assignerUserId, to);
   const claimed = await claimTeamNotifyEmail(env, input.assignerUserId, [
     'action',
     input.document.id,
@@ -135,6 +147,7 @@ export async function notifyActionAssigned(
   if (!claimed) return;
   await sendEmail(env, {
     to,
+    addressFrom: 'account',
     ...actionAssignedEmail(
       env,
       input.assignerName,
@@ -154,6 +167,8 @@ export async function notifyMentioned(
   input: {
     recipientUserId: string | null;
     recipientFallbackEmail: string | null;
+    // False while the invite is unanswered: they then get none of the sender's words (notifyInvitee).
+    recipientJoined: boolean;
     // The author's verified account id: the dedupe key's sender and whose hourly cap the email counts against.
     authorUserId: string;
     authorName: string | null;
@@ -176,6 +191,7 @@ export async function notifyMentioned(
     if (!prefs.notifyMentions) return;
     if (await commentsSilenced(env, input.document.id, input.recipientUserId)) return;
   }
+  if (!input.recipientJoined) return notifyInvitee(env, input.authorUserId, to);
   const claimed = await claimTeamNotifyEmail(env, input.authorUserId, [
     'mention',
     input.document.id,
@@ -186,6 +202,7 @@ export async function notifyMentioned(
   if (!claimed) return;
   await sendEmail(env, {
     to,
+    addressFrom: 'account',
     ...mentionedEmail(
       env,
       input.authorName,
@@ -214,7 +231,11 @@ export async function notifyDocumentJoin(
   if (!prefs.notifyDocumentJoin) return;
   const now = Date.now();
   if (!(await claimJoinNotify(env, liveDoc.id, now, now - JOIN_NOTIFY_THROTTLE_MS))) return;
-  await sendEmail(env, { to, ...documentJoinedEmail(env, liveDoc.name, joinerName) });
+  await sendEmail(env, {
+    to,
+    addressFrom: 'account',
+    ...documentJoinedEmail(env, liveDoc.name, joinerName),
+  });
 }
 
 // An invitee accepted / declined a team invite. Tells each JOINED admin of the
@@ -240,6 +261,7 @@ export async function notifyInviteResponse(
       if (!prefs.notifyInviteResponse) return;
       await sendEmail(env, {
         to,
+        addressFrom: 'account',
         ...inviteResponseEmail(env, team.name, responderEmail, accepted),
       });
     }),
@@ -264,6 +286,7 @@ export async function notifyNewComment(
   if (!(await claimCommentNotify(env, liveDoc.id, now, now - COMMENT_NOTIFY_THROTTLE_MS))) return;
   await sendEmail(env, {
     to,
+    addressFrom: 'account',
     ...commentNotificationEmail(env, liveDoc.name, liveDoc.id, commenterName),
   });
 }
@@ -287,7 +310,7 @@ export async function notifyMilestone(
   const prefs = await getNotificationPrefs(env, ownerId);
   if (!prefs.notifyMilestones) return;
   if (!(await claimMilestone(env, ownerId))) return;
-  await sendEmail(env, { to, ...milestoneEmail(env, documentCount) });
+  await sendEmail(env, { to, addressFrom: 'account', ...milestoneEmail(env, documentCount) });
 }
 
 // First-ever share link is a milestone (docs/specs/014-identity/transactional-email.md #6). Opt-out (notifyMilestones).
@@ -299,7 +322,7 @@ export async function notifyFirstShare(env: Env, ownerId: string): Promise<void>
   const prefs = await getNotificationPrefs(env, ownerId);
   if (!prefs.notifyMilestones) return;
   if (!(await claimFirstShare(env, ownerId))) return;
-  await sendEmail(env, { to, ...firstShareEmail(env) });
+  await sendEmail(env, { to, addressFrom: 'account', ...firstShareEmail(env) });
 }
 
 // A respondent filled in a form on a document the owner owns (docs/specs/030-forms/forms.md "Hearing about
@@ -322,6 +345,7 @@ export async function notifyFormResponse(
   }
   await sendEmail(env, {
     to,
+    addressFrom: 'account',
     ...formResponseEmail(
       env,
       { heading: form.heading, documentId: liveDoc.id, documentName: liveDoc.name },
@@ -344,6 +368,7 @@ export async function notifyFormSuspended(
   if (!to) return;
   await sendEmail(env, {
     to,
+    addressFrom: 'account',
     ...formSuspendedEmail(env, { heading, documentId: liveDoc.id, documentName: liveDoc.name }),
   });
 }

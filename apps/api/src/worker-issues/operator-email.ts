@@ -51,6 +51,7 @@ export async function emailOperator(
   }
   const { sent } = await sendEmail(env, {
     to,
+    addressFrom: 'operator',
     ...workerIssueEmail(env, issue, card, env.BUG_REPORT_DOCUMENT_ID || null),
   });
   if (sent) console.info('[worker-issues] email.sent', { trigger: issue.trigger });

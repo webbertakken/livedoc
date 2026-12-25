@@ -44,9 +44,13 @@ export async function welcomeOnSighting(env: Env, ownerId: string, email: string
   if (!emailEnabled(env)) return;
   const isNew = await recordSighting(env, ownerId, email);
   if (!isNew) return;
-  const { sent } = await sendEmail(env, { to: email, ...welcomeEmail(env) });
+  const { sent, held } = await sendEmail(env, {
+    to: email,
+    addressFrom: 'account',
+    ...welcomeEmail(env),
+  });
   if (sent) await markStageSent(env, ownerId, 'welcome');
-  else await noteFailure(env, ownerId);
+  else if (!held) await noteFailure(env, ownerId);
 }
 
 // A failed lifecycle send counts against the row (docs/specs/014-identity/transactional-email.md §5), which leaves
@@ -105,9 +109,13 @@ async function sweepWinback(env: Env, cutoff: number): Promise<void> {
       await markWinbackSent(env, row.ownerId);
       continue;
     }
-    const { sent } = await sendEmail(env, { to: row.email, ...winBackEmail(env) });
+    const { sent, held } = await sendEmail(env, {
+      to: row.email,
+      addressFrom: 'account',
+      ...winBackEmail(env),
+    });
     if (sent) await markWinbackSent(env, row.ownerId);
-    else await noteFailure(env, row.ownerId);
+    else if (!held) await noteFailure(env, row.ownerId);
   }
 }
 
@@ -124,9 +132,13 @@ async function sweepStage(
       await markStageSent(env, row.ownerId, stage);
       continue;
     }
-    const { sent } = await sendEmail(env, { to: row.email, ...STAGE_BUILDER[stage](env) });
+    const { sent, held } = await sendEmail(env, {
+      to: row.email,
+      addressFrom: 'account',
+      ...STAGE_BUILDER[stage](env),
+    });
     if (sent) await markStageSent(env, row.ownerId, stage);
-    else await noteFailure(env, row.ownerId);
+    else if (!held) await noteFailure(env, row.ownerId);
   }
 }
 
@@ -138,8 +150,12 @@ async function sweepActivation(env: Env, cutoff: number): Promise<void> {
       await markActivationSent(env, row.ownerId);
       continue;
     }
-    const { sent } = await sendEmail(env, { to: row.email, ...activationEmail(env) });
+    const { sent, held } = await sendEmail(env, {
+      to: row.email,
+      addressFrom: 'account',
+      ...activationEmail(env),
+    });
     if (sent) await markActivationSent(env, row.ownerId);
-    else await noteFailure(env, row.ownerId);
+    else if (!held) await noteFailure(env, row.ownerId);
   }
 }

@@ -82,7 +82,7 @@ async function emailPerson(
     more,
     settingsToken,
   });
-  const { sent } = await sendEmail(env, { ...email, to, oneClickUrl });
+  const { sent } = await sendEmail(env, { ...email, to, addressFrom: 'account', oneClickUrl });
   return sent ? 'sent' : 'failed';
 }
 

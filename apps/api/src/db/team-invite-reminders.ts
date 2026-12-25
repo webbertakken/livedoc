@@ -41,6 +41,8 @@ export type DueInviteReminder = {
   memberId: string;
   email: string;
   teamName: string;
+  // Whose ceilings the reminder counts against: who sent the invite, or the team where nobody is recorded.
+  sender: string;
 };
 
 // Pending invites owed `stage` now: inside its window, not yet stamped, under the attempt cap, oldest first.
@@ -53,7 +55,7 @@ export async function dueForInviteReminder(
 ): Promise<DueInviteReminder[]> {
   const col = STAMP_COLUMN[stage];
   const { results } = await env.DB.prepare(
-    `SELECT m.id, m.email, t.name
+    `SELECT m.id, m.email, t.name, COALESCE(m.invited_by, 'team:' || m.team_id) AS sender
        FROM team_members m JOIN teams t ON t.id = m.team_id
       WHERE m.status = 'invited' AND m.email IS NOT NULL AND m.${col} IS NULL
         AND m.clock_started_at <= ? AND m.clock_started_at > ? AND m.reminder_attempts < ?
@@ -66,8 +68,35 @@ export async function dueForInviteReminder(
       MAX_SEND_ATTEMPTS,
       limit,
     )
-    .all<{ id: string; email: string; name: string }>();
-  return (results ?? []).map((r) => ({ memberId: r.id, email: r.email, teamName: r.name }));
+    .all<{ id: string; email: string; name: string; sender: string }>();
+  return (results ?? []).map((r) => ({
+    memberId: r.id,
+    email: r.email,
+    teamName: r.name,
+    sender: r.sender,
+  }));
+}
+
+// `SET` parts that stamp every stage before `stage` still unsent as skipped (0).
+const skipEarlier = (stage: InviteReminderStage): string =>
+  ([1, 2, 3] as const)
+    .filter((s) => s < stage)
+    .map((s) => `${STAMP_COLUMN[s]} = COALESCE(${STAMP_COLUMN[s]}, 0), `)
+    .join('');
+
+// A reminder no ceiling had room for: stamped as skipped (0) like the stages before it, so it is not asked for again
+// and holds no place in the next batch. The next stage comes in its own time.
+export async function markInviteReminderSkipped(
+  env: Env,
+  memberId: string,
+  stage: InviteReminderStage,
+): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE team_members SET ${skipEarlier(stage)}${STAMP_COLUMN[stage]} = 0
+      WHERE id = ? AND status = 'invited'`,
+  )
+    .bind(memberId)
+    .run();
 }
 
 // A reminder went out: stamp it, stamp any earlier stage it stood in for as skipped (0), reset the attempt
@@ -79,13 +108,9 @@ export async function markInviteReminderSent(
   stage: InviteReminderStage,
   declineTokenHash: string,
 ): Promise<void> {
-  const earlier = ([1, 2, 3] as const)
-    .filter((s) => s < stage)
-    .map((s) => `${STAMP_COLUMN[s]} = COALESCE(${STAMP_COLUMN[s]}, 0), `)
-    .join('');
   await env.DB.prepare(
     `UPDATE team_members
-        SET ${earlier}${STAMP_COLUMN[stage]} = ?1, reminder_attempts = 0,
+        SET ${skipEarlier(stage)}${STAMP_COLUMN[stage]} = ?1, reminder_attempts = 0,
             decline_token_hashes = CASE
               WHEN decline_token_hashes IS NULL OR decline_token_hashes = '' THEN ?2
               ELSE decline_token_hashes || ' ' || ?2 END

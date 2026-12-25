@@ -85,7 +85,7 @@ describe('notifyDocumentJoin (docs/specs/014-identity/profile-and-email-notifica
     vi.mocked(getOwnerEmail).mockResolvedValue('owner@x.test');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
     vi.mocked(claimJoinNotify).mockResolvedValue(true);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyDocumentJoin(env, liveDoc, 'Anna');
     expect(claimJoinNotify).toHaveBeenCalledWith(env, 'd1', expect.any(Number), expect.any(Number));
     const [, now, cutoff] = vi.mocked(claimJoinNotify).mock.calls[0]!.slice(1);
@@ -120,7 +120,7 @@ describe('notifyNewComment', () => {
     vi.mocked(getOwnerEmail).mockResolvedValue('owner@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
     vi.mocked(claimCommentNotify).mockResolvedValue(true);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyNewComment(env, liveDoc, 'Anna');
     expect(sendEmail).toHaveBeenCalledOnce();
   });
@@ -199,6 +199,7 @@ describe('notifyActionAssigned (docs/specs/012-collaboration/assigned-actions.md
   const input = {
     assigneeUserId: 'u2',
     assigneeFallbackEmail: 'invited@x.com',
+    assigneeJoined: true,
     assignerUserId: 'u1',
     assignerName: 'Sam',
     document: { id: 'd1', name: 'Roadmap' },
@@ -217,7 +218,7 @@ describe('notifyActionAssigned (docs/specs/012-collaboration/assigned-actions.md
   it('sends to the assignee’s verified address when opted in', async () => {
     vi.mocked(getOwnerEmail).mockResolvedValue('assignee@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyActionAssigned(env, input);
     expect(sendEmail).toHaveBeenCalledOnce();
     expect(vi.mocked(sendEmail).mock.calls[0]![1].to).toBe('assignee@x.com');
@@ -235,7 +236,7 @@ describe('notifyActionAssigned (docs/specs/012-collaboration/assigned-actions.md
   it('falls back to the team-member invite address when no lifecycle row exists', async () => {
     vi.mocked(getOwnerEmail).mockResolvedValue(null);
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyActionAssigned(env, input);
     expect(vi.mocked(sendEmail).mock.calls[0]![1].to).toBe('invited@x.com');
   });
@@ -260,7 +261,7 @@ describe('notifyActionAssigned (docs/specs/012-collaboration/assigned-actions.md
   it('claims each email against the assigner, keyed on what it says and to whom', async () => {
     vi.mocked(getOwnerEmail).mockResolvedValue('assignee@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyActionAssigned(env, input);
     await notifyActionAssigned(env, input);
     await notifyActionAssigned(env, { ...input, actionName: 'Something else' });
@@ -284,7 +285,7 @@ describe('notifyActionAssigned (docs/specs/012-collaboration/assigned-actions.md
   it('leaves the document out for an assignee who cannot open it', async () => {
     vi.mocked(getOwnerEmail).mockResolvedValue('assignee@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyActionAssigned(env, { ...input, assigneeCanOpen: false });
     const html = vi.mocked(sendEmail).mock.calls[0]![1].html;
     expect(html).not.toContain('Roadmap');
@@ -296,6 +297,7 @@ describe('notifyMentioned (docs/specs/012-collaboration/comment-mentions.md)', (
   const input = {
     recipientUserId: 'u2',
     recipientFallbackEmail: 'invited@x.com',
+    recipientJoined: true,
     authorUserId: 'u1',
     authorName: 'Sam',
     document: { id: 'd1', name: 'Roadmap' },
@@ -319,7 +321,7 @@ describe('notifyMentioned (docs/specs/012-collaboration/comment-mentions.md)', (
   it('sends the quote to the recipient’s verified address when opted in', async () => {
     vi.mocked(getOwnerEmail).mockResolvedValue('priya@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyMentioned(env, input);
     const sent = vi.mocked(sendEmail).mock.calls[0]![1];
     expect(sent.to).toBe('priya@x.com');
@@ -328,13 +330,13 @@ describe('notifyMentioned (docs/specs/012-collaboration/comment-mentions.md)', (
   });
 
   it("links a card's comment to the card", async () => {
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyMentioned(env, { ...input, recipientUserId: null, itemId: 'item0001' });
     expect(vi.mocked(sendEmail).mock.calls[0]![1].html).toContain('#item=item0001');
   });
 
   it('writes to an invited member at their invite address, with no prefs to read', async () => {
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyMentioned(env, { ...input, recipientUserId: null });
     expect(getNotificationPrefs).not.toHaveBeenCalled();
     expect(vi.mocked(sendEmail).mock.calls[0]![1].to).toBe('invited@x.com');
@@ -350,7 +352,7 @@ describe('notifyMentioned (docs/specs/012-collaboration/comment-mentions.md)', (
   it('sends a replayed mention once: the second claim is refused', async () => {
     vi.mocked(getOwnerEmail).mockResolvedValue('priya@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     vi.mocked(claimNotifyEmail).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     await notifyMentioned(env, input);
     await notifyMentioned(env, input);
@@ -362,7 +364,7 @@ describe('notifyMentioned (docs/specs/012-collaboration/comment-mentions.md)', (
 
   // A card's comment is claimed by its stored id, so the quoted text cannot vary the key.
   it("claims a card's comment by its id, not its text", async () => {
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     const card = { ...input, recipientUserId: null, itemId: 'item0001', commentId: 'c1' };
     await notifyMentioned(env, card);
     await notifyMentioned(env, { ...card, commentText: 'Reworded' });
@@ -378,7 +380,7 @@ describe('notifyMilestone (docs/specs/014-identity/transactional-email.md #6)', 
     vi.mocked(getOwnerEmail).mockResolvedValue('owner@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
     vi.mocked(claimMilestone).mockResolvedValue(true);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyMilestone(env, 'u1', 10);
     expect(sendEmail).toHaveBeenCalledOnce();
   });
@@ -409,7 +411,7 @@ describe('notifyFirstShare (docs/specs/014-identity/transactional-email.md #6)',
     vi.mocked(getOwnerEmail).mockResolvedValue('owner@x.com');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
     vi.mocked(claimFirstShare).mockResolvedValue(true);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyFirstShare(env, 'u1');
     expect(sendEmail).toHaveBeenCalledOnce();
   });
@@ -455,7 +457,7 @@ describe('the form response email (docs/specs/030-forms/forms.md "Hearing about 
     vi.mocked(getOwnerEmail).mockResolvedValue('owner@x.test');
     vi.mocked(getNotificationPrefs).mockResolvedValue(allowAll);
     vi.mocked(claimFormEmail).mockResolvedValue({ send: true, heldBefore: 2 });
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await notifyFormResponse(env, liveDoc, form, 'Crash on save');
     expect(sendEmail).toHaveBeenCalledWith(
       env,

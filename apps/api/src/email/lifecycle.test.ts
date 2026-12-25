@@ -45,7 +45,7 @@ describe('welcomeOnSighting', () => {
 
   it('sends the welcome + stamps it on a new sighting', async () => {
     vi.mocked(recordSighting).mockResolvedValue(true);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await welcomeOnSighting(env, 'u', 'a@b.com');
     expect(sendEmail).toHaveBeenCalledOnce();
     expect(markStageSent).toHaveBeenCalledWith(env, 'u', 'welcome');
@@ -59,7 +59,7 @@ describe('welcomeOnSighting', () => {
 
   it('does not stamp when the send fails (so the cron retries)', async () => {
     vi.mocked(recordSighting).mockResolvedValue(true);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: false });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: false, held: false });
     await welcomeOnSighting(env, 'u', 'a@b.com');
     expect(markStageSent).not.toHaveBeenCalled();
     expect(recordSendFailure).toHaveBeenCalledWith(env, 'u');
@@ -90,7 +90,7 @@ describe('runLifecycleSweep', () => {
       .mockResolvedValue([]);
     vi.mocked(dueForActivation).mockResolvedValue([]);
     vi.mocked(dueForWinback).mockResolvedValue([]);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await runLifecycleSweep(env);
     expect(sendEmail).toHaveBeenCalledOnce();
     expect(markStageSent).toHaveBeenCalledWith(env, 'u1', 'welcome');
@@ -101,7 +101,7 @@ describe('runLifecycleSweep', () => {
     vi.mocked(dueForActivation).mockResolvedValue([{ ownerId: 'u2', email: 'c@d.com' }]);
     vi.mocked(dueForWinback).mockResolvedValue([]);
     vi.mocked(getNotificationPrefs).mockResolvedValue({ notifyTips: true } as never);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await runLifecycleSweep(env);
     expect(sendEmail).toHaveBeenCalledOnce();
     expect(markActivationSent).toHaveBeenCalledWith(env, 'u2');
@@ -124,7 +124,7 @@ describe('runLifecycleSweep', () => {
     vi.mocked(dueForActivation).mockResolvedValue([]);
     vi.mocked(dueForWinback).mockResolvedValue([{ ownerId: 'u3', email: 'e@f.com' }]);
     vi.mocked(getNotificationPrefs).mockResolvedValue({ notifyTips: true } as never);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await runLifecycleSweep(env);
     expect(sendEmail).toHaveBeenCalledOnce();
     expect(markWinbackSent).toHaveBeenCalledWith(env, 'u3');
@@ -148,7 +148,7 @@ describe('runLifecycleSweep', () => {
     vi.mocked(dueForActivation).mockResolvedValue([{ ownerId: 'u7', email: 'dead@y.test' }]);
     vi.mocked(dueForWinback).mockResolvedValue([{ ownerId: 'u8', email: 'dead@z.test' }]);
     vi.mocked(getNotificationPrefs).mockResolvedValue({ notifyTips: true } as never);
-    vi.mocked(sendEmail).mockResolvedValue({ sent: false });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: false, held: false });
     vi.mocked(recordSendFailure).mockResolvedValue(1);
     await runLifecycleSweep(env);
     expect(markStageSent).not.toHaveBeenCalled();
