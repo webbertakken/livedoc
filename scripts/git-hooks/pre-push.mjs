@@ -99,7 +99,7 @@ export function prePushPlan(changedFiles, coverageFilters) {
 }
 
 /**
- * The local shas of the branches a push sends: git writes one line per ref,
+ * The local shas a push sends to branches, whatever it calls them here (`HEAD`, a sha): git writes one line per ref,
  * `<local ref> <local sha> <remote ref> <remote sha>`. Deletions and tags carry nothing to check.
  * @param {string} stdin
  * @returns {string[]}
@@ -109,8 +109,8 @@ export function pushedShas(stdin) {
     .split('\n')
     .map((line) => line.trim().split(/\s+/))
     .filter(
-      ([localRef, localSha]) =>
-        localRef?.startsWith('refs/heads/') && localSha && !ZERO_SHA.test(localSha),
+      ([, localSha, remoteRef]) =>
+        remoteRef?.startsWith('refs/heads/') && localSha && !ZERO_SHA.test(localSha),
     )
     .map(([, localSha]) => /** @type {string} */ (localSha));
 }
