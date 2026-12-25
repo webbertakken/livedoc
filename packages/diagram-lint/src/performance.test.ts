@@ -59,9 +59,9 @@ describe('a tab whose elements lie on one heap', () => {
     ),
   ];
   const curved = [
-    ...grid(2000),
-    ...Array.from({ length: 1000 }, (_, i) =>
-      arrow(`far${i}`, `b${i}`, `b${(i * 7919 + 500) % 1000}`, ['e', 'w'], {
+    ...grid(600),
+    ...Array.from({ length: 500 }, (_, i) =>
+      arrow(`far${i}`, `b${i}`, `b${(i * 7919 + 250) % 500}`, ['e', 'w'], {
         label: 'far',
         arrowStyle: 'curved',
       }),

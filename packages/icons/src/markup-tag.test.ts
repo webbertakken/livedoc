@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markup } from './markup-tag';
+import { MarkupTooLargeError, markup, markupWithin } from './markup-tag';
 import { xmlEscape } from './xml';
 
 const malformed = (value: unknown) => value as number;
@@ -49,5 +49,31 @@ describe('markup', () => {
 
   it('shows a number that is none, so a test can catch it', () => {
     expect(markup`<line x1="${Number.NaN}"/>`).toBe('<line x1="NaN"/>');
+  });
+});
+
+describe('markupWithin', () => {
+  const row = (label: string) => markup`<text x="${label}">${'word'}</text>`;
+
+  it('gives back what is written while it stays inside', () => {
+    expect(markupWithin(100, () => row('1') + row('2'))).toBe(row('1') + row('2'));
+  });
+
+  it('stops where the templates have written more, and counts afresh after', () => {
+    expect(() => markupWithin(20, () => row('1') + row('2'))).toThrow(MarkupTooLargeError);
+    expect(row('3').length).toBeGreaterThan(20);
+    expect(markupWithin(40, () => row('4'))).toBe(row('4'));
+  });
+
+  it('counts attributes, and never what a template holds twice', () => {
+    expect(() => markupWithin(50, () => row('x'.repeat(100)))).toThrow(MarkupTooLargeError);
+    const held = 'y'.repeat(100);
+    expect(markupWithin(50, () => markup`<g>${held}</g>`)).toContain(held);
+  });
+
+  it('lets an outer count hold inside it', () => {
+    expect(() => markupWithin(20, () => markupWithin(1000, () => row('1') + row('2')))).toThrow(
+      MarkupTooLargeError,
+    );
   });
 });

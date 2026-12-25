@@ -22,7 +22,7 @@ function layerPixels(d: string, pixelsPerUnit: number): number {
     isX = !isX;
   }
   const area = Math.max(0, x1 - x0) * Math.max(0, y1 - y0) * pixelsPerUnit ** 2;
-  return MASK_BASE_PIXELS + (Number.isFinite(area) ? area : 0);
+  return MASK_BASE_PIXELS + area;
 }
 
 /** The drawing with as many of its lines' breaks as `most` layer pixels pay for, at `pixelsPerUnit`. */
