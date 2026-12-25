@@ -12,7 +12,8 @@ import { MarkupTooLargeError, markupWithin } from '@livedoc/icons/markup-tag';
 export type Picture =
   | { type: 'svg'; body: string }
   | { type: 'png'; body: Uint8Array }
-  | { type: 'file'; body: Uint8Array }
+  // A download (a spreadsheet's, a text document's), kept as a picture is, with what its answer says about it.
+  | { type: 'file'; body: Uint8Array; headers?: Record<string, string> }
   | { type: 'too-large' };
 
 export const TOO_LARGE: Picture = { type: 'too-large' };
