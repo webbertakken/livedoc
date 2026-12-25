@@ -14,4 +14,5 @@ export { ownComment, ownThreadChange, ownThreadStart } from './comment-thread-ow
 export { deleteRange, VersionSnapshots, type DeleteSet } from './versions/version-snapshots';
 export { deletionsOfUpdate, withoutDeletedContent } from './without-deleted-content';
 export { STACK_ITEM_FIELDS, UndoSteps, type UndoStep } from './versions/undo-step';
-export { CopiedThreads, type CopiedReviewChoice } from './copied-threads';
+export { LivePast } from './live-past';
+export { CopiedThreads, WHOLE_REVIEW, type CopiedReviewChoice } from './copied-threads';

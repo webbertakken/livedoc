@@ -1019,7 +1019,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Text documents',
     summary:
-      "A text document's live state as one Yjs update: the seed merged with every update the room stored; with since, only what it holds beyond that state vector. Its own state vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 text_document_not_found when the tab is absent or another kind. Read access.",
+      "A text document's live state as one Yjs update: the seed merged with every update the room stored, what was deleted left out for anybody but an Editor; with since, only what it holds beyond that state vector. Its own state vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 text_document_not_found when the tab is absent or another kind. Read access.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1185,7 +1185,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "A PDF document's live changes as one Yjs update: everything changed since its stored file, whose key rides X-Stored-File (fetch it from /documents/{id}/files/{key}), the tab's revision as its ETag, read with the state; with since, only what lies beyond that state vector. The state's own vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 pdf_not_found when the tab is absent or another kind. Read access.",
+      "A PDF document's live changes as one Yjs update: everything changed since its stored file, what the reader's level sees in no version left out, whose key rides X-Stored-File (fetch it from /documents/{id}/files/{key}), the tab's revision as its ETag, read with the state; with since, only what lies beyond that state vector. The state's own vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 pdf_not_found when the tab is absent or another kind. Read access.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [

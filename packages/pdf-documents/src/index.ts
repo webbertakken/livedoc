@@ -188,6 +188,7 @@ export {
   type PdfStoredAsking,
   type PdfStoredRoom,
 } from './replace-stored-file';
+export { WHOLE_REVIEW } from '@livedoc/live-updates';
 export { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread, type PdfThreadBody } from './threads';
 export {
   PDF_REVIEW_STATES,

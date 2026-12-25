@@ -75,7 +75,7 @@ import {
   type ViewerCopyReader,
   type ViewerCopyState,
 } from '../text-documents/room-viewer-copies';
-import { viewerOpOf, type ViewerOps } from './room-viewer-ops';
+import { lastStaleOnly, readerOpOf, type ForReaders, type ReaderOps } from './room-reader-ops';
 import { getTab } from '../db/tabs';
 import { tabShowsEveryCard } from '@livedoc/items';
 import { RoomScopedStructure } from '../room-scoped-structure';
@@ -290,9 +290,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private readonly sheetNotices: RoomSheetNotices | null;
   // The text document tabs' Viewer copies (live-editing-and-storage.md "A Viewer's copy"); none without storage.
   private readonly viewerCopies: RoomViewerCopies | null;
-  // What Viewers receive in place of each sequenced op (room-viewer-ops.ts), and which sockets are a Viewer's.
-  private readonly viewerOps: ViewerOps = new WeakMap();
-  private readonly viewerSockets = new WeakMap<WebSocket, boolean>();
+  // What everybody but an Editor receives in place of each sequenced op (room-reader-ops.ts), and each socket's level.
+  private readonly readerOps: ReaderOps = new WeakMap();
+  private readonly socketLevels = new WeakMap<WebSocket, AccessLevel>();
   // The same, by the op kind a kind's replacement is asked with.
   private readonly liveTabReplacements: ReadonlyMap<string, RoomLiveTabs>;
   // Whom the rows written here are charged to, and whether they may write more (written-rows/room-rows.ts).
@@ -407,8 +407,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
           env: roomEnv,
           enqueue: (step) => this.queueTabWrite(step),
           enqueueGathering: (step) => this.queueGathering(step),
-          sequence: (from, op, except, forViewers) =>
-            this.sequenceMutation(from, op, except, forViewers),
+          sequence: (from, op, except, forReaders) =>
+            this.sequenceMutation(from, op, except, forReaders),
           sendTo: (ws, payload) => this.sendTo(ws, payload),
           position: () => ({ epoch: this.epoch, seq: this.seq }),
           // Who wrote what, for a text document's versions and its notification window's removals.
@@ -874,8 +874,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       const told = linkOpFor(payload.op, this.readSession(ws), this.isViewer(ws));
       return told && JSON.stringify({ ...payload, op: told });
     }
-    // A Viewer receives a text document's copy, never the document (room-viewer-ops.ts).
-    const seen = this.isViewer(ws) ? viewerOpOf(payload.op, this.viewerOps, 'drop') : payload.op;
+    // Below an Editor, never what a live tab's update deleted of its own (room-reader-ops.ts).
+    const seen = readerOpOf(payload.op, this.levelOf(ws), { forReaders: this.readerOps });
     if (seen === null) return null;
     const scope = this.scopeOf(ws);
     const op = scope === null ? seen : opForScope(seen, scope, drawingOf);
@@ -896,14 +896,18 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private drawingReader(): DrawingOf {
     return storedDrawingOf(this.content.tabStore());
   }
-  // Whether a socket is a Viewer's: its server-verified level, an unknown one read as a Viewer's (share-roles.md I2).
-  // Fixed for the life of the session (a changed level closes it), so read once per socket.
-  private isViewer(ws: WebSocket): boolean {
-    const known = this.viewerSockets.get(ws);
+  // A socket's server-verified level, an unknown one read as a Viewer's (share-roles.md I2). Fixed for the life of the
+  // session (a changed level closes it), so read once per socket.
+  private levelOf(ws: WebSocket): AccessLevel {
+    const known = this.socketLevels.get(ws);
     if (known !== undefined) return known;
-    const viewer = parseStoredLevel(this.readSession(ws)?.verifiedRole) === 'view';
-    this.viewerSockets.set(ws, viewer);
-    return viewer;
+    const level = parseStoredLevel(this.readSession(ws)?.verifiedRole);
+    this.socketLevels.set(ws, level);
+    return level;
+  }
+
+  private isViewer(ws: WebSocket): boolean {
+    return this.levelOf(ws) === 'view';
   }
 
   private scopeOf(ws: WebSocket): string | null {
@@ -985,15 +989,15 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Put a mutation into the ordered stream: a seq, the catch-up log, every
   // socket but the sender's, and the ledger. One path for a peer's op and for
   // one the worker made (docs/specs/012-collaboration/collab-race-hardening.md), so the two can't drift. Returns the seq.
-  // `forViewers`: what Viewers receive in place of the op (room-viewer-ops.ts), where the op is a text document's.
+  // `forReaders`: what everybody but an Editor receives in place of the op (room-reader-ops.ts), where it is a live
+  // tab's.
   private sequenceMutation(
     from: string,
     op: unknown,
     except?: WebSocket,
-    forViewers?: unknown,
+    forReaders?: ForReaders,
   ): number {
-    if (forViewers !== undefined && typeof op === 'object' && op !== null)
-      this.viewerOps.set(op, forViewers);
+    if (forReaders && typeof op === 'object' && op !== null) this.readerOps.set(op, forReaders);
     const seq = ++this.seq;
     this.persistOrder();
     this.opLog.push({ seq, from, op });
@@ -1423,13 +1427,13 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       { epoch, lastSeq },
       { epoch: this.epoch, seq: this.seq, opLog: this.opLog },
     );
-    // A tab-scoped session replays its own tab and its drawing tabs only, like the live relay; a Viewer its text
-    // documents' copies, or their tabs' `stale` where the copy's ops are gone.
+    // A tab-scoped session replays its own tab and its drawing tabs only, like the live relay; everybody but an
+    // Editor a live tab's `stale`, once a tab, and reads its state then.
     const scope = this.scopeOf(ws);
-    const viewer = this.isViewer(ws);
+    const level = this.levelOf(ws);
     const drawingOf = this.drawingReader();
     const visible = ops.flatMap((o) => {
-      const seen = viewer ? viewerOpOf(o.op, this.viewerOps, 'stale') : o.op;
+      const seen = readerOpOf(o.op, level, { forReaders: this.readerOps, replayed: true });
       const op = seen === null || scope === null ? seen : opForScope(seen, scope, drawingOf);
       if (op === null) return [];
       return [op === o.op ? o : { ...o, op }];
@@ -1438,7 +1442,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       kind: 'catchup',
       epoch: this.epoch,
       seq: this.seq,
-      ops: visible,
+      ops: level === 'edit' ? visible : lastStaleOnly(visible),
       resync,
     };
     try {

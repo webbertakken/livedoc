@@ -782,6 +782,10 @@ director, 2026-11-27). Only where the host has email configured
 | **Participant** | Add, reply, resolve, react, mention | Make (D7), reply, reject own (one or all mine); never accept; review and preview | None, Editors only       |
 | **Viewer**      | None, as Google's Viewer            | None: drawn as not yet made, no cards or panels, as Google's Viewer              | None, as Google's Viewer |
 
+Whoever sees no versions receives nothing they are drawn from: a Participant's page holds the document without what was
+deleted in it, and an Editor's all that was ever written
+([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
+
 ### What a Viewer receives
 
 A Viewer sees no comments and no suggestions, as someone Google lets only view (director, 2026-11-27). Hiding them in
