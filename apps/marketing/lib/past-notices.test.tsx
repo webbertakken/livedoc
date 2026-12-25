@@ -26,7 +26,9 @@ describe('PAST_NOTICES', () => {
     const notice = PAST_NOTICES.find((n) => n.id === 'spreadsheet-edits-before-leaving')!;
     const { container } = render(<p>{notice.body}</p>);
     const text = container.textContent ?? '';
-    const shown = SAVE_STATUS_WORDS.filter((w) => w !== 'Saved in This Browser');
+    // The notice names what a spreadsheet saved to LiveDoc showed on its day: not This Browser's, nor the pause.
+    const others = ['Saved in This Browser', 'Saving is paused'];
+    const shown = SAVE_STATUS_WORDS.filter((w) => !others.includes(w));
     expect(shown).toHaveLength(4);
     for (const words of shown) expect(text).toContain(`“${words}”`);
     expect(container.querySelector('a')?.getAttribute('href')).toBe(CONTACT_FORM_URL);
