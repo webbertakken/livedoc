@@ -1,17 +1,18 @@
 // The one thing a picture's Exif says that decides how it is drawn: which way up it lies
 // (docs/specs/009-elements/images.md "What a stored picture holds"). Read out of the camera's block, and written as a
 // block that holds nothing else.
-import { asciiBytes, tag, u16be, u16le, u32be, u32le } from '../image-bytes';
+import { asciiBytes, tag, u16be, u16le, u32be, u32le } from "../image-bytes";
 
 const ORIENTATION_TAG = 0x0112;
-const UPRIGHT = 1;
+/** The orientation of a picture that stands as its pixels do. */
+export const UPRIGHT = 1;
 /** An entry of a TIFF directory: its tag, type, count and value. */
 const ENTRY_BYTES = 12;
 
 /** The orientation a TIFF block names, 1 to 8; 1 (upright) where it names none that can be read. */
 export function orientationOf(tiff: Uint8Array): number {
-  const big = tag(tiff, 0, 'MM');
-  if (!big && !tag(tiff, 0, 'II')) return UPRIGHT;
+  const big = tag(tiff, 0, "MM");
+  if (!big && !tag(tiff, 0, "II")) return UPRIGHT;
   const u16 = big ? u16be : u16le;
   const directory = (big ? u32be : u32le)(tiff, 4);
   if (!(directory + 2 <= tiff.length)) return UPRIGHT;
@@ -32,5 +33,5 @@ export const orientationOnly = (tiff: Uint8Array): number[] | null => {
   if (orientation === UPRIGHT) return null;
   // One directory at 8, with one entry: the orientation, one SHORT.
   const directory = [0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0];
-  return [...asciiBytes('MM'), 0, 0x2a, 0, 0, 0, 8, ...directory];
+  return [...asciiBytes("MM"), 0, 0x2a, 0, 0, 0, 8, ...directory];
 };

@@ -1,25 +1,18 @@
 // Test doubles for the pipeline's DOM seam (not shipped: imported by tests only).
 
-import type { DecodedImage, ImageCodec } from './types';
+import { gif, gifFrame, jpegOfSize, pngOfSize, webpOfSize } from "@livedoc/api-schema/testing-photos";
+import type { DecodedImage, ImageCodec } from "./types";
 
-export const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13];
-const JPEG_HEAD = [0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1];
-const WEBP_HEAD = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
-const GIF_HEAD = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0];
-
-const HEAD_BY_TYPE: Record<string, number[]> = {
-  'image/png': PNG_HEAD,
-  'image/jpeg': JPEG_HEAD,
-  'image/webp': WEBP_HEAD,
-  'image/gif': GIF_HEAD,
+const OF_SIZE: Record<string, (size: number) => Uint8Array<ArrayBuffer>> = {
+  "image/png": pngOfSize,
+  "image/jpeg": jpegOfSize,
+  "image/webp": webpOfSize,
+  "image/gif": () => gif(gifFrame),
 };
 
-// A blob of `size` bytes that sniffs as `type`.
+// A blob of `size` bytes that holds a picture of that type (a GIF, its own few); of any other type, zeros.
 export function fakeImageBlob(type: string, size: number): Blob {
-  const head = HEAD_BY_TYPE[type] ?? [];
-  const bytes = new Uint8Array(Math.max(size, head.length));
-  bytes.set(head);
-  return new Blob([bytes], { type });
+  return new Blob([OF_SIZE[type]?.(size) ?? new Uint8Array(size)], { type });
 }
 
 type FakeCodecOptions = {
@@ -47,8 +40,8 @@ export function fakeCodec(opts: FakeCodecOptions = {}) {
     },
     async encode(_image, width, height, type) {
       calls.encode.push({ type, width, height });
-      const encodable = opts.encodable ?? ['image/webp', 'image/png', 'image/jpeg'];
-      const outType = encodable.includes(type) ? type : 'image/png';
+      const encodable = opts.encodable ?? ["image/webp", "image/png", "image/jpeg"];
+      const outType = encodable.includes(type) ? type : "image/png";
       const size = opts.encodedSize ? opts.encodedSize(outType, width, height) : 1000;
       if (size === null) return null;
       return fakeImageBlob(outType, size);
