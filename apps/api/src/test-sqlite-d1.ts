@@ -194,7 +194,13 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
           return {
             results,
             success: true,
-            meta: { rows_written: totalChanges(sql) - before, size_after: databaseBytes() },
+            meta: {
+              rows_written: totalChanges(sql) - before,
+              // Asked only by who reads it: every read of every test passes here.
+              get size_after() {
+                return databaseBytes();
+              },
+            },
           };
         }
         const res = prepared.run(...args);

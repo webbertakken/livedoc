@@ -192,6 +192,8 @@ describe('listRemarkableSyncedDocuments', () => {
     );
     for (let i = 0; i < REMARKABLE_SYNCED_MAX_DOCUMENTS + 1; i++)
       insertDoc.run(`d${i}`, T0 + i, T0);
+    // What a thousand rooms would tell D1 is not read here, and telling it takes seconds.
+    db.sql.exec('DELETE FROM outbox');
 
     const answer = await listRemarkableSyncedDocuments(db.env, 'owner');
 
