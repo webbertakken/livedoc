@@ -50,25 +50,17 @@ export async function deleteAccount(
   // that wipe would otherwise destroy shared team work, and the dead
   // account id would linger as a ghost (or sole-admin-blocking) member.
   await detachUserFromTeams(env, ownerId);
-  // R2 cleanup first. Enumerate the owner's image ids while the
-  // index row still exists, then delete each from R2. If R2 is
-  // unbound (self-host without R2), skip silently: the index rows
-  // come out via the DELETE FROM images below regardless. R2's
-  // batch delete takes up to 1000 keys per call which is well
-  // above any realistic per-owner gallery cap.
-  const imageRows = await env.DB.prepare('SELECT id FROM images WHERE owner_id = ?')
-    .bind(ownerId)
-    .all<{ id: string }>();
-  const imageIds = (imageRows.results ?? []).map((r) => r.id);
-  if (env.IMAGES && imageIds.length > 0) {
-    await env.IMAGES.delete(imageIds);
-  }
-  const imagesRes = await env.DB.prepare('DELETE FROM images WHERE owner_id = ?')
-    .bind(ownerId)
-    .run();
+  // The buckets first, while the rows that name their objects still exist. What was put there as a guest goes too
+  // (docs/specs/015-api/api.md "Owner-keyed data"): signing up leaves on the guest id what both had.
+  const former = await formerIdentities(env, ownerId);
+  const imageChanges = await deleteImagesOf(env, ownerId);
   // The blob store (docs/specs/006-document/blob-store.md): the owner's rows and uploads, and the objects no other
   // owner's row names.
-  const blobs = await forgetOwnerBlobs(env, ownerId);
+  let blobs = await forgetOwnerBlobs(env, ownerId);
+  for (const guestId of former.own) {
+    await deleteImagesOf(env, guestId);
+    blobs += await forgetOwnerBlobs(env, guestId);
+  }
   console.info(`[blob-store] account-closed blobs=${blobs}`);
   // Document SVG snapshots (docs/specs/006-document/document-snapshots.md) live in R2 under thumb/<documentId>,
   // keyed off the document id rather than carried on a D1 row, so — like
@@ -179,7 +171,7 @@ export async function deleteAccount(
   // bug_reports (docs/specs/016-platform/bug-reports.md "Screenshots"): their reports not yet filed, and every
   // screenshot they sent, filed or not.
   await env.DB.prepare('DELETE FROM bug_reports WHERE owner_id = ?').bind(ownerId).run();
-  await deleteBugScreenshotsOf(env, ownerId);
+  for (const id of [ownerId, ...former.all]) await deleteBugScreenshotsOf(env, id);
   // abuse_reports (docs/specs/016-platform/abuse-reports.md "Privacy"): their abuse reports not yet filed.
   await env.DB.prepare('DELETE FROM abuse_reports WHERE owner_id = ?').bind(ownerId).run();
   // agent_changesets (docs/specs/024-agents/agent-changesets.md, CS27): those on their own documents go with the
@@ -199,8 +191,43 @@ export async function deleteAccount(
   return {
     documents: documentsRes.meta.changes ?? 0,
     folders: foldersRes.meta.changes ?? 0,
-    images: imagesRes.meta.changes ?? 0,
+    images: imageChanges,
   };
+}
+
+// The guest ids this account used to be. `own` leaves out one that another account was too (one browser, two
+// accounts): what stayed on it may be the other's, whose documents show it.
+async function formerIdentities(
+  env: Env,
+  ownerId: string,
+): Promise<{ all: string[]; own: string[] }> {
+  const rows = await env.DB.prepare(
+    `SELECT a.alias_id AS id,
+            EXISTS (SELECT 1 FROM owner_aliases o
+                     WHERE o.alias_id = a.alias_id AND o.owner_id <> a.owner_id) AS shared
+       FROM owner_aliases a WHERE a.owner_id = ?`,
+  )
+    .bind(ownerId)
+    .all<{ id: string; shared: number }>();
+  const former = rows.results ?? [];
+  return {
+    all: former.map((r) => r.id),
+    own: former.filter((r) => !r.shared).map((r) => r.id),
+  };
+}
+
+// An owner's gallery: the objects, then the rows. Without a bucket (a self-host) there are rows alone.
+async function deleteImagesOf(env: Env, ownerId: string): Promise<number> {
+  const rows = await env.DB.prepare('SELECT id FROM images WHERE owner_id = ?')
+    .bind(ownerId)
+    .all<{ id: string }>();
+  const ids = (rows.results ?? []).map((r) => r.id);
+  if (env.IMAGES) {
+    for (let at = 0; at < ids.length; at += R2_DELETE_CHUNK)
+      await env.IMAGES.delete(ids.slice(at, at + R2_DELETE_CHUNK));
+  }
+  const gone = await env.DB.prepare('DELETE FROM images WHERE owner_id = ?').bind(ownerId).run();
+  return gone.meta.changes ?? 0;
 }
 
 // Owner-id migration. Reassigns every guest-holdable owner-keyed row

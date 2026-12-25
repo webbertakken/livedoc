@@ -224,8 +224,7 @@ unknown or expired key, or an unconfigured host, gets the same `404` `screenshot
 default-src 'none'`. Agents read it with their token the same way.
 
 The bucket expires every object 90 days after upload (an R2 lifecycle rule). Deleting an account deletes its stored
-reports and its screenshots (the objects under its reporter tag). A screenshot sent as a guest who later signed up stays
-under the guest's tag until it expires.
+reports and every screenshot its owner sent, filed or not, also those sent as a guest before signing up.
 
 ## Self-hosting
 
