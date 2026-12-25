@@ -4,15 +4,15 @@
 // every account has a verified email. better-auth's client is loaded only when someone gets this far.
 
 import { authErrorCopy } from '@/lib/auth-errors';
+import { askForSignInCode, type CodeAnswer } from '@/lib/sign-in-code-request';
 
-// Sends a code to the account's email. Null when sent, else the sentence to show.
-export async function sendReverifyCode(email: string): Promise<string | null> {
+// Sends a code to the account's email.
+export async function sendReverifyCode(email: string): Promise<CodeAnswer> {
   try {
     const { authClient } = await import('@/lib/auth-client');
-    const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
-    return error ? authErrorCopy(error) : null;
+    return await askForSignInCode(authClient, email);
   } catch (err) {
-    return authErrorCopy(err);
+    return { kind: 'failed', error: authErrorCopy(err) };
   }
 }
 

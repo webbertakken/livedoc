@@ -31,7 +31,7 @@ async function signInThroughPage(
   await page.getByRole('button', { name: 'Send code' }).click();
   const code = await readSignInCode(context.request, baseURL, email, since);
   // The sixth digit signs in by itself, as typing or pasting the code does.
-  await page.getByLabel('6-digit code').fill(code);
+  await page.getByLabel('8-character code').fill(code);
   // A returning person lands on the Explorer (POST_AUTH_SIGNIN_DEFAULT), which opens on Home.
   await expect(page).toHaveURL(/\/explorer\/home\/?$/);
 }

@@ -174,6 +174,9 @@ export type Env = {
   // Resend API key (docs/specs/014-identity/transactional-email.md): the email transport when no `EMAIL` binding
   // exists (email/transport.ts). `wrangler secret put RESEND_API_KEY`; `apps/api/.dev.vars` locally.
   RESEND_API_KEY?: string;
+  // The emails a day the provider sends (docs/specs/014-identity/transactional-email.md "Ceilings"): each kind of
+  // email somebody else can cause takes at most a share of it. Unset: 1000, a new Cloudflare Email Service account's.
+  EMAIL_DAILY_LIMIT?: string;
   // Cloudflare Email Service's send_email binding: the preferred email transport (email/transport.ts).
   EMAIL?: { send: (message: Record<string, unknown>) => Promise<{ messageId: string }> };
   // "1" on previews and in the local e2e stack: every email is kept in `email_outbox` instead of being sent,
@@ -192,10 +195,8 @@ export type Env = {
   // Google sign-in: the OAuth client (a var) and its secret. Separate from the Drive mirror's client.
   GOOGLE_AUTH_CLIENT_ID?: string;
   GOOGLE_AUTH_CLIENT_SECRET?: string;
-  // Sign-in rate limits: every POST under /api/auth per IP, and code sends per
-  // address. Absent bindings (self-host) allow.
+  // Sign-in rate limit: every POST under /api/auth per IP. An absent binding (self-host) allows.
   AUTH_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
-  AUTH_EMAIL_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
   // Public origin of the deployment: links in emails, and sign-in's base URL and token issuer. Defaults to
   // "https://docs.nu" for emails; sign-in is off without it.
   APP_BASE_URL?: string;

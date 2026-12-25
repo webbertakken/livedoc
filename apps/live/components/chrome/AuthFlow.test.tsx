@@ -64,9 +64,63 @@ describe('AuthFlow', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
     });
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } });
+      fireEvent.change(screen.getByLabelText('8-character code'), {
+        target: { value: 'k7qm-4xpb' },
+      });
     });
     expect(replace).toHaveBeenCalledWith('/explorer');
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  const askForCode = async () => {
+    render(<AuthFlow kind="sign-in" />);
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    });
+  };
+
+  it('still takes the last code when no new one can be sent, and says when one can', async () => {
+    const nextAt = Date.now() + 40 * 60_000;
+    authClient.emailOtp.sendVerificationOtp.mockResolvedValue({
+      error: { code: 'CODES_USED_UP', status: 429, nextAt },
+    });
+
+    await askForCode();
+
+    expect(screen.getByText(/was sent several codes already/)).toBeTruthy();
+    const again = screen.getByRole('button', { name: /^Send a new code (tomorrow )?at / });
+    expect((again as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('8-character code'), {
+        target: { value: 'K7QM-4XPB' },
+      });
+    });
+    expect(authClient.signIn.emailOtp).toHaveBeenCalledWith({
+      email: 'ada@example.com',
+      otp: 'K7QM4XPB',
+    });
+  });
+
+  it('says when a new address can ask again, without claiming to know whether this is one', async () => {
+    authClient.emailOtp.sendVerificationOtp.mockResolvedValue({
+      data: { success: true, newAddressesFrom: Date.now() + 60_000 },
+      error: null,
+    });
+
+    await askForCode();
+
+    expect(screen.getByText(/If yours has no account yet, no code comes now/)).toBeTruthy();
+  });
+
+  it('stays on the email when the code could not be sent', async () => {
+    authClient.emailOtp.sendVerificationOtp.mockResolvedValue({
+      error: { code: 'EMAIL_SEND_FAILED', status: 502 },
+    });
+
+    await askForCode();
+
+    expect(screen.getByText(/couldn't send the code/)).toBeTruthy();
+    expect(screen.getByLabelText('Email')).toBeTruthy();
   });
 });

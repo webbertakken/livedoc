@@ -12,7 +12,7 @@ import { expect } from '../fixtures';
 const CLIENT_ADDRESS_COOKIE = 'e2e-client-address';
 // The session cookie's name (better-auth's `session_token` under the api's `livedoc` cookie prefix).
 const SESSION_COOKIE = /^livedoc\./;
-const SIGN_IN_CODE = /^(\d{6}) /;
+const SIGN_IN_CODE_SUBJECT = /^(\S+) is your LiveDoc code$/;
 
 export type SignInOptions = {
   // The run's base URL (the `baseURL` fixture): the live origin, which better-auth checks every POST against.
@@ -86,7 +86,7 @@ export async function readSignInCode(
         );
         if (!res.ok()) return `outbox ${res.status()}`;
         const mail = (await res.json()) as { subject: string; createdAt: number };
-        const match = SIGN_IN_CODE.exec(mail.subject);
+        const match = SIGN_IN_CODE_SUBJECT.exec(mail.subject);
         if (!match || mail.createdAt < since) return 'no new code yet';
         code = match[1]!;
         return 'code';

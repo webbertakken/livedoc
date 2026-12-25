@@ -287,6 +287,8 @@ The worker picks the first transport it has (`apps/api/src/email/transport.ts`):
 
 Optional knobs (plain `[vars]`):
 
+- `EMAIL_DAILY_LIMIT`: the emails a day your provider sends, 1000 when unset. Sign-in codes to addresses without an
+  account take at most a fifth of it.
 - `EMAIL_FROM`: the From identity, `LiveDoc <hello@docs.nu>` by default. Must be on your sending domain.
 - `EMAIL_DAILY_LIMIT`: the emails a day your provider sends for you, `1000` by default. Set it when yours sends fewer: the [ceilings](../specs/014-identity/transactional-email.md#ceilings) that keep room for sign-in codes are shares of it.
 - `APP_BASE_URL`: public origin for links in emails (and sign-in's base URL), `https://docs.nu` by default.

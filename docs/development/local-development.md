@@ -126,7 +126,7 @@ EMAIL_OUTBOX=1
 Restart `pnpm dev` and sign in **through the router on port 4000** (`http://localhost:4000/sign-in`): the session
 cookie belongs to the api, so the page and the api must share an origin, which only the router gives you locally. Type
 any email, choose **Send code**, and follow the code step's **This preview sends no email: see the code** link (or open
-`http://localhost:4000/api/preview/outbox?to=<email>`): the subject starts with the 6-digit code. The first code for
+`http://localhost:4000/api/preview/outbox?to=<email>`): the subject starts with the code. The first code for
 an address creates its account.
 
 To add **Continue with Google**, create a Google OAuth client (web application) with

@@ -51,7 +51,7 @@ export function StuckCanvas() {
 }
 
 /** The sign-in code step in an error state: the error above the form, the
- *  one six-digit field, Sign in, and the Use a different email / Send a new code row. */
+ *  one field for the code, Sign in, and the Use a different email / Send a new code row. */
 export function SignInError() {
   return (
     <Scene w={420} h={250} bg="plain">
@@ -95,7 +95,7 @@ export function SignInError() {
           strokeWidth={1.5}
         />
         <Label x={210} y={128} anchor="middle" size={12} weight={600} tone="strong">
-          1 2 4 9 0 7
+          K7QM-4XPB
         </Label>
         <Button x={114} y={156} w={192} h={28} label="Sign in" variant="primary" />
         <Label x={160} y={210} anchor="middle" size={9} weight={600} tone="muted">

@@ -7,7 +7,6 @@ import { MIN_SECRET_LENGTH, versionedSecrets } from './identity-config';
 
 const enc = new TextEncoder();
 const HKDF_SALT = enc.encode('livedoc');
-const HKDF_INFO = enc.encode('livedoc-guest-id');
 
 // Which secret the key derives from. A guest's signature lives in its browser for good, so the key must outlast a
 // rotation of the sign-in secret, or every guest would be locked out of their own documents by one. The rule is
@@ -34,12 +33,13 @@ export function guestKeySecret(env: Env): string | null {
 // One derivation per secret per isolate: guest requests are the hot path (an editor autosaves every ~600 ms).
 let cached: { secret: string; key: Promise<CryptoKey> } | null = null;
 
-async function deriveGuestKey(secret: string): Promise<CryptoKey> {
+// `purpose` keeps two keys of one secret apart, so neither ever signs the other's bytes.
+export async function deriveSigningKey(secret: string, purpose: string): Promise<CryptoKey> {
   const ikm = await crypto.subtle.importKey('raw', enc.encode(secret), 'HKDF', false, [
     'deriveKey',
   ]);
   return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: HKDF_SALT, info: HKDF_INFO },
+    { name: 'HKDF', hash: 'SHA-256', salt: HKDF_SALT, info: enc.encode(purpose) },
     ikm,
     { name: 'HMAC', hash: 'SHA-256', length: 256 },
     false,
@@ -50,6 +50,7 @@ async function deriveGuestKey(secret: string): Promise<CryptoKey> {
 export async function guestSigningKey(env: Env): Promise<CryptoKey | null> {
   const secret = guestKeySecret(env);
   if (!secret) return null;
-  if (cached?.secret !== secret) cached = { secret, key: deriveGuestKey(secret) };
+  if (cached?.secret !== secret)
+    cached = { secret, key: deriveSigningKey(secret, 'livedoc-guest-id') };
   return cached.key;
 }

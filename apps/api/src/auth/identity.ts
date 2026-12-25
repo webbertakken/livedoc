@@ -12,9 +12,15 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { routeGoogleTokenCallsToFake } from './fake-google-route';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { jwt } from 'better-auth/plugins/jwt';
+import { newSignInCode, normaliseSignInCode, sha256Base64Url } from '@livedoc/api-schema';
 import { generateAccountId } from './account-id';
 import { identityConfigOf, reportIdentityConfig, versionedSecrets } from './identity-config';
-import { identityHooks, sendSignInCode } from './identity-hooks';
+import {
+  identityHooks,
+  sendCodeToAccount,
+  sendSignInCode,
+  type AdmittedCode,
+} from './identity-hooks';
 import { identityLogger } from './identity-logger';
 import type { Env } from '../types';
 
@@ -28,7 +34,6 @@ export const SESSION_TOKEN_TTL_S = 900;
 // The session-token key rotates every 90 days and the old one verifies for 30 more (D18).
 export const JWKS_ROTATION_S = 7_776_000;
 export const JWKS_GRACE_S = 2_592_000;
-export const EMAIL_CODE_LENGTH = 6;
 export const EMAIL_CODE_TTL_S = 300;
 export const EMAIL_CODE_ATTEMPTS = 3;
 // The email-otp plugin's routes LiveDoc never calls (docs/specs/014-identity/auth-and-guest-access.md "Sign-in methods").
@@ -68,15 +73,16 @@ function randomId(): string {
 
 export type ExecutionContextLike = { waitUntil: (promise: Promise<unknown>) => void };
 
-// One request's code send: whether it failed (see the note at the top).
-export type CodeSend = { failed: boolean };
+// One request's code: the address it was admitted for (code-ceilings.ts) and whether its send failed (see the note at
+// the top). A code nobody admitted is never sent, so no other door into better-auth sends one uncounted.
+export type CodeSend = { admitted: AdmittedCode | null; failed: boolean };
 
 // The options, separate from the instance so the schema generator (scripts/identity-schema.mts) reads exactly
 // what the worker runs.
 export function identityOptions(
   env: Env,
   executionCtx?: ExecutionContextLike,
-  codeSend: CodeSend = { failed: false },
+  codeSend: CodeSend = { admitted: null, failed: false },
 ): BetterAuthOptions {
   const { origin, secret, googleClientId, methods } = identityConfigOf(env);
   if (!origin || !secret) throw new Error('identityOptions: sign-in is off on this host');
@@ -145,12 +151,21 @@ export function identityOptions(
     logger: identityLogger,
     plugins: [
       emailOTP({
-        otpLength: EMAIL_CODE_LENGTH,
         expiresIn: EMAIL_CODE_TTL_S,
         allowedAttempts: EMAIL_CODE_ATTEMPTS,
-        storeOTP: 'hashed',
+        generateOTP: newSignInCode,
+        // Read as typed: either case, with or without its dash.
+        storeOTP: { hash: (code) => sha256Base64Url(normaliseSignInCode(code)) },
         sendVerificationOTP: async ({ email, otp }) => {
-          if (!(await sendSignInCode(env, { email, otp }))) codeSend.failed = true;
+          const { admitted } = codeSend;
+          if (admitted?.email !== email.toLowerCase()) {
+            console.error('[auth] code_not_admitted');
+            codeSend.failed = true;
+          } else if (admitted.newAddressesFrom !== null) {
+            sendCodeToAccount(env, executionCtx, { email, otp });
+          } else if (!(await sendSignInCode(env, { email, otp }))) {
+            codeSend.failed = true;
+          }
         },
       }),
       jwt({
@@ -179,7 +194,9 @@ export function identityOptions(
 export type Identity = {
   handler: (request: Request) => Promise<Response>;
   api: {
-    getSession: (input: { headers: Headers }) => Promise<{ session: { createdAt: Date } } | null>;
+    getSession: (input: {
+      headers: Headers;
+    }) => Promise<{ session: { createdAt: Date }; user: { email: string } } | null>;
   };
 };
 

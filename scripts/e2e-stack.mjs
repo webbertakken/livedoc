@@ -176,6 +176,8 @@ const IDENTITY_VARS = {
   BETTER_AUTH_SECRET: SIGN_IN || GUEST_SIG_ENFORCE ? E2E_AUTH_SECRET : '',
   BETTER_AUTH_SECRETS: '',
   EMAIL_OUTBOX: SIGN_IN ? '1' : '',
+  // Nothing is mailed here, and a suite signs up more people than a day of real mail may.
+  EMAIL_DAILY_LIMIT: '1000000',
   APP_BASE_URL: SIGN_IN ? `http://localhost:${LIVE_PORT}` : '',
   RESEND_API_KEY: '',
   GOOGLE_AUTH_CLIENT_ID: GOOGLE_SIGN_IN

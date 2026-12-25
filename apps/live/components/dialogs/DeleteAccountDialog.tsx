@@ -40,6 +40,7 @@ export function DeleteAccountDialog({
   const [phase, setPhase] = useState<Phase>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const [codeSentAt, setCodeSentAt] = useState(0);
+  const [nextCodeAt, setNextCodeAt] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -76,6 +77,13 @@ export function DeleteAccountDialog({
   const emailsMatch =
     expectedEmail.length > 0 && typed.trim().toLowerCase() === expectedEmail.toLowerCase();
 
+  const askForCode = async () => {
+    const answer = await sendReverifyCode(expectedEmail);
+    if (answer.kind === 'sent') setCodeSentAt(Date.now());
+    if (answer.kind !== 'failed') setNextCodeAt(answer.nextCodeAt);
+    return answer;
+  };
+
   const runDelete = async () => {
     if (!deleteAccount) return;
     setPhase('submitting');
@@ -89,14 +97,9 @@ export function DeleteAccountDialog({
       return;
     }
     if (outcome === 'not-fresh') {
-      const failed = await sendReverifyCode(expectedEmail);
-      if (failed) {
-        setPhase('error');
-        setErrorMsg(`${failed} Nothing was deleted.`);
-        return;
-      }
-      setCodeSentAt(Date.now());
-      setPhase('verify');
+      const answer = await askForCode();
+      if (answer.kind !== 'sent') setErrorMsg(`${answer.error} Nothing was deleted.`);
+      setPhase(answer.kind === 'failed' ? 'error' : 'verify');
       return;
     }
     setPhase('error');
@@ -122,9 +125,8 @@ export function DeleteAccountDialog({
 
   const resendCode = async () => {
     setErrorMsg('');
-    const failed = await sendReverifyCode(expectedEmail);
-    if (failed) setErrorMsg(failed);
-    else setCodeSentAt(Date.now());
+    const answer = await askForCode();
+    if (answer.kind !== 'sent') setErrorMsg(answer.error);
   };
 
   return (
@@ -163,7 +165,7 @@ export function DeleteAccountDialog({
               <EmailCodeStep
                 key={codeSentAt}
                 email={expectedEmail}
-                sentAt={codeSentAt}
+                nextCodeAt={nextCodeAt}
                 busy={verifying}
                 submitLabel="Verify and delete"
                 outboxHref={null}

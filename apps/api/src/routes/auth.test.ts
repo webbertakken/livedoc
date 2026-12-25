@@ -46,7 +46,7 @@ async function signedInCookie(): Promise<string> {
     subject: string;
   };
   const res = await handleAuth(
-    post('/api/auth/sign-in/email-otp', { email: 'a@b.co', otp: row.subject.slice(0, 6) }),
+    post('/api/auth/sign-in/email-otp', { email: 'a@b.co', otp: row.subject.split(' ')[0] }),
     env,
   );
   return res.headers
@@ -70,34 +70,22 @@ describe('handleAuth', () => {
     );
   });
 
-  it('limits code sends per address, keyed on its hash', async () => {
-    env = { ...env, AUTH_RATE_LIMITER: limiter(true), AUTH_EMAIL_RATE_LIMITER: limiter(false) };
-    const res = await handleAuth(
-      post('/api/auth/email-otp/send-verification-otp', {
-        email: ' Ada@Example.com ',
-        type: 'sign-in',
-      }),
-      env,
-    );
-    expect(res.status).toBe(429);
-    const key = vi.mocked(env.AUTH_EMAIL_RATE_LIMITER!.limit).mock.calls[0]![0].key;
-    expect(key).toMatch(/^auth-email:[0-9a-f]{64}$/);
-    expect(key).not.toContain('ada');
-  });
-
-  it('lets a code send through when its address is under the limit, or unreadable', async () => {
-    env = { ...env, AUTH_EMAIL_RATE_LIMITER: limiter(true) };
-    const ok = await handleAuth(
-      post('/api/auth/email-otp/send-verification-otp', { email: 'a@b.co', type: 'sign-in' }),
-      env,
-    );
-    expect(ok.status).toBe(200);
+  it('leaves a request that names no address to better-auth', async () => {
     const garbage = await handleAuth(
       post('/api/auth/email-otp/send-verification-otp', 'not json'),
       env,
     );
     expect(garbage.status).toBe(400);
-    expect(env.AUTH_EMAIL_RATE_LIMITER!.limit).toHaveBeenCalledTimes(1);
+    const notAnAddress = await handleAuth(
+      post('/api/auth/email-otp/send-verification-otp', { email: 'ann', type: 'sign-in' }),
+      env,
+    );
+    expect(await notAnAddress.json()).toMatchObject({ code: 'INVALID_EMAIL' });
+  });
+
+  it('logs a refused code by its reason, never the address', async () => {
+    await handleAuth(post('/api/auth/sign-in/email-otp', { email: 'a@b.co', otp: 'x' }), env);
+    expect(console.warn).toHaveBeenCalledWith('[auth] code_rejected status=400 reason=INVALID_OTP');
   });
 
   it('asks for a fresh sign-in before removing a sign-in method', async () => {

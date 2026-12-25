@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CodeAnswer } from '@/lib/sign-in-code-request';
 
 // docs/specs/014-identity/auth-and-guest-access.md "Deleting an account": one request deletes the data, then the
 // identity; a session verified too long ago is asked for a code first, and a refused or failed verification deletes
@@ -17,7 +18,11 @@ vi.mock('@/components/providers/deferred-auth', () => ({
   }),
 }));
 const reverify = vi.hoisted(() => ({
-  sendReverifyCode: vi.fn(async (_email: string) => null as string | null),
+  sendReverifyCode: vi.fn(async (_email: string): Promise<CodeAnswer> => ({
+    kind: 'sent',
+    nextCodeAt: 0,
+    newAddressesFrom: null,
+  })),
   reverifyWithCode: vi.fn(async (_email: string, _otp: string) => null as string | null),
 }));
 vi.mock('@/lib/reverify', () => reverify);
@@ -59,11 +64,11 @@ describe('DeleteAccountDialog', () => {
   it('asks for a code when the session is too old, then deletes', async () => {
     outcomes.queue = ['not-fresh', 'deleted'];
     const onDeleted = confirmDelete();
-    const field = await screen.findByLabelText('6-digit code');
+    const field = await screen.findByLabelText('8-character code');
     expect(reverify.sendReverifyCode).toHaveBeenCalledWith('a@example.com');
-    fireEvent.change(field, { target: { value: '123456' } });
+    fireEvent.change(field, { target: { value: 'K7QM-4XPB' } });
     await waitFor(() => expect(onDeleted).toHaveBeenCalled());
-    expect(reverify.reverifyWithCode).toHaveBeenCalledWith('a@example.com', '123456');
+    expect(reverify.reverifyWithCode).toHaveBeenCalledWith('a@example.com', 'K7QM4XPB');
     expect(calls).toEqual(['delete', 'delete']);
   });
 
@@ -71,7 +76,9 @@ describe('DeleteAccountDialog', () => {
     outcomes.queue = ['not-fresh'];
     reverify.reverifyWithCode.mockResolvedValueOnce("That code isn't right.");
     const onDeleted = confirmDelete();
-    fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '000000' } });
+    fireEvent.change(await screen.findByLabelText('8-character code'), {
+      target: { value: 'AAAA-AAAA' },
+    });
     await screen.findByText(/That code isn't right\. Nothing was deleted\./);
     expect(calls).toEqual(['delete']);
     expect(onDeleted).not.toHaveBeenCalled();
@@ -79,10 +86,27 @@ describe('DeleteAccountDialog', () => {
 
   it('deletes nothing when the code cannot be sent', async () => {
     outcomes.queue = ['not-fresh'];
-    reverify.sendReverifyCode.mockResolvedValueOnce("We couldn't send the code.");
+    reverify.sendReverifyCode.mockResolvedValueOnce({
+      kind: 'failed',
+      error: "We couldn't send the code.",
+    });
     const onDeleted = confirmDelete();
     await screen.findByText(/We couldn't send the code\. Nothing was deleted\./);
     expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it('still takes the last code when no new one can be sent', async () => {
+    outcomes.queue = ['not-fresh', 'deleted'];
+    reverify.sendReverifyCode.mockResolvedValueOnce({
+      kind: 'used-up',
+      nextCodeAt: Date.now() + 3_600_000,
+      error: 'Sent several codes already.',
+    });
+    const onDeleted = confirmDelete();
+    const field = await screen.findByLabelText('8-character code');
+    screen.getByText('Sent several codes already. Nothing was deleted.');
+    fireEvent.change(field, { target: { value: 'K7QM-4XPB' } });
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled());
   });
 
   it('says so when the deletion failed', async () => {
