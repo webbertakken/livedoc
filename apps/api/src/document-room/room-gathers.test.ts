@@ -144,6 +144,15 @@ describe('a room gathers what is typed', () => {
     expect(order().seq).toBe(handle.room.seq);
   });
 
+  it('writes nothing when asked for a document that is not there', async () => {
+    const net = roomNetwork([], { lazy: true });
+    const { documentRoom } = await import('./document-client');
+    const request = new Request('https://docs.test/api/documents/nobody');
+    const answer = await documentRoom(net.env, 'nobody').route(request, ownerIdentity());
+    expect(answer.status).toBe(404);
+    expect(net.room('nobody').storageWrites()).toBe(0);
+  });
+
   it('sets its alarm once while typing goes on', async () => {
     const { seat, handle } = await room();
     const ann = seat('edit', 'ann');

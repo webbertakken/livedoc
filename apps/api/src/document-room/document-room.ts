@@ -185,6 +185,7 @@ const ORDER_STATE_KEY = 'order-state';
 // How far ahead of the last op the stored seq runs while ops flow, and how long a quiet room takes to store the seq
 // itself: shorter than the 10 s after which the runtime may let a quiet room go. Safe ranges 16 to 512, and 1 to 8 s.
 const ORDER_AHEAD = 64;
+const NOT_STORED = -1;
 const ORDER_RESTS_MS = 5_000;
 
 // Close code for a socket whose share link was revoked or rescoped. In the
@@ -507,8 +508,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       this.seq = saved.seq;
       this.storedSeq = saved.seq;
     } else {
-      // First instantiation for this document: adopt the random epoch above.
-      await this.state.storage.put(ORDER_STATE_KEY, { epoch: this.epoch, seq: this.seq });
+      // First instantiation for this document: adopt the random epoch above, stored once anyone hears of it (a session,
+      // an op), so asking for a document that is not there writes nothing.
+      this.storedSeq = NOT_STORED;
     }
     await this.baton.restore();
     await this.poll.restore();
@@ -763,6 +765,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     tabShowsAll = false,
     payer: string | null = null,
   ): void {
+    if (this.storedSeq === NOT_STORED) this.storeOrder(this.seq);
     // Asked now, so the first change is judged by an answer.
     this.rows.pausedUntil(Payer.read(payer) ?? Payer.unnamed);
     ws.serializeAttachment(
