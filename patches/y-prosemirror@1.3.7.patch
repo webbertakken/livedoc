@@ -22,7 +22,7 @@ index 1fcf63aae3d5ba0152566c584d3ed972b4ba1cce..e6a5955710202d58e6fb26404174eae8
  export type NormalizedPNodeContent = Array<Array<PModel.Node> | PModel.Node>;
  import * as Y from 'yjs';
 diff --git a/src/plugins/sync-plugin.js b/src/plugins/sync-plugin.js
-index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..301bb817efe74a9763b2e19e0842ed59e671d0db 100644
+index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..406c22008fa2a875f3c5a6fc4c88f585e5623383 100644
 --- a/src/plugins/sync-plugin.js
 +++ b/src/plugins/sync-plugin.js
 @@ -27,6 +27,7 @@ import * as utils from '../utils.js'
@@ -500,14 +500,15 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..301bb817efe74a9763b2e19e0842ed59
    }
    // update children
    const pChildren = normalizePNodeContent(pNode)
-@@ -1211,7 +1387,11 @@ export const updateYFragment = (y, yDomFragment, pNode, meta) => {
+@@ -1211,7 +1387,12 @@ export const updateYFragment = (y, yDomFragment, pNode, meta) => {
        const leftP = pChildren[left]
        const rightY = yChildren[yChildCnt - right - 1]
        const rightP = pChildren[pChildCnt - right - 1]
 -      if (leftY instanceof Y.XmlText && leftP instanceof Array) {
-+      if (leavesStandIn(leftY, leftP, meta)) {
++      if (leavesStandIn(leftY, leftP, meta) || mappedIdentity(meta.mapping.get(leftY), leftP)) {
++        // drawn as it stands: nobody touched it, whatever changed on either side
 +        left += 1
-+      } else if (leavesStandIn(rightY, rightP, meta)) {
++      } else if (leavesStandIn(rightY, rightP, meta) || mappedIdentity(meta.mapping.get(rightY), rightP)) {
 +        right += 1
 +      } else if (leftY instanceof Y.XmlText && leftP instanceof Array) {
          if (!equalYTextPText(leftY, leftP)) {

@@ -9,7 +9,7 @@ import { Schema, type Node as PmNode } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { ySyncPlugin } from 'y-prosemirror';
-import { TextDocument, TextDocumentState, type TextBlock } from '@livedoc/text-documents';
+import { TextDocument, TextDocumentState, type Block } from '@livedoc/text-documents';
 import { textDocumentSchema } from './text-document-schema';
 import { UNDRAWN_BLOCK, UNDRAWN_INLINE, undrawnReporter } from './text-document-undrawn';
 
@@ -47,7 +47,7 @@ beforeEach(() => {
   });
 });
 
-const paragraph = (text: string): TextBlock => ({
+const paragraph = (text: string): Block => ({
   type: 'paragraph',
   style: 'Normal',
   props: {},
@@ -363,5 +363,26 @@ describe('what a page cannot draw', () => {
       ],
       ['[text-document] cannot draw', { name: 'sparkle', why: 'x' }],
     ]);
+  });
+});
+
+describe('what nobody touched', () => {
+  it('stands as it was between two changes made at once, though its text lies in two pieces', async () => {
+    // A settled suggestion that joined two paragraphs leaves the words of the second beside those of the first.
+    const settled = TextDocumentState.load([stateOf('one', 'two', 'three')]);
+    (TextDocumentState.body(settled).get(1) as Y.XmlElement).push([new Y.XmlText(' and a half')]);
+    const at = await page(textDocumentSchema, Y.encodeStateAsUpdate(settled));
+    const middle = TextDocumentState.body(at.doc).get(1) as Y.XmlElement;
+    const pieces = middle.toArray();
+    const last = at.view.state.doc.content.size - 1;
+    at.view.dispatch(at.view.state.tr.insertText('!', last).insertText('A ', 1));
+    expect(blocks(at.view.state.doc)).toEqual([
+      'paragraph:A one',
+      'paragraph:two and a half',
+      'paragraph:three!',
+    ]);
+    expect(TextDocumentState.body(at.doc).get(1)).toBe(middle);
+    expect(middle.toArray().map((piece, at) => piece === pieces[at])).toEqual([true, true]);
+    expect(at.sent.flatMap((update) => [...Y.decodeUpdate(update).ds.clients.keys()])).toEqual([]);
   });
 });
