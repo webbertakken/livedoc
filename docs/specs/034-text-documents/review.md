@@ -495,7 +495,9 @@ table are suggestions (director, 2026-11-29: a snapshot on the merged cell):
   before notes.
 - **The room judges a Participant's update** (fork D7): it is theirs when the writing (each body and each story
   touched, a story judged as a body is; a note new in the update, named only by the sender's own suggested
-  footnote marks, is theirs whole), read with the sender's own
+  footnote marks, is theirs whole: without their suggestions it holds one empty paragraph at most, in whatever
+  look, and nobody's suggestion; an object inside their own suggested table, row or cell is their own suggestion
+  without a mark of its own, one with somebody else's mark never is), read with the sender's own
   suggestions rejected, is the same before and after, so it adds, changes or withdraws only the sender's own
   suggestions, never anyone's writing or anyone else's suggestion; anything else asks for Editing and is refused
   whole. A picture's media is theirs to add when each entry is new (none already held is changed), reads as media,

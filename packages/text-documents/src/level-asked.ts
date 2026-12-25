@@ -31,7 +31,17 @@ import { liveStoryIds, STORY_PREFIX } from './live/live-stories';
 import { liveMediaOf } from './live/live-read';
 import { LiveShape } from './live/live-shape';
 import { leavesTheirs } from './live/live-suggestions-theirs';
-import { FOOTNOTE, INSERTION_MARK, MEDIA_MAP, PICTURE } from './live/live-names';
+import {
+  DELETION_MARK,
+  FOOTNOTE,
+  INSERTION_MARK,
+  MEDIA_MAP,
+  PARAGRAPH,
+  PARAGRAPH_FORMAT_CHANGE,
+  PICTURE,
+  TABLE,
+  TABLE_PARTS,
+} from './live/live-names';
 import { TextDocumentState } from './text-document-state';
 
 /** The least level an update needs, or that it stands on changes the stored state lacks and cannot be judged. */
@@ -166,22 +176,43 @@ function ownIds(doc: Y.Doc, adderKey: string): boolean {
 }
 
 /**
- * The empty writing: what a new note may leave once its author's suggestions are rejected. Made on first use, never as
- * the module loads: a Y.Doc draws a random client id, which a Worker refuses in its global scope.
+ * Whether what a new note leaves once its author's suggestions are rejected holds no words and nobody's suggestion:
+ * nothing, or one empty paragraph, whatever its look (a note's own size, page-layout.md "Footnotes").
  */
-let emptyNote: readonly string[] | null = null;
-function emptyNoteWritings(): readonly string[] {
-  if (emptyNote) return emptyNote;
-  const doc = new Y.Doc();
-  const fragment = doc.getXmlFragment('note');
-  const paragraph = new Y.XmlElement('paragraph');
-  paragraph.insert(0, [new Y.XmlText()]);
-  fragment.insert(0, [paragraph]);
-  emptyNote = [
-    LiveSuggestions.reading(doc.getXmlFragment('none')),
-    LiveSuggestions.reading(fragment),
-  ];
-  return emptyNote;
+function isEmptyNote(reading: string): boolean {
+  const blocks = JSON.parse(reading) as readonly {
+    element?: string;
+    attributes?: object;
+    children?: unknown[];
+  }[];
+  return blocks.every(
+    ({ element, attributes, children }, index) =>
+      index === 0 &&
+      element === PARAGRAPH &&
+      children?.length === 0 &&
+      ![INSERTION_MARK, DELETION_MARK, PARAGRAPH_FORMAT_CHANGE].some(
+        (mark) => mark in (attributes ?? {}),
+      ),
+  );
+}
+
+/** What is written in plainly where one's own suggestion put it in: a table, its rows and its cells. */
+const WRITTEN_IN_PLAINLY = new Set<string>([TABLE, ...TABLE_PARTS]);
+
+/**
+ * Whether an object in the line is the sender's own suggestion: by its own mark, or, where it carries none, as part of
+ * their own suggested table, row or cell round it (review.md "Inside a suggested block", "Rows and columns").
+ */
+function ownObject(object: Y.XmlElement, adderKey: string): boolean {
+  const mark = object.getAttribute(INSERTION_MARK) as unknown;
+  if (mark !== undefined) return LiveSuggestions.isOwnMark(mark, adderKey);
+  for (let around = object.parent; around instanceof Y.XmlElement; around = around.parent)
+    if (
+      WRITTEN_IN_PLAINLY.has(around.nodeName) &&
+      LiveSuggestions.isOwnMark(around.getAttribute(INSERTION_MARK) as unknown, adderKey)
+    )
+      return true;
+  return false;
 }
 
 /** Whether a note new in the update is named only by the sender's own suggested footnotes and holds only theirs. */
@@ -199,14 +230,8 @@ function ownNewNote(doc: Y.Doc, story: string, note: Y.XmlFragment, adderKey: st
           ),
       ] as Y.XmlElement[],
   );
-  if (marks.length === 0) return false;
-  if (
-    !marks.every((m) =>
-      LiveSuggestions.isOwnMark(m.getAttribute(INSERTION_MARK) as unknown, adderKey),
-    )
-  )
-    return false;
-  return emptyNoteWritings().includes(LiveSuggestions.ownRejected(note, adderKey));
+  if (marks.length === 0 || !marks.every((m) => ownObject(m, adderKey))) return false;
+  return isEmptyNote(LiveSuggestions.ownRejected(note, adderKey));
 }
 
 /** The media keys the pictures of the sender's own suggested insertion name, in the bodies. */
@@ -217,9 +242,8 @@ function ownPictureMedia(doc: Y.Doc, bodies: ReadonlySet<string>, adderKey: stri
       .getXmlFragment(root)
       .createTreeWalker((n) => n instanceof Y.XmlElement && n.nodeName === PICTURE)) {
       const picture = node as Y.XmlElement;
-      const insertion = picture.getAttribute(INSERTION_MARK) as unknown;
       const key = picture.getAttribute('media') as unknown;
-      if (LiveSuggestions.isOwnMark(insertion, adderKey) && typeof key === 'string') keys.add(key);
+      if (ownObject(picture, adderKey) && typeof key === 'string') keys.add(key);
     }
   return keys;
 }

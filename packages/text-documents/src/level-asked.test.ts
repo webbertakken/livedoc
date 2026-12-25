@@ -541,6 +541,24 @@ describe('textDocumentLevelAsked on suggestions', () => {
     );
   });
 
+  /** A new table suggested as `insertion` says, a picture put plainly in its cell, its media with it. */
+  const pictureInTable = (insertion?: unknown) => (doc: Y.Doc) =>
+    doc.transact(() => {
+      const { table, run } = tableOf(insertion);
+      doc.getXmlFragment('body').insert(1, [table]);
+      const picture = new Y.XmlElement('picture');
+      picture.setAttribute('media', 'k1');
+      for (const side of ['width', 'height']) picture.setAttribute(side, 40 as never);
+      (run.parent as Y.XmlElement).insert(1, [picture]);
+      doc.getMap('media').set('k1', { mediaType: 'image/png', image: 'img-1' });
+    });
+
+  it('lets a Participant put a picture plainly in their own suggested table, never in another’s', () => {
+    expect(askedOn(pictureInTable(mark('a1')))).toBe('participate');
+    expect(askedOn(pictureInTable(mark('b1', BEN)))).toBe('edit');
+    expect(askedOn(pictureInTable())).toBe('edit');
+  });
+
   // review.md "How a suggestion is kept": a table's row and cell carry an insertion or a deletion whole, a Participant's
   // own read away with their suggestions rejected.
   /** The stored body: a plain table of two rows; `change` given the replica's table. */
