@@ -8,12 +8,17 @@ import {
   isSlugId,
   contentOrigin,
   DEFAULT_SCHEME_ID,
-  deriveContainers,
+  createRectTree,
+  holderFinder,
+  isContainer,
+  mayHoldOthers,
   getBuiltInTheme,
   THEMES,
   type ThemeDefinition,
   type Element,
+  type Box,
   type BoxedElement,
+  type RectTree,
   type ElementId,
   type EventStormingNoteKind,
   type RefTable,
@@ -106,7 +111,12 @@ export type EditState = {
   // write. Every write goes through the functions below, which clear them.
   readonly memo: {
     refs: RefTable | null;
-    holders: Map<ElementId, ElementId | null> | null;
+    holders: ReadonlyMap<ElementId, ElementId | null> | null;
+    // How `holders` was found, and the elements written since that hold nothing: only their own holder is stale.
+    holderOf: ((el: Element) => ElementId | null) | null;
+    unsettled: Set<ElementId>;
+    // Every box that is no container, for what must not land on one (placement.ts).
+    spots: RectTree<Box> | null;
     elements: readonly Element[] | null;
   };
 };
@@ -145,7 +155,14 @@ export function createState(tab: Tab, options: ApplyOptions, log: EditLog): Edit
     theme: options.theme ?? themeOf(tab, log),
     origin: contentOrigin(tab.elements),
     taken: new Set([...before.keys(), ...RESERVED_WORDS]),
-    memo: { refs: null, holders: null, elements: null },
+    memo: {
+      refs: null,
+      holders: null,
+      holderOf: null,
+      unsettled: new Set(),
+      spots: null,
+      elements: null,
+    },
   };
 }
 
@@ -165,7 +182,22 @@ export function currentElements(state: EditState): readonly Element[] {
 function written(state: EditState, { added }: { added: boolean }): void {
   if (added) state.memo.refs = null;
   state.memo.holders = null;
+  state.memo.holderOf = null;
+  state.memo.unsettled.clear();
+  state.memo.spots = null;
   state.memo.elements = null;
+}
+
+// What writing `el` over an element leaves stale. One that holds nothing, before and after, leaves every other
+// element where it was, so moving five hundred boxes does not ask five hundred times where all the others are.
+function rewritten(state: EditState, old: Element, el: Element): void {
+  if (mayHoldOthers(old) || mayHoldOthers(el)) {
+    written(state, { added: false });
+    return;
+  }
+  state.memo.spots = null;
+  state.memo.elements = null;
+  if (state.memo.holders) state.memo.unsettled.add(el.id);
 }
 
 export function touch(state: EditState, id: ElementId, operation: number): Touch {
@@ -194,7 +226,15 @@ export function writeFields(
 export function putElement(state: EditState, el: Element, operation: number): void {
   const known = state.byId.has(el.id) || state.before.has(el.id) || state.removed.has(el.id);
   if (!known) state.order.push(el.id);
-  written(state, { added: !state.byId.has(el.id) });
+  const old = state.byId.get(el.id);
+  if (old) rewritten(state, old, el);
+  else {
+    const { spots } = state.memo;
+    written(state, { added: true });
+    // An added box takes one spot more; the others are where they were.
+    state.memo.spots = spots;
+    if (spots && takesSpot(el)) spots.add(spotOf(el), spotOf(el));
+  }
   state.taken.add(el.id);
   state.byId.set(el.id, el);
   touch(state, el.id, operation);
@@ -279,8 +319,40 @@ export function refsOf(state: EditState): RefTable {
 
 // Each working element's container (the smallest frame or lane holding its centre), or null.
 export function holdersOf(state: EditState): ReadonlyMap<ElementId, ElementId | null> {
-  state.memo.holders ??= deriveContainers(currentElements(state));
-  return state.memo.holders;
+  const { memo } = state;
+  if (!memo.holders) {
+    const holderOf = holderFinder(currentElements(state));
+    memo.holderOf = holderOf;
+    memo.holders = new Map(
+      currentElements(state)
+        .filter((el) => el.type !== 'arrow')
+        .map((el) => [el.id, holderOf(el)]),
+    );
+  } else if (memo.unsettled.size > 0 && memo.holderOf) {
+    // A new map: a caller may still compare with the one it was given before.
+    const holders = new Map(memo.holders);
+    for (const id of memo.unsettled) {
+      const el = state.byId.get(id);
+      if (el && el.type !== 'arrow') holders.set(id, memo.holderOf(el));
+    }
+    memo.holders = holders;
+    memo.unsettled.clear();
+  }
+  return memo.holders;
+}
+
+const takesSpot = (el: Element): el is BoxedElement => el.type !== 'arrow' && !isContainer(el);
+const spotOf = ({ x, y, width, height }: BoxedElement): Box => ({ x, y, width, height });
+
+/** The boxes nothing may land on, kept while the changeset only adds. */
+export function occupiedSpots(state: EditState): RectTree<Box> {
+  state.memo.spots ??= createRectTree(
+    currentElements(state)
+      .filter(takesSpot)
+      .map(spotOf)
+      .map((box) => [box, box] as const),
+  );
+  return state.memo.spots;
 }
 
 // How refusals name working elements: by ref, with their container.
