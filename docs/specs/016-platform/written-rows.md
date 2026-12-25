@@ -88,14 +88,19 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 ### In a room
 
-- A room holds 1,000 rows in advance for each payer, so a frame is judged without waiting.
+- A room holds 1,000 rows in advance for each payer who changes something, so a frame is judged without waiting.
+- The first change of a payer since the room woke waits for the counter's answer; those behind it wait with it, in order.
 - It asks for more once they run out, and tells the counter the difference after 5 quiet seconds.
 - 200 rows or more beyond what it holds are told at once.
 - With 10,000 rows not yet counted, the next change in that room waits until they are.
 - A paused session's changes are not stored or relayed; the room answers each with `writes-paused` and the moment.
-- Its pointer, selection and presence still reach the others.
-- A minute after a refusal the room asks the counter again as the session next tries, whatever moment it was told. Once
-  there is room it says so (`writes-paused`, until 0), and the page sends what it kept.
+- An answer to a poll is such a change, since the room stores it.
+- Its pointer, selection and presence still reach the others; its selection is not stored, and its baton stays put.
+- A refusal holds until the moment it names, for a day never has more room later on.
+- It is kept on the payer's sessions, which outlive the room's sleep: a room forgets everything else it was told.
+- The first change taken after that moment has the room say so to all his pages in it (`writes-paused`, until 0), and
+  they send what they kept.
+- Whoever joins, reads or points asks the counter nothing.
 
 ### What a room gathers
 

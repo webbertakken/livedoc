@@ -14,9 +14,6 @@ const OWED_MAX_ROWS = 10_000;
 /** A room quiet this long tells its counters what it wrote. It keeps the room awake no longer than the runtime does. */
 export const ROOM_SETTLES_MS = 5_000;
 
-/** A paused payer's counter is asked again this long after it refused, when he tries to change something. */
-const ASKS_AGAIN_MS = 60_000;
-
 type Account = {
   readonly payer: Payer;
   /** Held in advance, and written since the counter was last told. */
@@ -24,11 +21,12 @@ type Account = {
   written: number;
   /** Written, and on the way to the counter. */
   telling: { readonly rows: number; readonly heard: Promise<void> } | null;
-  pausedUntil: number;
-  /** Paused, when the counter is asked again: a day that was full may have room. */
-  askAgainAt: number;
+  /** The counter's last answer: when he may write again, 0 for now. Null until it has answered since the room woke. */
+  answer: number | null;
   asking: Promise<void> | null;
 };
+
+const isPaused = (account: Account): boolean => (account.answer ?? 0) > Date.now();
 
 const owedBy = (account: Account): number =>
   account.written - account.held + (account.telling?.rows ?? 0);
@@ -46,16 +44,17 @@ export class RoomRows {
   private stored: string | null = null;
   private readonly begun = new WeakSet<RowTally>();
 
-  // Told when a paused payer may write again.
-  private readonly goesOn: (payer: Payer) => void;
+  // Told what the counter answered: when a payer may write again, 0 for now. A room that sleeps forgets it, so whoever
+  // hears it keeps it where it outlives the sleep.
+  private readonly answered: (payer: Payer, until: number) => void;
 
   constructor(
     ledger: RowLedger | null,
     storage: Storage,
-    goesOn: (payer: Payer) => void = () => {},
+    answered: (payer: Payer, until: number) => void = () => {},
   ) {
     this.ledger = ledger;
-    this.goesOn = goesOn;
+    this.answered = answered;
     this.storage = storage;
     if (!ledger) return;
     const stored = storage.kv?.get(LAST_PAYER_KEY);
@@ -82,20 +81,28 @@ export class RoomRows {
   }
 
   /**
+   * The counter's answer about `payer`, asked for now: what his first change since the room woke waits for, and his
+   * first after a pause. Null once it is in. A room that let the change through and asked behind it would take one
+   * each time it wakes, whatever the counter says.
+   */
+  awaited(payer: Payer): Promise<void> | null {
+    if (!this.ledger || !Payer.isCapped(payer)) return null;
+    const account = this.accountOf(payer);
+    const known = account.answer === 0 || isPaused(account);
+    return known ? null : this.ask(account, 0);
+  }
+
+  /**
    * Whether `payer` may change something now, judged at once: null, or when it may again (ms). Asks for more rows
    * behind the answer when those held have run out.
    */
   pausedUntil(payer: Payer): number | null {
     if (!this.ledger || !Payer.isCapped(payer)) return null;
     const account = this.accountOf(payer);
-    const now = Date.now();
-    if (account.pausedUntil > now) {
-      if (now >= account.askAgainAt) void this.ask(account, 0);
-      return account.pausedUntil;
-    }
+    if (isPaused(account)) return account.answer;
     if (account.held <= account.written) void this.ask(account, 0);
     // The counter has not answered for a great many frames: they wait until it does.
-    return owedBy(account) >= OWED_MAX_ROWS ? now + UNREACHED_PAUSE_MS : null;
+    return owedBy(account) >= OWED_MAX_ROWS ? Date.now() + UNREACHED_PAUSE_MS : null;
   }
 
   /** The room will set an alarm: what it does then is for whoever wrote here last, also after it slept. */
@@ -127,7 +134,7 @@ export class RoomRows {
         const account = this.accountOf(payer);
         await account.asking;
         if (account.held - account.written < rows) await this.ask(account, rows);
-        if (account.pausedUntil > Date.now()) throw new WritesPausedError(account.pausedUntil);
+        if (isPaused(account)) throw new WritesPausedError(account.answer!);
       },
     };
     return tally;
@@ -143,7 +150,7 @@ export class RoomRows {
     const account = this.accountOf(tally.payer);
     await account.telling?.heard;
     await this.ask(account, 0);
-    if (account.pausedUntil > Date.now()) throw new WritesPausedError(account.pausedUntil);
+    if (isPaused(account)) throw new WritesPausedError(account.answer!);
   }
 
   /**
@@ -166,8 +173,7 @@ export class RoomRows {
       held: 0,
       written: 0,
       telling: null,
-      pausedUntil: 0,
-      askAgainAt: 0,
+      answer: null,
       asking: null,
     };
     this.accounts.set(key, account);
@@ -194,14 +200,12 @@ export class RoomRows {
     if (account.asking && rows === 0) return account.asking;
     const wanted = Math.max(rows + account.written - account.held, 0) + ROOM_HOLDS_ROWS;
     this.settleSoon();
-    account.askAgainAt = Date.now() + ASKS_AGAIN_MS;
     const takenFor = rows > 0 ? 'known' : 'change';
     const asking = this.ledger!.take(account.payer, wanted, takenFor).then((taken) => {
-      const wasPaused = account.pausedUntil > Date.now();
       if (taken.ok) account.held += wanted;
-      account.pausedUntil = taken.ok ? 0 : taken.until;
+      account.answer = taken.ok ? 0 : taken.until;
       if (account.asking === asking) account.asking = null;
-      if (taken.ok && wasPaused) this.goesOn(account.payer);
+      this.answered(account.payer, account.answer);
     });
     account.asking = asking;
     return asking;
