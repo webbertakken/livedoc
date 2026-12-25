@@ -43,6 +43,8 @@ function apply(state: Uint8Array, text: string) {
     author: AUTHOR,
     now: 1_000,
     newId: () => 'id1',
+    // What a view of the standing state answers, which a replace names.
+    base: Y.encodeStateVectorFromUpdate(TextDocumentState.standing([state])),
   });
   if (!applied.ok) throw new Error(applied.message);
   return applied;
