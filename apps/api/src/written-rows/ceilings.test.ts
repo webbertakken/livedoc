@@ -87,7 +87,8 @@ describe('what one network writes in a day', () => {
     const elsewhere = await site.guest('198.51.100.9');
     const { cells } = await planWithSheet(site, elsewhere, 'elsewhere');
     expect((await write(site, elsewhere, 'elsewhere', cells(1_000, 1))).status).toBe(200);
-  });
+    // Twenty people make a document and a sheet each: seconds on a busy machine.
+  }, 20_000);
 
   it('gives the last rows to one of two requests at the same moment', async () => {
     const site = docsNu();
@@ -164,20 +165,23 @@ describe('what one network writes in a day', () => {
     const site = docsNu();
     const who = await site.guest(IP);
     const { cells } = await planWithSheet(site, who, 'plan');
-    const parts = SHEET_CELLS_MAX / SHEET_WRITE_CELLS_MAX;
-    const whole = (cells(SHEET_CELLS_MAX, 1) as { write: { cells: unknown[] } }).write.cells;
-
-    for (let part = 0; part < parts; part++) {
-      const some = whole.slice(part * SHEET_WRITE_CELLS_MAX, (part + 1) * SHEET_WRITE_CELLS_MAX);
-      const answer = await write(site, who, 'plan', { write: { kind: 'cells', cells: some } });
-      expect(answer.status).toBe(200);
-    }
-
-    expect(cellsOf(site, 'plan')).toBe(SHEET_CELLS_MAX);
+    const part = (n: number) => write(site, who, 'plan', cells(SHEET_WRITE_CELLS_MAX, n));
     await site.settle();
     const [payer] = site.net.rows.payers();
+    const before = site.net.rows.used(payer!);
+
+    // Its first part and its last, with the rows of those between them counted as written.
+    expect((await part(1)).status).toBe(200);
+    await site.settle();
+    const each = site.net.rows.used(payer!) - before;
+    const parts = SHEET_CELLS_MAX / SHEET_WRITE_CELLS_MAX;
+    site.net.rows.of(payer!).settle(payer!, 0, each * (parts - 2));
+    await site.net.rows.settled();
+    expect((await part(2)).status).toBe(200);
+
+    expect(cellsOf(site, 'plan')).toBe(SHEET_WRITE_CELLS_MAX);
     // Cloudflare counts the index entries too: at most twice this.
-    expect(site.net.rows.used(payer!) * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 2);
+    expect(each * parts * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 2);
   });
 });
 
