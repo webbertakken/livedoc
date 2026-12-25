@@ -4,12 +4,11 @@
 // is decoded, so every pixel stays as it was.
 import type { AcceptedImageType } from '../image-limits';
 import { strippedGif } from './gif';
-import { strippedJpeg } from './jpeg';
+import { jpegOrientation, strippedJpeg } from './jpeg';
 import { strippedPng } from './png';
 import { strippedWebp } from './webp';
 
-export { orientationOf } from './exif-orientation';
-export { strippedJpeg };
+export { jpegOrientation, strippedJpeg };
 
 /**
  * The number of the rule below. A stored picture remembers which rule its bytes passed, so a stricter rule reaches what

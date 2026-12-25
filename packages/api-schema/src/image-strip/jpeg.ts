@@ -4,7 +4,7 @@
 // drawn, and are written anew without what else they held: JFIF's density, the way up, the colour profile, Adobe's
 // colour transform.
 import { asciiBytes, joined, tag, u16be, u16beBytes } from '../image-bytes';
-import { orientationOnly } from './exif-orientation';
+import { orientationOf, orientationOnly } from './exif-orientation';
 import { colourProfileOnly } from './icc-profile';
 
 const SOI = 0xd8;
@@ -116,6 +116,12 @@ function profileSegments(parts: readonly Uint8Array[]): Uint8Array[] {
       joined([asciiBytes(ICC), [n + 1, count], profile.subarray(n * most, (n + 1) * most)]),
     ),
   );
+}
+
+/** Which way up a photo lies, 1 to 8, as its camera noted it; 1 (upright) where it notes nothing. */
+export function jpegOrientation(bytes: Uint8Array): number {
+  const exif = readPicture(bytes)?.exif;
+  return exif ? orientationOf(exif) : 1;
 }
 
 /**

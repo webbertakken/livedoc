@@ -1,5 +1,5 @@
 // A picture added to a PDF page, as it is kept (docs/specs/035-pdf-documents/objects.md "Pictures"): made in the
-// browser, never on the servers. A PNG or a JPEG as it came; a GIF (its first frame), a WebP, an AVIF or an SVG drawn
+// browser, never on the servers. A PNG or a JPEG in its own bytes, the picture alone of them (own-picture.ts); a GIF (its first frame), a WebP, an AVIF or an SVG drawn
 // into a PNG, held to PDF_PICTURE_MAX_SIDE_PX on its longer side. One past PDF_PICTURE_MAX_BYTES is drawn smaller only
 // when asked, as a PNG for a PNG and a JPEG for a JPEG, never silently. Then held for the document by its key before
 // a change names it. The drawing is the browser's, handed in, so what is decided here is tested without one.
@@ -18,6 +18,7 @@ import {
   type DrawnSource,
   type PictureDrawing,
 } from './custom-stamp-picture';
+import { ownPictureBytes } from './own-picture';
 import { pictureSendRefusal, type FieldPictureSend } from './pdf-field-picture';
 
 /** What a person sees when a picture is not added, by why (objects.md "Errors"). */
@@ -79,12 +80,11 @@ export async function keepPagePicture<Held>(
   const source = sniffPagePicture(bytes);
   const read = source ? await drawing.read(bytes, source) : null;
   if (!source || !read) return { ok: false, reason: 'unreadable' };
-  const own = source === 'png' || source === 'jpeg';
-  const size = heldSize(read, PDF_PICTURE_MAX_SIDE_PX);
-  const fits = bytes.byteLength <= PDF_PICTURE_MAX_BYTES && size.width === read.width;
-  if (own && fits)
-    return { ok: true, bytes, picture: { type: source, width: read.width, height: read.height } };
   const type: StampPictureType = source === 'jpeg' ? 'jpeg' : 'png';
+  const own = await ownPictureBytes(source, bytes);
+  const size = heldSize(read, PDF_PICTURE_MAX_SIDE_PX);
+  if (own && own.byteLength <= PDF_PICTURE_MAX_BYTES && size.width === read.width)
+    return { ok: true, bytes: own, picture: { type, width: read.width, height: read.height } };
   if (!own) {
     const drawn = await drawing.encode(read.held, size, type);
     if (drawn.byteLength <= PDF_PICTURE_MAX_BYTES)

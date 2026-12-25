@@ -1,4 +1,4 @@
-import { sha256Hex, type ImageSummary } from '@livedoc/api-schema';
+import { sha256Hex, sniffImageType, strippedImage, type ImageSummary } from '@livedoc/api-schema';
 import type { ImageCredit } from '@livedoc/document';
 import { ApiError, apiUploadImage } from './api-client';
 import { isOfflineIdSync } from './offline/offline-store';
@@ -129,14 +129,20 @@ async function embedImageFile(file: File): Promise<UploadResult> {
   if (!dims) {
     throw new ImageUploadError('Could not read image dimensions.');
   }
-  const dataUrl = await blobToDataUrl(file).catch(() => {
+  // The picture alone, as the gallery keeps one (docs/specs/009-elements/images.md "What a stored picture holds"): the
+  // document may be exported or synced later, and a photo's place would go along.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffImageType(bytes);
+  const picture = type && (await strippedImage(type, bytes));
+  if (!picture) throw new ImageUploadError('Could not read the file.');
+  const dataUrl = await blobToDataUrl(new Blob([picture], { type })).catch(() => {
     throw new ImageUploadError('Could not read the file.');
   });
   return {
     image: {
       id: dataUrl,
-      contentType: file.type,
-      byteSize: file.size,
+      contentType: type,
+      byteSize: picture.length,
       width: dims.width,
       height: dims.height,
       originalName: file.name || undefined,

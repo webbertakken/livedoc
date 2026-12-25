@@ -3,7 +3,7 @@ import { decode } from 'jpeg-js';
 import { describe, expect, it } from 'vitest';
 import { asciiBytes, joined } from '../image-bytes';
 import { orientationOf } from './exif-orientation';
-import { strippedJpeg } from './jpeg';
+import { jpegOrientation, strippedJpeg } from './jpeg';
 import {
   colourProfile,
   exifSegment,
@@ -80,6 +80,7 @@ describe('a JPEG as it is stored', () => {
     expect(more).toEqual([]);
     expect(exif).toHaveLength('Exif\0\0'.length + 26);
     expect(orientationOf(exif!.subarray(6))).toBe(6);
+    expect([jpegOrientation(stored), jpegOrientation(baseline)]).toEqual([6, 1]);
     expect(segmentsOf(strippedJpeg(withSegments(baseline, exifSegment(1, big)))!, 0xe1)).toEqual(
       [],
     );

@@ -1,5 +1,5 @@
 // A custom stamp's picture as it is kept (docs/specs/035-pdf-documents/custom-stamps.md "Making one"): made in the
-// browser, never on the servers. A PNG or a JPEG as it came where it fits, else drawn smaller in its own form; an SVG
+// browser, never on the servers. A PNG or a JPEG in its own bytes (own-picture.ts) where it fits, else drawn smaller in its own form; an SVG
 // drawn as a picture into a PNG; a page of a PDF drawn by the engine into a PNG, its paper white. Each held to
 // `PDF_CUSTOM_STAMP_MAX_SIDE_PX` on its longer side and `PDF_STAMP_MAX_BYTES`. The drawing is the browser's, handed
 // in, so what is decided here is tested without one.
@@ -10,6 +10,7 @@ import {
   StampPictureBytes,
   type StampPictureType,
 } from '@livedoc/pdf-documents';
+import { ownPictureBytes } from './own-picture';
 
 /** What a chosen file is, read from its bytes, never its name. */
 export type PictureSource = 'png' | 'jpeg' | 'svg' | 'pdf';
@@ -165,13 +166,14 @@ export async function keepPicture<Held>(
   if (!read) return { ok: false, refusal: 'unreadable' };
   const type: StampPictureType = source === 'jpeg' ? 'jpeg' : 'png';
   const size = heldSize(read);
-  const asItCame = source !== 'svg' && size.width === read.width && bytes.byteLength <= most;
   const from = { source, pages: null };
-  if (asItCame) return kept({ bytes, size }, type, naturalOf(size), false, from);
+  const own = size.width === read.width ? await ownPictureBytes(source, bytes) : null;
+  if (own && own.byteLength <= most)
+    return kept({ bytes: own, size }, type, naturalOf(size), false, from);
   const fit = await drawnToFit(drawing, read.held, size, type, most);
   if (!fit) return { ok: false, refusal: 'too_large' };
-  // An SVG is always drawn; it is drawn smaller only where its size changed.
-  const scaled = source !== 'svg' || fit.size.width !== read.width;
+  // One that must be drawn, an SVG or a photo that lies turned, is drawn smaller only where its size changed.
+  const scaled = own !== null || fit.size.width !== read.width;
   return kept(fit, type, naturalOf(fit.size), scaled, from);
 }
 

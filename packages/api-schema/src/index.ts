@@ -596,7 +596,7 @@ export { base64ToBytes, bytesToBase64, bytesToBase64Url, randomBase64Url } from 
 // ./image-size.ts).
 export { sniffImageType } from './image-sniff';
 export { imagePixelSize } from './image-size';
-export { IMAGE_STRIP_RULE, orientationOf, strippedImage, strippedJpeg } from './image-strip';
+export { IMAGE_STRIP_RULE, jpegOrientation, strippedImage, strippedJpeg } from './image-strip';
 export { embedTabImages, tabImageIds, type EmbedImageSource } from './embed-images';
 
 // Shared display-casing for preset values (template ids, theme names,
