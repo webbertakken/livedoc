@@ -3,12 +3,11 @@
 // receives the state or an update without. Every id stays, so what such a reader writes goes on merging with the state
 // the room keeps whole.
 import * as Y from 'yjs';
-import type { DeleteSet } from './versions/version-snapshots';
 import {
+  deletedShare,
   deletionsOfUpdate,
   structsOf,
   withoutDeletedContent,
-  type Struct,
 } from './without-deleted-content';
 
 /** Whether an item stands, however deep, in one of the document's roots of these names. */
@@ -17,15 +16,6 @@ const standsIn = (roots: readonly string[]) => (item: Y.Item) => {
   while (type._item) type = type._item.parent as Y.AbstractType<unknown>;
   return roots.includes(Y.findRootTypeKey(type));
 };
-
-/** How much of a struct the set deletes. */
-function deletedOf({ id, length }: Struct, deleted: DeleteSet): 'none' | 'part' | 'whole' {
-  const end = id.clock + length;
-  for (const { clock, len } of deleted.clients.get(id.client) ?? [])
-    if (clock < end && clock + len > id.clock)
-      return clock <= id.clock && clock + len >= end ? 'whole' : 'part';
-  return 'none';
-}
 
 export const LivePast = {
   /**
@@ -67,7 +57,7 @@ export const LivePast = {
     if (deleted.clients.size === 0) return update;
     let some = false;
     for (const { reader } = structsOf(update); reader.curr !== null; reader.next()) {
-      const part = deletedOf(reader.curr, deleted);
+      const part = deletedShare(deleted, reader.curr);
       if (part === 'part') return null;
       some ||= part === 'whole';
     }

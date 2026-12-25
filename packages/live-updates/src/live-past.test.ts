@@ -83,6 +83,24 @@ describe('LivePast.cleared', () => {
   });
 });
 
+describe('LivePast.withoutRoots', () => {
+  it('leaves out what stands in the named roots and what was deleted there, and the rest whole', () => {
+    const w = writer(1);
+    const threads = w.doc.getMap<Y.Map<unknown>>('threads');
+    w.fields.set('name', 'EMPTIED since');
+    w.fields.delete('name');
+    threads.set('t1', new Y.Map([['text', 'REMARK standing']]));
+    threads.set('t2', new Y.Map([['text', 'REMARK deleted']]));
+    threads.delete('t2');
+
+    const without = LivePast.withoutRoots(Y.mergeUpdates(w.log), ['threads']);
+
+    expect(load(without).getMap('threads').size).toBe(0);
+    expect(holds(without, 'REMARK')).toBe(false);
+    expect(holds(without, 'EMPTIED since')).toBe(true);
+  });
+});
+
 describe('LivePast.clearedUpdate', () => {
   it('hands on an update that takes nothing of its own back as it is', () => {
     const w = writer(1);
@@ -107,6 +125,19 @@ describe('LivePast.clearedUpdate', () => {
     Y.applyUpdate(reader.doc, cleared!);
     expect(reader.text.toJSON()).toBe('kept typed');
     expect(Y.encodeStateVector(reader.doc)).toEqual(Y.encodeStateVector(w.doc));
+  });
+
+  it('tells each writer’s own words apart in an update of several', () => {
+    const w = writer(1);
+    w.text.insert(0, 'kept');
+    const other = writer(2, ...w.log);
+    other.text.insert(4, ' SECRET');
+    other.text.delete(4, 7);
+
+    const cleared = LivePast.clearedUpdate(Y.encodeStateAsUpdate(other.doc));
+
+    expect(holds(cleared, 'SECRET')).toBe(false);
+    expect(load(cleared!).getText('body').toJSON()).toBe('kept');
   });
 
   it('answers null when it cannot be told apart unread: part of one piece was taken back', () => {
