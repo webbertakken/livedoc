@@ -63,18 +63,18 @@ export async function accessSite(documents: readonly string[] = ['A']) {
       ...tabSeed([]),
       owner: accountOf('ann'),
       tabs: [{ id: 'text', name: 'Plan', kind: 'text-document', format: 'odf', elements: [] }],
-    } as never);
+    });
 
   let seat: WebSocket | null = null;
-  const env = { ...net.env, DB: net.env.DB } as Env;
+  const env: Env = { ...net.env, DB: net.env.DB };
   const direct = net.env.DOCUMENT_ROOM;
   // The runtime hands a room a Request, and answers an upgrade with a socket, which Node's Response cannot carry.
   const namespace = {
     idFromName: (name: string) => direct.idFromName(name),
     get: (id: DurableObjectId) =>
-      new Proxy(direct.get(id) as object, {
+      new Proxy(direct.get(id), {
         get: (stub, prop) => {
-          if (prop !== 'fetch') return (stub as Record<string | symbol, unknown>)[prop];
+          if (prop !== 'fetch') return Reflect.get(stub, prop) as unknown;
           return async (input: RequestInfo, init?: RequestInit) => {
             const request = new Request(input, init);
             if (net.offline.has(String(id))) throw new Error('room unreachable');
@@ -148,7 +148,7 @@ export async function accessSite(documents: readonly string[] = ['A']) {
     const door = `/api/documents/${id}/room-ticket`;
     const minted = await request('POST', door, as);
     if (minted.status !== 200) throw new Error(`no ticket for ${name}: ${minted.status}`);
-    const { ticket } = (await minted.json()) as { ticket: string };
+    const { ticket } = await minted.json<{ ticket: string }>();
     seat = ws;
     const joined = await request('GET', `/api/documents/${id}/ws?t=${ticket}`, {});
     if (joined.status !== 200) throw new Error(`${name} did not get in: ${joined.status}`);

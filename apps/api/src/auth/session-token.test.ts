@@ -80,6 +80,7 @@ describe('getAccountSession', () => {
       email: 'ada@example.com',
       emailVerified: true,
       authTime: NOW / 1000 - 30,
+      endsAt: NOW + 900_000,
     });
   });
 
@@ -90,6 +91,7 @@ describe('getAccountSession', () => {
       email: null,
       emailVerified: false,
       authTime: null,
+      endsAt: NOW + 900_000,
     });
   });
 
