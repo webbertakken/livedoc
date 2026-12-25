@@ -29,6 +29,7 @@ import {
 } from '@livedoc/document';
 import { boxBounds, isLintBox } from './boxes';
 import { LINT_MEASURE_EPOCH } from './constants';
+import { neighboursOf, type Neighbours } from './neighbours';
 
 export type LintSource = 'tab' | 'graph';
 
@@ -62,6 +63,7 @@ export type LintContext = {
   // Boxes at the pinned end of a drawable arrow: the diagram's graph, which the error codes judge.
   connected: ReadonlySet<ElementId>;
   grid: ElementGrid;
+  near: Neighbours;
   // Half the largest diagonal of any rotated box: grows every grid query (LN34).
   rotationPad: number;
   labels: ArrowLabelPass;
@@ -122,6 +124,10 @@ export function prepareLintContext(
         return Math.hypot(r.width, r.height) / 2;
       }),
   );
+  const labels = arrowLabelPass(visible, {
+    measureFor: (px) => estimatedLabelMeasure(px),
+    fontEpoch: LINT_MEASURE_EPOCH,
+  });
   return {
     source: options.source,
     theme: tab.theme,
@@ -143,10 +149,8 @@ export function prepareLintContext(
     ),
     grid: buildElementGrid(boxes),
     rotationPad,
-    labels: arrowLabelPass(visible, {
-      measureFor: (px) => estimatedLabelMeasure(px),
-      fontEpoch: LINT_MEASURE_EPOCH,
-    }),
+    near: neighboursOf(visible, boxes, drawable, labels, rotationPad),
+    labels,
     flow: options.flow,
   };
 }

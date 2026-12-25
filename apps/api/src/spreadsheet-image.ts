@@ -2,7 +2,6 @@
 // laid out as a Plan Sheet tab is for an image (@livedoc/plan-art spreadsheetSheetImage), from A1 or a range's
 // top-left, its images and charts over its cells, by the shared renderer. `GET .../tabs/:tabId/render.svg` answers it, so the
 // CLI's `tab render` and the MCP's previews draw a spreadsheet as they draw everything else.
-import { renderElementsToSvg } from '@livedoc/document';
 import { resolveIconExportArt, resolveStickerArt } from '@livedoc/icons/resolve';
 import { spreadsheetSheetImage } from '@livedoc/plan-art';
 import {
@@ -15,6 +14,9 @@ import {
   type WorkbookRecord,
 } from '@livedoc/sheets';
 import { readWorkbook } from './db/workbook';
+import { drawOnServer } from './drawings/draw-on-server';
+import type { Drawn } from './drawings/kept-pictures';
+import { svgOrNotice } from './drawings/too-large-notice';
 import { loadEmbeddedImages } from './embedded-images';
 import { loadSpreadsheetSheets } from './routes/workbook-sheets-load';
 import type { DocumentRouteContext } from './routes/context';
@@ -24,14 +26,15 @@ import type { DocumentEnv } from './types';
 // How a drawing's card functions get their cards: read for one asker, or none for a picture every reader shares.
 type FillCards = (wb: Workbook, record: WorkbookRecord) => Promise<void>;
 
-// The SVG, or null when the tab is no spreadsheet's sheet tab (drawn as any tab is). `scope` is the one tab a
-// tab-scoped link reaches: the sheets it may not see are left out of the workbook, as the cells view leaves them.
-export async function renderSpreadsheetTabSvg(
+// The picture, or null when the tab is no spreadsheet's sheet tab (drawn as any tab is). `scope` is the one tab a
+// tab-scoped link reaches: the sheets it may not see are left out of the workbook, as the cells view leaves them. One
+// whose functions read cards is drawn for its asker alone, whose access decides what they answer.
+export async function drawSpreadsheetForAsker(
   ctx: DocumentRouteContext,
   documentId: string,
   tabId: string,
   opts: { range?: GridRange; scope: string | null },
-): Promise<string | null> {
+): Promise<Drawn | null> {
   // Card functions read the cards' document with the asker's own access (plan-links.md "The `CARD` functions").
   return drawSpreadsheetTab(ctx.env, documentId, tabId, opts, (wb, record) =>
     fillSpreadsheetCards(wb, ctx, record),
@@ -41,14 +44,15 @@ export async function renderSpreadsheetTabSvg(
 // A spreadsheet's first sheet as its Explorer snapshot and live image (docs/specs/006-document/document-snapshots.md
 // "Spreadsheets"), or null when the document has no workbook (a Plan Sheet tab, drawn from its elements). The picture
 // is cached once for every reader, so its card functions read no one's cards: they show as denied.
-export function spreadsheetSnapshotSvg(
+export async function spreadsheetSnapshotSvg(
   env: DocumentEnv,
   documentId: string,
   tabId: string,
 ): Promise<string | null> {
-  return drawSpreadsheetTab(env, documentId, tabId, { scope: null }, async (wb) => {
+  const drawn = await drawSpreadsheetTab(env, documentId, tabId, { scope: null }, async (wb) => {
     if (wb.usesCards()) wb.setCards(unavailableCards(CARDS_DENIED));
   });
+  return drawn?.picture ? svgOrNotice(drawn.picture) : null;
 }
 
 async function drawSpreadsheetTab(
@@ -57,7 +61,7 @@ async function drawSpreadsheetTab(
   tabId: string,
   opts: { range?: GridRange; scope: string | null },
   fillCards: FillCards,
-): Promise<string | null> {
+): Promise<Drawn | null> {
   const workbook = await readWorkbook(env, documentId);
   if (!workbook) return null;
   const sheets = (await loadSpreadsheetSheets(env, documentId)).filter(
@@ -81,10 +85,11 @@ async function drawSpreadsheetTab(
   )!;
   // Its images over cells inlined as any tab's are, for the images the document may serve (D627).
   const images = await loadEmbeddedImages(env, documentId, image.tab);
-  return renderElementsToSvg(image.tab, {
+  const picture = drawOnServer(image.tab, {
     sheets: image.sheets,
     resolveImageHref: (id) => images.get(id),
     resolveIconArt: resolveIconExportArt,
     resolveStickerArt,
   });
+  return { picture, keep: !wb.usesCards() };
 }

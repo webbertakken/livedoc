@@ -130,8 +130,8 @@ The code cites each by its id.
   then refs (default).
 - **LN19** Text line layout: Severity letter, code padded to 17, message padded to the longest printed (max 48), then
   `fix: …` (default).
-- **LN20** How long the text report may grow: At most 10 lines per code, then `… {n} more {code}`; JSON is never cut
-  (default).
+- **LN20** How long the text report may grow: At most 10 lines per code, then `… {n} more {code}`; JSON holds every
+  finding a check made (LN41) (default).
 - **LN21** How labels are quoted in messages: Controls stripped, whitespace collapsed, cut at 40 characters with `…`,
   JSON-escaped (default).
 - **LN22** Summary plurals and an empty drawing: `1 crossing`, `1 overlap`, `1 error`, `1 warning`, `{n} info`; nothing
@@ -168,3 +168,8 @@ The code cites each by its id.
   (default).
 - **LN40** A ref that is an edit-operations keyword (`back`, `frame`) in a fix: Printed as the views print it; such an
   id is reached as `id:"…"` (the engine never mints keywords as ids) (default).
+- **LN41** Where a check ends on a tab whose boxes, texts or lines lie on one heap, where every pair is a finding: once
+  its findings name `LINT_REFS_MAX = 5,000` elements, or it has looked at `LINT_LOOKED_MAX = 1,000,000` neighbours. The
+  report then says `skipped.rest` in JSON and `… the rest of this tab was not checked` as text. Crossings are not
+  counted past `LINT_MAX_RUNS = 10,000` runs of all arrows together, as they are not past LN9's number of arrows
+  (default).

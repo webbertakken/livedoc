@@ -66,6 +66,37 @@ This is **render-on-read**, not render-on-save, on purpose:
 - **Cheap steady state.** Once cached, reads are a straight R2 stream
   until the next save.
 
+### Drawn once
+
+Whatever the server draws of a tab, it draws once for each state of what the picture shows, and keeps it until that
+changes: the tab `render.svg` answers, a tab-scoped or named tab's live image, and a share card.
+
+- **Kept where**: in the data centre's cache (the Workers Cache API), in a store of the api Worker's own that no
+  request from outside can address. It costs nothing to keep and empties itself, so a picture far larger than its tab
+  is never an owner's bytes. A document's room lies in one place, so one copy serves all its readers. The first tab's
+  snapshot and card stay in R2 as above: a list of a hundred documents reads them from anywhere, at any time.
+- **Until when**: the key names what was drawn from, the tab's revision and its workbook's, and for a picture that
+  shows cards or other sheets the document's `saved_at` too. A change makes a new key; nothing is ever cleared. An hour
+  without one draws it again (`KEPT_SECONDS`, default), since a sheet's `TODAY()` moves on by itself.
+- **For whom**: a reader passes the document's gate on every request, before the store is asked, and `render.svg` is
+  answered `no-store`, so no browser or proxy hands it on. The key names what else decides the picture: the whole
+  workbook or the one tab a link reaches, the range, the half. A sheet whose functions read cards is drawn for its
+  asker alone and never kept.
+- Readers who ask while it is being drawn wait for that one drawing.
+
+### A drawing has an end
+
+- A drawing on a server comes to at most `SERVER_DRAWING_MAX_SIZE` (8,000,000 characters, default). A tab of 2,000
+  boxes and 2,000 labelled arrows between them draws in 2.2 million.
+- It stops **while** it draws: every piece of SVG is written through the `markup` tag, which counts, so one element is
+  stopped inside as a thousand are. `apps/api` draws through one door (`drawings/draw-on-server.ts`), and a test holds
+  every other file to it.
+- That it was too large is kept like a picture, so it is found out once for each change.
+- **What is answered**: `render.svg` says 413 `drawing_too_large` in words a person or an agent can act on, and an MCP
+  preview says the same in place of its picture. A thumbnail, a live image and a share card show a card that says so,
+  since an `<img>` cannot show an error.
+- The editor and the CLI's own drawings have no such end: that work is their own computer's.
+
 ### Tabs stored in Pages
 
 A first tab stored in Pages snapshots as any tab: its elements on its canvas, never its pages, their backgrounds or an
@@ -220,7 +251,7 @@ someone in the viewer's appearance opened and saved it.
   otherwise drawn again. A half has no freshness column, so `thumb_rendered_at` stays the stored snapshot's
   alone. A failed write (`[thumbnail] half write failed`) still returns the drawing. Deleting a document
   clears both halves with the rest of its snapshots.
-- A tab-scoped visitor's tab is drawn in their half too, uncached as before.
+- A tab-scoped visitor's tab is drawn in their half too, and kept as [Drawn once](#drawn-once) says.
 
 ## Delivery path 2 — Live image share (public, share-code-scoped)
 
@@ -257,7 +288,7 @@ when the document has more than one tab) so the copied URL / snippet can
 target any tab, not just the first ([Live image share link](../013-workspace/live-image-share.md)'s `?tab=<id>`). Picking the
 first tab clears back to the default (no `?tab=`, so the cached
 first-tab snapshot serves it); picking another appends `?tab=<id>` and
-the endpoint renders that tab **on read, uncached** (see Scope). The
+the endpoint draws that tab on read ([Drawn once](#drawn-once)). The
 choice is document-wide, applying to every share link's image.
 
 ### Where thumbnails appear
@@ -336,17 +367,11 @@ document, so a per-card badge is noise — the team list omits it as well).
 
 ## Scope (v1)
 
-- **R2 cache is first-tab only.** The persisted snapshot
+- **R2 holds the first tab only.** The persisted snapshot
   (`thumb/<documentId>`, one per document, shared by the Explorer
   thumbnail and the default live image) always renders the **first**
-  tab. The live image's `?tab=<id>` selector ([Live image share link](../013-workspace/live-image-share.md)) now ships in the
-  Share dialog, but a non-default tab is rendered **on read and not
-  written to that cache** — the single per-document key + freshness stamp
-  has no room for a second tab, and per-tab embeds are niche. The
-  endpoint's `max-age=30, stale-while-revalidate=300` keeps repeat views
-  cheap without a persistent cache. So "first tab only" still describes
-  the cached artifact and the Explorer thumbnail, just no longer the
-  live image.
+  tab: one key and one freshness stamp have no room for a second. Any
+  other tab's picture is kept as [Drawn once](#drawn-once) says.
 - **No PNG.** SVG only — vector, tiny, headless-renderable. A rasterised
   variant is out of scope.
 - The List/Card toggle covers the main browse views and the team

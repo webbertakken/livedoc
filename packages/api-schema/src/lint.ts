@@ -70,7 +70,8 @@ export type LintReport = {
   measures: LintMeasures;
   findings: LintFinding[];
   counts: Record<LintSeverity, number>;
-  skipped: { crossings: boolean };
+  // `rest`: a check found so much that it stopped before the end of the tab (docs/specs/024-agents/diagram-lint.md LN41).
+  skipped: { crossings: boolean; rest?: true };
 };
 
 export function isLintCode(value: unknown): value is LintCode {

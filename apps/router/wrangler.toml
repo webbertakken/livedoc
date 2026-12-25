@@ -36,6 +36,11 @@ service = "docs-nu-telemetry"
 binding = "HELP"
 service = "docs-nu-help"
 
+# The most processor time one request may take (docs/specs/016-platform/processor-time.md). The slowest in 30 days took
+# 11 ms.
+[limits]
+cpu_ms = 1_000
+
 # Workers Logs (docs/specs/016-platform/worker-logs.md): the worker's own log lines are kept in this Cloudflare
 # account, so a failure nobody was tailing can still be read. Invocation logs stay off (they store each request's
 # headers, address and location), and query strings are cut from the path every log line is stored with.

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { longestWordWidth, wrapBalanced, wrapGreedy } from './arrow-label-wrap';
+import { measuredText, wrapBalanced, type TextMeasure } from './arrow-label-wrap';
+
+const longestWordWidth = (text: string, measure: TextMeasure) =>
+  measuredText(text, measure).longestWord;
+const wrapGreedy = (text: string, maxWidth: number, measure: TextMeasure) => {
+  const wrap = measuredText(text, measure).greedy(maxWidth);
+  return { lines: wrap.lines(), width: wrap.width };
+};
 
 // Fixed-width measure: 10px per character, spaces included.
 const mono = (s: string) => s.length * 10;

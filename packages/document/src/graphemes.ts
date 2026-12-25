@@ -7,6 +7,19 @@ const segmenter =
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
     : null;
 
+// Text where every UTF-16 unit is a character of its own: no segmenter is needed.
+const ONE_UNIT_EACH = /^[\x20-\x7e]*$/;
+
+/** Where each character of a text ends, one at a time, so a text of any length is walked without being held twice. */
+export function* graphemeEnds(text: string): Generator<number> {
+  if (ONE_UNIT_EACH.test(text)) for (let end = 1; end <= text.length; end++) yield end;
+  else if (segmenter) for (const s of segmenter.segment(text)) yield s.index + s.segment.length;
+  else {
+    let end = 0;
+    for (const c of text) yield (end += c.length);
+  }
+}
+
 export function graphemes(text: string): string[] {
   return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
 }

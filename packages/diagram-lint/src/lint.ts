@@ -41,9 +41,19 @@ export function lintTab(
   if (!crossings)
     log('[lint] crossings skipped', { arrows: ctx.drawable.length, max: LINT_MAX_ARROWS });
   const coloured = options.coloured;
+  let stopped = false;
   const findings = sortFindings(
     TAB_CHECKS.flatMap((check) =>
-      check({ ...ctx, crossings, log, ...(coloured ? { coloured } : {}) }),
+      check({
+        ...ctx,
+        crossings,
+        log,
+        stopped: (at) => {
+          stopped = true;
+          log('[lint] check stopped', { check: check.name, at });
+        },
+        ...(coloured ? { coloured } : {}),
+      }),
     ),
   );
   const count = (code: LintCode) => findings.filter((f) => f.code === code).length;
@@ -64,7 +74,7 @@ export function lintTab(
     },
     findings,
     counts,
-    skipped: { crossings: crossings === null },
+    skipped: { crossings: crossings === null, ...(stopped ? { rest: true } : {}) },
   };
   log('[lint] run', {
     source,

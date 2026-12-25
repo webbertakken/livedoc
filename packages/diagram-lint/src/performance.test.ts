@@ -3,9 +3,10 @@
 // does not. A tab of 300 boxes and 300 arrows costs about 10 ms here, under LINT_BUDGET_CPU_MS; four times the
 // tab costs under eight times as much (the pair check is bounded by LINT_MAX_ARROWS).
 import { describe, expect, it } from 'vitest';
-import { cpuMsOf } from '@livedoc/vitest-config/cpu-time';
+import { cpuBudgetMs, cpuMsOf } from '@livedoc/vitest-config/cpu-time';
 import type { Element } from '@livedoc/document';
 import { arrow, box, lint, tabOf } from './fixtures/build';
+import { formatLintReport } from './format';
 
 // `n` boxes on a grid, each joined to its right and lower neighbours until `n` arrows are drawn.
 function grid(n: number): Element[] {
@@ -40,5 +41,54 @@ describe('performance', () => {
     const large = fastest(grid(300));
     expect(grid(300).filter((el) => el.type === 'arrow')).toHaveLength(300);
     expect(large / small).toBeLessThan(RATIO_CEILING);
+  });
+});
+
+// LN41: on a heap every pair is a finding, so a check has an end.
+describe('a tab whose elements lie on one heap', () => {
+  const N = 4000;
+  const texts = Array.from({ length: N }, (_, i) => ({
+    ...box(`t${i}`, 0, 0),
+    type: 'text',
+    label: 'same',
+  })) as Element[];
+  const heap = [
+    ...Array.from({ length: N / 2 }, (_, i) => box(`b${i}`, i % 50, i % 40)),
+    ...Array.from({ length: N / 2 }, (_, i) =>
+      arrow(`a${i}`, `b${i}`, `b${(i + 1) % (N / 2)}`, ['e', 'w'], { label: 'next' }),
+    ),
+  ];
+  const curved = [
+    ...grid(600),
+    ...Array.from({ length: 500 }, (_, i) =>
+      arrow(`far${i}`, `b${i}`, `b${(i * 7919 + 250) % 500}`, ['e', 'w'], {
+        label: 'far',
+        arrowStyle: 'curved',
+      }),
+    ),
+  ];
+
+  it.each([
+    ['texts', texts],
+    ['joined boxes', heap],
+    ['curved arrows', curved],
+  ])('answers for %s in a moment, and says it stopped', (name, elements) => {
+    let report = lint(tabOf(...elements));
+    expect(cpuMsOf(() => (report = lint(tabOf(...elements))))).toBeLessThan(cpuBudgetMs(1500));
+    expect(JSON.stringify(report).length).toBeLessThan(6_000_000);
+    if (name === 'curved arrows') return;
+    expect(report.skipped.rest).toBe(true);
+    expect(formatLintReport(report)).toContain('… the rest of this tab was not checked');
+  });
+
+  it('does not count the crossings of a few arrows with thousands of bends', () => {
+    const bends = Array.from({ length: 500 }, (_, i) => ({ dx: i % 7, dy: i % 5 }));
+    const elements = [
+      ...grid(100),
+      ...Array.from({ length: 60 }, (_, i) =>
+        arrow(`c${i}`, 'b0', `b${i + 1}`, ['e', 'w'], { arrowStyle: 'curved', curvePoints: bends }),
+      ),
+    ];
+    expect(lint(tabOf(...elements)).skipped.crossings).toBe(true);
   });
 });

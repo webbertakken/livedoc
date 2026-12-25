@@ -51,6 +51,34 @@ export async function getTab(
   return row ? rowToTab(row) : null;
 }
 
+/** What a picture of a tab is drawn from, as text that changes with it: `tab` for the tab's own content (its elements,
+ *  or its spreadsheet's cells), `document` for what it may show of the rest of the document too (its cards, its
+ *  sheets). Null when the document has no such tab. */
+export async function pictureVersions(
+  env: DocumentEnv,
+  documentId: string,
+  tabId: string,
+): Promise<{ tab: string; document: string } | null> {
+  const row = await env.DOCUMENT_DB.prepare(
+    `SELECT t.rev, t.updated_at, d.saved_at, w.rev AS workbook_rev
+       FROM document_tabs dt
+       JOIN tabs t ON t.id = dt.tab_id
+       LEFT JOIN document d ON d.id = dt.document_id
+       LEFT JOIN workbook_revisions w ON w.document_id = dt.document_id
+      WHERE dt.document_id = ? AND dt.tab_id = ?`,
+  )
+    .bind(documentId, tabId)
+    .first<{
+      rev: number;
+      updated_at: number;
+      saved_at: number | null;
+      workbook_rev: number | null;
+    }>();
+  if (!row) return null;
+  const tab = [row.rev, row.updated_at, row.workbook_rev ?? '-'].join('.');
+  return { tab, document: `${tab}.${row.saved_at ?? '-'}` };
+}
+
 // The document's tabs that hold a comment thread, in tab order (agent-presence PR21): the thread listing reads them
 // one at a time rather than every body at once.
 export async function tabIdsWithComments(env: DocumentEnv, documentId: string): Promise<string[]> {

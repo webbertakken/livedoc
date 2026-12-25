@@ -96,5 +96,5 @@ the Embed control uses). The menu also carries a **per-tab picker** (a
 `<select>`, shown when the document has more than one tab) that threads
 `?tab=<id>` into the copied URL / snippets; see
 [Document SVG snapshots](../006-document/document-snapshots.md#share-dialog) for the caching detail
-(a non-default tab renders on read, uncached). Out of scope for v1: a
+(a non-default tab is drawn on read, once for each change). Out of scope for v1: a
 PNG variant (Worker rasterization) and themed cache invalidation.

@@ -8,6 +8,12 @@ export const LINT_MAX_ARROWS = 300;
 export const LINT_OVERLAP_TOLERANCE_PX = 2;
 // A member reaching its frame's border (LN13).
 export const LINT_CONTAIN_TOLERANCE_PX = 2;
+// Where a check stops (LN41). The elements its findings name, a hundred times what a reader is shown of one code, and
+// the neighbours it looks at, about a tenth of a second of a processor.
+export const LINT_REFS_MAX = 5_000;
+export const LINT_LOOKED_MAX = 1_000_000;
+// The runs of all arrows together, past which their crossings are not counted (LN41).
+export const LINT_MAX_RUNS = 10_000;
 // A font epoch no browser uses, so estimated widths never share the label layout's cache (LN33).
 export const LINT_MEASURE_EPOCH = -1;
 // "Otherwise a graph": at least two connected boxes, at least half of them all (LN11).

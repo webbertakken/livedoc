@@ -19,7 +19,6 @@ import {
   drawnCount,
   formLook,
   migrateStoredTab,
-  renderElementsToSvg,
   resolveFontStack,
   tabAsSeen,
   tabKindOf,
@@ -47,6 +46,7 @@ import {
   getTabBody,
   getThumbRenderedAt,
   markThumbRendered,
+  pictureVersions,
   stampTabElementCount,
   thumbnailKey,
   type StoredTabBody,
@@ -55,6 +55,9 @@ import {
 } from './db';
 import { loadEmbeddedImages } from './embedded-images';
 import { spreadsheetSnapshotSvg } from './spreadsheet-image';
+import { drawOnServer, writeOnServer, type Picture } from './drawings/draw-on-server';
+import { keptPicture } from './drawings/kept-pictures';
+import { svgOrNotice } from './drawings/too-large-notice';
 import type { DocumentDTO, DocumentEnv } from './types';
 
 // Content type for the cached SVG snapshot. Local to this module — the
@@ -185,35 +188,49 @@ async function getHalfSnapshotSvg(
 }
 
 // Live image for a SPECIFIC tab (docs/specs/013-workspace/live-image-share.md's per-tab picker, now surfaced
-// in the Share dialog). Rendered on read and deliberately NOT written to
-// the R2 snapshot cache: `thumb/<documentId>` is the first-tab artifact
-// shared with the Explorer thumbnail (docs/specs/006-document/document-snapshots.md) and carries a single
-// per-document freshness stamp, so it has no room for a second tab. A
-// non-default tab is a niche embed, and the endpoint's short
-// stale-while-revalidate Cache-Control keeps repeat views cheap without
-// a persistent cache. Returns null (caller 404s) when there's no object
+// in the Share dialog). Kept with the drawn pictures (drawings/kept-pictures.ts), not in the R2 snapshot
+// cache: `thumb/<documentId>` is the first-tab artifact shared with the Explorer thumbnail
+// (docs/specs/006-document/document-snapshots.md) and carries a single per-document freshness stamp, so it has
+// no room for a second tab. Returns null (caller 404s) when there's no object
 // store, the tab isn't in the document, or the tab is empty / unparseable.
 export async function getDocumentTabImageSvg(
   env: DocumentEnv,
   liveDoc: ThumbnailSubject,
   tabId: string,
-  opts: Pick<ThumbnailOptions, 'appearance'> = {},
+  opts: ThumbnailOptions = {},
 ): Promise<string | null> {
   // Gate on the same optional R2 binding as the cached path, so the
   // whole live-image feature is uniformly off on a binding-less deploy.
   if (!env.IMAGES) return null;
   // A named tab's picture is what a link confined to it gets: its card functions read only the cards it shows.
-  return renderTabBodyToSvg(env, liveDoc, await getTabBody(env, liveDoc.id, tabId), opts, true);
+  const version = await pictureVersions(env, liveDoc.id, tabId);
+  if (!version) return null;
+  const key = {
+    documentId: liveDoc.id,
+    tabId,
+    of: `image/${opts.appearance ?? 'stored'}`,
+    version: version.document,
+  };
+  const picture = await keptPicture(
+    key,
+    async () => {
+      const body = await getTabBody(env, liveDoc.id, tabId);
+      const svg = await renderTabBodyToSvg(env, liveDoc, body, opts, true);
+      return { picture: svg === null ? null : { type: 'svg', body: svg }, keep: true };
+    },
+    opts.defer,
+  );
+  return picture && svgOrNotice(picture, opts.appearance);
 }
 
 // One tab drawn by the shared renderer, for `GET .../tabs/:tabId/render.svg` (docs/specs/015-api/api.md): the
 // CLI's pull --svg and tab render, and any script. Unlike a snapshot it draws an empty tab too, and with no image
 // store its images keep their placeholders. Null when the tab is not in the document or its body does not parse.
-export async function renderTabSvg(
+export async function drawTab(
   env: DocumentEnv,
   documentId: string,
   tabId: string,
-): Promise<string | null> {
+): Promise<Picture | null> {
   let stored: Awaited<ReturnType<typeof getTab>>;
   try {
     stored = await getTab(env, documentId, tabId);
@@ -224,7 +241,7 @@ export async function renderTabSvg(
   if (!stored) return null;
   const tab = migrateStoredTab({ ...stored, elements: stored.elements ?? [] });
   const images = await loadEmbeddedImages(env, documentId, tab);
-  return renderElementsToSvg(tab, {
+  return drawOnServer(tab, {
     resolveImageHref: (id) => images.get(id),
     resolveIconArt: resolveIconExportArt,
     resolveStickerArt,
@@ -288,7 +305,8 @@ async function renderTabBodyToSvg(
       TextDocumentState.load([state]),
       textDocumentFormatOf(parsed),
     );
-    return textDocumentPageSvg(document);
+    const page = writeOnServer(body.id, () => textDocumentPageSvg(document));
+    return page && svgOrNotice(page, opts.appearance);
   }
   // A PDF document is the picture a browser sent of its first page (docs/specs/035-pdf-documents/
   // live-editing-and-storage.md "A browser's thumbnail"): no engine reads a PDF here.
@@ -297,7 +315,11 @@ async function renderTabBodyToSvg(
   const form = tabKindOf(parsed) === 'form' ? readForm(parsed.form) : null;
   if (form) {
     const look = formLook(parsed);
-    return formArt(form, look, resolveFontStack(look.font), opts.appearance).svg;
+    const picture = writeOnServer(
+      body.id,
+      () => formArt(form, look, resolveFontStack(look.font), opts.appearance).svg,
+    );
+    return picture && svgOrNotice(picture, opts.appearance);
   }
   if (parsed.elements.length === 0) return null;
   // `tabs.data` is the tab body minus id + name (see db/tabs.ts
@@ -358,7 +380,7 @@ async function renderTabBodyToSvg(
     // Custom types keep their colours (docs/specs/026-plan/item-types.md).
     itemTypes: plan ? typesOf(catalogue) : undefined,
   };
-  return renderElementsToSvg(tab, drawWith);
+  return svgOrNotice(drawOnServer(tab, drawWith), opts.appearance);
 }
 
 // The tab's scheme as written, which its halves are drawn from: a built-in one (Default when it names none), else

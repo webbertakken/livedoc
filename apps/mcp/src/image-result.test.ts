@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DRAWING_TOO_LARGE_MESSAGE } from '@livedoc/document';
 
 // The rasteriser is WASM; the order of the blocks is what is under test.
 const drawn: string[] = [];
@@ -75,6 +76,14 @@ describe('tabFontIds', () => {
 });
 
 describe('tabPreview', () => {
+  it('says in words that a tab holds too much to draw', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const label = 'a\n'.repeat(400_000);
+    const box = { id: 'a', type: 'shape', shape: 'square', x: 0, y: 0, width: 9, height: 9, label };
+    const blocks = await tabPreview({ id: 't', name: 'Full', elements: [box] } as never);
+    expect(blocks).toEqual([{ type: 'text', text: DRAWING_TOO_LARGE_MESSAGE }]);
+  });
+
   it('draws a Pages tab as its pages, its content and faces fetched together', async () => {
     drawn.length = 0;
     const tab = {

@@ -2,7 +2,7 @@
 // `edge-crossings`, and the drawing's extent.
 
 import { contentBounds, pathsCross, type ElementId, type Rect } from '@livedoc/document';
-import { LINT_MAX_ARROWS } from './constants';
+import { LINT_MAX_ARROWS, LINT_MAX_RUNS } from './constants';
 import type { LintContext } from './context';
 
 export type Crossings = {
@@ -14,10 +14,11 @@ export type Crossings = {
 const intersects = (a: Rect, b: Rect) =>
   a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
 
-// Pairs of drawable arrows whose routes cross, each pair once; null above LINT_MAX_ARROWS (N2).
+// Pairs of drawable arrows whose routes cross, each pair once; null above LINT_MAX_ARROWS (N2) or LINT_MAX_RUNS (LN41).
 export function crossingPairs(ctx: LintContext): Crossings | null {
   const arrows = ctx.drawable;
   if (arrows.length > LINT_MAX_ARROWS) return null;
+  if (arrows.reduce((runs, d) => runs + d.polyline.length - 1, 0) > LINT_MAX_RUNS) return null;
   const perArrow = new Map<ElementId, number>();
   let pairs = 0;
   for (let i = 0; i < arrows.length; i++) {

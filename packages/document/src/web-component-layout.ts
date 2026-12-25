@@ -97,14 +97,15 @@ export function headerLayout(
   const linkPadX = Math.round(linkPx * 0.8);
   const brandX = pad + r * 2 + Math.round(pad * 0.6);
   const right = width - pad;
-  // Links read left to right, so keep the leading ones: measure them all,
-  // then drop from the END until the rest fit beside the brand's minimum.
+  // Links read left to right, so keep the leading ones, as many as fit beside
+  // the brand's minimum.
   const widths = links.map((t) => Math.ceil(t.length * linkPx * 0.58) + linkPadX * 2);
-  const total = (k: number) => widths.slice(0, k).reduce((a, b) => a + b, 0);
-  let count = links.length;
-  while (count > 0 && right - total(count) < brandX + HEADER_BRAND_MIN) count--;
+  const room = right - brandX - HEADER_BRAND_MIN;
+  let count = 0;
+  let taken = 0;
+  while (count < links.length && taken + widths[count]! <= room) taken += widths[count++]!;
   const placed: { text: string; rect: LayoutRect }[] = [];
-  let x = right - total(count);
+  let x = right - taken;
   for (let i = 0; i < count; i++) {
     placed.push({ text: links[i]!, rect: { x, y: 0, width: widths[i]!, height } });
     x += widths[i]!;

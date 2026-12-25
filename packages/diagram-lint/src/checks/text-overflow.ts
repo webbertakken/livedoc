@@ -3,6 +3,7 @@
 // not linted.
 
 import {
+  createRectTree,
   defaultPadding,
   defaultTextAlign,
   estimatedLabelMeasure,
@@ -15,6 +16,7 @@ import {
   type Element,
   type Rect,
 } from '@livedoc/document';
+import { collect } from '../collect';
 import { LINT_OVERLAP_TOLERANCE_PX } from '../constants';
 import { refOf } from '../context';
 import { fixes } from '../fixes';
@@ -45,7 +47,7 @@ function inkOf(t: BoxedElement & { label: string }): {
   const defaults = defaultTextAlign(t);
   const ax = t.textAlignX ?? defaults.x;
   const ay = t.textAlignY ?? defaults.y;
-  const width = Math.max(...wrapped.map(measure));
+  const width = wrapped.reduce((widest, line) => Math.max(widest, measure(line)), 0);
   const block = wrapped.length * px * LABEL_LINE_HEIGHT;
   const x =
     ax === 'left'
@@ -96,26 +98,27 @@ export const textOverprint: Check = (ctx) => {
 type Text = BoxedElement & { label: string };
 type Inks = ReadonlyMap<string, ReturnType<typeof inkOf>>;
 
-// Texts printed over each other, where their lines are drawn: a sweep down the page (sorted by the top of their
-// ink), each against those starting above its ink's bottom, so the pairs tested are only those that share rows.
+// Texts printed over each other, where their lines are drawn: each against those near its ink that come after it down
+// the page, so each pair is found once.
 function overprints(ctx: Parameters<Check>[0], texts: readonly Text[], inks: Inks): RawFinding[] {
-  const out: RawFinding[] = [];
   const byTop = [...texts].sort((a, b) => inks.get(a.id)!.ink.y - inks.get(b.id)!.ink.y);
-  for (let i = 0; i < byTop.length; i++) {
-    const a = byTop[i]!;
-    const ia = inks.get(a.id)!.ink;
-    for (let k = i + 1; k < byTop.length && inks.get(byTop[k]!.id)!.ink.y < ia.y + ia.height; k++) {
-      const b = byTop[k]!;
-      if (inkOverlap(ia, inks.get(b.id)!.ink) <= LINT_OVERLAP_TOLERANCE_PX) continue;
-      const [ra, rb] = [refOf(ctx, a.id), refOf(ctx, b.id)];
-      out.push({
-        code: 'text-overflow',
-        refs: [ra, rb],
-        message: `${ra} prints over ${rb}`,
-        fix: fixes.textOverlap(ra, rb),
-        at: { x: a.x, y: a.y },
+  const place = new Map(byTop.map((t, i) => [t, i]));
+  const near = createRectTree(byTop.map((t) => [t, inks.get(t.id)!.ink] as const));
+  return collect(ctx, byTop, (a) => {
+    const ink = inks.get(a.id)!.ink;
+    return near
+      .meeting(ink)
+      .filter((b) => place.get(b)! > place.get(a)!)
+      .filter((b) => inkOverlap(ink, inks.get(b.id)!.ink) > LINT_OVERLAP_TOLERANCE_PX)
+      .map((b) => {
+        const [ra, rb] = [refOf(ctx, a.id), refOf(ctx, b.id)];
+        return {
+          code: 'text-overflow' as const,
+          refs: [ra, rb],
+          message: `${ra} prints over ${rb}`,
+          fix: fixes.textOverlap(ra, rb),
+          at: { x: a.x, y: a.y },
+        };
       });
-    }
-  }
-  return out;
+  });
 }
