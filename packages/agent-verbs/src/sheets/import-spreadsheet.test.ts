@@ -201,6 +201,17 @@ describe('importSpreadsheet', () => {
     });
   });
 
+  // docs/specs/013-workspace/explorer-designs.md "Whose work it is": a file only mirrored is the person's own.
+  it('names the tool that made it, and none for a linked folder’s file', async () => {
+    const { api, seen } = server();
+    const input = { fileName: 'Models.xlsx', bytes: xlsx(1) };
+    await importSpreadsheet(api, input, 'cli');
+    await importSpreadsheet(api, { ...input, mirrored: true }, 'cli');
+    const [made, mirrored] = seen.filter((s) => s.path === '/documents').map((s) => s.body);
+    expect(made).toMatchObject({ source: 'cli' });
+    expect(mirrored).not.toHaveProperty('source');
+  });
+
   it('takes the name given, and the report in the editor’s words', async () => {
     const { api } = server();
     const blank = bytesOf(
