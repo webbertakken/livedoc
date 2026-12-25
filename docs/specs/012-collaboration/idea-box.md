@@ -37,6 +37,14 @@ being reintroduced. The two that had to be closed deliberately:
 An idea leaves the room without its sender, live and in every replay, and no save, feed or log puts a name beside it
 ([Unsigned contributions](unsigned-contributions.md)).
 
+The words do travel before the box is opened: they are in every page that has the tab, without a name, and only the board
+hides them. The closed box says so in its words ("Hidden on the board").
+
+### In a copy
+
+Whoever may not open the box (below Editor) copies the document with the box empty: in their copy they are the owner, who
+opens it. An Editor's copy keeps the ideas.
+
 ## The element
 
 A **shape kind**, `idea-box`. Its `label` is the prompt ("What might go

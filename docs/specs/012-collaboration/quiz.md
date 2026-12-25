@@ -101,6 +101,9 @@ question over the closed disc, and would let anyone reword it mid-round.
 Answers sit at even angles starting from the top (12 o'clock) and going
 clockwise, so answer A is always at the top and the order reads like a clock.
 
+**Hidden on the board, not in the data.** The question and its right answer are part of the element from the start, so
+every page that has the tab, and every copy, carries them. The help page says so.
+
 ### Answers
 
 An answer always shows its whole text (up to `QUIZ_OPTION_MAX_TEXT`

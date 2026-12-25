@@ -64,6 +64,7 @@ export type DocumentRoomRpc = {
     redactAuthorsFor: string | null,
     viewer?: boolean,
     review?: CopiedReviewChoice | null,
+    keepsClosed?: boolean,
   ): Promise<DocumentCopy | null>;
   importCopy(documentId: string, copy: DocumentCopy): Promise<ContentSummary>;
   // One card of the document, or null (a team mention's check of a card comment).
@@ -115,8 +116,8 @@ export function documentRpc(
       documentPlacesImage(env, documentId, imageId, onlyTabId),
     image: (documentId, request, identity) =>
       answerDocumentImage(documentRouteContext(env, request, identity, waitUntil), documentId),
-    exportCopy: (documentId, onlyTabId, redactAuthorsFor, viewer, review) =>
-      exportDocumentCopy(env, documentId, onlyTabId, redactAuthorsFor, viewer, review),
+    exportCopy: (documentId, onlyTabId, redactAuthorsFor, viewer, review, keepsClosed) =>
+      exportDocumentCopy(env, documentId, onlyTabId, redactAuthorsFor, viewer, review, keepsClosed),
     importCopy: (documentId, copy) => importDocumentCopy(env, documentId, copy),
     item: (documentId, itemId) => readItem(env, documentId, itemId),
     respondToForm: (_documentId, request, identity) =>

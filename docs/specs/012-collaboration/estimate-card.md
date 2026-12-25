@@ -64,6 +64,26 @@ distinct answer, "Spread 3 → 13" otherwise (or the answers named, for a t-shir
 round that has no numbers to subtract), and the lowest and highest cards are
 ringed, because they are the two people who should talk first.
 
+## Who holds a pick
+
+A pick not revealed stays in the document's store and its room. Whatever leaves them says that its person picked, never
+what (`sealed-picks.ts` in `@livedoc/document`): the pick's value is empty.
+
+- **The others in the room**, whatever their level, the facilitator and the owner too, receive a sealed pick, live and in
+  every replay (`room-picks.ts`).
+- **A read of the tab** seals every pick, its reader's own as well: the server does not match a reader to a pick. The
+  picker's own page remembers it for its session, so their card is still the lifted one after a refresh. On another
+  device the card shows that they picked, not what.
+- **A save** by a page that was told only sealed picks gets the real ones back from the store and the room's ledger, so
+  no save loses a pick.
+- **At the reveal** the room tells everyone what was picked, once for a round. A card whose pick has not arrived yet stays
+  face down, and the spread waits for the last.
+- **A copy** by whoever may not reveal the card (below Editor) has no picks. An Editor's copy keeps them, held as before.
+- **A document taken out of its room** (Take Offline) before the reveal has only sealed picks: reveal first, or start a
+  new round.
+
+Share roles: an Editor and a Participant pick, an Editor reveals, a Viewer watches; none of them receives a held pick.
+
 ## Reveal and a new round
 
 - **Reveal** flips `responsesRevealed` for everyone. It is not gated on

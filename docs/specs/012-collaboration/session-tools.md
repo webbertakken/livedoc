@@ -478,6 +478,11 @@ It defaults **off** because live counts are load-bearing for ordinary
 dot-voting (see "Counts are **live**" above); a facilitator running a blind
 vote opts in.
 
+It hides the totals on the board, not in the data: each dot carries its voter's
+key, which the budget and taking a dot back need. So the switch says what the
+board shows ("The board shows no totals until you reveal them."), never that a
+vote is secret.
+
 ## Telemetry ([Telemetry + public transparency dashboard](../017-telemetry/telemetry.md))
 
 `track('Tab', 'Started', 'CountdownTimer' | 'StopwatchTimer' | 'Vote')`,

@@ -2,6 +2,7 @@
 // editor's open read carries (docs/specs/016-platform/web-performance.md "The open is one read"), so both hand out
 // the same content and record the same open.
 import { DOCUMENT_OPEN_HEADER, readDocumentOpen } from '@livedoc/api-schema';
+import { withPicksSealed } from '@livedoc/document';
 import type { DocumentGrant } from '../auth/document-access';
 import { redactCommentAuthorIds } from '../comments';
 import { getParticipant, getTab, type DocumentMeta } from '../db';
@@ -20,10 +21,12 @@ export async function grantedTab(
 ): Promise<TabDTO | null> {
   const tab = await getTab(ctx.env, document.id, tabId);
   if (!tab) return null;
+  // What was picked on an estimate card is nobody's to read before its reveal, the owner's neither.
+  const elements = tab.elements.map(withPicksSealed);
   // A visitor only ever sees their OWN author id (so they can delete-own), never another participant's: the same
   // anti-claim posture as the document's owner redaction.
-  if (reader === document.ownerId) return tab;
-  return { ...tab, elements: redactCommentAuthorIds(tab.elements, reader) };
+  if (reader === document.ownerId) return { ...tab, elements };
+  return { ...tab, elements: redactCommentAuthorIds(elements, reader) };
 }
 
 // What reading a tab tells, in the background: a share-link visitor's open for the owner's Timeline

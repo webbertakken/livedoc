@@ -610,13 +610,19 @@ export async function copyDocument(
   viewer = false,
   // The Copy document dialog's choices (docs/specs/034-text-documents/files-and-print.md "Make a copy"): the copier's
   // own folder (any other files the copy at the root), and what a text document keeps of its review (null: all).
-  chosen: { folderId?: string | null; review?: CopiedReviewChoice | null } = {},
+  // `keepsClosed`: whether the copier may open an idea box and reveal a card in the source, so may have what they hold.
+  chosen: {
+    folderId?: string | null;
+    review?: CopiedReviewChoice | null;
+    keepsClosed?: boolean;
+  } = {},
 ): Promise<DocumentDTO | null> {
   const content = await documentRoom(env, sourceId).exportCopy(
     onlyTabId,
     redactAuthorsFor,
     viewer,
     chosen.review ?? null,
+    chosen.keepsClosed ?? !viewer,
   );
   if (!content) return null;
   const now = Date.now();

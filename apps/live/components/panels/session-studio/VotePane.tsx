@@ -126,7 +126,7 @@ export function VoteSetupBody({
         <PrivacyCard
           icon={<TallyOffGlyph />}
           title="Hide running counts"
-          hint="Totals stay secret until you reveal them."
+          hint="The board shows no totals until you reveal them."
           checked={hideCounts}
           onToggle={() => setHideCounts((v) => !v)}
         />

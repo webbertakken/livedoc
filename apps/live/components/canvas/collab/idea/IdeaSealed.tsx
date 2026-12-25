@@ -49,7 +49,7 @@ export function IdeaSealed({ count, textColor }: { count: number; textColor: str
         {count === 1 ? 'idea sealed' : 'ideas sealed'}
       </span>
       <span className="text-[10.5px] leading-snug" style={{ color: textColor, opacity: 0.55 }}>
-        Hidden from everyone until the box is opened.
+        Hidden on the board until the box is opened. No name goes with an idea.
       </span>
     </div>
   );

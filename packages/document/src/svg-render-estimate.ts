@@ -6,6 +6,7 @@
 // footer (Reveal with its count, or New round). An estimate stores an opaque
 // key per answer, not a name, so people are neutral discs.
 
+import { SEALED_PICK } from './sealed-picks';
 import { markup } from '@livedoc/icons/markup-tag';
 import {
   estimateRank,
@@ -152,7 +153,7 @@ export function svgEstimate(el: Face, title: string, color: string, a: CollabAcc
       }
       const spread = estimateSpread(
         scale,
-        responses.map((r) => r.value),
+        responses.map((r) => r.value).filter((value) => value !== SEALED_PICK),
       );
       const unanimous = spread.kind === 'unanimous';
       const label = estimateSpreadLabel(spread);

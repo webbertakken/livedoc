@@ -21,9 +21,10 @@ const WORDS = 'The boss shouts at people';
 async function meeting() {
   const handle = roomNetwork(['A']).room('A');
   const box = { id: 'box', type: 'shape', shape: 'idea-box', label: 'Ideas', ideaCards: [], ...at };
+  const estimate = { id: 'est', type: 'shape', shape: 'estimate', label: 'Login', ...at };
   await handle.room.create('A', {
     ...tabSeed([]),
-    tabs: [{ id: 't1', name: 'Retro', elements: [box] }],
+    tabs: [{ id: 't1', name: 'Retro', elements: [box, estimate] }],
   } as never);
   const join = (name: string, level: Level) => {
     const sent: string[] = [];
@@ -51,7 +52,12 @@ async function meeting() {
     const row = handle.sql.prepare("SELECT data FROM tabs WHERE id = 't1'").get()!;
     return (JSON.parse(row.data as string) as { elements: Record<string, unknown>[] }).elements[0]!;
   };
-  return { room: handle.room, join, storedBox };
+  // What an Editor's save does before their page tells the room.
+  const store = (elements: unknown[]) =>
+    handle.sql
+      .prepare("UPDATE tabs SET data = ?, rev = rev + 1 WHERE id = 't1'")
+      .run(JSON.stringify({ elements }));
+  return { room: handle.room, join, storedBox, estimate, store };
 }
 
 const idea = (id = crypto.randomUUID()) => ({
@@ -176,4 +182,78 @@ describe('an idea in store', () => {
       await vi.waitFor(() => expect(storedBox().ideaCards).toEqual([WORDS]));
     },
   );
+});
+
+// docs/specs/012-collaboration/estimate-card.md "Who holds a pick"
+describe('a pick on an estimate card', () => {
+  const pick = (value: string, key = 'key-Ann') => ({
+    kind: 'op',
+    op: {
+      kind: 'el-delta',
+      tabId: 't1',
+      elementId: 'est',
+      delta: { kind: 'response', participantId: key, value, at: 1 },
+    },
+  });
+  const told = (page: { frames: () => Frame[] }) =>
+    page.frames().flatMap(({ op }) => {
+      const delta = op?.delta as { kind: string; value: string } | undefined;
+      return delta?.kind === 'response' ? [delta.value] : [];
+    });
+
+  it.each(['edit', 'participate', 'view'] as const)(
+    'reaches a %s session as made, and as what it was at the reveal',
+    async (level) => {
+      const { join, estimate, store } = await meeting();
+      const host = join('Host', 'edit');
+      const ann = join('Ann', 'participate');
+      const boss = join('Boss', level);
+      ann.say(pick('13'));
+      const live = await received(boss, 'el-delta');
+      expect(live.op!.delta).toMatchObject({ participantId: 'key-Ann', value: '' });
+      const back = join('Late', level);
+      back.say({ kind: 'sync', epoch: null, lastSeq: 0 });
+      expect(back.sent.join()).toContain('key-Ann');
+      expect(boss.sent.join() + back.sent.join()).not.toContain('13"');
+
+      const responses = [{ participantId: 'key-Ann', value: '', at: 1 }];
+      const revealed = { ...estimate, responsesRevealed: true, responses };
+      store([revealed]);
+      const reveal = { kind: 'el', tabId: 't1', op: { kind: 'update', element: revealed } };
+      host.say({ kind: 'op', op: reveal });
+      await vi.waitFor(() => expect(told(boss)).toEqual(['', '13']));
+      // Whoever turned the cards up was not told before either.
+      expect(told(host)).toEqual(['', '13']);
+      // A revealed card that is moved tells nothing again, and a change of mind is in the open.
+      host.say({ kind: 'op', op: reveal });
+      ann.say(pick('8'));
+      await vi.waitFor(() => expect(told(boss)).toEqual(['', '13', '8']));
+    },
+  );
+
+  it('stays in the room when an Editor sends the card or the whole tab with it', async () => {
+    const { join, estimate } = await meeting();
+    const ann = join('Ann', 'edit');
+    const boss = join('Boss', 'edit');
+    const element = {
+      ...estimate,
+      responses: [{ participantId: 'key-Ann', value: '13', at: 1 }],
+    };
+    ann.say({ kind: 'op', op: { kind: 'el', tabId: 't1', op: { kind: 'update', element } } });
+    const tab = { id: 't1', name: 'Retro', elements: [element] };
+    ann.say({ kind: 'op', op: { kind: 'tab', tabId: 't1', tab } });
+    await received(boss, 'el');
+    await received(boss, 'tab');
+    expect(boss.sent.join()).toContain('"value":""');
+    expect(boss.sent.join()).not.toContain('"value":"13"');
+  });
+
+  it('leaves the answers of a temperature check, which hides none, as they are', async () => {
+    const { join, estimate, store } = await meeting();
+    store([{ ...estimate, shape: 'temperature' }]);
+    const ann = join('Ann', 'participate');
+    const boss = join('Boss', 'view');
+    ann.say(pick('4'));
+    expect((await received(boss, 'el-delta')).op!.delta).toMatchObject({ value: '4' });
+  });
 });

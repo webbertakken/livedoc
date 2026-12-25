@@ -15,6 +15,7 @@ import {
   type ChangesetSummary,
   type ResultLine,
 } from '@livedoc/api-schema';
+import { withPicksSealed, type Element } from '@livedoc/document';
 import { redactCommentAuthorIds } from '../comments';
 import { getChangeset, getChangesetPart, getDocument, getParticipant, listChangesets } from '../db';
 import type { ChangesetRecord } from '../db';
@@ -303,18 +304,19 @@ function parseLimit(raw: string | null): number | null {
   return limit >= 1 && limit <= CHANGESET_LIST_MAX ? limit : null;
 }
 
-// Comment author ids never leave the server for a non-owner, conflicts included.
+// Comment author ids never leave the server for a non-owner, conflicts included; a pick not revealed, for nobody.
 function redactConflicts(
   result: SubmitResult,
   document: DocumentDTO,
   viewer: string,
 ): SubmitResult {
-  if (viewer === document.ownerId) return result;
   const body = result.body as { conflicts?: ChangesetConflict[] };
   if (!Array.isArray(body?.conflicts)) return result;
-  const conflicts = body.conflicts.map((c) =>
-    c.now ? { ...c, now: redactCommentAuthorIds([c.now], viewer)[0] ?? null } : c,
-  );
+  const readable = (now: Element) => {
+    const sealed = withPicksSealed(now);
+    return viewer === document.ownerId ? sealed : redactCommentAuthorIds([sealed], viewer)[0]!;
+  };
+  const conflicts = body.conflicts.map((c) => (c.now ? { ...c, now: readable(c.now) } : c));
   return { ...result, body: { ...body, conflicts } };
 }
 

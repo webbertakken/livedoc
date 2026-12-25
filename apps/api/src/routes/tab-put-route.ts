@@ -16,6 +16,7 @@ import {
   migrateIncomingTab,
   preferNewerQaAll,
   tabMixRefusal,
+  withPicksGivenBack,
   type Tab,
 } from '@livedoc/document';
 import { mergeChangesetsIntoSave } from '../changesets/merge-on-save';
@@ -103,7 +104,19 @@ export async function handleTabPut(
       mergeUnseenChangesets(ctx, incoming, seen),
       fetchRoomLedger(env, id, tabId, request.headers.get('X-Room-Cursor')),
     ]);
-    const ledger = applyRoomLedger(merge.tab, fetchedLedger);
+    const merged = applyRoomLedger(merge.tab, fetchedLedger);
+    // The saver was never told what others picked on a card not revealed: the store and the room were.
+    const ledger = {
+      ...merged,
+      tab: {
+        ...merged.tab,
+        elements: withPicksGivenBack(
+          merged.tab.elements,
+          existingTab?.elements ?? [],
+          fetchedLedger?.ledger.elements,
+        ),
+      },
+    };
     const commentAuthors = ledger.commentAuthors;
     // A copy: each attempt starts again from the save as sent.
     // A tab-scoped link's save keeps its tab's structure (docs/specs/013-workspace/tab-scoped-share-links.md

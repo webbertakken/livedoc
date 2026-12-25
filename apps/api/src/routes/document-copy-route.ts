@@ -8,7 +8,7 @@
 
 import { refuseCopyOut } from './copy-out-gate';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
-import { parseStoredLevel } from '@livedoc/api-schema';
+import { levelAtLeast, parseStoredLevel } from '@livedoc/api-schema';
 import { sharePasswordOk } from '../auth/share-access';
 import { roomUnavailable } from '../document-room/document-route';
 import { capStoredName } from '../names';
@@ -144,7 +144,11 @@ export async function handleDocumentCopy(ctx: RouteContext): Promise<Response> {
           // Anyone but the owner copies the comments as the tab read serves them to them.
           owner === source.ownerId ? null : owner,
           parseStoredLevel(scope.role) === 'view',
-          { folderId: chosen.folderId, review: chosen.review },
+          {
+            folderId: chosen.folderId,
+            review: chosen.review,
+            keepsClosed: levelAtLeast(parseStoredLevel(scope.role), 'edit'),
+          },
         );
       } catch (error) {
         // The files the copy would hold do not fit what is left of the copier's file storage

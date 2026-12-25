@@ -3,7 +3,7 @@
 // copy's two halves. Runs inside the document's room, on `env.DOCUMENT_DB`; the worker reaches it through the room's
 // RPCs (document-rpc.ts).
 
-import { withTabLinksRemapped, type Element } from '@livedoc/document';
+import { withoutWhatIsClosed, withTabLinksRemapped, type Element } from '@livedoc/document';
 import type { WorkbookRecord } from '@livedoc/sheets';
 import { keptBytes, type KeptContent, type StoredAt } from '@livedoc/sheets/files';
 import { workbookFromRow, WORKBOOK_COLUMNS, type WorkbookRow } from '../db/workbook';
@@ -142,6 +142,19 @@ function elementsOf(data: string): Element[] {
   }
 }
 
+function dataForCopier(
+  data: string,
+  redactAuthorsFor: string | null,
+  keepsClosed: boolean,
+): string {
+  const own = redactAuthorsFor === null ? data : redactTabDataAuthors(data, redactAuthorsFor);
+  if (keepsClosed || !(own.includes('"idea-box"') || own.includes('"estimate"'))) return own;
+  return JSON.stringify({
+    ...(JSON.parse(own) as object),
+    elements: withoutWhatIsClosed(elementsOf(own)),
+  });
+}
+
 // The source's half: every tab (or a tab-scoped visitor's one tab), its comments redacted for a copier other than the
 // owner (an author id is a guest's credential), with the items it shows and the sheets of the copied tabs; a text
 // document's live state keeps of its review what `review` asks (files-and-print.md "Make a copy"). Null when the
@@ -153,6 +166,8 @@ export async function exportDocumentCopy(
   redactAuthorsFor: string | null,
   viewer = false,
   review: CopiedReviewChoice | null = null,
+  // Whoever may not open an idea box or reveal a card may in a copy of their own, so theirs leaves both empty.
+  keepsClosed = !viewer,
 ): Promise<DocumentCopy | null> {
   const db = env.DOCUMENT_DB;
   const tabRows = (
@@ -178,7 +193,7 @@ export async function exportDocumentCopy(
   const tabs = tabRows.map((row) => ({
     id: row.id,
     name: row.name,
-    data: redactAuthorsFor === null ? row.data : redactTabDataAuthors(row.data, redactAuthorsFor),
+    data: dataForCopier(row.data, redactAuthorsFor, keepsClosed),
     elementCount: row.element_count,
     kind: row.kind,
     drawingOf: row.drawing_of,

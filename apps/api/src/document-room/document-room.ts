@@ -31,6 +31,7 @@ import {
 import { opForTheWire, stampCommentAuthor } from '@livedoc/document';
 import { RoomParticipantWrites } from '../room-participant';
 import { RoomLedgerStore } from '../room-ledger-store';
+import { RoomPicks } from '../room-picks';
 import { RoomLivePoll } from '../room-live-poll';
 import { RoomSelectionStore, selectionFromOp, type LiveSession } from '../room-selections';
 import {
@@ -263,6 +264,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // The collaboration ledger (docs/specs/012-collaboration/collab-race-hardening.md phase 3) and the running poll
   // (docs/specs/012-collaboration/collab-race-hardening.md), each in its own module; see room-ledger-store / room-live-poll.
   ledger: RoomLedgerStore;
+  private readonly picks: RoomPicks;
   poll: RoomLivePoll;
   // The poll answers in flight, in arrival order (relayPollAnswer). Awaited by tests.
   pollAnswers: Promise<void>;
@@ -328,6 +330,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       armAlarm: () => this.armAlarm(),
       prepare: (documentId) => this.prepareForRpc(documentId),
       beforeWrite: () => (rows.owesMuch ? rows.ready() : null),
+    });
+    this.picks = new RoomPicks({
+      store: () => this.content.tabStore(),
+      readLedger: (tabId) => this.ledger.read(tabId),
+      sequence: (op) => this.sequenceMutation(SYSTEM_SENDER, op),
     });
     this.participantWrites = new RoomParticipantWrites({
       env: this.content.env,
@@ -1004,11 +1011,16 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       this.viewerOps.set(op, forViewers);
     const seq = ++this.seq;
     this.persistOrder();
+    // What was picked on a card not revealed yet stays here, in the ledger.
+    const sent = this.picks.sealed(op);
     // Kept as it was sent, so a replay names nobody the live relay did not.
-    this.opLog.push({ seq, from: senderShownFor(op, from), op });
+    this.opLog.push({ seq, from: senderShownFor(op, from), op: sent });
     if (this.opLog.length > OP_LOG_LIMIT) this.opLog.shift();
-    this.broadcast({ kind: 'op', from, op, seq, epoch: this.epoch }, except);
+    this.broadcast({ kind: 'op', from, op: sent, seq, epoch: this.epoch }, except);
     this.ledger.record(op, seq);
+    void this.picks
+      .tellRevealed(op)
+      .catch((error: unknown) => console.error('[room] picks-not-told', { error: String(error) }));
     return seq;
   }
 
@@ -1769,6 +1781,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     redactAuthorsFor: string | null,
     viewer = false,
     review: CopiedReviewChoice | null = null,
+    keepsClosed = !viewer,
   ): Promise<DocumentCopy | null> {
     return (await this.content.rpc(documentId)).exportCopy(
       documentId,
@@ -1776,6 +1789,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       redactAuthorsFor,
       viewer,
       review,
+      keepsClosed,
     );
   }
 

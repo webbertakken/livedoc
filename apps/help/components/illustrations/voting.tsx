@@ -111,7 +111,12 @@ export function VoteSetup() {
           Privacy
         </Label>
         {card(y + 144, 'Hide cursors', 'Nobody can watch where others are pointing.', true)}
-        {card(y + 188, 'Hide running counts', 'Totals stay secret until you reveal them.', false)}
+        {card(
+          y + 188,
+          'Hide running counts',
+          'The board shows no totals until you reveal them.',
+          false,
+        )}
         <Button x={x + 14} y={y + 238} w={220} h={26} label="Start vote" variant="primary" />
       </Panel>
     </Scene>

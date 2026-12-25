@@ -54,6 +54,9 @@ export type DocumentRoomClient = {
     viewer?: boolean,
     // What a text document's copy keeps of its review (files-and-print.md "Make a copy"); null: all of it.
     review?: CopiedReviewChoice | null,
+    // Whether the copy keeps what is closed: the ideas of a closed box, the picks of a card not revealed
+    // (docs/specs/012-collaboration/idea-box.md "In a copy"). Absent: for anyone but a Viewer.
+    keepsClosed?: boolean,
   ): Promise<DocumentCopy | null>;
   importCopy(copy: DocumentCopy): Promise<ContentSummary>;
   item(itemId: string): Promise<Item | null>;
@@ -165,8 +168,8 @@ export function documentRoom(
     hasTab: (tabId) => room.hasTab(documentId, tabId),
     placesImage: (imageId, onlyTabId) => room.placesImage(documentId, imageId, onlyTabId),
     image: (request, identity) => room.image(documentId, request, identity),
-    exportCopy: (onlyTabId, redact, viewer, review) =>
-      room.exportCopy(documentId, onlyTabId, redact, viewer, review),
+    exportCopy: (onlyTabId, redact, viewer, review, keepsClosed) =>
+      room.exportCopy(documentId, onlyTabId, redact, viewer, review, keepsClosed),
     importCopy: async (copy) => {
       // A copy is asked for in a few bytes and written in full.
       await reserveRows(weighValue(copy));
