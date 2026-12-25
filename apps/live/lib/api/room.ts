@@ -26,6 +26,7 @@ import {
 import { opForTheWire } from '@livedoc/document';
 import { splitPresenceFrame } from '../agent-presence-rows';
 import { noteServerBuild, noteServerDocumentFormat } from '../server-release';
+import { noteWritesPaused } from '../writes-paused';
 import { startEditorTiming } from '../timing';
 import { wsUrl } from './core';
 import { debugLog } from '../debug-log';
@@ -347,7 +348,10 @@ export function connectRoom(
         else if (msg.kind === 'format') {
           noteServerDocumentFormat(msg.format);
           noteServerBuild(msg.build);
-        } else if (msg.kind === 'op') applyOp(msg.from, msg.op, msg.seq, msg.epoch);
+        }
+        // This session's changes wait (docs/specs/016-platform/written-rows.md "In a room").
+        else if (msg.kind === 'writes-paused') noteWritesPaused(msg.until);
+        else if (msg.kind === 'op') applyOp(msg.from, msg.op, msg.seq, msg.epoch);
         else if (msg.kind === 'cursor') {
           // Our own op's seq, or where the stream stood when we joined. A
           // different epoch is a restarted room: leave the cursor for the

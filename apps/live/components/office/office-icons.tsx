@@ -31,5 +31,6 @@ export const OfficeSaveIcons = {
   saved: lucideGlyph(lucideCloudCheck, 18),
   'this-browser': lucideGlyph(lucideAppWindow, 18),
   offline: lucideGlyph(lucideCloudOff, 18),
+  paused: lucideGlyph(lucideCloudAlert, 18),
   failed: lucideGlyph(lucideCloudAlert, 18),
 } as const;

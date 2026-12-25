@@ -18,6 +18,7 @@ describe('verifiedSessionOf', () => {
         'X-Verified-Workbench-Pairing': 'w',
         'X-Verified-Adder': 'a',
         'X-Verified-Document': 'd',
+        'X-Verified-Payer': 'account:k',
       }),
     );
     expect(v).toEqual({
@@ -31,6 +32,7 @@ describe('verifiedSessionOf', () => {
       workbenchPairing: 'w',
       adderKey: 'a',
       documentId: 'd',
+      payer: 'account:k',
     });
   });
 
@@ -53,16 +55,17 @@ describe('newSessionAttachment', () => {
         workbenchPairing: long,
         adderKey: long,
         documentId: long,
+        payer: long,
       },
       'presence-1',
     );
     expect(a.presenceId).toBe('presence-1');
     expect(a.presence).toBeNull();
     expect(
-      [a.personTag, a.networkTag, a.workbenchPairing, a.adderKey, a.documentId].map(
+      [a.personTag, a.networkTag, a.workbenchPairing, a.adderKey, a.documentId, a.payer].map(
         (s) => s?.length,
       ),
-    ).toEqual([64, 32, 36, 32, 64]);
+    ).toEqual([64, 32, 36, 32, 64, 48]);
   });
 });
 

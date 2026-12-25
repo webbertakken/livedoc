@@ -7,6 +7,7 @@
 // The subpath: every editor loads the buses, and none of a model's code may come with them.
 import { bytesOfBase64 } from '@livedoc/office-packages';
 import { debugLog } from '@/lib/debug-log';
+import { areWritesHeld, subscribeWritesPaused } from '@/lib/writes-paused';
 
 // `from`: the presence id of whoever sent it, where the room said.
 type UpdateListener = (update: Uint8Array, from?: string) => void;
@@ -20,11 +21,25 @@ export type LiveTabDelivery =
 
 const connections = new Set<ConnectionListener>();
 const rehydrates = new Set<() => void>();
+// The room takes this editor's changes: it is open, and the server has not paused them
+// (docs/specs/016-platform/written-rows.md "In a room").
+let open = false;
 let connected = false;
+
+const tellConnection = (now: boolean): void => {
+  connected = now;
+  for (const listener of connections) listener(now);
+};
+
+// Paused, a surface holds what is typed as it does while the room is closed, and catches up once it is over.
+subscribeWritesPaused(() => {
+  const now = open && !areWritesHeld();
+  if (now !== connected) tellConnection(now);
+});
 
 /** The room as every live tab kind hears it: one connection, and one re-hydrate. */
 export const LiveTabRoom = {
-  /** Whether the room is open now: a surface sends only then. */
+  /** Whether the room takes changes now: a surface sends only then. */
   isConnected: (): boolean => connected,
   /** Listen for the room opening and closing. */
   onConnection: (listener: ConnectionListener): (() => void) => {
@@ -32,13 +47,12 @@ export const LiveTabRoom = {
     return () => connections.delete(listener);
   },
   connected: (): void => {
-    connected = true;
-    for (const listener of connections) listener(true);
+    open = true;
+    if (!areWritesHeld()) tellConnection(true);
   },
   disconnected: (): void => {
-    if (!connected) return;
-    connected = false;
-    for (const listener of connections) listener(false);
+    open = false;
+    if (connected) tellConnection(false);
   },
   /** The room could not replay what this editor missed: every kind's open surfaces catch up. */
   resyncAll: (): void => {

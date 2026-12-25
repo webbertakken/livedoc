@@ -2,6 +2,7 @@
 // docs/specs/013-workspace/content-search.md): the documents the caller may open whose content
 // matches the query, best first. Read-only; hybrid identity like the lists.
 
+import { isCallerLimited } from '../caller-limit';
 import type { ContentSearchDTO } from '@livedoc/api-schema';
 import { searchContent } from '../db/content-search';
 import { badRequest, json, missingAuth, notFound, rateLimited } from '../responses';
@@ -16,7 +17,7 @@ export async function handleContentSearch(ctx: RouteContext): Promise<Response> 
   if (!owner) return missingAuth();
   const q = url.searchParams.get('q');
   if (q === null) return badRequest('q is required');
-  if (env.SEARCH_RATE_LIMITER && !(await env.SEARCH_RATE_LIMITER.limit({ key: owner })).success) {
+  if (await isCallerLimited(ctx, env.SEARCH_RATE_LIMITER, { name: 'search', id: owner })) {
     console.warn('[content-search] rate-limited');
     return rateLimited();
   }

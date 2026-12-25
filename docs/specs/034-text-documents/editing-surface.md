@@ -64,11 +64,14 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   | Saved        | the room holds every edit made here              | cloud-check | "All changes saved"                         |
   | This Browser | in This Browser, every edit written there        | app-window  | "Saved in This Browser"                     |
   | Offline      | the room is not open                             | cloud-off   | "Offline: changes are kept in this browser" |
+  | Paused       | changes are not taken for now                    | cloud-alert | "Saving is paused until 01:00"              |
   | Failed       | an edit refused, or one this browser cannot keep | cloud-alert | "Can't save: we keep trying"                |
 
-  Failed wins over every other status; a text document in This Browser is Saving while a write is due. The words show
-  beside the glyph while the status is Saving, Offline or Failed (Failed in the error colour), and are the glyph's
-  tooltip and accessible name always `(default)`. Offline and Failed are announced politely as they begin.
+  Paused is the day's ceiling ([Written rows](../016-platform/written-rows.md#what-a-person-reads)). It wins over every
+  other status, and Failed over the rest; a text document in This Browser is Saving while a write is due. The words show
+  beside the glyph while the status is Saving, Offline, Paused or Failed (Failed in the error colour), and are the glyph's
+  tooltip and accessible name always `(default)`. Offline, Paused and Failed are announced politely as they
+  begin.
   A press opens the details: the words again and one sentence of what it means (the copy is in the code).
   A text document in This Browser retries a failed write every `TEXT_DOCUMENT_SAVE_RETRY_MS` (5 s) `(default)`;
   one in a room is retried by its catch-up when the room opens again.

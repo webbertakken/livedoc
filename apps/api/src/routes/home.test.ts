@@ -510,7 +510,7 @@ describe('the read', () => {
     const limit = vi.fn(async () => ({ success: false }));
     const res = await get('/api/home', { env: { ...db.env, HOME_RATE_LIMITER: { limit } } });
     expect(res.status).toBe(429);
-    expect(limit).toHaveBeenCalledWith({ key: ME });
+    expect(limit).toHaveBeenCalledWith({ key: `home:${ME}` });
     expect(logs).toContain('home: rate-limited');
   });
 

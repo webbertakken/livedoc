@@ -2,6 +2,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { noteSaveFailing } from '@/lib/save-health';
+import { noteWritesPaused, noteWritesTaken, pausedUntilTime } from '@/lib/writes-paused';
 import { OfflineBanner } from './OfflineBanner';
 
 // docs/specs/007-editor/load-recovery.md "Offline".
@@ -20,6 +21,18 @@ describe('OfflineBanner', () => {
   it('shows nothing online', () => {
     const { container } = render(<OfflineBanner readOnly={false} />);
     expect(container.textContent).toBe('');
+  });
+
+  // docs/specs/016-platform/written-rows.md "What a person reads".
+  it('tells an editor until when saving is paused, and goes once a change is taken', () => {
+    const until = Date.now() + 3 * 3_600_000;
+    render(<OfflineBanner readOnly={false} />);
+    act(() => noteWritesPaused(until));
+    expect(screen.getByRole('status').textContent).toBe(
+      `Saving is paused until ${pausedUntilTime(until)}. Keep this tab open and your changes are saved then.`,
+    );
+    act(() => noteWritesTaken());
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('tells an editor their changes stay in this tab, and goes when back online', () => {

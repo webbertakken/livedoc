@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AuthBridge } from '@/components/providers/AuthBridge';
 import { EarlyDocumentReadsBoot } from '@/components/providers/EarlyDocumentReadsBoot';
 import { SessionEndedNotice } from '@/components/chrome/SessionEndedNotice';
+import { WritesPausedNotice } from '@/components/chrome/WritesPausedNotice';
 import { ErrorTelemetryBoot } from '@/components/providers/ErrorTelemetryBoot';
 import { PageViewBoot } from '@/components/providers/PageViewBoot';
 import { TimingTelemetryBoot } from '@/components/providers/TimingTelemetryBoot';
@@ -178,6 +179,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <EarlyDocumentReadsBoot />
           <ToastProvider>
             <SessionEndedNotice />
+            <WritesPausedNotice />
             <ConfirmProvider>
               {/* The Google Drive mirror (docs/specs/022-drive-mirror/drive-mirror.md): runs in one
                   tab per browser, signed in, on a deployment that offers it. */}

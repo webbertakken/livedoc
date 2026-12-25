@@ -18,6 +18,8 @@ export type DocumentSql = {
 export type DocumentSqlCursor = {
   toArray(): Record<string, unknown>[];
   readonly columnNames: string[];
+  /** Rows the statement wrote, index entries included, as Cloudflare charges them. */
+  readonly rowsWritten?: number;
 };
 
 export type DocumentDbHooks = {
@@ -29,6 +31,9 @@ export type DocumentDbHooks = {
   hasSchema: () => boolean;
   // After every statement that may have written: the room arms its outbox flush (document-room.ts).
   onWrite: () => void;
+  // Before a write: a wait while many rows written here are not counted yet (docs/specs/016-platform/written-rows.md
+  // "In a room"), else null and the write runs in the same turn.
+  beforeWrite?: () => Promise<void> | null;
 };
 
 type Bindable = string | number | null | ArrayBuffer;
@@ -58,16 +63,22 @@ class DocumentStatement {
   }
 
   async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+    const wait = this.db.waitBefore([this]);
+    if (wait) await wait;
     const row = this.db.execute(this).results[0] ?? null;
     if (column) return (row ? (row[column] ?? null) : null) as T | null;
     return row as T | null;
   }
 
   async all<T = Record<string, unknown>>(): Promise<{ results: T[]; success: true; meta: Meta }> {
+    const wait = this.db.waitBefore([this]);
+    if (wait) await wait;
     return this.db.execute(this) as { results: T[]; success: true; meta: Meta };
   }
 
   async run(): Promise<Result> {
+    const wait = this.db.waitBefore([this]);
+    if (wait) await wait;
     return this.db.execute(this);
   }
 
@@ -138,11 +149,19 @@ export class DocumentDb {
       return statements.map((s) => this.readOne(s));
     }
     if (!writes && !this.hooks.hasSchema()) return statements.map(() => emptyResult());
+    const wait = this.waitBefore(statements);
+    if (wait) await wait;
     this.hooks.ensureSchema();
     const results = this.hooks.transaction(() => statements.map((s) => this.executeOne(s)));
     // A batch of reads changed nothing: the room arms no flush or upkeep for it.
     if (writes || results.some((r) => r.meta.changes > 0)) this.hooks.onWrite();
     return results;
+  }
+
+  /** What a write of these waits for; null for reads, and for all but the write after a very large one. */
+  waitBefore(statements: readonly DocumentStatement[]): Promise<void> | null {
+    if (!this.hooks.beforeWrite || !statements.some((s) => mayWrite(s.query))) return null;
+    return this.hooks.beforeWrite();
   }
 
   /**
