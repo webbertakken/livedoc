@@ -102,6 +102,19 @@ With none, `emailEnabled(env)` is false and every send is a no-op; no `email_lif
 - Every send but a sign-in code is best-effort (`sendEmail` never throws). A sign-in code's failure is the
   person's to see (`sendEmailNow`, [Auth + guest access](auth-and-guest-access.md#email-for-sign-in)).
 
+### Ceilings
+
+A ceiling on emails is counted in one place, `apps/api/src/email/mail-allowance.ts`, whatever the email.
+
+- **D1 counts, in one conditional statement.** An email takes one from every limit that counts it, or from none
+  while any of them is full, so two requests at the same moment never share the last one.
+- **Each limit has a window**: a UTC hour, day or month. A refusal says when every full limit is open again.
+- **A mailbox is counted, not a spelling.** For counting only, an address loses its case and its `+tag`, and at Gmail
+  its dots, because all of those reach one mailbox. The email goes to the address as it was given.
+- **An email that cannot be counted does not leave.**
+- **Storage.** `mail_allowance (bucket, ends_at, count)`, migration 0137. The bucket is the SHA-256 of what is counted,
+  so no address, account or network is stored in the clear. The daily cron deletes every window that has ended.
+
 ## 3. Data model
 
 One table, keyed by the owner id (the account id — lifecycle email is
