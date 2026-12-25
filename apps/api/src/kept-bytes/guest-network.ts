@@ -13,6 +13,10 @@ export const GUEST_NETWORK_KEPT_MS = 2 * DAY_MS;
 const REMEMBERED_MAX = 5_000;
 const remembered = new Map<string, string>();
 
+// Another isolate may have written the same today: only a new network or a new day costs a write.
+const RENEWED = `UPDATE SET network = excluded.network, seen_at = excluded.seen_at
+      WHERE network IS NOT excluded.network OR seen_at <= excluded.seen_at - ${DAY_MS}`;
+
 /**
  * Writes down the guest's network, once a day for each guest and network. An id that is not proven (a share link asks for
  * no signature) is written down where nothing is known of it, so nobody moves another guest to a network of theirs.
@@ -35,7 +39,7 @@ export async function noteGuestNetwork(
   );
   await env.DB.prepare(
     `INSERT INTO guest_networks (owner_id, network, seen_at) VALUES (?1, ?2, ?3)
-     ON CONFLICT (owner_id) DO ${guest.proven ? 'UPDATE SET network = excluded.network, seen_at = excluded.seen_at' : 'NOTHING'}`,
+     ON CONFLICT (owner_id) DO ${guest.proven ? RENEWED : 'NOTHING'}`,
   )
     .bind(guest.id, tag, now)
     .run();
