@@ -55,6 +55,16 @@ describe('ThreadPlaces', () => {
     );
   });
 
+  it("holds a comment that names no author as nobody's", () => {
+    const root = threads();
+    const nameless = commentsOf(root, 'hers').get('h1') as Y.Map<unknown>;
+    nameless.delete('author');
+    const before = ThreadPlaces.of(root);
+    expect(before.threads.get('hers')?.beganBy).toBeUndefined();
+    commentsOf(root, 'hers').set('h1', again(nameless));
+    expect(ThreadPlaces.kept(before, root, 'bo')).toBe(false);
+  });
+
   it('knows a thread, its comments and a comment written again, though each reads the same', () => {
     expect(kept((root) => root.set('hers', again(root.get('hers')) as LiveThread))).toBe(false);
     expect(
