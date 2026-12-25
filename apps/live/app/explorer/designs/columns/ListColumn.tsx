@@ -107,6 +107,7 @@ export function ListColumn({
                               entry={documentEntryPropsFor(pane.documentViewProps, doc)}
                               place={placeOf(doc)}
                               now={now}
+                              height={LIST_ROW_PX}
                               group={group.kind}
                               several={pane.selection.size > 1}
                             />

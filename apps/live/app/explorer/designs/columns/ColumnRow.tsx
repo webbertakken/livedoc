@@ -7,6 +7,7 @@ import { SELECTED_ROW } from '../../document-row-shared';
 import { SelectionCheckbox } from '../../entry-selection';
 import type { DocumentEntryProps } from '../../explorer-view-props';
 import { assignAppLocation } from '@/lib/app-location';
+import { useMediaQuery } from '@livedoc/ui';
 import { useDesignData } from '../kit/DesignData';
 import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
@@ -14,7 +15,15 @@ import { rowTime, type TimeGroup } from '../kit/time-groups';
 import type { Place } from '../kit/places';
 import { hasPreview, setActiveDocument, useIsActiveDocument } from './active';
 
-export const COLUMN_ROW_PX = 32;
+const COLUMN_ROW_PX = 32;
+/** A thumb's height (touch-targets.md), where that is what presses the row. */
+const TOUCH_ROW_PX = 44;
+
+/** How tall a row of a folder's column stands, for the finger or the pointer in use. */
+export function useColumnRowPx(): number {
+  return useMediaQuery('(pointer: coarse)') ? TOUCH_ROW_PX : COLUMN_ROW_PX;
+}
+
 export const LIST_ROW_PX = 52;
 
 /** A touch opens a document, and so does any press where there is no preview to show it in. */
@@ -24,6 +33,7 @@ export function ColumnRow({
   entry,
   place,
   now,
+  height,
   group = null,
   several,
   onSelect,
@@ -32,6 +42,7 @@ export function ColumnRow({
   /** Where it lives, in a list of many places; none in its own folder's column. */
   place?: Place;
   now: number;
+  height: number;
   /** What heads the row, so its time never repeats it. */
   group?: TimeGroup['kind'] | null;
   /** More than one document is selected: the one shown alone wears no check box. */
@@ -79,7 +90,7 @@ export function ColumnRow({
       data-column-row=""
       data-name={doc.name}
       data-current={active}
-      style={{ height: twoLines ? LIST_ROW_PX : COLUMN_ROW_PX }}
+      style={{ height }}
       className={`group relative flex cursor-default items-center gap-3 rounded-control px-2 ${
         active ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
       } ${selected && !active ? SELECTED_ROW : ''}`}

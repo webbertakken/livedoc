@@ -16,7 +16,7 @@ import type { ListedFolder } from '../kit/useDesignList';
 import { useGlide } from '../kit/useGlide';
 import { useActiveDocument } from './active';
 import { ColumnBack } from './Columns';
-import { COLUMN_ROW_PX, ColumnRow } from './ColumnRow';
+import { ColumnRow, useColumnRowPx } from './ColumnRow';
 import type { FolderColumn } from './useColumns';
 
 export const COLUMN_MARK =
@@ -33,6 +33,7 @@ export function FolderColumnView({
 }) {
   const { selected, loading } = useExplorer();
   const now = useRelativeNow();
+  const rowPx = useColumnRowPx();
   const scroller = useRef<HTMLDivElement>(null);
   const active = useActiveDocument();
   const glide = useGlide(
@@ -72,7 +73,12 @@ export function FolderColumnView({
         ) : null}
         <ul>
           {column.folders.map((folder) => (
-            <FolderRow key={folder.id} folder={folder} onPath={folder.id === column.openFolderId} />
+            <FolderRow
+              key={folder.id}
+              folder={folder}
+              height={rowPx}
+              onPath={folder.id === column.openFolderId}
+            />
           ))}
         </ul>
         {blocks.map((block) => {
@@ -80,8 +86,8 @@ export function FolderColumnView({
             <LazyBlock
               key={block.key}
               root={scroller}
-              height={block.items.length * COLUMN_ROW_PX}
-              eager={inFirstScreen(block.start, COLUMN_ROW_PX)}
+              height={block.items.length * rowPx}
+              eager={inFirstScreen(block.start, rowPx)}
             >
               {() => (
                 <ul>
@@ -90,6 +96,7 @@ export function FolderColumnView({
                       key={doc.id}
                       entry={documentEntryPropsFor(pane.documentViewProps, doc)}
                       now={now}
+                      height={rowPx}
                       several={pane.selection.size > 1}
                       {...(last ? {} : { onSelect: column.open })}
                     />
@@ -104,7 +111,15 @@ export function FolderColumnView({
   );
 }
 
-function FolderRow({ folder, onPath }: { folder: ListedFolder; onPath: boolean }) {
+function FolderRow({
+  folder,
+  height,
+  onPath,
+}: {
+  folder: ListedFolder;
+  height: number;
+  onPath: boolean;
+}) {
   const { root, isDragOver, rename, menuButton, menu } = useDesignFolder(folder);
   return (
     <li
@@ -114,7 +129,7 @@ function FolderRow({ folder, onPath }: { folder: ListedFolder; onPath: boolean }
       data-name={folder.name}
       data-on-path={onPath}
       data-current={onPath}
-      style={{ height: COLUMN_ROW_PX }}
+      style={{ height }}
       className={`group relative flex items-center gap-3 rounded-control px-2 ${
         onPath ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
       } ${isDragOver ? 'ring-2 ring-brand-500' : ''}`}
@@ -136,12 +151,12 @@ function FolderRow({ folder, onPath }: { folder: ListedFolder; onPath: boolean }
           }`}
         >
           <span className="truncate">{folder.name}</span>
-          <span className="ml-auto text-supporting tabular-nums text-slate-600 group-hover:invisible dark:text-slate-400">
+          <span className="ml-auto text-supporting tabular-nums text-slate-600 group-hover:invisible pointer-coarse:visible! dark:text-slate-400">
             {folder.count}
           </span>
         </button>
       )}
-      <span className="absolute right-6 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100">
+      <span className="absolute right-6 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:static pointer-coarse:opacity-100">
         {menuButton}
       </span>
       <span aria-hidden className="shrink-0 text-slate-400">
@@ -152,7 +167,7 @@ function FolderRow({ folder, onPath }: { folder: ListedFolder; onPath: boolean }
   );
 }
 
-export function ColumnSkeleton({ height = COLUMN_ROW_PX }: { height?: number }) {
+export function ColumnSkeleton({ height = 32 }: { height?: number }) {
   return (
     <div aria-hidden>
       {Array.from({ length: 9 }, (_, i) => (
