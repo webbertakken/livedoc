@@ -11,6 +11,7 @@ import {
   WORKBOOK_RANGE_SOURCES_MAX,
   type ImportAnswer,
 } from '@livedoc/sheets';
+import { isCallerLimited } from '../caller-limit';
 import { documentRoom } from '../document-room/document-client';
 import { identityOf, type RouteIdentity } from '../document-room/document-route';
 import { connectWorkbookRangeSources, readWorkbook } from '../db/workbook';
@@ -69,8 +70,12 @@ export async function fetchRangeImport(
     });
     return json(readable ? CONNECT : PERMISSION);
   }
-  const limiter = ctx.env.SHEET_IMPORT_RATE_LIMITER;
-  if (limiter && !(await limiter.limit({ key: `sheet-range:${documentId}` })).success) {
+  const limited = await isCallerLimited(ctx, ctx.env.SHEET_IMPORT_RATE_LIMITER, {
+    name: 'sheet-range',
+    id: documentId,
+    asker: ctx.resolveOwner(),
+  });
+  if (limited) {
     console.info('[imports] range refused', { documentId, source, reason: 'rate_limited' });
     return rateLimited();
   }

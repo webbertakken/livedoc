@@ -2,6 +2,7 @@
 // the imports' gates (read access, SHEET_IMPORTS, Allow Access), fetched with public-fetch.ts's guards, known by its
 // first bytes and answered as them, so the viewer's browser only ever talks to LiveDoc. Kept an hour for everyone.
 import { importUrl } from '@livedoc/sheets';
+import { isCallerLimited } from '../caller-limit';
 import { fetchPublicBytes } from '../public-fetch';
 import { rasterImage, rateLimited } from '../responses';
 import { sniffImage } from '../sniff-image';
@@ -56,8 +57,13 @@ export async function fetchSheetImage(
         cacheControl,
       );
   }
-  const limiter = ctx.env.SHEET_IMPORT_RATE_LIMITER;
-  if (limiter && !(await limiter.limit({ key: `sheet-import:${documentId}` })).success) {
+  const limited = await isCallerLimited(ctx, ctx.env.SHEET_IMPORT_RATE_LIMITER, {
+    name: 'sheet-import',
+    id: documentId,
+    asker: ctx.resolveOwner(),
+    fetches: true,
+  });
+  if (limited) {
     console.info('[imports] refused', { documentId, host, kind: 'image', reason: 'rate_limited' });
     return rateLimited();
   }
