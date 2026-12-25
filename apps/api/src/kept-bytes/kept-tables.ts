@@ -172,6 +172,9 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
   bug_reports: bound('BUG_REPORT_RATE_LIMITER and a window for a network; gone once filed'),
   bug_report_windows: bound('one row for a network and window, swept'),
   abuse_reports: bound('ABUSE_REPORT_RATE_LIMITER for a network; gone once filed'),
+  pdf_reader_tries: bound(
+    'PDF_READER_TRIES_MAX failed tries for each file, which is counted, beside those that run; swept',
+  ),
   email_outbox: bound('previews only, swept after a day'),
   room_purges: bound('one row for a deleted document until its room is emptied'),
   event_counts: bound('EVENT_COUNTS_PER_DAY rows a day, swept after 60 days'),
