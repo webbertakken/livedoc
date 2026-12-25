@@ -43,6 +43,14 @@ Adding or upgrading a dependency that ships to a browser or a worker can fail `p
 
 A build also fails with `[first-load] over budget` when a page would load more JavaScript up front than its budget (`apps/<app>/first-load-budget.json`). It usually means a static import of something a page shows only on demand: `node scripts/first-load.mjs --chunks <app>` lists what the page loads, and [Web performance](../specs/016-platform/web-performance.md) says what loads when. Raise a budget only on purpose, in the change that needs it.
 
+### The age of a package
+
+No version younger than three days enters `pnpm-lock.yaml`, direct or indirect, by Renovate, Dependabot or by hand.
+
+- pnpm holds it (`minimumReleaseAge` in `pnpm-workspace.yaml`), and judges the lock file as well: `pnpm install --frozen-lockfile` fails in CI on a version that is too young.
+- The shared Renovate preset (`webbertakken/.github`) waits as long, and gives the reason.
+- A security fix that cannot wait is the operator's to let in: `minimumReleaseAgeExclude` then names its exact version, and that of each young version it needs, in the same pull request. pnpm drops the entry once the lock file has moved on.
+
 ### Security alerts and pnpm `overrides`
 
 A Dependabot alert is fixed by upgrading the direct dependency that pulls the vulnerable package in. An entry in the root `pnpm-workspace.yaml` `overrides` is for when no upstream release fixes it; each such entry is listed here with its alert:

@@ -12,12 +12,13 @@ allowBuilds:
   onnxruntime-node: false
   protobufjs: false
 
+# No version younger than this, in minutes, enters pnpm-lock.yaml, direct or indirect. The shared
+# Renovate preset (webbertakken/.github) says why three days. Strict: pnpm fails, where it would
+# else let the young version in and list it below by itself. A security fix that cannot wait is
+# Webber's to let in: `minimumReleaseAgeExclude` then names its exact version, `name@1.2.3`.
+minimumReleaseAge: 4320
+minimumReleaseAgeStrict: true
 minimumReleaseAgeExcludePrune: true
-minimumReleaseAgeExclude:
-  # Already locked on main before pnpm's default one-day release age applied; pruned once the lockfile moves on.
-  - parse5-parser-stream@8.1.1
-  - parse5@8.1.1
-  - tar@8.0.5
 
 overrides:
   'postcss': '^8.5.18'
