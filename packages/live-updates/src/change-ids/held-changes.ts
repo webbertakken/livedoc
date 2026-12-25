@@ -3,8 +3,7 @@
 // whatever it says. Here the two are read side by side: which clients an update adds changes under, and where it says
 // something else than what is held.
 import * as Y from 'yjs';
-
-type Struct = ReturnType<typeof Y.decodeUpdate>['structs'][number];
+import { structsOf, type Struct } from '../update-structs';
 
 export type ChangesRead = {
   /** The clients the update writes a new change under, or deletes one of that is not written yet. */
@@ -135,6 +134,18 @@ export function readBeside(
   return { adds, otherwise: null };
 }
 
+/** What is held of the clocks an update writes, by client: the rest of the state is passed by, never kept. */
+function heldBeside(held: Uint8Array, sent: ReadonlyMap<number, readonly Struct[]>) {
+  const beside: Struct[] = [];
+  const { reader } = structsOf(held);
+  for (let struct = reader.curr; struct !== null; struct = reader.next()) {
+    const theirs = sent.get(struct.id.client);
+    if (theirs && structEnd(struct) > theirs[0]!.id.clock && struct.id.clock < theirsEnd(theirs))
+      beside.push(struct);
+  }
+  return structsByClient(beside);
+}
+
 /**
  * Reads an update beside what is held: `ends`, the first clock past each client's held changes, and `held`, the state
  * itself, needed only for an update that `overlapsHeld`.
@@ -148,7 +159,7 @@ export function readChanges(
   const otherwise = new Map<number, number>();
   const { structs, ds } = Y.decodeUpdate(update);
   const sent = structsByClient(structs);
-  const beside = held ? structsByClient(Y.decodeUpdate(held).structs) : null;
+  const beside = held ? heldBeside(held, sent) : null;
   for (const [client, theirs] of sent) {
     if (beside) {
       const read = readBeside(beside.get(client) ?? [], theirs);

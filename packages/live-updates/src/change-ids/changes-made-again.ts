@@ -3,10 +3,9 @@
 // client id nobody has used. The room then takes it as the new writing it is.
 import * as Y from 'yjs';
 import * as encoding from 'lib0/encoding';
+import type { Struct } from '../update-structs';
 import { VersionSnapshots, deleteRange, type DeleteSet } from '../versions/version-snapshots';
 import { changeEnds, readBeside, structEnd, structsByClient } from './held-changes';
-
-type Struct = ReturnType<typeof Y.decodeUpdate>['structs'][number];
 
 /** A stretch of one client's clocks, and the client id it is made again under, from clock 0. */
 type Remade = { readonly from: number; readonly to: number; readonly client: number };

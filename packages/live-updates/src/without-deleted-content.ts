@@ -2,16 +2,9 @@
 // room loads"): the same update with its deleted content dropped, rewritten struct by struct, so no document is built
 // and memory does not follow the history. Every id stays, so the state vector and the delete set are the state's own,
 // and an update made on the result applies to the whole state.
-import { createDecoder } from 'lib0/decoding';
 import * as Y from 'yjs';
+import { structsOf, type Struct } from './update-structs';
 import type { DeleteSet } from './versions/version-snapshots';
-
-type Struct = Y.Item | Y.GC | Y.Skip;
-
-const structsOf = (update: Uint8Array) => {
-  const decoder = new Y.UpdateDecoderV1(createDecoder(update));
-  return { decoder, reader: new Y.LazyStructReader(decoder, false) };
-};
 
 /** An update's delete set, read without holding its structs. */
 export function deletionsOfUpdate(update: Uint8Array): DeleteSet {
