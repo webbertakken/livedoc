@@ -281,11 +281,24 @@ From a clean checkout of the commit to ship:
 CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... scripts/deploy-docs-nu.sh
 ```
 
-The script mirrors `deploy-reusable.yml`: it builds with the hosted profile's build-time twins, applies D1 migrations, deploys the api with the hosted vars and verifies them on the live worker, then deploys the five downstream apps and the router. `pnpm deploy:check` dry-runs the configs that carry bindings.
+The script mirrors `deploy.yml`: it builds with the hosted profile's build-time twins, applies D1 migrations, deploys the api with the hosted vars and verifies them on the live worker, then deploys the five downstream apps and the router. `pnpm deploy:check` dry-runs the configs that carry bindings.
 
 The first deploy of a brand-new worker can fail with `This Worker does not exist on your account. [code: 10007]`: wrangler reads the worker's workers.dev state a moment after creating it, before Cloudflare shows it. A retry while it is still invisible fails with `Actor migration tag precondition failed, got tag '' ... [code: 10079]` for a worker with Durable Objects: the first upload stored its tag, which wrangler cannot read yet. Run the script again after a minute or two; a worker that exists never hits this. The preview script retries both answers on its own. It also retries a failed static asset upload (`A request to the Cloudflare API (/accounts/.../workers/assets/upload?base64=true) failed.`), Cloudflare's side, which a later try resumes.
 
 The token needs, on the account: Workers Scripts, D1, Workers R2 Storage and Workers KV Storage edit, plus Account Settings read. On the `docs.nu` zone: DNS and Workers Routes edit, for the custom domains.
+
+### The keys at GitHub
+
+The keys of the builds are secrets of the environments `production` and `preview`, and each environment accepts `main`
+alone ([Secrets policy](../specs/002-project-scope/secrets-policy.md#a-key-belongs-to-main)). To set one up:
+
+1. On [Settings, Environments](https://github.com/webbertakken/livedoc/settings/environments), open the environment. Under
+   **Deployment branches and tags** choose **Selected branches and tags**, and add the branch `main`, nothing else.
+2. Add its secrets there, under **Environment secrets**, never under the repository's own.
+3. `production` takes `CF_API_TOKEN`, `CF_ACCOUNT_ID` and `GOOGLE_AI_STUDIO_API_KEY`; `preview` takes a
+   `CF_API_TOKEN` of its own and `CF_ACCOUNT_ID`.
+4. Tokens are made on Cloudflare's [API tokens](https://dash.cloudflare.com/profile/api-tokens) page and in
+   [Google AI Studio](https://aistudio.google.com/apikey).
 
 ## Moving content into rooms
 
@@ -393,6 +406,6 @@ These come from npm's [trusted publishing](https://docs.npmjs.com/trusted-publis
 
 1. Create the organisation: at [npmjs.com/org/create](https://www.npmjs.com/org/create), with two-factor authentication on the account, name it `livedoc` on the free plan (public packages only). [npmjs.com/org/livedoc](https://www.npmjs.com/org/livedoc) then shows it.
 2. Create the package with a placeholder, by hand from Webber's machine (`npm login` first): `@livedoc/cli@0.0.0`. The CLI's real releases start above it.
-3. On [npmjs.com/package/@livedoc/cli/access](https://www.npmjs.com/package/@livedoc/cli/access), under **Trusted publisher**, choose **GitHub Actions**: organization or user `webbertakken`, repository `livedoc`, workflow filename `cli-publish.yml`, environment name empty, allowed actions **npm publish**. From the command line, with npm 11.15 or later: `npm trust github @livedoc/cli --repo webbertakken/livedoc --file cli-publish.yml --allow-publish`.
+3. On [npmjs.com/package/@livedoc/cli/access](https://www.npmjs.com/package/@livedoc/cli/access), under **Trusted publisher**, choose **GitHub Actions**: organization or user `webbertakken`, repository `livedoc`, workflow filename `cli-publish.yml`, environment name `production`, allowed actions **npm publish**. From the command line, with npm 11.15 or later: `npm trust github @livedoc/cli --repo webbertakken/livedoc --file cli-publish.yml --env production --allow-publish`.
 4. Within 2 days, merge a version bump of `apps/cli/package.json` to `main`, or run **Actions > CLI publish > Run workflow**. Its first successful publish validates the publisher.
 5. Then, on the same page, set **Publishing access** to **Require two-factor authentication and disallow tokens**.

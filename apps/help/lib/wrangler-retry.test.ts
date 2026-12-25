@@ -78,7 +78,7 @@ describe('runWithRetry', () => {
 // docs/specs/016-platform/deployment.md "The tools a deploy step runs".
 describe('the deploy workflow', () => {
   const workflow = readFileSync(
-    fileURLToPath(new URL('../../../.github/workflows/deploy-reusable.yml', import.meta.url)),
+    fileURLToPath(new URL('../../../.github/workflows/deploy.yml', import.meta.url)),
     'utf8',
   );
 

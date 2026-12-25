@@ -34,11 +34,11 @@ Labels are not stamped on data; the class follows from the store it lives in, as
 
 The full list and rotation rules live in the [Secrets policy](../002-project-scope/secrets-policy.md).
 
-| Asset                                              | Where it lives                                    | Class  |
-| -------------------------------------------------- | ------------------------------------------------- | ------ |
-| Worker secrets (`BETTER_AUTH_SECRET` and the rest) | Cloudflare worker secrets, GitHub Actions secrets | Secret |
-| `CF_API_TOKEN` (deploy)                            | GitHub Actions secrets                            | Secret |
-| Operator API tokens                                | The operator's device, mode 600                   | Secret |
+| Asset                                              | Where it lives                                 | Class  |
+| -------------------------------------------------- | ---------------------------------------------- | ------ |
+| Worker secrets (`BETTER_AUTH_SECRET` and the rest) | Cloudflare worker secrets, GitHub `production` | Secret |
+| `CF_API_TOKEN` (deploy)                            | GitHub environment secrets, for `main` alone   | Secret |
+| Operator API tokens                                | The operator's device, mode 600                | Secret |
 
 ## Operator accounts
 

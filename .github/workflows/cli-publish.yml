@@ -25,8 +25,14 @@ concurrency:
 jobs:
   publish:
     name: Publish livedoc
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # npm trusts this job's identity, which carries the environment's name, and the environment accepts `main` alone
+    # (docs/specs/002-project-scope/secrets-policy.md "A key belongs to main").
+    environment:
+      name: production
+      deployment: false
     permissions:
       contents: read
       # The OIDC token npm trusted publishing and provenance both read.

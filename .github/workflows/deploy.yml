@@ -9,8 +9,14 @@ name: Deploy Production
 # secrets; a fork deploys by hand, or widens the guard below once its own
 # secrets are set.
 #
-# The steps live in `deploy-reusable.yml`. This file is only the trigger and
-# the production-shaped inputs.
+# Builds each app, then deploys to Cloudflare Workers in dependency order:
+# marketing + live + telemetry + help + api in parallel → mcp through a service
+# binding to api → router last (service bindings to the five path-routed workers).
+#
+# Every job that reads a secret names the environment `production`, which accepts
+# `main` alone (docs/specs/002-project-scope/secrets-policy.md "A key belongs to
+# main"). The jobs live in this file, not in a reusable workflow: an environment's
+# secret reaches a called workflow only when its caller hands over every secret.
 on:
   workflow_run:
     workflows: [CI]
@@ -18,6 +24,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Least privilege: deploys authenticate to Cloudflare with CF_API_TOKEN, which
+# is a secret rather than a token permission, so no job here needs write access
+# to the repository itself.
 permissions:
   contents: read
 
@@ -26,6 +35,20 @@ concurrency:
   # Never cancel a half-finished production deploy: some workers would hold
   # the new code and some the old. Queue behind the one in flight instead.
   cancel-in-progress: false
+
+env:
+  # The commit CI passed; on a dispatch, the current `main`.
+  REF: ${{ github.event.workflow_run.head_sha || github.sha }}
+  # docs.nu's own MCP host, baked into the live build, so the live app never points at
+  # another deployment's (apps/live/lib/mcp-config.ts).
+  MCP_ORIGIN: https://mcp.docs.nu
+  # The hosted profile (docs/specs/016-platform/deployment.md "Hosted profile"):
+  # docs.nu's own deploys add the vars in apps/api/hosted-vars.json (telemetry
+  # on, per-owner image caps, its public origin) and a fork's do not, so a fork
+  # deploying this repo as documented is telemetry-off and uncapped. Keyed on the
+  # repository ID of webbertakken/livedoc rather than its name, so a rename or a
+  # transfer keeps the profile and no fork can match it.
+  HOSTED: ${{ github.repository_id == '1367277963' }}
 
 jobs:
   # CI on `main` runs once per commit and never cancels an older run, so with several
@@ -37,52 +60,625 @@ jobs:
   latest:
     name: Latest on main
     if: >-
-      github.event_name == 'workflow_run' &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
       github.repository == 'webbertakken/livedoc' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main'
+      github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     outputs:
-      current: ${{ steps.gate.outputs.current }}
+      # A dispatch deploys on demand, without asking the gate.
+      current: ${{ github.event_name == 'workflow_dispatch' || steps.gate.outputs.current }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts/deploy-gate.mjs
           sparse-checkout-cone-mode: false
       - id: gate
+        if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           PASSED: ${{ github.event.workflow_run.head_sha }}
         run: node scripts/deploy-gate.mjs
 
-  deploy:
-    name: Production
+  build:
+    name: Build apps
     needs: latest
-    # A dispatch deploys on demand (the gate above is skipped then); a CI run
-    # deploys only a commit the gate found newer than production.
-    if: >-
-      always() &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.latest.outputs.current == 'true')
-    uses: ./.github/workflows/deploy-reusable.yml
-    with:
-      # The commit CI passed; empty on a dispatch, which takes the current `main`.
-      ref: ${{ github.event.workflow_run.head_sha || '' }}
-      # Empty: the top-level wrangler.toml config, docs.nu's workers and its
-      # D1 / R2 / KV.
-      wrangler_env: ''
-      environment_name: production
-      environment_url: https://docs.nu
-      # docs.nu's own MCP host, so the live app never points at another
-      # deployment's; the worker deploys with it (deploy_mcp).
-      mcp_origin: https://mcp.docs.nu
-      deploy_mcp: true
-    secrets:
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+    if: needs.latest.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      deployment: false
+    # The live build id (docs/specs/016-platform/stale-builds.md): the commit this run builds, baked
+    # into the editor and handed to the api deploy, so both name the same build.
+    outputs:
+      build_id: ${{ steps.build-id.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+          # Full history, without file contents: the help sitemap dates each article by its last
+          # commit (apps/help/lib/article-dates.ts). Commits and trees only, about 8 MB and 2 s;
+          # a shallow clone would date every article to this one commit, so the sitemap omits
+          # dates when it finds one.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Record the build id
+        id: build-id
+        run: echo "id=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The hosted profile's build-time half: NEXT_PUBLIC_TELEMETRY_ENABLED,
+      # mirrored from hosted-vars.json so the frontends emit exactly when the api
+      # ingests. Skipped on a fork, whose frontends then emit nothing unless its
+      # own build env opts in.
+      #
+      # Per environment where the profile says so: the Drive mirror's Google
+      # client id is each environment's own
+      # (docs/specs/022-drive-mirror/drive-mirror.md, "Hosted deployment").
+      - name: Apply hosted profile to the build
+        if: env.HOSTED == 'true'
+        working-directory: apps/api
+        run: |
+          set -euo pipefail
+          node scripts/hosted-vars.mjs build-env >> "$GITHUB_ENV"
+
+      - name: Build all apps
+        # Sign-in needs no build-time key: the live app reads it from the api's
+        # /api/capabilities at runtime (docs/specs/014-identity/auth-and-guest-access.md).
+        env:
+          # Which MCP host the live app points at, so an OAuth flow stays
+          # inside its own environment.
+          NEXT_PUBLIC_MCP_ORIGIN: ${{ env.MCP_ORIGIN }}
+          # The Google Picker's browser API key for the Drive mirror's "Show this
+          # folder to livedoc" (docs/specs/022-drive-mirror/drive-mirror.md). Publishable
+          # (restrict it by HTTP referrer in the Cloud Console); unset leaves the
+          # mirror working and the folder adoption button hidden.
+          NEXT_PUBLIC_GOOGLE_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_API_KEY }}
+          # The live build id, matched by the api's BUILD_ID (docs/specs/016-platform/stale-builds.md).
+          NEXT_PUBLIC_BUILD_ID: ${{ steps.build-id.outputs.id }}
+        run: pnpm build
+
+      # The live build must carry this environment's Google client id and no
+      # other environment's, so it always agrees with the api worker the same
+      # profile entry configures (the api side is checked after its deploy).
+      - name: Verify the live build's hosted Google client id
+        if: env.HOSTED == 'true'
+        working-directory: apps/api
+        run: node scripts/hosted-vars.mjs verify-build ../live/out
+
+      - name: Upload marketing build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marketing-out
+          path: apps/marketing/out
+          retention-days: 1
+          # The sites' dot folders (.well-known/security.txt) cross too (deployment.md "Build artifacts keep hidden files").
+          include-hidden-files: true
+
+      - name: Upload live build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-out
+          path: apps/live/out
+          retention-days: 1
+          # The sites' dot folders (.well-known/security.txt) cross too (deployment.md "Build artifacts keep hidden files").
+          include-hidden-files: true
+
+      - name: Upload telemetry build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: telemetry-out
+          path: apps/telemetry/out
+          retention-days: 1
+          # The sites' dot folders (.well-known/security.txt) cross too (deployment.md "Build artifacts keep hidden files").
+          include-hidden-files: true
+
+      - name: Upload help build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: help-out
+          path: apps/help/out
+          retention-days: 1
+          # The sites' dot folders (.well-known/security.txt) cross too (deployment.md "Build artifacts keep hidden files").
+          include-hidden-files: true
+
+  deploy-marketing:
+    name: Deploy marketing
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: marketing-out
+          path: apps/marketing/out
+
+      - name: Check security.txt arrived
+        run: |
+          set -euo pipefail
+          if [ ! -s apps/marketing/out/.well-known/security.txt ]; then
+            echo "::error::apps/marketing/out/.well-known/security.txt is missing from the build artifact (deployment.md \"Build artifacts keep hidden files\")"
+            exit 1
+          fi
+          echo "[deploy] security.txt present"
+
+      # The workflow runs from the commit that triggered it; the code it deploys is the newest green
+      # commit, often older (deployment.md "The tools a deploy step runs"). Its tools come from its own.
+      - name: Check out the workflow's own tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-tools
+          sparse-checkout: scripts/wrangler-retry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/marketing
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec wrangler deploy
+
+  deploy-telemetry:
+    name: Deploy telemetry
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: telemetry-out
+          path: apps/telemetry/out
+
+      # The workflow runs from the commit that triggered it; the code it deploys is the newest green
+      # commit, often older (deployment.md "The tools a deploy step runs"). Its tools come from its own.
+      - name: Check out the workflow's own tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-tools
+          sparse-checkout: scripts/wrangler-retry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/telemetry
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec wrangler deploy
+
+  deploy-help:
+    name: Deploy help
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: help-out
+          path: apps/help/out
+
+      # The workflow runs from the commit that triggered it; the code it deploys is the newest green
+      # commit, often older (deployment.md "The tools a deploy step runs"). Its tools come from its own.
+      - name: Check out the workflow's own tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-tools
+          sparse-checkout: scripts/wrangler-retry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/help
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec wrangler deploy
+
+  deploy-live:
+    name: Deploy live
+    # After the api, so a new editor never calls an api that lacks its routes
+    # (docs/specs/016-platform/deployment.md, "Renaming migrations").
+    needs: [build, deploy-api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: live-out
+          path: apps/live/out
+
+      # The workflow runs from the commit that triggered it; the code it deploys is the newest green
+      # commit, often older (deployment.md "The tools a deploy step runs"). Its tools come from its own.
+      - name: Check out the workflow's own tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-tools
+          sparse-checkout: scripts/wrangler-retry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/live
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec wrangler deploy
+
+  deploy-api:
+    name: Deploy api
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      deployment: false
+    # The `secrets` context can't be read inside a step `if:`
+    # (GitHub only allows env/github/needs/vars there), so lift each
+    # secret into a job-level env var. The "Sync" steps below then gate
+    # on `env.<NAME>` instead of the secret directly. An empty/unset
+    # secret yields an empty env var, which the `if:` treats as "skip".
+    env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       GOOGLE_AUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_AUTH_CLIENT_SECRET }}
-      INTERNAL_EVENTS_KEY: ${{ secrets.INTERNAL_EVENTS_KEY }}
       GOOGLE_AI_STUDIO_API_KEY: ${{ secrets.GOOGLE_AI_STUDIO_API_KEY }}
-      NEXT_PUBLIC_GOOGLE_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_API_KEY }}
+      INTERNAL_EVENTS_KEY: ${{ secrets.INTERNAL_EVENTS_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `whoami` prints which Cloudflare account the API token sees,
+      # so when migrations fail with a 7403 "account not authorized"
+      # the log shows immediately whether (a) the token doesn't have
+      # D1 Edit scope, or (b) the token belongs to a different
+      # account than CF_ACCOUNT_ID. Without this the error is too
+      # generic to act on.
+      - name: Verify Cloudflare token
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: pnpm exec wrangler whoami || true
+
+      # Push the sign-in secret (docs/specs/014-identity/auth-and-guest-access.md) as a worker secret.
+      # A GitHub secret because it must never be in wrangler.toml. `wrangler secret put` overwrites if
+      # the secret already exists, so this step is idempotent: rotating is editing the GitHub secret
+      # and re-running deploy. It also derives the guest signing key, so with it set the api signs and
+      # requires guest signatures. Unset, the step skips and leaves the worker's value as it is; a
+      # worker that never had one runs guest-only.
+      - name: Sync BETTER_AUTH_SECRET secret
+        if: ${{ env.BETTER_AUTH_SECRET != '' }}
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          printf '%s' "$BETTER_AUTH_SECRET" \
+            | pnpm exec wrangler secret put BETTER_AUTH_SECRET
+
+      # Google sign-in's client secret; the client id is a plain var in apps/api/hosted-vars.json.
+      # Google sign-in stays off until both are set.
+      - name: Sync GOOGLE_AUTH_CLIENT_SECRET secret
+        if: ${{ env.GOOGLE_AUTH_CLIENT_SECRET != '' }}
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          printf '%s' "$GOOGLE_AUTH_CLIENT_SECRET" \
+            | pnpm exec wrangler secret put GOOGLE_AUTH_CLIENT_SECRET
+
+      # The model key (docs/specs/007-editor/ai-assistance.md): with only the Google key set, the assistant, the
+      # photo reader and the domain export all run on Gemini. Unset, the step skips and leaves the worker as it is.
+      - name: Sync GOOGLE_AI_STUDIO_API_KEY secret
+        if: ${{ env.GOOGLE_AI_STUDIO_API_KEY != '' }}
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          printf '%s' "$GOOGLE_AI_STUDIO_API_KEY" \
+            | pnpm exec wrangler secret put GOOGLE_AI_STUDIO_API_KEY
+
+      # INTERNAL_EVENTS_KEY (docs/specs/017-telemetry/telemetry.md) has to hold the SAME value on the api and
+      # mcp workers, and a mismatch is silent — the MCP's telemetry just lands
+      # back in the throttled anonymous bucket with no error anywhere. Driving
+      # both from one GitHub secret is what makes them agree by construction;
+      # provisioning them by hand in two terminals is exactly how they drift.
+      # Unset = both steps skip, which leaves whatever is already on the
+      # workers (including a pair set by hand) untouched.
+      - name: Sync INTERNAL_EVENTS_KEY secret
+        if: ${{ env.INTERNAL_EVENTS_KEY != '' }}
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          printf '%s' "$INTERNAL_EVENTS_KEY" \
+            | pnpm exec wrangler secret put INTERNAL_EVENTS_KEY
+
+      # Runs straight before the deploy, after the secret syncs, so the time the
+      # live worker runs against a schema newer than its code is only the deploy
+      # itself (docs/specs/016-platform/deployment.md, "Renaming migrations").
+      # Apply any pending D1 migrations before the new worker code is
+      # deployed. Idempotent: wrangler tracks applied migrations in a
+      # bookkeeping table and skips any it's already run. Has to
+      # happen BEFORE the worker deploy so the new code doesn't
+      # briefly run against a schema it doesn't understand.
+      #
+      # If a migration's bad, this step will fail and the deploy
+      # halts before the worker is updated — that's the desired
+      # safety: we'd rather block the deploy than leave this
+      # environment's database half-migrated.
+      - name: Apply D1 migrations (remote)
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        # Database arg is the binding name (`DB`) — wrangler resolves
+        # it via wrangler.toml, and `--env` decides WHICH database that
+        # binding points at. Wrangler 4 auto-skips the confirmation
+        # prompt in non-interactive CI environments, so no flag is
+        # needed (the `--yes` flag from wrangler 3 was removed).
+        # If this step fails, the most common cause is the CF_API_TOKEN
+        # secret missing the D1: Edit permission on the account that
+        # owns the database — but the `Verify Cloudflare token` step
+        # above is the authoritative diagnostic.
+        run: pnpm exec wrangler d1 migrations apply DB --remote
+
+      # The workflow runs from the commit that triggered it; the code it deploys is the newest green
+      # commit, often older (deployment.md "The tools a deploy step runs"). Its tools come from its own.
+      - name: Check out the workflow's own tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-tools
+          sparse-checkout: scripts/wrangler-retry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          # The build id the editor of this run was built with (docs/specs/016-platform/stale-builds.md).
+          BUILD_ID: ${{ needs.build.outputs.build_id }}
+        # The D1 binding's `database_id` in wrangler.toml is the id
+        # `wrangler d1 create` printed for this environment. Migrations
+        # run via `pnpm db:migrate:remote` for ad-hoc local runs; the
+        # deploy applies them automatically in the step above.
+        #
+        # On the hosted repository the hosted profile rides along as `--var`
+        # flags. Sent on EVERY deploy, because `wrangler deploy` replaces the
+        # worker's plain vars with exactly the ones it declares: a value set
+        # once in the dashboard is gone on the next deploy.
+        run: |
+          set -euo pipefail
+          hosted_vars=()
+          if [ "$HOSTED" = 'true' ]; then
+            flags="$(node scripts/hosted-vars.mjs flags)"
+            mapfile -t hosted_vars <<<"$flags"
+          fi
+          node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec wrangler deploy "${hosted_vars[@]}" --var "BUILD_ID:$BUILD_ID"
+
+      # Read the hosted vars back off the version now serving traffic and fail
+      # the run if any is missing or different. The image caps are the R2
+      # quota guard; they were once documented as live while no deploy set
+      # them, and nothing noticed. This is the step that notices.
+      - name: Verify hosted vars are live
+        if: env.HOSTED == 'true'
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node scripts/hosted-vars.mjs verify
+
+  deploy-mcp:
+    name: Deploy mcp
+    # The MCP worker has a service binding to the api worker (docs/specs/015-api/mcp-server.md), so api
+    # must exist first. Not a router dependency: the MCP server is its own
+    # host, not a path under the main hostname. A fork without an
+    # MCP server removes this job.
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      deployment: false
+    # Lifted to job level for the same reason as deploy-api's: the `secrets`
+    # context isn't readable from a step `if:`.
+    env:
+      INTERNAL_EVENTS_KEY: ${{ secrets.INTERNAL_EVENTS_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The matching half of deploy-api's sync — same GitHub secret, so the two
+      # workers can't disagree (docs/specs/017-telemetry/telemetry.md). Skipped when unset, leaving whatever
+      # is already on the worker in place.
+      - name: Sync INTERNAL_EVENTS_KEY secret
+        if: ${{ env.INTERNAL_EVENTS_KEY != '' }}
+        working-directory: apps/mcp
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          printf '%s' "$INTERNAL_EVENTS_KEY" \
+            | pnpm exec wrangler secret put INTERNAL_EVENTS_KEY
+
+      # The workflow runs from the commit that triggered it; the code it deploys is the newest green
+      # commit, often older (deployment.md "The tools a deploy step runs"). Its tools come from its own.
+      - name: Check out the workflow's own tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-tools
+          sparse-checkout: scripts/wrangler-retry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/mcp
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec wrangler deploy
+
+  deploy-router:
+    name: Deploy router
+    # Router has service bindings to all five path-routed workers, so they
+    # must exist before it deploys.
+    needs: [deploy-marketing, deploy-live, deploy-api, deploy-telemetry, deploy-help]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The router is what makes the hostname serve the new code, so it is the
+    # one job that records the GitHub deployment; the others only read the
+    # environment's secrets (`deployment: false`), or one release would file
+    # eight deployments. It also gives the run its "View deployment" link.
+    environment:
+      name: production
+      url: https://docs.nu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The workflow runs from the commit that triggered it; the code it deploys is the newest green
+      # commit, often older (deployment.md "The tools a deploy step runs"). Its tools come from its own.
+      - name: Check out the workflow's own tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-tools
+          sparse-checkout: scripts/wrangler-retry.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Deploy to Cloudflare Workers
+        working-directory: apps/router
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec wrangler deploy

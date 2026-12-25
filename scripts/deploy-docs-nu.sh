@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys docs.nu from a local checkout, in the order deploy-reusable.yml uses:
+# Deploys docs.nu from a local checkout, in the order deploy.yml uses:
 # build, D1 migrations, the api, the downstream apps, then the router that binds
 # them. The hosted profile (apps/api/hosted-vars.json) rides along exactly as in
 # the workflow: its build-time twins on the build, its vars on the api, verified
