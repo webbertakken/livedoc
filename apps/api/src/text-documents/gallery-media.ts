@@ -1,13 +1,14 @@
 // A file's pictures into the opener's gallery (docs/specs/034-text-documents/objects.md "Where the bytes live",
 // "Opening a file"): each media its pictures hold is stored as the opener's gallery image, once per key, before the
 // state is written, and its entry names the image instead of holding the bytes. A media the gallery refuses keeps its
-// bytes, so the document still opens whole; each refusal is counted by its reason.
-import { FEATURE_OFF_ERROR } from '@livedoc/api-schema';
-import { pictureHeader } from '@livedoc/office-packages';
-import { Pictures, type PictureMedia, type TextDocument } from '@livedoc/text-documents';
-import { servableImageIds } from '../db/image-grants';
-import { hasImageStore, storeGalleryImage } from '../gallery-store';
-import type { Env } from '../types';
+// bytes, with its picture alone as the gallery would hold it (docs/specs/009-elements/images.md "What a stored picture
+// holds"), so the document still opens whole; each refusal is counted by its reason.
+import { FEATURE_OFF_ERROR, strippedImage } from "@livedoc/api-schema";
+import { pictureHeader } from "@livedoc/office-packages";
+import { Pictures, type HeldPictureMedia, type PictureMedia, type TextDocument } from "@livedoc/text-documents";
+import { servableImageIds } from "../db/image-grants";
+import { hasImageStore, storeGalleryImage } from "../gallery-store";
+import type { Env } from "../types";
 
 /** How many pictures are stored at once: a file's pictures land in a few round trips, never one at a time. */
 export const GALLERY_IMPORT_CONCURRENCY = 4;
@@ -21,29 +22,25 @@ export type GalleryImport = {
 };
 
 /** The document with each held media stored in the owner's gallery, and what was kept and why. */
-export async function mediaIntoGallery(
-  env: Env,
-  ownerId: string,
-  document: TextDocument,
-): Promise<GalleryImport> {
+export async function mediaIntoGallery(env: Env, ownerId: string, document: TextDocument): Promise<GalleryImport> {
   const held = Pictures.heldMedia(document).filter(([, m]) => Pictures.holdsBytes(m));
   if (held.length === 0) return { document, gallery: 0, kept: {} };
   const kept: Record<string, number> = {};
-  const keep = (reason: string) => {
-    kept[reason] = (kept[reason] ?? 0) + 1;
-  };
-  if (!hasImageStore(env)) {
-    for (const _ of held) keep(FEATURE_OFF_ERROR.images);
-    return { document, gallery: 0, kept };
-  }
   const media: Record<string, PictureMedia> = { ...document.media };
+  const keep = async (key: string, m: HeldPictureMedia, reason: string) => {
+    kept[reason] = (kept[reason] ?? 0) + 1;
+    // Bytes that hold no picture that can be read stay as the file had them.
+    media[key] = { ...m, bytes: (await strippedImage(m.mediaType, m.bytes)) ?? m.bytes };
+  };
+  const stores = hasImageStore(env);
   let gallery = 0;
   for (let at = 0; at < held.length; at += GALLERY_IMPORT_CONCURRENCY) {
     await Promise.all(
       held.slice(at, at + GALLERY_IMPORT_CONCURRENCY).map(async ([key, m]) => {
         if (!Pictures.holdsBytes(m)) return;
+        if (!stores) return keep(key, m, FEATURE_OFF_ERROR.images);
         const header = pictureHeader(m.bytes);
-        if (!header) return keep('unsupported_type');
+        if (!header) return keep(key, m, "unsupported_type");
         const stored = await storeGalleryImage(env, ownerId, {
           bytes: m.bytes.slice().buffer,
           contentType: m.mediaType,
@@ -53,9 +50,9 @@ export async function mediaIntoGallery(
         }).catch((error: unknown) => {
           // The store failing outright (D1 or R2 down) keeps the bytes, as a refusal would: the file still opens.
           console.error(`[text-document] media-store-failed key=${key} error=${String(error)}`);
-          return { ok: false as const, error: 'store_failed' as const };
+          return { ok: false as const, error: "store_failed" as const };
         });
-        if (!stored.ok) return keep(stored.error);
+        if (!stored.ok) return keep(key, m, stored.error);
         media[key] = {
           mediaType: m.mediaType,
           ...(m.part ? { part: m.part } : {}),
