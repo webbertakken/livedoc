@@ -60,15 +60,28 @@ export function shareCardFit(width: number, height: number): ShareCardFit {
   };
 }
 
+// A drawing's own size, from its root tag; null without a sized root <svg>.
+function drawingSize(rootAttrs: string): { width: number; height: number } | null {
+  const width = length(rootAttrs, 'width');
+  const height = length(rootAttrs, 'height');
+  return width === null || height === null ? null : { width, height };
+}
+
+/** How many card pixels one unit of the drawing takes; null when the input has no sized root. */
+export function shareCardScale(svg: string): number | null {
+  const size = drawingSize(ROOT_SVG.exec(svg)?.[1] ?? '');
+  return size && shareCardFit(size.width, size.height).width / size.width;
+}
+
 // The drawing nested inside the card: its root tag placed and sized, its viewBox kept, on its own paper. Null when
 // the input has no sized root <svg>, which no renderer this worker uses ever produces.
 export function shareCardSvg(svg: string): string | null {
   const root = ROOT_SVG.exec(svg);
   if (!root) return null;
   const attrs = root[1]!;
-  const width = length(attrs, 'width');
-  const height = length(attrs, 'height');
-  if (width === null || height === null) return null;
+  const size = drawingSize(attrs);
+  if (!size) return null;
+  const { width, height } = size;
   const viewBox = attr(attrs, 'viewBox') ?? `0 0 ${width} ${height}`;
   const body = svg.slice(root.index + root[0].length);
   const fit = shareCardFit(width, height);

@@ -10,8 +10,10 @@
 import { BRAND_CARD_PATH, type SharePreviewResponse } from '@livedoc/api-schema';
 import { getSharePreviewSubject, shareCardKey } from '../db';
 import { documentImageSvg } from '../document-image';
+import { keptPicture } from '../drawings/kept-pictures';
 import { json, notFound, pngImage } from '../responses';
 import { shareCardPng } from '../share-card-png';
+import type { ThumbnailSubject } from '../thumbnail';
 import type { DocumentRouteContext, RouteContext } from './context';
 
 // A link's card changes only when its document is saved, and a chat app keeps its own copy for far longer, so a
@@ -63,8 +65,8 @@ export async function shareCardImage(ctx: DocumentRouteContext, code: string): P
   const subject = await getSharePreviewSubject(env, code);
   if (!subject) return notFound();
   const { doc, tabId } = subject;
-  // A tab-scoped link's card is drawn per request, as its tab's live image is: one object per document holds the
-  // first tab only.
+  // One object per document holds the first tab's card only; a tab-scoped link's is kept with the drawn pictures, as its
+  // tab's live image is.
   const key = tabId !== null ? null : shareCardKey(doc.id);
   const images = env.IMAGES;
   if (key && images) {
@@ -75,19 +77,21 @@ export async function shareCardImage(ctx: DocumentRouteContext, code: string): P
   }
   // Stamped before the drawing is read, so a save landing mid-render leaves the stored card stale, never fresh.
   const drawnAt = Date.now();
-  const svg = await documentImageSvg(env, doc, tabId, { defer: ctx.waitUntil });
-  if (svg == null) return brandCard(url);
-  let png: Uint8Array | null;
-  try {
-    png = await shareCardPng(svg);
-  } catch (err) {
-    console.warn('[share-card] render failed', { documentId: doc.id, error: String(err) });
-    return brandCard(url);
-  }
-  if (png === null) {
-    console.warn('[share-card] drawing has no sized root', { documentId: doc.id });
-    return brandCard(url);
-  }
+  const picture = await keptPicture(
+    {
+      documentId: doc.id,
+      tabId: tabId ?? 'first',
+      of: 'card',
+      version: String(doc.savedAt),
+    },
+    async () => {
+      const png = await drawShareCard(ctx, doc, tabId);
+      return { picture: png && { type: 'png', body: png }, keep: true };
+    },
+    ctx.waitUntil,
+  );
+  if (picture?.type !== 'png') return brandCard(url);
+  const png = picture.body;
   if (key && images) {
     const write = images
       .put(key, png, {
@@ -101,4 +105,23 @@ export async function shareCardImage(ctx: DocumentRouteContext, code: string): P
     ctx.waitUntil?.(write);
   }
   return pngImage(png, SHARE_CARD_CACHE);
+}
+
+// The card's PNG, or null when there is nothing to draw it from.
+async function drawShareCard(
+  ctx: DocumentRouteContext,
+  doc: ThumbnailSubject,
+  tabId: string | null,
+): Promise<Uint8Array | null> {
+  const svg = await documentImageSvg(ctx.env, doc, tabId, { defer: ctx.waitUntil });
+  if (svg == null) return null;
+  try {
+    const png = await shareCardPng(svg);
+    if (png === null)
+      console.warn('[share-card] drawing has no sized root', { documentId: doc.id });
+    return png;
+  } catch (err) {
+    console.warn('[share-card] render failed', { documentId: doc.id, error: String(err) });
+    return null;
+  }
 }

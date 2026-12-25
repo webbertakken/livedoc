@@ -19,7 +19,10 @@ import {
   canvasSurface,
   exportFontIds,
   planBoardFitHeight,
+  DRAWING_TOO_LARGE_MESSAGE,
+  DrawingTooLargeError,
   renderElementsToSvg,
+  SERVER_DRAWING_MAX_SIZE,
   type SheetRenderModel,
   type Tab,
 } from '@livedoc/document';
@@ -174,8 +177,21 @@ async function planContentFor(
 }
 
 // A PNG preview of the tab, its images and icons resolved as the editor draws them, after a note when some pictures
-// were left out for the budget.
+// were left out for the budget. A tab that holds more than a server draws is answered in words (docs/specs/006-document/
+// document-snapshots.md "A drawing has an end").
 export async function tabPreview(
+  ...asked: Parameters<typeof drawPreview>
+): Promise<(TextBlock | ImageBlock)[]> {
+  try {
+    return await drawPreview(...asked);
+  } catch (error) {
+    if (!(error instanceof DrawingTooLargeError)) throw error;
+    console.warn('[preview] stopped, too large', { tabId: asked[0].id });
+    return [{ type: 'text', text: DRAWING_TOO_LARGE_MESSAGE }];
+  }
+}
+
+async function drawPreview(
   tab: Tab,
   auth?: { env: Env; token: string; documentId?: string },
   range?: string,
@@ -202,7 +218,8 @@ export async function tabPreview(
   if (form) return [form];
   // A Plan tab as the editor exports it: a Dashboard laid out, its pictures drawn from the cards.
   const art = previewResolvers(await previewEmoji(emojiGlyphsOf(tab.elements)));
-  const plain = (shown: Tab) => renderElementsToSvg(shown, art);
+  const plain = (shown: Tab) =>
+    renderElementsToSvg(shown, { ...art, maxSize: SERVER_DRAWING_MAX_SIZE });
   const laidOut = await planPreviewFor(tab, auth, plain).catch(() => null);
   const drawn = laidOut?.tab ?? tab;
   const [{ resolveImageHref, leftOut }, content] = await Promise.all([
@@ -234,6 +251,7 @@ export async function tabPreview(
     : shown;
   const png = await svgToPngBase64(
     renderElementsToSvg(live, {
+      maxSize: SERVER_DRAWING_MAX_SIZE,
       resolveImageHref,
       ...art,
       ...drawWith,

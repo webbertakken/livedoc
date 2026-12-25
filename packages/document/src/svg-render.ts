@@ -8,7 +8,7 @@
 // Text measurement degrades to a char-width estimate when there's no DOM
 // (Workers / jsdom), so wrapping still works headless.
 
-import { markup } from '@livedoc/icons/markup-tag';
+import { MarkupTooLargeError, markup, markupWithin } from '@livedoc/icons/markup-tag';
 import type { Item, ItemTypeDef } from '@livedoc/items';
 import { svgPlanSheet, type SheetRenderModel } from './svg-render-plan-sheet';
 import { svgPlanBoard, svgPlanCard, svgPlanView } from './svg-render-plan';
@@ -584,6 +584,37 @@ export function boxedNeedsSvgRaster(
   return false;
 }
 
+/** A drawing that would be larger than its caller allows (docs/specs/006-document/document-snapshots.md "A drawing has
+ *  an end"). */
+export class DrawingTooLargeError extends Error {
+  override name = 'DrawingTooLargeError';
+}
+
+/** The most characters a drawing on one of our servers may come to. A Worker has 128 MB of memory, and holds a drawing
+ *  as pieces, as text and as bytes at once. */
+export const SERVER_DRAWING_MAX_SIZE = 8_000_000;
+
+/** What a person or an agent reads in place of a drawing that a server stopped. */
+export const DRAWING_TOO_LARGE_MESSAGE =
+  'This tab holds too much to draw here. Open it in the editor and export it there, or move part of it to another tab.';
+
+// Holds a drawing to `most` characters: each piece is stopped inside, while it is written, and all of them together
+// by what they came to. Without a limit every piece is simply written.
+function drawingWithin(most: number | undefined): (write: () => string) => string {
+  if (most === undefined) return (write) => write();
+  let left = most;
+  return (write) => {
+    try {
+      const piece = markupWithin(left, write);
+      left -= piece.length;
+      if (left >= 0) return piece;
+    } catch (error) {
+      if (!(error instanceof MarkupTooLargeError)) throw error;
+    }
+    throw new DrawingTooLargeError();
+  };
+}
+
 // Render a tab's elements to a complete SVG string on a solid background, sized
 // to the content bounds with padding. Layer bands paint bottom -> top with
 // frame sections behind their band-mates (docs/specs/006-document/layers.md + docs/specs/008-canvas/canvas-and-palette.md), everything else
@@ -611,8 +642,12 @@ export function renderElementsToSvg(
     resolvePlanArt?: ResolvePlanArt;
     // Each tab window's tab (docs/specs/009-elements/tab-window.md "Exports"); its frame named for its tab without.
     resolveTabWindow?: ResolveTabWindow;
+    // The most characters the drawing may come to: past it the drawing stops where it is and throws
+    // DrawingTooLargeError. A server sets it; whoever draws on their own computer need not.
+    maxSize?: number;
   } = {},
 ): string {
+  const within = drawingWithin(opts.maxSize);
   const padding = opts.padding ?? EXPORT_PADDING;
   const visible = visibleLayerElements(tab.elements, tab.layers);
   // Shapes something sits on keep a solid fill under Sketch (sketch-backdrop.ts), as on the canvas.
@@ -673,27 +708,39 @@ export function renderElementsToSvg(
   for (const band of layerBands(tab.elements, tab.layers)) {
     const inner = band.elements.map((original) => {
       const el = numbered.get(original.id) ?? original;
-      return el.type === 'arrow'
-        ? svgArrow(el, tab.elements, surface, tab.font, labels, undefined, visible, bg, tab.finish)
-        : svgBoxed(el, {
-            resolveImageHref: opts.resolveImageHref,
-            resolveIconArt: opts.resolveIconArt,
-            resolveStickerArt: opts.resolveStickerArt,
-            resolveEmojiArt: opts.resolveEmojiArt,
-            tabFont: tab.font,
-            tabFinish: tab.finish,
-            sketchBackdrop: backdrops.has(el.id),
-            surface,
-            paper: bg,
-            chartPalette,
-            items: opts.items,
-            itemTypes: opts.itemTypes,
-            sheets: opts.sheets,
-            resolvePlanArt: opts.resolvePlanArt,
-            resolveTabWindow: opts.resolveTabWindow,
-            tagColours,
-            mindHalo: haloRoots.has(el.id),
-          });
+      return within(() =>
+        el.type === 'arrow'
+          ? svgArrow(
+              el,
+              tab.elements,
+              surface,
+              tab.font,
+              labels,
+              undefined,
+              visible,
+              bg,
+              tab.finish,
+            )
+          : svgBoxed(el, {
+              resolveImageHref: opts.resolveImageHref,
+              resolveIconArt: opts.resolveIconArt,
+              resolveStickerArt: opts.resolveStickerArt,
+              resolveEmojiArt: opts.resolveEmojiArt,
+              tabFont: tab.font,
+              tabFinish: tab.finish,
+              sketchBackdrop: backdrops.has(el.id),
+              surface,
+              paper: bg,
+              chartPalette,
+              items: opts.items,
+              itemTypes: opts.itemTypes,
+              sheets: opts.sheets,
+              resolvePlanArt: opts.resolvePlanArt,
+              resolveTabWindow: opts.resolveTabWindow,
+              tagColours,
+              mindHalo: haloRoots.has(el.id),
+            }),
+      );
     });
     const opacity = layerOpacityOf(band.layer);
     parts.push(

@@ -42,7 +42,8 @@ gave nobody a reason to tell them apart or click.
 - **Withheld exactly where the live image is**: a password-protected document, an unknown, revoked or expired code
   and a trashed document answer 404, and the page names none of them.
 - **Cached in R2** beside the snapshots: `og/<documentId>` for the first tab, stamped with the time it was drawn and redrawn when the document has been saved since. A
-  tab-scoped link's card is drawn per request and not stored, as its tab's live image is. Deleting a document
+  tab-scoped link's card is kept with the drawn pictures, as its tab's live image is
+  ([Drawn once](../006-document/document-snapshots.md#drawn-once)). Deleting a document
   deletes it with its snapshots.
 - **Drawn by the shared resvg renderer** (`@livedoc/render-png/worker`, the MCP server's), with Inter as the
   one font, so a card's text matches the MCP previews.
@@ -87,5 +88,13 @@ of that link sees, so it needs no gate beyond the link's own.
   adds no way to learn more from a guessed code.
 - The live worker forwards the visitor's `CF-Connecting-IP` to the api, so the limit applies per visitor, not to
   the live worker as one caller.
-- The card is drawn at most once per save per document (its first tab), and the PNG's longer side is never
+- The card is drawn at most once per save for each tab a link shows, and the PNG's longer side is never
   more than 1200 px, so a vast board cannot exhaust a Worker's memory.
+
+### What a card may cost
+
+- The rasteriser paints every line that breaks around a box on a layer of its own, as large as the line's box. A few
+  hundred lines across a board took ten seconds; the lines themselves take none.
+- So a picture rasterised on a server, the card and the MCP's preview, has a budget of layer pixels
+  (`MASK_LAYER_PIXELS_MAX`, 8 million, default: about half a second). The shortest lines keep their breaks first; a long
+  line past the budget is drawn whole.

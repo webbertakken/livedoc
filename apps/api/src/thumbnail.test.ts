@@ -28,6 +28,7 @@ const db = vi.hoisted(() => ({
   thumbnailKey: (id: string, appearance?: string) =>
     appearance ? `thumb/${id}/${appearance}` : `thumb/${id}`,
   // Placement grants (docs/specs/009-elements/images.md): by default every placed image is servable.
+  pictureVersions: vi.fn(async () => ({ tab: '1', document: '1' })),
   servableImageIds: vi.fn(async (_env: unknown, _doc: string, ids: string[]) => new Set(ids)),
 }));
 vi.mock('./db', () => db);

@@ -788,7 +788,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      "One tab drawn by the shared renderer (images inlined when the host stores them); a spreadsheet's sheet tab draws its sheet and charts, from A1 or a range's top-left. 400 invalid_value for a range it cannot read or on a tab that is no spreadsheet's. Read-gated like the tab; never cached.",
+      "One tab drawn by the shared renderer (images inlined when the host stores them); a spreadsheet's sheet tab draws its sheet and charts, from A1 or a range's top-left. 400 invalid_value for a range it cannot read or on a tab that is no spreadsheet's. 413 drawing_too_large for a tab that holds more than the server draws. Read-gated like the tab; no browser or proxy keeps it.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -800,7 +800,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     ],
     responseSchema: { type: 'string' },
     responseMediaType: 'image/svg+xml',
-    statuses: [200, 400, 401, 403, 404, 410],
+    statuses: [200, 400, 401, 403, 404, 410, 413],
   },
   {
     method: 'PUT',

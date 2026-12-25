@@ -45,20 +45,50 @@ function quotesAround(strings: readonly string[]): (Quote | null)[] {
   });
 }
 
-// A template's own strings are one frozen list per place in the code, so each is read once.
-const quotesByTemplate = new WeakMap<TemplateStringsArray, (Quote | null)[]>();
+// A template's own strings are one frozen list per place in the code, so each is read once: the quote each value
+// stands in, and how much the template writes by itself.
+const templates = new WeakMap<TemplateStringsArray, { quotes: (Quote | null)[]; size: number }>();
+
+/** Thrown where markup would grow past what `markupWithin` allows it. */
+export class MarkupTooLargeError extends Error {
+  override name = 'MarkupTooLargeError';
+}
+
+// How many characters may still be written, while someone counts. One count at a time: building markup never waits,
+// so nothing else can run in between.
+let left: number | null = null;
+
+/** Runs `write` and stops it, by throwing, once its templates have written more than `most` characters. Counted is
+ *  what each template adds, its own text and its attributes, never the markup it holds, so nothing counts twice.
+ *  Inside another count, the outer one holds. */
+export function markupWithin<T>(most: number, write: () => T): T {
+  if (left !== null) return write();
+  left = most;
+  try {
+    return write();
+  } finally {
+    left = null;
+  }
+}
 
 /** Builds SVG or HTML from a template, each value in an attribute kept inside its quotes. */
 export function markup(strings: TemplateStringsArray, ...values: (string | number)[]): string {
-  let quotes = quotesByTemplate.get(strings);
-  if (!quotes) {
-    quotes = quotesAround(strings);
-    quotesByTemplate.set(strings, quotes);
+  let template = templates.get(strings);
+  if (!template) {
+    template = {
+      quotes: quotesAround(strings),
+      size: strings.reduce((size, text) => size + text.length, 0),
+    };
+    templates.set(strings, template);
   }
+  let written = template.size;
   let out = strings[0]!;
   for (let i = 0; i < values.length; i += 1) {
-    const quote = quotes[i];
-    out += (quote ? attributeValue(values[i], quote) : builtMarkup(values[i])) + strings[i + 1]!;
+    const quote = template.quotes[i];
+    const value = quote ? attributeValue(values[i], quote) : builtMarkup(values[i]);
+    if (quote) written += value.length;
+    out += value + strings[i + 1]!;
   }
+  if (left !== null && (left -= written) < 0) throw new MarkupTooLargeError();
   return out;
 }
