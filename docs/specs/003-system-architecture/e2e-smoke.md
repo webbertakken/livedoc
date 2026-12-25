@@ -221,6 +221,8 @@ extra boot.
 - A path that does not decode, or that holds a NUL, gets a 400, and the stack keeps running.
 - Every refusal is logged with what was asked for.
 - `scripts/loopback-server.mjs` holds these rules, for every script of the repository that serves files over HTTP.
+- A guard (`apps/help/lib/local-listeners.guard.test.ts`) fails on a server that listens without a loopback address.
+- It also fails on a script that makes an HTTP server of its own.
 
 ## Signed-in specs
 
