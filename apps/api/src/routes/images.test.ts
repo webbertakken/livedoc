@@ -1,3 +1,4 @@
+import { png } from '@livedoc/api-schema/testing-photos';
 import { makeTestRouteContext } from './test-route-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../types';
@@ -247,9 +248,7 @@ describe('handleImages', () => {
 // docs/specs/009-elements/images.md "Size cap": the cap is enforced by the insert itself, so
 // uploads racing past the early totals check are refused, and their R2 object removed.
 describe('POST /api/images under a per-owner cap', () => {
-  const PNG = new Uint8Array([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3, 4,
-  ]);
+  const PNG = png();
 
   function upload(images: ReturnType<typeof imagesBinding>, vars: Record<string, string>) {
     const ctx = makeTestRouteContext('POST', '/api/images', {

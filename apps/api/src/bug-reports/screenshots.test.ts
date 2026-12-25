@@ -1,3 +1,4 @@
+import { phonePhoto, png, toldBy } from '@livedoc/api-schema/testing-photos';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bytesToBase64, type BugReportScreenshot } from '@livedoc/api-schema';
 import { makeTestRouteContext } from '../routes/test-route-context';
@@ -9,8 +10,8 @@ import { testR2, type TestR2 } from './test-r2';
 
 // docs/specs/016-platform/bug-reports.md "Filing" step 4 and "Screenshots".
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2]);
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1]);
+const PNG = png();
+const JPEG = phonePhoto();
 const shot = (bytes: Uint8Array, contentType: BugReportScreenshot['contentType']) => ({
   contentType,
   data: bytesToBase64(bytes),
@@ -36,6 +37,15 @@ describe('putBugScreenshot', () => {
     const stored = bucket.objects.get(`bug-reports/${put.key}`);
     expect(stored?.contentType).toBe('image/png');
     expect([...(stored?.bytes ?? [])]).toEqual([...PNG]);
+  });
+
+  // docs/specs/009-elements/images.md "What a stored picture holds".
+  it('keeps the picture alone, and refuses one that cannot be read', async () => {
+    expect(toldBy(JPEG)).toHaveLength(3);
+    expect((await putBugScreenshot(db.env, GUEST, shot(JPEG, 'image/jpeg'))).kind).toBe('stored');
+    expect([...bucket.objects.values()].flatMap(({ bytes }) => toldBy(bytes))).toEqual([]);
+    const cut = shot(PNG.subarray(0, 40), 'image/png');
+    expect(await putBugScreenshot(db.env, GUEST, cut)).toEqual({ kind: 'mismatch' });
   });
 
   it('refuses bytes that are not the type they claim', async () => {

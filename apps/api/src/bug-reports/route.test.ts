@@ -1,3 +1,4 @@
+import { png } from '@livedoc/api-schema/testing-photos';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BUG_REPORT_LIMITS, bytesToBase64 } from '@livedoc/api-schema';
 import { listItems } from '../db';
@@ -11,7 +12,7 @@ import { testR2, type TestR2 } from './test-r2';
 
 // docs/specs/016-platform/bug-reports.md "Filing": POST /api/bug-reports, every outcome in the spec's table.
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2]);
+const PNG = png();
 const GUEST = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 let db: SqliteD1;
