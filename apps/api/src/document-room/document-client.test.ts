@@ -94,7 +94,7 @@ describe('documentRoom', () => {
       } as RequestInit);
       const send = (text: string) => sender.enqueue(new TextEncoder().encode(text));
 
-      const answered = documentRoom(env, 'd')[way](slow, NO_ONE_IDENTITY as never);
+      const answered = documentRoom(env, 'd')[way](slow, NO_ONE_IDENTITY);
       send('{"a":');
       await new Promise((resolve) => setTimeout(resolve));
       expect(asked).not.toHaveBeenCalled();
