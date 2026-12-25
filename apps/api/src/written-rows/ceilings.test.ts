@@ -3,6 +3,7 @@ import { SHEET_CELLS_MAX, SHEET_WRITE_CELLS_MAX } from '@livedoc/sheets';
 import { WRITES_PAUSED_UNTIL_HEADER } from '@livedoc/api-schema';
 import { base64OfBytes, TextDocumentState } from '@livedoc/text-documents';
 import { PAYER_ROWS_PER_DAY } from './ceilings';
+import { EVERYONE } from './ledger';
 import { guestPayer, Payer } from './payer';
 import { docsNu, planWithSheet, SHEET, type Caller } from './test-visitors';
 
@@ -25,7 +26,7 @@ async function leave(site: ReturnType<typeof docsNu>, ip: string, left: number):
   const payer = Payer.write(await guestPayer(site.net.env, request));
   await site.settle();
   const ledger = site.net.rows.of(payer);
-  ledger.settle(payer, PAYER_ROWS_PER_DAY.guest - left - ledger.usedToday());
+  ledger.settle(payer, 0, PAYER_ROWS_PER_DAY.guest - left - ledger.usedToday());
   await site.net.rows.settled();
   return payer;
 }
@@ -38,7 +39,7 @@ describe('what one network writes in a day', () => {
     const site = docsNu();
     const who = await site.guest(IP);
     const { cells } = await planWithSheet(site, who, 'plan');
-    const payer = await leave(site, IP, 1_000_000);
+    const payer = await leave(site, IP, 500_000);
     const before = site.net.rows.used(payer);
 
     expect((await write(site, who, 'plan', cells(1_000, 1))).status).toBe(200);
@@ -106,6 +107,29 @@ describe('what one network writes in a day', () => {
     expect(cellsOf(site, 'one') + cellsOf(site, 'two')).toBe(1_000);
   });
 
+  it('closes nobody else out for a body that only looks heavy', async () => {
+    const site = docsNu();
+    const text = '{'.repeat(580_000);
+    for (let n = 0; n < 4; n++) {
+      const who = await site.guest(`203.0.${n}.7`);
+      expect((await site.call(who, 'POST', '/documents/none/tabs', { text })).status).toBe(404);
+    }
+
+    expect(site.net.rows.used(EVERYONE)).toBeLessThan(4 * 2_100);
+    const newcomer = await site.guest('192.0.2.77');
+    await planWithSheet(site, newcomer, 'fine');
+  });
+
+  it('refuses a body heavier than a whole day, and holds nothing for it', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const objects = Array.from({ length: PAYER_ROWS_PER_DAY.guest / 5 }, () => ({}));
+
+    expect((await site.call(who, 'POST', '/documents/none/tabs', { objects })).status).toBe(413);
+
+    expect(site.net.rows.used(EVERYONE)).toBeLessThan(100);
+  });
+
   it('weighs a copy by what it copies, not by its few bytes', async () => {
     const site = docsNu();
     const who = await site.guest(IP);
@@ -153,7 +177,7 @@ describe('what one network writes in a day', () => {
     await site.settle();
     const [payer] = site.net.rows.payers();
     // Cloudflare counts the index entries too: at most twice this.
-    expect(site.net.rows.used(payer!) * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 4);
+    expect(site.net.rows.used(payer!) * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 2);
   });
 });
 
@@ -163,7 +187,7 @@ describe('what one open document writes', () => {
     const who = await site.guest(IP);
     const tabs = [{ id: 't', name: 'T', orderIndex: 0, kind: 'text-document', elements: [] }];
     await site.call(who, 'POST', '/documents', { id: 'text', name: 'Text', tabs });
-    const payer = await leave(site, IP, 1_000_000);
+    const payer = await leave(site, IP, 500_000);
     const { room, sql } = site.net.room('text');
     let attachment: unknown = null;
     const heard: Record<string, unknown>[] = [];

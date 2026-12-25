@@ -48,7 +48,7 @@ describe('GET /api/search/content', () => {
   it('answers 503 when the read fails', async () => {
     const { env, sql } = setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    sql.exec('DROP TABLE content_search_fts');
+    sql.exec('DROP TABLE content_search');
     const res = await handleContentSearch(ctx(env, '/api/search/content?q=abc'));
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: 'search_unavailable' });

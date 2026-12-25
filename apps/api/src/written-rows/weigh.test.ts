@@ -14,6 +14,11 @@ describe('weighing a change', () => {
     expect(weighJson(bytes(cells(5_000)))).toBe(ROWS_PER_CHANGE + 5_002 * ROWS_PER_OBJECT);
   });
 
+  it('counts no brace inside a text, whatever is escaped before it', () => {
+    const texts = { a: '{{{{', b: 'say \\"{\\"', c: 'ends in \\\\', d: { e: '}{' } };
+    expect(weighJson(bytes(texts))).toBe(ROWS_PER_CHANGE + 2 * ROWS_PER_OBJECT);
+  });
+
   it('weighs a short body by its length, never too light', () => {
     const body = bytes(cells(100));
     expect(weighLength(body.length)).toBeGreaterThanOrEqual(weighJson(body) - ROWS_PER_OBJECT * 2);
@@ -22,6 +27,12 @@ describe('weighing a change', () => {
   it('weighs a value as its JSON', () => {
     const copy = { ...cells(300), blob: new Uint8Array(1_000) };
     expect(weighValue(copy)).toBe(weighJson(bytes(cells(300))));
+  });
+
+  it('weighs a tab as the one row it is kept in, whatever is drawn on it', async () => {
+    const body = JSON.stringify(cells(5_000));
+    const asked = new Request('https://docs.test/api/documents/d/tabs/t', { method: 'PUT', body });
+    expect((await weighRequest(asked)).rows).toBe(ROWS_PER_CHANGE);
   });
 
   it('hands on a long body it read', async () => {

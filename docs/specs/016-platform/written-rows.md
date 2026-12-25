@@ -29,8 +29,9 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 | What                            | Rows a day | Dollars |
 | ------------------------------- | ---------- | ------- |
-| One guest network               | 3 million  | 3       |
-| One account                     | 5 million  | 5       |
+| One guest network               | 1 million  | 1       |
+| One new account                 | 1 million  | 1       |
+| One older account               | 2 million  | 2       |
 | All guests together             | 10 million | 10      |
 | All new accounts together       | 10 million | 10      |
 | Mark: guests stop               | 15 million | 15      |
@@ -38,6 +39,11 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 | Mark: every other account stops | 40 million | 40      |
 
 - A ceiling is met when a change would pass it, so a payer stays at or under it.
+- The fuller the day, the smaller one payer's share of it. Once half of his group's day is written, his ceiling is a
+  quarter of the one above; once three quarters are, a tenth. What he wrote before counts.
+- So it takes 40 networks to use up all guests' day, 40 new accounts to use up theirs, and 80 older accounts to reach
+  the last mark, each writing all it may.
+- A quarter and a tenth still hold a person's day: 100,000 rows are twice what all of docs.nu writes in a normal one.
 - The marks are of everything docs.nu writes in a day, the operator's and the house's rows included.
 - The most a day costs is 40 dollars, and beside it what the operator writes himself, the house's own work, the grace
   below and the changes already under way as a mark is met.
@@ -46,10 +52,11 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 ### Why these numbers
 
 - A normal day of all of docs.nu writes some 50,000 rows, its busiest of a month 513,000 in one room.
-- A person who types without a pause for an hour writes at most 120,000 rows.
+- A person who types without a pause for an hour writes at most 120,000 rows: a network's ceiling is eight such hours.
 - The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 250,000 rows as it is imported.
 - A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 1 million.
-- A spreadsheet of more than a million cells is imported over several days; what is left goes in the next day.
+- A spreadsheet of more than 200,000 cells (a guest's) or 400,000 (an account's) is imported over several days; what is
+  left goes in the next day.
 
 ## Counting
 
@@ -67,8 +74,15 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - A change is weighed before it runs and holds that many rows of its payer's.
 - It gets all of them or is refused whole, so two changes never share the last rows.
 - Its weight is 50 rows and 5 for each object in its JSON; a short body is weighed by its length.
-- A copy of a document is weighed by what it copies, since it is asked for in a few bytes.
-- What was held and not written is given back as soon as the change and its background work have ended.
+- A brace inside a text is no object, and a tab is one row whatever is drawn on it.
+- A change that weighs more than its payer's whole day is refused with `413`, and nothing is held for it.
+- A payer's changes hold 250,000 rows at once at most, what the largest sheet's cells write; a heavier one holds that.
+- A copy of a document or a sheet is weighed by what it copies, since it is asked for in a few bytes. Its rows are
+  known, so it may hold them all.
+- What was held and not written is given back as soon as the change is answered, whatever the answer. What its
+  background work writes is counted once that has ended.
+- **Only written rows close a day.** Where rows that are merely held stand in the way, the answer is a minute, not
+  midnight.
 
 ### In a room
 
@@ -78,13 +92,18 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - With 10,000 rows not yet counted, the next change in that room waits until they are.
 - A paused session's changes are not stored or relayed; the room answers each with `writes-paused` and the moment.
 - Its pointer, selection and presence still reach the others.
+- A minute after a refusal the room asks the counter again as the session next tries, whatever moment it was told. Once
+  there is room it says so (`writes-paused`, until 0), and the page sends what it kept.
 
 ### The counter
 
 - `WrittenRowsLedger` is a Durable Object for each payer, and one more, `everyone`, for the groups and the marks.
 - One writer each, so two requests at the same moment are answered one after the other.
-- A payer's counter takes rows from everyone's in lots of 2,000 and gives back what is left after 10 quiet seconds.
-- It keeps its count in memory and stores a number 5,000 ahead of it, so 5,000 rows are counted for one written.
+- A payer's counter borrows rows from everyone's, up to 2,000 ahead of need. It gives back all beyond that at once, and
+  the rest after 10 quiet seconds.
+- It tells everyone's what was written at once when that is over 2,000 rows, else as it rests.
+- It keeps its count of written rows in memory and stores a number 5,000 ahead of it, so 5,000 rows are counted for one
+  written.
 - One that loses its memory goes on from the stored number, which is never too low.
 
 Two designs were weighed:

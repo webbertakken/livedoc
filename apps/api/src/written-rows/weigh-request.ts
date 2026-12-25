@@ -5,7 +5,12 @@ import { ROWS_PER_CHANGE, WEIGHED_UNREAD_BYTES, weighJson, weighLength } from '.
 /** `request`: the one to go on with, as a long body is read here once and handed on. */
 export type WeighedRequest = { readonly request: Request; readonly rows: number };
 
+const ONE_TAB = /^\/api\/documents\/[^/]+\/tabs\/[^/]+\/?$/;
+
 export async function weighRequest(request: Request): Promise<WeighedRequest> {
+  // A tab is kept in one row, whatever is drawn on it.
+  if (request.method === 'PUT' && ONE_TAB.test(new URL(request.url).pathname))
+    return { request, rows: ROWS_PER_CHANGE };
   const type = request.headers.get('Content-Type') ?? '';
   // Bytes (a picture, a PDF, a live tab's update) are kept whole, in a row or a bucket.
   if (!request.body || (type !== '' && !/\b(json|text)\b/i.test(type)))
