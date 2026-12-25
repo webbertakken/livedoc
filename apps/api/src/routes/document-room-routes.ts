@@ -21,6 +21,7 @@ import { noteWorkbenchSessionRoom } from '../db/workbench';
 import { forbidden, json, notFound } from '../responses';
 import { gateGrant, missingDocument, ownsDocument, type RouteContext } from './context';
 import { personTagFor } from '../person-tag';
+import { answerToUpgrade } from '../room-full';
 import { networkTagFor } from '../vote-integrity';
 import { SESSION_PAYER_HEADER } from '../written-rows/payer';
 import { writtenPayer } from '../written-rows/tally';
@@ -241,7 +242,7 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     // The caller's network, hashed with the document id (docs/specs/012-collaboration/vote-integrity.md): what
     // caps a poll's answers from one network. Set on every path for the same reason as the headers above.
     forwarded.headers.set('X-Verified-Network', await networkTagFor(id, clientRateKey(request)));
-    return stub.fetch(forwarded);
+    return answerToUpgrade(await stub.fetch(forwarded));
   }
 
   return null;

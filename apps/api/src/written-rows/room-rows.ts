@@ -1,6 +1,8 @@
 // A room's written rows (docs/specs/016-platform/written-rows.md "In a room"): everything its storage and its D1 calls
 // write is added up for whoever caused it. A room holds rows in advance for each payer, so a frame is judged without
-// waiting; it asks for more once they run out, and tells the difference when it falls quiet.
+// waiting; it asks for more once they run out, and tells the difference when it falls quiet. A timer that waits keeps the
+// room awake, which costs money by the second, so the room's timers go through here too ("Time awake").
+import { MS_AWAKE_PER_ROW } from './ceilings';
 import { UNREACHED_PAUSE_MS, type RowLedger } from './ledger-client';
 import { Payer } from './payer';
 import { currentTally, underTally, WritesPausedError, type RowTally } from './tally';
@@ -11,14 +13,22 @@ export const ROOM_HOLDS_ROWS = 1_000;
 const TOLD_AT_ONCE_ROWS = 200;
 /** Such rows at which the next step waits until the counter has heard of them. */
 const OWED_MAX_ROWS = 10_000;
-/** A room quiet this long tells its counters what it wrote. It keeps the room awake no longer than the runtime does. */
-export const ROOM_SETTLES_MS = 5_000;
+/**
+ * A room quiet this long does what it left for then, and sleeps. Longer costs time awake after every change, shorter a
+ * round of rows and calls at every pause in typing. Safe range 1 to 8 s.
+ */
+export const ROOM_RESTS_MS = 2_000;
+
+/** Runs `work` in `ms`; returns how to call it off. */
+export type RoomTimer = (ms: number, work: () => void) => () => void;
 
 type Account = {
   readonly payer: Payer;
   /** Held in advance, and written since the counter was last told. */
   held: number;
   written: number;
+  /** Time awake that is no whole row yet (ms). */
+  awake: number;
   /** Written, and on the way to the counter. */
   telling: { readonly rows: number; readonly heard: Promise<void> } | null;
   /** The counter's last answer: when he may write again, 0 for now. Null until it has answered since the room woke. */
@@ -34,27 +44,34 @@ const owedBy = (account: Account): number =>
 type Storage = Pick<DurableObjectStorage, 'kv'>;
 const LAST_PAYER_KEY = 'rows-payer';
 
+type RoomRowsHooks = {
+  /**
+   * Told what the counter answered: when a payer may write again, 0 for now. A room that sleeps forgets it, so whoever
+   * hears it keeps it where it outlives the sleep.
+   */
+  readonly answered?: (payer: Payer, until: number) => void;
+  /** The room fell quiet: what it left for then is written now, before the counters are told. */
+  readonly quiet?: () => void;
+};
+
 export class RoomRows {
   private readonly ledger: RowLedger | null;
   private readonly storage: Storage;
   private readonly accounts = new Map<string, Account>();
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private callOffRest: (() => void) | null = null;
+  private resting = false;
+  // Until when the time awake is charged to somebody (ms).
+  private awakeUntil = 0;
   // Who wrote here last, whom the room's after-work is charged to.
   private last: Payer | null = null;
   private stored: string | null = null;
   private readonly begun = new WeakSet<RowTally>();
 
-  // Told what the counter answered: when a payer may write again, 0 for now. A room that sleeps forgets it, so whoever
-  // hears it keeps it where it outlives the sleep.
-  private readonly answered: (payer: Payer, until: number) => void;
+  private readonly hooks: RoomRowsHooks;
 
-  constructor(
-    ledger: RowLedger | null,
-    storage: Storage,
-    answered: (payer: Payer, until: number) => void = () => {},
-  ) {
+  constructor(ledger: RowLedger | null, storage: Storage, hooks: RoomRowsHooks = {}) {
     this.ledger = ledger;
-    this.answered = answered;
+    this.hooks = hooks;
     this.storage = storage;
     if (!ledger) return;
     const stored = storage.kv?.get(LAST_PAYER_KEY);
@@ -70,6 +87,19 @@ export class RoomRows {
   /** Runs the room's own after-work, for whoever wrote here last. */
   runAfterWork<T>(work: () => T): T {
     return this.run(this.last ?? Payer.house, work);
+  }
+
+  /**
+   * The one way a room does something later: a timer that waits keeps it awake. Whoever is worked for pays for the time
+   * nobody pays for yet.
+   */
+  readonly after: RoomTimer = (ms, work) => this.wait(this.workedFor(), ms, work);
+
+  /** Something happened here: the room rests once nothing more did for `ROOM_RESTS_MS`. */
+  stir(payer = this.workedFor()): void {
+    if (this.resting) return;
+    this.callOffRest?.();
+    this.callOffRest = this.wait(payer, ROOM_RESTS_MS, () => void this.rest());
   }
 
   /** Rows this room's storage wrote, for whoever is being worked for. */
@@ -116,9 +146,36 @@ export class RoomRows {
 
   /** Tells every counter what was written, or gives back what was not. */
   async settle(): Promise<void> {
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
+    this.callOffRest?.();
+    this.callOffRest = null;
     await Promise.all([...this.accounts.values()].map((account) => this.tell(account)));
+  }
+
+  private workedFor(): Payer {
+    return currentTally()?.payer ?? this.last ?? Payer.house;
+  }
+
+  private wait(payer: Payer, ms: number, work: () => void): () => void {
+    const now = Date.now();
+    const until = now + ms;
+    const from = Math.max(now, this.awakeUntil);
+    if (until > from) {
+      this.awakeUntil = until;
+      this.stayAwake(payer, until - from);
+    }
+    const timer = setTimeout(work, ms);
+    return () => clearTimeout(timer);
+  }
+
+  private async rest(): Promise<void> {
+    // What is written now is told below, so it does not keep the room awake.
+    this.resting = true;
+    try {
+      this.hooks.quiet?.();
+    } finally {
+      this.resting = false;
+    }
+    await this.settle();
   }
 
   private tallyOf(payer: Payer): RowTally {
@@ -172,6 +229,7 @@ export class RoomRows {
       payer,
       held: 0,
       written: 0,
+      awake: 0,
       telling: null,
       answer: null,
       asking: null,
@@ -182,30 +240,37 @@ export class RoomRows {
 
   private addTo(payer: Payer, rows: number): void {
     if (payer.group !== 'house') this.last = payer;
-    const account = this.accountOf(payer);
+    this.count(this.accountOf(payer), rows);
+    this.stir(payer);
+  }
+
+  private count(account: Account, rows: number): void {
     account.written += rows;
     // After this turn, so a batch is told once and whole.
     if (account.written - account.held >= TOLD_AT_ONCE_ROWS && !account.telling)
       queueMicrotask(() => void this.tell(account));
-    this.settleSoon();
   }
 
-  private settleSoon(): void {
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.settle(), ROOM_SETTLES_MS);
+  private stayAwake(payer: Payer, ms: number): void {
+    if (!this.ledger) return;
+    const account = this.accountOf(payer);
+    account.awake += ms;
+    const rows = Math.floor(account.awake / MS_AWAKE_PER_ROW);
+    account.awake -= rows * MS_AWAKE_PER_ROW;
+    if (rows > 0) this.count(account, rows);
   }
 
   // Rows for what is owed, for `rows` more, and to hold. One question at a time for a payer.
   private ask(account: Account, rows: number): Promise<void> {
     if (account.asking && rows === 0) return account.asking;
     const wanted = Math.max(rows + account.written - account.held, 0) + ROOM_HOLDS_ROWS;
-    this.settleSoon();
+    this.stir(account.payer);
     const takenFor = rows > 0 ? 'known' : 'change';
     const asking = this.ledger!.take(account.payer, wanted, takenFor).then((taken) => {
       if (taken.ok) account.held += wanted;
       account.answer = taken.ok ? 0 : taken.until;
       if (account.asking === asking) account.asking = null;
-      this.answered(account.payer, account.answer);
+      this.hooks.answered?.(account.payer, account.answer);
     });
     account.asking = asking;
     return asking;
@@ -222,7 +287,7 @@ export class RoomRows {
       if (told) return;
       account.held += held;
       account.written += written;
-      this.settleSoon();
+      this.stir(account.payer);
     });
     account.telling = { rows: Math.max(0, written - held), heard };
     await heard;

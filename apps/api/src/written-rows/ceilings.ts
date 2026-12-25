@@ -62,5 +62,11 @@ export const EARLY_WARNING_ROWS = 5 * MILLION;
 export const PAYER_GRACE_ROWS = 200_000;
 export const GROUP_GRACE_ROWS = 1 * MILLION;
 
+/**
+ * A room that a timer keeps awake costs a row for each of these: 1.6 rows a second (128 MB at 12.50 dollars a million
+ * GB-s), and 0.4 for its calls to the counters. Safe range 250 to 625.
+ */
+export const MS_AWAKE_PER_ROW = 500;
+
 /** Accounts younger than this share a ceiling (default: a week). */
 export const NEW_ACCOUNT_MS = 7 * 86_400_000;

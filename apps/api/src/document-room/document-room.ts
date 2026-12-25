@@ -17,8 +17,6 @@ import {
   levelAtLeast,
   parseBuildId,
   parseStoredLevel,
-  ROOM_FULL_CLOSE,
-  ROOM_FULL_REASON,
   ROOM_PING,
   ROOM_PONG,
   roomIsFull,
@@ -118,6 +116,7 @@ import {
   verifiedSessionOf,
   type SessionAttachment,
 } from '../room-session';
+import { roomFullAnswer } from '../room-full';
 
 // One Durable Object instance per document id. Holds the set of currently
 // connected WebSockets plus their participant identity, and broadcasts
@@ -182,11 +181,9 @@ const OP_LOG_LIMIT = 256;
 // identity across a hibernation wake (docs/specs/012-collaboration/resync-without-reload.md).
 const ORDER_STATE_KEY = 'order-state';
 
-// How far ahead of the last op the stored seq runs while ops flow, and how long a quiet room takes to store the seq
-// itself: shorter than the 10 s after which the runtime may let a quiet room go. Safe ranges 16 to 512, and 1 to 8 s.
+// How far ahead of the last op the stored seq runs while ops flow. Safe range 16 to 512.
 const ORDER_AHEAD = 64;
 const NOT_STORED = -1;
-const ORDER_RESTS_MS = 5_000;
 
 // Close code for a socket whose share link was revoked or rescoped. In the
 // 4000-4999 application range; the client reloads or leaves on the op itself.
@@ -309,9 +306,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // the env it works with, its own storage by the state it works with. Nothing here holds either uncounted.
     const env = bindings && withMeteredRows(bindings);
     super(given, env);
-    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, (payer, until) =>
-      this.keepPause(payer, until),
-    );
+    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, {
+      answered: (payer, until) => this.keepPause(payer, until),
+      quiet: () => this.storeExactOrder(),
+    });
     const state = env?.WRITTEN_ROWS_LEDGER
       ? overlay(given, { storage: meteredStorage(given.storage, (written) => rows.add(written)) })
       : given;
@@ -325,6 +323,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     });
     this.participantWrites = new RoomParticipantWrites({
       env: this.content.env,
+      after: rows.after,
       enqueue: (step) => this.queueTabWrite(step),
       sequence: (from, op, except) => this.sequenceMutation(from, op, except),
       sendTo: (ws, payload) => this.sendTo(ws, payload),
@@ -406,7 +405,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         new RoomLiveTabs(kind, {
           env: roomEnv,
           enqueue: (step) => this.queueTabWrite(step),
-          enqueueGathering: (step) => this.queueGathering(step),
+          gathering: { enqueue: (step) => this.queueGathering(step), after: rows.after },
           sequence: (from, op, except, forViewers) =>
             this.sequenceMutation(from, op, except, forViewers),
           sendTo: (ws, payload) => this.sendTo(ws, payload),
@@ -497,7 +496,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       armAlarm: () => this.armAlarm(),
     });
     this.pollAnswers = Promise.resolve();
-    this.selections = new RoomSelectionStore(state.storage);
+    this.selections = new RoomSelectionStore(state.storage, rows.after);
     // The keepalive (see the hibernation notes above): answered by the runtime, never by this class. Absent from a
     // test double of the state, and from a runtime without the hibernation API.
     if (typeof WebSocketRequestResponsePair !== 'undefined')
@@ -634,15 +633,14 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // that quiet comes back further on than any op it handed out: its clients re-hydrate, and no seq is given twice.
   private persistOrder(): void {
     if (this.seq > this.storedSeq) this.storeOrder(this.seq + ORDER_AHEAD);
-    if (this.orderRest !== null) clearTimeout(this.orderRest);
-    this.orderRest = setTimeout(() => {
-      this.orderRest = null;
-      if (this.storedSeq !== this.seq) this.storeOrder(this.seq);
-    }, ORDER_RESTS_MS);
+    this.rows.stir();
   }
 
   private storedSeq = 0;
-  private orderRest: ReturnType<typeof setTimeout> | null = null;
+
+  private storeExactOrder(): void {
+    if (this.storedSeq !== this.seq) this.storeOrder(this.seq);
+  }
 
   private storeOrder(seq: number): void {
     this.storedSeq = seq;
@@ -674,16 +672,14 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected WebSocket', { status: 426 });
     }
+    // Never taken by a full room, which would have to stay awake for it (room-full.ts).
+    if (this.isFull(request.headers.get(DOCUMENT_ID_HEADER))) return roomFullAnswer();
     const pair = new WebSocketPair();
     // WebSocketPair is a 2-property record keyed `0`/`1`. The "client"
     // side is returned to the connecting peer; the "server" side is
     // owned by this Durable Object.
     const client = pair[0];
     const server = pair[1];
-    // A full room answers the upgrade and closes it at once (docs/specs/015-api/api.md "A room holds at most
-    // 100 connections"): the close code is the only thing a browser can read, an HTTP refusal reads as 1006.
-    if (this.turnAwayIfFull(server, request.headers.get(DOCUMENT_ID_HEADER)))
-      return new Response(null, { status: 101, webSocket: client });
     // Server-resolved facts (set by the api worker before forwarding the upgrade): room-session.ts.
     const v = verifiedSessionOf(request);
     const tabShowsAll = await this.scopedTabShowsAll(v.documentId, v.tabScope);
@@ -749,14 +745,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return tabShowsEveryCard(tab?.elements ?? []);
   }
 
-  // Turn an upgrade away when the room already holds ROOM_MAX_CONNECTIONS sockets: accepted only to be closed
-  // with ROOM_FULL_CLOSE, never handed to the hibernation runtime, so it holds no session and receives nothing.
-  turnAwayIfFull(server: WebSocket, documentId: string | null = null): boolean {
+  /** Whether the room holds ROOM_MAX_CONNECTIONS sockets already, and turns the next one away. */
+  isFull(documentId: string | null = null): boolean {
     const connections = this.state.getWebSockets().length;
     if (!roomIsFull(connections)) return false;
     console.warn('[room] full', { documentId, connections });
-    server.accept();
-    server.close(ROOM_FULL_CLOSE, ROOM_FULL_REASON);
     return true;
   }
 
@@ -779,8 +772,6 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     payer: string | null = null,
   ): void {
     if (this.storedSeq === NOT_STORED) this.storeOrder(this.seq);
-    // Asked now, so the first change is judged by an answer.
-    this.rows.pausedUntil(Payer.read(payer) ?? Payer.unnamed);
     ws.serializeAttachment(
       newSessionAttachment(
         {
@@ -965,8 +956,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     this.opLog = [];
     for (const tabs of this.liveTabs.values()) tabs.letGathered();
     this.selections.forget();
-    if (this.orderRest !== null) clearTimeout(this.orderRest);
-    this.orderRest = null;
+    // Nothing is left to store in the next quiet moment.
+    this.storedSeq = this.seq;
     await this.ledger.settled();
     await this.state.storage.deleteAlarm();
     await this.state.storage.deleteAll();
@@ -1605,11 +1596,18 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // the socket from getWebSockets() itself; our job is only to shed the
   // rate window (so the map can't leak) and re-announce the roster.
   override webSocketClose(ws: WebSocket): void {
-    this.rows.runAfterWork(() => this.dropSession(ws));
+    this.sessionOver(ws);
   }
 
   override webSocketError(ws: WebSocket): void {
-    this.rows.runAfterWork(() => this.dropSession(ws));
+    this.sessionOver(ws);
+  }
+
+  // Whoever leaves pays for what his leaving writes, not whoever wrote here last.
+  private sessionOver(ws: WebSocket): void {
+    const session = this.readSession(ws);
+    const payer = session ? payerOfSession(session) : Payer.unnamed;
+    this.rows.run(payer, () => this.dropSession(ws));
   }
 
   private dropSession(ws: WebSocket): void {

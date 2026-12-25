@@ -27,8 +27,8 @@ export const EVERYONE = 'everyone';
 const STEP_ROWS = 5_000;
 /** The most a payer's counter keeps of everyone's rows for later, and leaves untold of what was written. */
 const LOT_ROWS = 2_000;
-/** A counter left alone this long gives back what it holds and stores what it counted. */
-const REST_MS = 10_000;
+/** A counter left alone this long gives back what it holds, stores what it counted and sleeps. Safe range 1 to 8 s. */
+const REST_MS = 2_000;
 /** After an email that did not go, the next try. */
 const TELL_AGAIN_MS = 5 * 60_000;
 

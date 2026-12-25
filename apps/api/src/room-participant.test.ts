@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PARTICIPANT_PENDING_MAX, RoomParticipantWrites } from './room-participant';
+import { RoomRows } from './written-rows/room-rows';
+
+// A room on a host that counts nothing.
+const uncounted = new RoomRows(null, {} as never);
 
 // A Participant's write queue (docs/specs/013-workspace/share-roles.md, SR12): one socket cannot queue
 // writes without end.
@@ -8,6 +12,7 @@ describe('RoomParticipantWrites', () => {
     const sendTo = vi.fn();
     const enqueue = vi.fn(() => new Promise<never>(() => {}));
     const writes = new RoomParticipantWrites({
+      after: uncounted.after,
       env: {} as never,
       enqueue: enqueue,
       sequence: () => 1,
@@ -31,6 +36,7 @@ describe('RoomParticipantWrites', () => {
   it('re-hydrates a sender whose session names no document', async () => {
     const sendTo = vi.fn();
     const writes = new RoomParticipantWrites({
+      after: uncounted.after,
       env: {} as never,
       enqueue: vi.fn() as never,
       sequence: () => 1,

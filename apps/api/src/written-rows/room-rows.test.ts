@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MS_AWAKE_PER_ROW } from './ceilings';
 import type { RowLedger } from './ledger-client';
 import { Payer } from './payer';
-import { meteredStorage, ROOM_HOLDS_ROWS, ROOM_SETTLES_MS, RoomRows } from './room-rows';
+import { meteredStorage, ROOM_HOLDS_ROWS, ROOM_RESTS_MS, RoomRows } from './room-rows';
 import { reserveRows, WritesPausedError } from './tally';
 
 // docs/specs/016-platform/written-rows.md "In a room".
@@ -9,6 +10,8 @@ import { reserveRows, WritesPausedError } from './tally';
 const GUEST: Payer = { group: 'guest', key: 'g' };
 const ANN: Payer = { group: 'account', key: 'ann' };
 const NOW = Date.UTC(2026, 11, 24);
+/** What the quiet moment itself costs, which the room waits for awake. */
+const ONE_REST = ROOM_RESTS_MS / MS_AWAKE_PER_ROW;
 
 beforeEach(() => vi.useFakeTimers({ now: NOW }));
 afterEach(() => vi.useRealTimers());
@@ -36,9 +39,11 @@ function room({ until = null as number | null, hears = true } = {}) {
   };
   const storage = { kv } as unknown as Pick<DurableObjectStorage, 'kv'>;
   const answered = vi.fn();
+  const quiet = vi.fn<() => void>();
   return {
     answered,
-    rows: new RoomRows(ledger, storage, answered),
+    quiet,
+    rows: new RoomRows(ledger, storage, { answered, quiet }),
     wake: () => new RoomRows(ledger, storage),
     ledger,
     used,
@@ -55,9 +60,9 @@ describe("a room's written rows", () => {
     rows.run(GUEST, () => rows.add(4));
     expect(ledger.settle).not.toHaveBeenCalled();
 
-    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
 
-    expect(Object.fromEntries(used)).toEqual({ g: 7, ann: 5 });
+    expect(Object.fromEntries(used)).toEqual({ g: 7 + ONE_REST, ann: 5 });
     expect(ledger.settle).toHaveBeenCalledTimes(2);
   });
 
@@ -68,7 +73,7 @@ describe("a room's written rows", () => {
       rows.add(1_000);
     });
     await vi.advanceTimersByTimeAsync(0);
-    expect(used.get('g')).toBe(5_000);
+    expect(used.get('g')).toBe(5_000 + ONE_REST);
   });
 
   it('are asked for in advance and given back', async () => {
@@ -78,9 +83,9 @@ describe("a room's written rows", () => {
     expect(used.get('g')).toBe(ROOM_HOLDS_ROWS);
     rows.run(GUEST, () => rows.add(30));
 
-    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
 
-    expect(used.get('g')).toBe(30);
+    expect(used.get('g')).toBe(30 + ONE_REST);
   });
 
   it('stop for one who is paused, until he may again, and for nobody else', async () => {
@@ -126,11 +131,11 @@ describe("a room's written rows", () => {
   it('are kept and told again when the counter did not hear them', async () => {
     const { rows, used, state } = room({ hears: false });
     rows.run(GUEST, () => rows.add(30));
-    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
     expect(used.get('g')).toBeUndefined();
     state.hears = true;
-    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
-    expect(used.get('g')).toBe(30);
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
+    expect(used.get('g')).toBe(30 + 2 * ONE_REST);
   });
 
   it('make the next large step wait until they are counted, and refuse it past the ceiling', async () => {
@@ -157,7 +162,7 @@ describe("a room's written rows", () => {
     const { rows, ledger, state } = room();
     await rows.run(GUEST, () => reserveRows(50_000));
     expect(ledger.take).toHaveBeenCalledWith(GUEST, 50_000 + ROOM_HOLDS_ROWS, 'known');
-    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
     state.until = NOW + 60_000;
     await expect(rows.run(GUEST, () => reserveRows(50_000))).rejects.toThrow('writes_paused');
   });
@@ -172,7 +177,73 @@ describe("a room's written rows", () => {
     woken.runAfterWork(() => woken.add(9));
     await woken.settle();
 
-    expect(used.get('ann')).toBe(10);
+    expect(used.get('ann')).toBe(10 + 2 * ONE_REST);
+  });
+});
+
+describe("a room's time awake", () => {
+  const nothing = () => {};
+
+  it('is paid for once, whatever waits at the same time', async () => {
+    const { rows, used } = room();
+    rows.run(GUEST, () => {
+      rows.after(1_000, nothing);
+      rows.after(4_000, nothing);
+      rows.after(3_000, nothing);
+    });
+    await rows.settle();
+    expect(used.get('g')).toBe(4_000 / MS_AWAKE_PER_ROW);
+  });
+
+  it('is paid for by whoever keeps the room awake longer', async () => {
+    const { rows, used } = room();
+    rows.run(ANN, () => rows.after(3_000, nothing));
+    await vi.advanceTimersByTimeAsync(1_000);
+    rows.run(GUEST, () => rows.after(6_000, nothing));
+    await rows.settle();
+    expect(Object.fromEntries(used)).toEqual({
+      ann: 3_000 / MS_AWAKE_PER_ROW,
+      g: 4_000 / MS_AWAKE_PER_ROW,
+    });
+  });
+
+  it('goes on counting while the room never falls quiet', async () => {
+    const { rows, used } = room();
+    const seconds = 600;
+    for (let s = 0; s < seconds; s++) {
+      rows.run(GUEST, () => rows.stir());
+      await vi.advanceTimersByTimeAsync(1_000);
+    }
+    expect(used.get('g')).toBeGreaterThan((seconds * 1_000) / MS_AWAKE_PER_ROW - 2 * 200);
+  });
+
+  it('ends a moment after the last thing that happened', async () => {
+    const { rows, used } = room();
+    rows.run(GUEST, () => rows.add(1));
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(used.get('g')).toBe(1 + ONE_REST);
+  });
+
+  it('is not made longer by what the room writes once it is quiet', async () => {
+    const { rows, used, quiet } = room();
+    quiet.mockImplementation(() => rows.add(2));
+    rows.run(GUEST, () => rows.add(1));
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(quiet).toHaveBeenCalledTimes(1);
+    expect(used.get('g')).toBe(1 + 2 + ONE_REST);
+  });
+
+  it('costs nothing where nobody counts, and the quiet moment comes all the same', async () => {
+    const quiet = vi.fn<() => void>();
+    const rows = new RoomRows(null, {} as never, { quiet });
+    rows.stir();
+    const callOff = rows.after(100, () => expect.unreachable());
+    callOff();
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
+    expect(quiet).toHaveBeenCalledTimes(1);
   });
 });
 

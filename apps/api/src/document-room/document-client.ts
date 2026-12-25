@@ -153,13 +153,14 @@ export function documentRoom(
       if (typeof input !== 'string') {
         const request = new Request(input, init);
         name(request.headers);
-        return room.fetch(request);
+        return withWholeBody(request).then((whole) => room.fetch(whole));
       }
       const headers = new Headers(init?.headers);
       name(headers);
       return room.fetch(input, { ...init, headers });
     },
-    route: (request, identity) => room.route(documentId, request, identity),
+    route: async (request, identity) =>
+      room.route(documentId, await withWholeBody(request), identity),
     create: (seed) => room.create(documentId, seed),
     outline: () => room.outline(documentId),
     hasTab: (tabId) => room.hasTab(documentId, tabId),
@@ -173,7 +174,8 @@ export function documentRoom(
       return room.importCopy(documentId, copy);
     },
     item: (itemId) => room.item(documentId, itemId),
-    respondToForm: (request, identity) => room.respondToForm(documentId, request, identity),
+    respondToForm: async (request, identity) =>
+      room.respondToForm(documentId, await withWholeBody(request), identity),
     readRange: (query, identity) => room.readRange(documentId, query, identity),
     pdfInsertFile: () => room.pdfInsertFile(documentId),
     formSheetThere: (ask) => room.formSheetThere(documentId, ask),
@@ -195,6 +197,13 @@ export function documentRoom(
     pagesMigrationRestore: () => room.pagesMigrationRestore(documentId),
     textDocumentWriting: (tabId) => room.textDocumentWriting(documentId, tabId),
   };
+}
+
+// A body is taken in here, whole: it may be sent a byte at a time, and a room that waits for it stays awake and is
+// charged for, where the worker waits for nothing (docs/specs/016-platform/written-rows.md "Time awake"). Its length is
+// held to its cap before any route runs (request-body.ts).
+async function withWholeBody(request: Request): Promise<Request> {
+  return request.body ? new Request(request, { body: await request.arrayBuffer() }) : request;
 }
 
 // A worker request answered by a room: the room's answer, or 503 `room_unavailable` when the call throws (D16). A

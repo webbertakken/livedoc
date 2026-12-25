@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import type { Env } from '../types';
 import { askRoom, DOCUMENT_ID_HEADER, documentRoom } from './document-client';
+import { NO_ONE_IDENTITY } from './document-route';
 
 // The worker's one way into a document's room (docs/specs/006-document/document-storage.md "Interfaces
 // and contracts").
@@ -78,6 +79,31 @@ describe('documentRoom', () => {
     expect(calls.map((c) => c[0])).toEqual(names);
     expect(calls.every((c) => c[1] === 'doc-3')).toBe(true);
   });
+
+  it.each(['route', 'respondToForm', 'fetch'] as const)(
+    'asks the room by %s once a body that is sent slowly is whole',
+    async (way) => {
+      const asked = vi.fn(async (...args: unknown[]) => args.find((a) => a instanceof Request));
+      const { env } = envWith({ [way]: asked });
+      let sender!: ReadableStreamDefaultController<Uint8Array>;
+      const body = new ReadableStream<Uint8Array>({ start: (c) => void (sender = c) });
+      const slow = new Request('https://api/x', {
+        method: 'POST',
+        body,
+        duplex: 'half',
+      } as RequestInit);
+      const send = (text: string) => sender.enqueue(new TextEncoder().encode(text));
+
+      const answered = documentRoom(env, 'd')[way](slow, NO_ONE_IDENTITY as never);
+      send('{"a":');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(asked).not.toHaveBeenCalled();
+      send('1}');
+      sender.close();
+
+      expect(await (await answered).json()).toEqual({ a: 1 });
+    },
+  );
 
   it('is the only place the worker stubs a room', () => {
     const root = fileURLToPath(new URL('..', import.meta.url).href);

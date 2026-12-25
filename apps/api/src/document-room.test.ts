@@ -1,6 +1,6 @@
 import { MAX_TAB_ID_LEN } from './document-room-rules';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DOCUMENT_FORMAT, ROOM_FULL_CLOSE, ROOM_MAX_CONNECTIONS } from '@livedoc/api-schema';
+import { DOCUMENT_FORMAT, ROOM_MAX_CONNECTIONS } from '@livedoc/api-schema';
 import type { ParticipantPresence, RoomIncoming } from '@livedoc/api-schema';
 import {
   MUTATION_OP_KINDS,
@@ -2826,24 +2826,17 @@ describe('DocumentRoom agent presence (docs/specs/024-agents/agent-presence.md)'
 // itself, so a keepalive never wakes the room.
 // docs/specs/015-api/api.md "A room holds at most 100 connections".
 describe('DocumentRoom capacity', () => {
-  const upgrade = () => {
-    const server = { accept: vi.fn(), close: vi.fn() };
-    return { server, ws: server as unknown as WebSocket };
-  };
-
-  it('admits up to ROOM_MAX_CONNECTIONS and turns the next one away with ROOM_FULL_CLOSE, logging it', () => {
+  it('admits up to ROOM_MAX_CONNECTIONS and turns the next one away without taking its socket, logging it', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { room, state } = newRoom();
     for (let i = 0; i < ROOM_MAX_CONNECTIONS - 1; i++) seedSession(state, makeSocket(), null);
-    const last = upgrade();
-    expect(room.turnAwayIfFull(last.ws)).toBe(false);
-    expect(last.server.close).not.toHaveBeenCalled();
+    expect(room.isFull()).toBe(false);
     expect(warn).not.toHaveBeenCalled();
     seedSession(state, makeSocket(), null);
-    const over = upgrade();
-    expect(room.turnAwayIfFull(over.ws)).toBe(true);
-    expect(over.server.accept).toHaveBeenCalled();
-    expect(over.server.close).toHaveBeenCalledWith(ROOM_FULL_CLOSE, 'room-full');
+    const answer = await room.fetch(
+      new Request('https://room/ws', { headers: { Upgrade: 'websocket' } }),
+    );
+    expect(answer.status).toBe(503);
     expect(warn).toHaveBeenCalledWith('[room] full', expect.objectContaining({ connections: 100 }));
     // Never admitted: the room still holds exactly the cap.
     expect(state.getWebSockets()).toHaveLength(ROOM_MAX_CONNECTIONS);

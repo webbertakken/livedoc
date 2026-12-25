@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROOM_OP_KINDS, type AccessLevel } from '@livedoc/api-schema';
+import { PRESENCE_OP_KINDS, ROOM_OP_KINDS, type AccessLevel } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { roomNetwork, tabSeed } from '../test-room-network';
-import { PAYER_ROWS_PER_DAY } from './ceilings';
+import { MS_AWAKE_PER_ROW, PAYER_ROWS_PER_DAY } from './ceilings';
 import { typing } from './test-visitors';
 
 // docs/specs/016-platform/written-rows.md "Time awake", in a real room on SQLite with the real counters.
@@ -10,6 +10,8 @@ import { typing } from './test-visitors';
 const NOW = Date.UTC(2026, 11, 24, 12);
 const GUEST = 'guest:g1';
 const HOST = 'account:host';
+/** An update of a text document with no change in it. */
+const NOTHING = Uint8Array.of(0, 0);
 const POLL = { id: 'p', question: 'Ok?', style: 'text', options: [], startedAt: 1, hostKey: 'h' };
 
 beforeEach(() => {
@@ -87,6 +89,7 @@ async function room() {
       say,
       hello,
       change,
+      leaves: () => awake.webSocketClose(ws),
       paused: () => heard.filter((f) => f.kind === 'writes-paused'),
     };
   };
@@ -212,5 +215,67 @@ describe('a payer who may write', () => {
     const received = bea.heard.filter((f) => f.op?.kind === 'text-document');
     expect(received.map((f) => f.op!.update)).toEqual(updates.map((u) => base64OfBytes(u)));
     expect(stored()).toBe(before + 1);
+  });
+});
+
+describe('a room', () => {
+  it.each(['view', 'edit'] as const)('costs nothing by joining and looking (%s)', async (level) => {
+    const { net, seat, sleeps } = await room();
+    await sleeps();
+    const before = net.rows.used(GUEST);
+    const me = seat(level);
+    me.say({ kind: 'sync', epoch: 'e', lastSeq: 0 });
+    for (const kind of PRESENCE_OP_KINDS)
+      if (kind !== 'select' && kind !== 'poll-answer')
+        me.say({ kind: 'op', op: { kind, ...ABOUT } });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(net.rows.used(GUEST)).toBe(before);
+  });
+
+  it.each(['select', 'text-document', 'facilitator'])(
+    'charges whoever keeps it awake with a %s that writes nothing new',
+    async (kind) => {
+      const { net, seat } = await room();
+      const me = seat('edit');
+      const frame =
+        kind === 'facilitator'
+          ? { kind, action: 'none' }
+          : { kind: 'op', op: { kind, tabId: 't', ids: [], update: base64OfBytes(NOTHING) } };
+      me.change(typing('a')[0]!);
+      await quiet();
+      const before = net.rows.used(GUEST);
+
+      const minutes = 10;
+      for (let s = 0; s < minutes * 60; s++) {
+        me.say(frame);
+        await vi.advanceTimersByTimeAsync(1_000);
+      }
+      await quiet();
+
+      const awake = (minutes * 60_000) / MS_AWAKE_PER_ROW;
+      expect(net.rows.used(GUEST) - before).toBeGreaterThanOrEqual(awake);
+    },
+  );
+});
+
+describe('whoever leaves', () => {
+  it('pays for it himself, and nothing when he had nothing selected', async () => {
+    const { net, seat, written } = await room();
+    seat('edit', HOST).change(typing('a')[0]!);
+    const [looked, selected] = [seat('view'), seat('edit')];
+    selected.say({ kind: 'op', op: { kind: 'select', tabId: 't', elementIds: ['e'] } });
+    await quiet();
+    const [host, rows] = [net.rows.used(HOST), written()];
+
+    looked.leaves();
+    await vi.advanceTimersByTimeAsync(0);
+    expect({ rows: written() - rows, timers: vi.getTimerCount() }).toEqual({ rows: 0, timers: 0 });
+
+    selected.leaves();
+    await quiet();
+    expect(written()).toBe(rows + 1);
+    expect(net.rows.used(HOST)).toBe(host);
   });
 });
