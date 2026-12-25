@@ -150,3 +150,18 @@ describe('the 03:00 cron and the AI daily allowance', () => {
     ).toEqual(['2026-12-02', '2026-12-03']);
   });
 });
+
+describe('the 03:00 cron and the mail allowance', () => {
+  it('forgets the windows that have ended (docs/specs/014-identity/transactional-email.md "Ceilings")', async () => {
+    const { env, sql } = sqliteD1();
+    const now = Date.UTC(2026, 11, 3, 3);
+    const add = sql.prepare('INSERT INTO mail_allowance (bucket, ends_at, count) VALUES (?, ?, ?)');
+    add.run('b', now - 1, 4);
+    add.run('b', now + 1, 2);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await runCron(env, now);
+
+    expect(sql.prepare('SELECT ends_at FROM mail_allowance').all()).toEqual([{ ends_at: now + 1 }]);
+  });
+});

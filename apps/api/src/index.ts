@@ -89,6 +89,7 @@ import { handleWorkerIssues } from './worker-issues/route';
 import { refileHeldWorkerIssues } from './worker-issues/held-refile';
 import { handleImages } from './routes/images';
 import { deleteOldAiDailyUsage } from './ai-daily-allowance';
+import { deleteOldMailCounts } from './email/mail-allowance';
 import { handleBlobStoreRoutes } from './routes/blob-store-routes';
 import { sweepBlobs } from './blob-store/blob-retention';
 import { handleMigrate } from './routes/migrate';
@@ -572,6 +573,8 @@ const worker = {
       scheduleSweep(ctx, env, 'events', 'rows', now - EVENTS_RETENTION_MS, deleteOldEvents);
       // docs/specs/007-editor/ai-assistance.md "Daily allowance": every day older than yesterday.
       scheduleSweep(ctx, env, 'ai_daily_usage', 'rows', now - DAY_MS, deleteOldAiDailyUsage);
+      // docs/specs/014-identity/transactional-email.md "Ceilings": every window that has ended.
+      scheduleSweep(ctx, env, 'mail_allowance', 'rows', now, deleteOldMailCounts);
       // docs/specs/014-identity/auth-and-guest-access.md: expired sessions and sign-in codes, and the
       // outbox's day of mail (previews only).
       scheduleSweep(ctx, env, 'identity', 'rows', now, deleteExpiredIdentityRows);
