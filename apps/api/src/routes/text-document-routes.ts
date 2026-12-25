@@ -104,7 +104,7 @@ export async function handleTextDocumentRoutes(
     return exportResponse(ctx, { state, format: tab.format, name: meta.name, type, started });
   if (!isTextDocumentFileType(type)) return json({ error: 'file_type_unknown' }, { status: 400 });
   // The file is derived from the live state; its title is the document's name, written on save.
-  const live = TextDocumentState.document(TextDocumentState.load([state]), tab.format);
+  const live = TextDocumentState.document(TextDocumentState.loadStanding([state]), tab.format);
   // Gallery media are read back first; a picture whose bytes cannot be read is left out, and said so.
   const read = await galleryMediaRead(env, documentId, live);
   for (const key of read.unavailable)
@@ -150,7 +150,7 @@ async function exportResponse(
 ): Promise<Response> {
   const documentId = ctx.segments[2]!;
   const tabId = ctx.segments[4]!;
-  const settled = settledDocument(TextDocumentState.load([state]), format);
+  const settled = settledDocument(TextDocumentState.loadStanding([state]), format);
   const read = isPicturedExportType(type)
     ? await galleryMediaRead(ctx.env, documentId, settled)
     : { document: settled, unavailable: [] };

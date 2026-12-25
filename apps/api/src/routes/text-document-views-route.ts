@@ -62,7 +62,7 @@ export async function readTextDocumentModel(
   const read = viewer ? viewerStateOf(state, { documentId, tabId }) : state;
   if (!read) return null;
   return {
-    document: TextDocumentState.document(TextDocumentState.load([read]), stored.format),
+    document: TextDocumentState.document(TextDocumentState.loadStanding([read]), stored.format),
     // The state read (a Viewer's, their copy), which a changeset gives back as its base (agents-and-sync.md "Reading").
     stateVector: TextDocumentState.stateVectorOf(read),
     // The live revision the state was read at (kinds-outside-the-canvas.md "The revision").

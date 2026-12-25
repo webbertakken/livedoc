@@ -138,6 +138,14 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   as one transaction, when the log passes `TEXT_DOCUMENT_LOG_BYTES` or holds more than `TEXT_DOCUMENT_LOG_UPDATES`
   updates (every read of the state and every digest merges the log, and merging many small updates costs more than
   their count), or on the room's idle alarm.
+- <a id="what-the-room-loads"></a>**What the room loads**: the stored state keeps every deleted item's content, as
+  versions need it, and the room and the api never build a document from it whole.
+  They drop the deleted content first, unread, so their memory follows what the document holds, not how often it was
+  rewritten (a state of 11.8 MB, 98% of its items deleted, takes 200 MB of heap whole and 64 MB without).
+  Every id, the state vector and the delete set stay, so an edit made on what was read applies to the whole state.
+  Three keep what was deleted after their own starting point: a version's restore (since the version), a changeset's
+  revert (what that changeset deleted) and the edit notification (since its window opened).
+  A browser holds the whole state, since it draws versions.
 - **Reading it**: `GET /api/documents/:id/text-documents/:tabId/state` answers the whole state as one Yjs update
   (read access, a tab-scoped link on its own tab); `404 text_document_not_found` when the tab is absent or another kind.
   With `since` (a state vector, base64) it answers only what the state holds beyond it, `400 state_vector_invalid`

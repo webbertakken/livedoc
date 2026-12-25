@@ -67,6 +67,17 @@ function textAttributes(attributes: Record<string, unknown> | undefined) {
   return out;
 }
 
+/** The mirror of the stored state; deleted content, which its collection would let go, is never read into it. */
+function mirrorOf(updates: readonly Uint8Array[]): Y.Doc {
+  const standing = TextDocumentState.standing(updates);
+  const real = new Y.Doc({ gc: true });
+  real.transact(() => {
+    Y.applyUpdate(real, TextDocumentState.seed());
+    Y.applyUpdate(real, standing);
+  });
+  return real;
+}
+
 export class ViewerCopy {
   /** The copy Viewers read. */
   readonly doc: Y.Doc;
@@ -110,11 +121,7 @@ export class ViewerCopy {
     kept: readonly Uint8Array[],
     client: number,
   ): { copy: ViewerCopy; caughtUp: Uint8Array | null } {
-    const real = new Y.Doc({ gc: true });
-    real.transact(() => {
-      Y.applyUpdate(real, TextDocumentState.seed());
-      for (const update of updates) Y.applyUpdate(real, update);
-    });
+    const real = mirrorOf(updates);
     const doc = new Y.Doc({ gc: true });
     doc.transact(() => {
       for (const update of kept) Y.applyUpdate(doc, update);
@@ -152,12 +159,7 @@ export class ViewerCopy {
 
   /** A copy of the state, redacted. */
   static build(updates: readonly Uint8Array[]): ViewerCopy {
-    const real = new Y.Doc({ gc: true });
-    real.transact(() => {
-      Y.applyUpdate(real, TextDocumentState.seed());
-      for (const update of updates) Y.applyUpdate(real, update);
-    });
-    return new ViewerCopy(real);
+    return new ViewerCopy(mirrorOf(updates));
   }
 
   /** A state as a Viewer may hold it, made by a copy let go at once (a Viewer's file or document copy). */

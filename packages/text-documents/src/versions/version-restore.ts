@@ -16,12 +16,12 @@ export function restoreUpdate(
   stateUpdates: readonly Uint8Array[],
   encodedVersion: Uint8Array,
 ): Uint8Array | null {
-  const doc = TextDocumentState.load(stateUpdates);
-  const update = UndoSteps.undoUpdate(
-    doc,
-    UndoSteps.between(Y.decodeSnapshot(encodedVersion), Y.snapshot(doc)),
-    [THREADS_MAP],
-  );
+  const version = Y.decodeSnapshot(encodedVersion);
+  // What was deleted since the version is written again, so only what it already held deleted is dropped.
+  const doc = TextDocumentState.loadStanding(stateUpdates, version.ds);
+  const update = UndoSteps.undoUpdate(doc, UndoSteps.between(version, Y.snapshot(doc)), [
+    THREADS_MAP,
+  ]);
   doc.destroy();
   return update;
 }

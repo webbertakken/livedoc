@@ -17,7 +17,10 @@ const load = (update: Uint8Array): Y.Doc => {
   return doc;
 };
 
-const read = (update: Uint8Array) => load(update).getXmlFragment(BODY).toString();
+/** A fragment or text as XML. */
+const xml = (node: unknown): string => (node as { toString(): string }).toString();
+
+const read = (update: Uint8Array) => xml(load(update).getXmlFragment(BODY).toJSON());
 
 const holds = (update: Uint8Array, words: string): boolean =>
   new TextDecoder().decode(update).includes(words);
@@ -85,7 +88,7 @@ describe('withoutDeletedContent', () => {
 
     Y.applyUpdate(w.doc, Y.encodeStateAsUpdate(stripped, before));
 
-    expect(w.body.toString()).toBe(stripped.getXmlFragment(BODY).toString());
+    expect(w.body.toJSON()).toBe(stripped.getXmlFragment(BODY).toJSON());
   });
 
   it('keeps the standing part of an item only part of which was deleted', () => {
@@ -137,9 +140,8 @@ describe('withoutDeletedContent', () => {
 
     const stripped = load(withoutDeletedContent(state));
 
-    expect((stripped.getXmlFragment(BODY).get(0) as Y.XmlElement).get(0)!.toString()).toBe(
-      text.toString(),
-    );
+    const kept = (stripped.getXmlFragment(BODY).get(0) as Y.XmlElement).get(0) as Y.XmlText;
+    expect(kept.toDelta()).toEqual(text.toDelta());
     expect(stripped.getMap('meta').toJSON()).toEqual({ title: 'new' });
   });
 
