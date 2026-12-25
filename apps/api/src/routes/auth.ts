@@ -9,6 +9,7 @@ import {
   type CodeSend,
   type ExecutionContextLike,
 } from '../auth/identity';
+import { throughAuthDoor } from '../auth/auth-doors';
 import { json, notFound } from '../responses';
 import { readOptionalBody } from './context';
 import type { Env } from '../types';
@@ -35,22 +36,24 @@ async function emailOf(request: Request): Promise<string | null> {
 }
 
 export async function handleAuth(
-  request: Request,
+  incoming: Request,
   env: Env,
   executionCtx?: ExecutionContextLike,
 ): Promise<Response> {
   const codeSend: CodeSend = { failed: false };
   const identity = createIdentity(env, executionCtx, codeSend);
   if (!identity) return notFound();
-  const path = new URL(request.url).pathname.replace(/\/+$/, '');
+  const path = new URL(incoming.url).pathname.replace(/\/+$/, '');
+  if (incoming.method === 'POST' && env.AUTH_RATE_LIMITER) {
+    const { success } = await env.AUTH_RATE_LIMITER.limit({
+      key: `auth:${clientRateKey(incoming)}`,
+    });
+    if (!success) return rateLimited('ip', path);
+  }
+  const request = await throughAuthDoor(incoming);
+  if (request instanceof Response) return request;
 
   if (request.method === 'POST') {
-    if (env.AUTH_RATE_LIMITER) {
-      const { success } = await env.AUTH_RATE_LIMITER.limit({
-        key: `auth:${clientRateKey(request)}`,
-      });
-      if (!success) return rateLimited('ip', path);
-    }
     if (path === CODE_SEND_PATH && env.AUTH_EMAIL_RATE_LIMITER) {
       const email = await emailOf(request);
       if (email) {

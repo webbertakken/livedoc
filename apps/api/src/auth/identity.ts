@@ -102,6 +102,8 @@ export function identityOptions(
     },
     account: {
       modelName: MODEL_NAMES.account,
+      // A Google sign-in's state travels in the person's own encrypted cookie: one that is only begun leaves no row.
+      storeStateStrategy: 'cookie',
       encryptOAuthTokens: true,
       accountLinking: {
         enabled: true,
