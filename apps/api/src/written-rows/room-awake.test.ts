@@ -235,6 +235,9 @@ describe('a payer who may write', () => {
 describe('a room', () => {
   it.each(['view', 'edit'] as const)('costs nothing by joining and looking (%s)', async (level) => {
     const { net, seat, sleeps } = await room();
+    // The first who ever joins has the room store its order, a row in its life.
+    seat(level);
+    await quiet();
     await sleeps();
     const before = net.rows.used(GUEST);
     const me = seat(level);

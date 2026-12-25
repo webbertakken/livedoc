@@ -648,7 +648,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private storedSeq = 0;
 
   private storeExactOrder(): void {
-    if (this.storedSeq !== this.seq) this.storeOrder(this.seq);
+    if (this.storedSeq === NOT_STORED || this.storedSeq === this.seq) return;
+    this.storeOrder(this.seq);
   }
 
   private storeOrder(seq: number): void {
