@@ -3,22 +3,14 @@
 // run shaped in its own font, embedded once and subset, and fitted to the width it was drawn at, so the PDF's words
 // stand where the page's stood; fills, lines and pictures; links; the outline from the headings; tagged. It parses
 // nothing of anyone's: what it is handed is LiveDoc's own drawing. Loaded where a PDF is asked for, never before.
-import {
-  PDF,
-  PdfArray,
-  PdfDict,
-  PdfName,
-  PdfNumber,
-  PdfStream,
-  PdfString,
-  type PdfRef,
-} from '@libpdf/core';
-import type { MarkRun } from '../mark-faces';
-import { PDF_MAX_PAGE_POINTS, PDF_PROPERTY_MAX_CHARS } from '../limits';
-import { num, rgbOf, shownRun, type RunSetter } from './appearance';
-import { inVisualOrder } from './bidi-order';
-import { embeddedFaces } from './embedded-faces';
-import { readFaces, runsIn, type LaidOutFace, type ReadFaces } from './laid-out-faces';
+import { PDF, PdfArray, PdfDict, PdfName, PdfNumber, PdfStream, PdfString, type PdfRef } from "@libpdf/core";
+import type { MarkRun } from "../mark-faces";
+import { PDF_MAX_PAGE_POINTS, PDF_PROPERTY_MAX_CHARS } from "../limits";
+import { num, rgbOf, shownRun, type RunSetter } from "./appearance";
+import { inVisualOrder } from "./bidi-order";
+import { embedPicture } from "./embed-picture";
+import { embeddedFaces } from "./embedded-faces";
+import { readFaces, runsIn, type LaidOutFace, type ReadFaces } from "./laid-out-faces";
 import {
   Marked,
   destinationOf,
@@ -27,20 +19,20 @@ import {
   writeStructure,
   type LaidOutHeading,
   type LaidOutTag,
-} from './laid-out-structure';
-import { loadTypesetter, type MarkFaceSource, type ShapedRun, type Typesetter } from './typesetter';
-import { deflated } from './deflated';
+} from "./laid-out-structure";
+import { loadTypesetter, type MarkFaceSource, type ShapedRun, type Typesetter } from "./typesetter";
+import { deflated } from "./deflated";
 
-export type { LaidOutFace } from './laid-out-faces';
-export type { LaidOutHeading, LaidOutItemRef, LaidOutRole, LaidOutTag } from './laid-out-structure';
-export { PDF_MAX_PAGE_POINTS } from '../limits';
+export type { LaidOutFace } from "./laid-out-faces";
+export type { LaidOutHeading, LaidOutItemRef, LaidOutRole, LaidOutTag } from "./laid-out-structure";
+export { PDF_MAX_PAGE_POINTS } from "../limits";
 
 /** A colour as `#rrggbb`. */
 type Colour = string;
 
 /** A fill: a page's colour, a shading, a highlight, a cell's fill. Points, from the page's top left. */
 export type LaidOutBox = {
-  readonly kind: 'box';
+  readonly kind: "box";
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -53,19 +45,19 @@ export type LaidOutBox = {
 
 /** A straight line: a border, a rule, an underline, a strike. */
 export type LaidOutLine = {
-  readonly kind: 'line';
+  readonly kind: "line";
   readonly x1: number;
   readonly y1: number;
   readonly x2: number;
   readonly y2: number;
   readonly width: number;
   readonly colour: Colour;
-  readonly dash?: 'dashed' | 'dotted';
+  readonly dash?: "dashed" | "dotted";
 };
 
 /** Straight runs through points, stroked as one line, round at its joins and ends: a sparkline, a chevron. */
 export type LaidOutPath = {
-  readonly kind: 'path';
+  readonly kind: "path";
   readonly points: readonly (readonly [number, number])[];
   readonly width: number;
   readonly colour: Colour;
@@ -76,7 +68,7 @@ export type LaidOutPath = {
  * fitted; `width` is how wide the rest was drawn.
  */
 export type LaidOutText = {
-  readonly kind: 'text';
+  readonly kind: "text";
   readonly x: number;
   readonly baseline: number;
   readonly width: number;
@@ -92,22 +84,21 @@ export type LaidOutText = {
 };
 
 export type LaidOutPicture = {
-  readonly kind: 'picture';
+  readonly kind: "picture";
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
   readonly bytes: Uint8Array;
-  readonly format: 'png' | 'jpeg';
+  readonly format: "png" | "jpeg";
   readonly opacity?: number;
 };
 
 /** Where a link leads: a web address, or a place in these pages (its top in points from the page's top). */
-export type LaidOutLinkTarget =
-  { readonly uri: string } | { readonly page: number; readonly top: number };
+export type LaidOutLinkTarget = { readonly uri: string } | { readonly page: number; readonly top: number };
 
 export type LaidOutLink = {
-  readonly kind: 'link';
+  readonly kind: "link";
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -115,8 +106,7 @@ export type LaidOutLink = {
   readonly to: LaidOutLinkTarget;
 };
 
-export type LaidOutItem =
-  LaidOutBox | LaidOutLine | LaidOutPath | LaidOutText | LaidOutPicture | LaidOutLink;
+export type LaidOutItem = LaidOutBox | LaidOutLine | LaidOutPath | LaidOutText | LaidOutPicture | LaidOutLink;
 
 /** A page: its size in points and what is drawn on it, in order. */
 export type LaidOutPage = {
@@ -139,7 +129,7 @@ export type LaidOutDocument = {
 };
 
 /** Why laid-out pages are not a PDF: no page, a page past the most a PDF page measures, no shaper. */
-export type LaidOutRefusal = 'no_pages' | 'page_size' | 'face';
+export type LaidOutRefusal = "no_pages" | "page_size" | "face";
 
 export type LaidOutWritten =
   | {
@@ -159,14 +149,14 @@ export const LAID_OUT_FIT_PT = 0.25;
 /** The most a run is scaled across, either way, in percent. */
 export const LAID_OUT_FIT_RANGE = [50, 200] as const;
 
-const PRODUCER = 'LiveDoc';
-const glyphClusters = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const PRODUCER = "LiveDoc";
+const glyphClusters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const SAFE_URI = /^(https?:|mailto:)/i;
 
 function refusalOf(pages: readonly LaidOutPage[]): LaidOutRefusal | null {
-  if (pages.length === 0) return 'no_pages';
+  if (pages.length === 0) return "no_pages";
   const bad = (n: number) => !Number.isFinite(n) || n <= 0 || n > PDF_MAX_PAGE_POINTS;
-  return pages.some((page) => bad(page.width) || bad(page.height)) ? 'page_size' : null;
+  return pages.some((page) => bad(page.width) || bad(page.height)) ? "page_size" : null;
 }
 
 /** A text item's runs: what is fitted, and the white space after it. */
@@ -174,7 +164,7 @@ type TextRuns = { readonly body: readonly MarkRun[]; readonly tail: readonly Mar
 
 function textRunsOf(item: LaidOutText, faces: ReadFaces): TextRuns {
   const body = item.text.trimEnd();
-  const tail = item.rtl ? '' : item.text.slice(body.length);
+  const tail = item.rtl ? "" : item.text.slice(body.length);
   return { body: runsIn(body, item.face, faces), tail: tail ? runsIn(tail, item.face, faces) : [] };
 }
 
@@ -204,32 +194,29 @@ function textContent(
 ): string[] {
   const shape = (all: readonly MarkRun[], text: string) => {
     const split = all.flatMap(typesetter.split);
-    return inVisualOrder(split, typesetter.levels(text, item.rtl === true)).map(
-      ({ face, text: part, level }) => typesetter.shape({ face, text: part }, level % 2 === 1),
+    return inVisualOrder(split, typesetter.levels(text, item.rtl === true)).map(({ face, text: part, level }) =>
+      typesetter.shape({ face, text: part }, level % 2 === 1),
     );
   };
-  const body = shape(runs.body, runs.body.map((run) => run.text).join(''));
-  const tail = shape(runs.tail, runs.tail.map((run) => run.text).join(''));
+  const body = shape(runs.body, runs.body.map((run) => run.text).join(""));
+  const tail = shape(runs.tail, runs.tail.map((run) => run.text).join(""));
   const drawn = (body.reduce((sum, run) => sum + run.width, 0) * item.size) / 1000;
   // One character (a bullet, a symbol) keeps its shape, centred in its width: scaling it across would distort it.
-  const single = [...glyphClusters.segment(runs.body.map((run) => run.text).join(''))].length === 1;
+  const single = [...glyphClusters.segment(runs.body.map((run) => run.text).join(""))].length === 1;
   const fits = !single && drawn > 0 && Math.abs(drawn - item.width) > LAID_OUT_FIT_PT;
   const [least, most] = LAID_OUT_FIT_RANGE;
   const scale = fits ? Math.min(most, Math.max(least, (item.width / drawn) * 100)) : 100;
   const x = single ? item.x + (item.width - drawn) / 2 : item.x;
   const out = [
-    'BT',
+    "BT",
     `${rgbOf(item.colour)} rg`,
     `${num(scale)} Tz`,
     textMatrix(item.turn ?? 0, x, height - item.baseline),
   ];
   for (const run of [...body, ...tail]) {
-    out.push(
-      `/${resources.font(run.face, run)} ${num(item.size)} Tf`,
-      ...shownRun(run, item.size, setter),
-    );
+    out.push(`/${resources.font(run.face, run)} ${num(item.size)} Tf`, ...shownRun(run, item.size, setter));
   }
-  out.push('ET');
+  out.push("ET");
   return out;
 }
 
@@ -241,7 +228,7 @@ function roundedBox(x: number, y: number, w: number, h: number, radius: number):
   const r = Math.min(radius, w / 2, h / 2);
   const k = r * KAPPA;
   const [right, top] = [x + w, y + h];
-  const p = (...xy: number[]) => xy.map((n) => num(n)).join(' ');
+  const p = (...xy: number[]) => xy.map((n) => num(n)).join(" ");
   return [
     `${p(x + r, top)} m`,
     `${p(right - r, top)} l`,
@@ -252,8 +239,8 @@ function roundedBox(x: number, y: number, w: number, h: number, radius: number):
     `${p(x + r - k, y, x, y + r - k, x, y + r)} c`,
     `${p(x, top - r)} l`,
     `${p(x, top - r + k, x + r - k, top, x + r, top)} c`,
-    'h f',
-  ].join(' ');
+    "h f",
+  ].join(" ");
 }
 
 function itemContent(
@@ -263,79 +250,61 @@ function itemContent(
   text: (item: LaidOutText) => string[],
 ): string[] {
   switch (item.kind) {
-    case 'box': {
-      const state =
-        item.opacity !== undefined && item.opacity < 1
-          ? [`/${resources.state(item.opacity)} gs`]
-          : [];
+    case "box": {
+      const state = item.opacity !== undefined && item.opacity < 1 ? [`/${resources.state(item.opacity)} gs`] : [];
       const y = height - item.y - item.height;
       const shape = item.radius
         ? roundedBox(item.x, y, item.width, item.height, item.radius)
         : `${num(item.x)} ${num(y)} ${num(item.width)} ${num(item.height)} re f`;
-      return ['q', ...state, `${rgbOf(item.colour)} rg`, shape, 'Q'];
+      return ["q", ...state, `${rgbOf(item.colour)} rg`, shape, "Q"];
     }
-    case 'path': {
+    case "path": {
       if (item.points.length < 2) return [];
-      const run = item.points
-        .map(([x, y], at) => `${num(x)} ${num(height - y)} ${at ? 'l' : 'm'}`)
-        .join(' ');
-      return [
-        'q',
-        `${num(item.width)} w 1 j 1 J [] 0 d`,
-        `${rgbOf(item.colour)} RG`,
-        `${run} S`,
-        'Q',
-      ];
+      const run = item.points.map(([x, y], at) => `${num(x)} ${num(height - y)} ${at ? "l" : "m"}`).join(" ");
+      return ["q", `${num(item.width)} w 1 j 1 J [] 0 d`, `${rgbOf(item.colour)} RG`, `${run} S`, "Q"];
     }
-    case 'line': {
+    case "line": {
       const dash =
-        item.dash === 'dashed'
+        item.dash === "dashed"
           ? `[${num(item.width * 3)} ${num(item.width * 2)}] 0 d`
-          : item.dash === 'dotted'
+          : item.dash === "dotted"
             ? `1 J [0 ${num(item.width * 2)}] 0 d`
-            : '[] 0 d';
+            : "[] 0 d";
       return [
-        'q',
+        "q",
         `${num(item.width)} w ${dash}`,
         `${rgbOf(item.colour)} RG`,
         `${num(item.x1)} ${num(height - item.y1)} m ${num(item.x2)} ${num(height - item.y2)} l S`,
-        'Q',
+        "Q",
       ];
     }
-    case 'picture': {
-      const state =
-        item.opacity !== undefined && item.opacity < 1
-          ? [`/${resources.state(item.opacity)} gs`]
-          : [];
+    case "picture": {
+      const state = item.opacity !== undefined && item.opacity < 1 ? [`/${resources.state(item.opacity)} gs`] : [];
       const y = height - item.y - item.height;
       return [
-        'q',
+        "q",
         ...state,
         `${num(item.width)} 0 0 ${num(item.height)} ${num(item.x)} ${num(y)} cm`,
         `/${resources.picture(item)} Do`,
-        'Q',
+        "Q",
       ];
     }
-    case 'text':
+    case "text":
       return text(item);
   }
 }
 
 /** The pages written as a PDF; `faces` answers each face's files, as the mark faces' source does. */
-export async function writeLaidOutPages(
-  document: LaidOutDocument,
-  faces: MarkFaceSource,
-): Promise<LaidOutWritten> {
+export async function writeLaidOutPages(document: LaidOutDocument, faces: MarkFaceSource): Promise<LaidOutWritten> {
   const refusal = refusalOf(document.pages);
   if (refusal) return { ok: false, refusal };
   const read = await readFaces(document.faces, faces);
   const textRuns = new Map<LaidOutText, TextRuns>();
   for (const page of document.pages)
-    for (const item of page.items)
-      if (item.kind === 'text') textRuns.set(item, textRunsOf(item, read));
+    for (const item of page.items) if (item.kind === "text") textRuns.set(item, textRunsOf(item, read));
   const allRuns = [...textRuns.values()].flatMap(({ body, tail }) => [...body, ...tail]);
   const loaded = await loadTypesetter(allRuns, faces, read.files);
-  if (!loaded.ok) return { ok: false, refusal: 'face' };
+  if (!loaded.ok) return { ok: false, refusal: "face" };
   const { typesetter } = loaded;
   const setter: RunSetter = {
     shape: typesetter.shape,
@@ -348,17 +317,16 @@ export async function writeLaidOutPages(
   const pdf = PDF.create();
   const at = document.created;
   pdf.setTitle(document.title.slice(0, PDF_PROPERTY_MAX_CHARS), { showInWindowTitleBar: true });
-  pdf.setAuthor('');
+  pdf.setAuthor("");
   pdf.setProducer(PRODUCER);
   pdf.setCreator(PRODUCER);
   pdf.setCreationDate(at);
   pdf.setModificationDate(at);
-  pdf.setLanguage(document.language ?? 'en');
+  pdf.setLanguage(document.language ?? "en");
   if (document.subject) pdf.setSubject(document.subject.slice(0, PDF_PROPERTY_MAX_CHARS));
 
   const fonts = embeddedFaces(pdf, typesetter);
-  const isLink = (page: number, index: number) =>
-    document.pages[page]?.items[index]?.kind === 'link';
+  const isLink = (page: number, index: number) => document.pages[page]?.items[index]?.kind === "link";
   const marked = markedItems(document.tags, isLink);
   const states = new Map<number, PdfRef>();
   const pages = document.pages.map((page) => {
@@ -386,7 +354,7 @@ export async function writeLaidOutPages(
         return name;
       },
       picture: (item) => {
-        const image = item.format === 'jpeg' ? pdf.embedJpeg(item.bytes) : pdf.embedPng(item.bytes);
+        const image = embedPicture(pdf, item.format, item.bytes);
         const name = `Im${pictures}`;
         pictures += 1;
         pictureDict.set(name, image.ref);
@@ -399,7 +367,7 @@ export async function writeLaidOutPages(
         if (!ref) {
           ref = pdf.register(
             PdfDict.of({
-              Type: PdfName.of('ExtGState'),
+              Type: PdfName.of("ExtGState"),
               ca: PdfNumber.of(key),
               CA: PdfNumber.of(key),
             }),
@@ -413,15 +381,15 @@ export async function writeLaidOutPages(
     const content: string[] = [];
     const annotations: PdfRef[] = [];
     for (const [itemIndex, item] of page.items.entries()) {
-      if (item.kind === 'link') {
+      if (item.kind === "link") {
         const target = linkTarget(item.to, pages);
         if (!target) {
           droppedLinks += 1;
           continue;
         }
         const dict = PdfDict.of({
-          Type: PdfName.of('Annot'),
-          Subtype: PdfName.of('Link'),
+          Type: PdfName.of("Annot"),
+          Subtype: PdfName.of("Link"),
           Rect: PdfArray.of(
             PdfNumber.of(item.x),
             PdfNumber.of(page.height - item.y - item.height),
@@ -441,25 +409,18 @@ export async function writeLaidOutPages(
         textContent(text, textRuns.get(text)!, typesetter, setter, resources, page.height),
       );
       const mark = marked.get(Marked.keyOf(index, itemIndex));
-      content.push(
-        mark ? `/${mark.role} <</MCID ${mark.mcid}>> BDC` : '/Artifact BMC',
-        ...drawn,
-        'EMC',
-      );
+      content.push(mark ? `/${mark.role} <</MCID ${mark.mcid}>> BDC` : "/Artifact BMC", ...drawn, "EMC");
     }
     const made = pages[index]!.page;
     const stream = PdfStream.fromDict(
-      { Filter: PdfName.of('FlateDecode') },
-      await deflated(new TextEncoder().encode(content.join('\n'))),
+      { Filter: PdfName.of("FlateDecode") },
+      await deflated(new TextEncoder().encode(content.join("\n"))),
     );
-    made.dict.set('Contents', pdf.register(stream));
-    made.dict.set(
-      'Resources',
-      PdfDict.of({ Font: fontDict, XObject: pictureDict, ExtGState: stateDict }),
-    );
-    made.dict.set('StructParents', PdfNumber.of(index));
-    made.dict.set('Tabs', PdfName.of('S'));
-    if (annotations.length > 0) made.dict.set('Annots', new PdfArray(annotations));
+    made.dict.set("Contents", pdf.register(stream));
+    made.dict.set("Resources", PdfDict.of({ Font: fontDict, XObject: pictureDict, ExtGState: stateDict }));
+    made.dict.set("StructParents", PdfNumber.of(index));
+    made.dict.set("Tabs", PdfName.of("S"));
+    if (annotations.length > 0) made.dict.set("Annots", new PdfArray(annotations));
   }
 
   const { missing } = fonts.finish();
@@ -480,10 +441,10 @@ function linkTarget(
   to: LaidOutLinkTarget,
   pages: readonly { readonly ref: PdfRef; readonly height: number }[],
 ): Record<string, PdfDict | PdfArray> | null {
-  if ('uri' in to) {
+  if ("uri" in to) {
     if (!SAFE_URI.test(to.uri)) return null;
     return {
-      A: PdfDict.of({ S: PdfName.of('URI'), URI: PdfString.fromString(to.uri) }),
+      A: PdfDict.of({ S: PdfName.of("URI"), URI: PdfString.fromString(to.uri) }),
     };
   }
   const page = pages[to.page];
@@ -491,4 +452,4 @@ function linkTarget(
 }
 
 /** The mark faces' files, fetched as the app's own assets: the fallback faces a page's words need. */
-export { fetchMarkFace } from './fetch-mark-face';
+export { fetchMarkFace } from "./fetch-mark-face";

@@ -16,37 +16,33 @@ import {
   type PDFPage,
   type PdfRef,
   type Signer,
-} from '@libpdf/core';
-import * as asn1js from 'asn1js';
-import * as pkijs from 'pkijs';
-import { StampPictureBytes, type StampPictureType } from '../custom-stamp';
-import type { Certification, SignerCertificate } from '../file-signature';
-import type { Box } from '../mark';
-import { MarkTurn } from '../mark-turn';
-import { streamOf, type MarkFaceWriting } from './annotate';
-import { LOCKED } from './annotation-entries';
-import {
-  certificateAppearance,
-  certificateLayout,
-  certificateRuns,
-  certificateWords,
-} from './certificate-appearance';
-import { embeddedFaces } from './embedded-faces';
-import { loadTypesetter, type HarfBuzzLoad, type MarkFaceSource } from './typesetter';
+} from "@libpdf/core";
+import * as asn1js from "asn1js";
+import * as pkijs from "pkijs";
+import { StampPictureBytes, type StampPictureType } from "../custom-stamp";
+import type { Certification, SignerCertificate } from "../file-signature";
+import type { Box } from "../mark";
+import { MarkTurn } from "../mark-turn";
+import { streamOf, type MarkFaceWriting } from "./annotate";
+import { LOCKED } from "./annotation-entries";
+import { certificateAppearance, certificateLayout, certificateRuns, certificateWords } from "./certificate-appearance";
+import { embedPicture } from "./embed-picture";
+import { embeddedFaces } from "./embedded-faces";
+import { loadTypesetter, type HarfBuzzLoad, type MarkFaceSource } from "./typesetter";
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
   PDF_SIGNATURE_FIELD_MAX_CHARS,
   PDF_SIGNATURE_RESERVED_BYTES,
   PDF_TIME_STAMPED_RESERVED_BYTES,
-} from '../limits';
-import { certificateFacts } from './signer';
-import { writeReferences } from './signature-references';
-import type { RevocationRelay, VerificationGathered } from './revocation-relay';
-import { relayAuthority, type TimeStampRelay } from './time-stamp-authority';
-import { verificationFor } from './verification-added';
+} from "../limits";
+import { certificateFacts } from "./signer";
+import { writeReferences } from "./signature-references";
+import type { RevocationRelay, VerificationGathered } from "./revocation-relay";
+import { relayAuthority, type TimeStampRelay } from "./time-stamp-authority";
+import { verificationFor } from "./verification-added";
 
-export type { TimeStampRelay } from './time-stamp-authority';
-export type { RevocationRelay, VerificationGathered } from './revocation-relay';
+export type { TimeStampRelay } from "./time-stamp-authority";
+export type { RevocationRelay, VerificationGathered } from "./revocation-relay";
 
 /** A certificate file read: whom it names, and the signer holding its key; or why it is refused. */
 export type CertificateRead =
@@ -55,25 +51,25 @@ export type CertificateRead =
 
 /** Why a certificate file is not signed with (signing.md "Errors"); one read but not usable names its certificate. */
 export type CertificateRefused =
-  | { readonly ok: false; readonly reason: 'not_a_certificate_file' | 'wrong_password' }
+  | { readonly ok: false; readonly reason: "not_a_certificate_file" | "wrong_password" }
   | {
       readonly ok: false;
-      readonly reason: 'expired' | 'not_yet_valid' | 'not_for_signing';
+      readonly reason: "expired" | "not_yet_valid" | "not_for_signing";
       readonly certificate: SignerCertificate;
     };
 
 /** Why a file is not signed: it cannot take an addition, the time stamp authority did not answer, or it failed. */
-export type SignRefusal = 'damaged' | 'no_answer' | 'failed';
+export type SignRefusal = "damaged" | "no_answer" | "failed";
 
 /** Verification information after signing that found none to add: how many certificates named an address. */
 export type NoRevocation = {
   readonly ok: false;
-  readonly reason: 'no_revocation';
+  readonly reason: "no_revocation";
   readonly missing: number;
 };
 
 /** The level a file was signed at (signing.md "Levels"), a time stamp alone, or verification information after. */
-export type SignedLevel = 'B-B' | 'B-T' | 'B-LT' | 'time-stamp' | 'verification';
+export type SignedLevel = "B-B" | "B-T" | "B-LT" | "time-stamp" | "verification";
 
 export type Signed =
   | {
@@ -88,8 +84,8 @@ export type Signed =
 
 /** Where a visible signature shows: a box drawn on a page (by its index), or an empty signature field, by name. */
 export type SignaturePlace =
-  | { readonly kind: 'box'; readonly page: number; readonly rect: Box }
-  | { readonly kind: 'field'; readonly name: string };
+  | { readonly kind: "box"; readonly page: number; readonly rect: Box }
+  | { readonly kind: "field"; readonly name: string };
 
 /** A visible signature's graphic (signing.md "The visible appearance": Its graphic): a PNG or a JPEG, its bytes. */
 export type SignatureGraphic = { readonly type: StampPictureType; readonly bytes: Uint8Array };
@@ -130,7 +126,7 @@ export type SigningDetails = {
 };
 
 // Key usage's bits as a BIT STRING's first byte has them: digitalSignature (0) and nonRepudiation (1).
-const KEY_USAGE = '2.5.29.15';
+const KEY_USAGE = "2.5.29.15";
 const SIGNS = 0b1100_0000;
 
 /** Whether the certificate's key usage, where it names one, allows signing documents. */
@@ -146,8 +142,8 @@ function signsDocuments(certificate: pkijs.Certificate): boolean {
 /** The signer's key imported again as non-extractable, so its bytes cannot be read back out of the page. */
 async function sealed(signer: P12Signer): Promise<Signer> {
   const key = (signer as unknown as { privateKey: CryptoKey }).privateKey;
-  const pkcs8 = await crypto.subtle.exportKey('pkcs8', key);
-  const again = await crypto.subtle.importKey('pkcs8', pkcs8, key.algorithm, false, ['sign']);
+  const pkcs8 = await crypto.subtle.exportKey("pkcs8", key);
+  const again = await crypto.subtle.importKey("pkcs8", pkcs8, key.algorithm, false, ["sign"]);
   return new CryptoKeySigner(
     again,
     signer.certificate,
@@ -158,13 +154,9 @@ async function sealed(signer: P12Signer): Promise<Signer> {
 }
 
 /** Reads a certificate file with its password, judged on the signer's clock at `now`. */
-export async function readCertificateFile(
-  bytes: Uint8Array,
-  password: string,
-  now: Date,
-): Promise<CertificateRead> {
+export async function readCertificateFile(bytes: Uint8Array, password: string, now: Date): Promise<CertificateRead> {
   if (bytes.byteLength === 0 || bytes.byteLength > PDF_CERTIFICATE_FILE_MAX_BYTES)
-    return { ok: false, reason: 'not_a_certificate_file' };
+    return { ok: false, reason: "not_a_certificate_file" };
   let signer: P12Signer;
   try {
     signer = await P12Signer.create(bytes, password);
@@ -172,16 +164,16 @@ export async function readCertificateFile(
     const message = error instanceof Error ? error.message : String(error);
     return {
       ok: false,
-      reason: /password|integrity|MAC/i.test(message) ? 'wrong_password' : 'not_a_certificate_file',
+      reason: /password|integrity|MAC/i.test(message) ? "wrong_password" : "not_a_certificate_file",
     };
   }
   const parsed = asn1js.fromBER(signer.certificate.slice().buffer);
   const held = new pkijs.Certificate({ schema: parsed.result });
   const certificate = certificateFacts(held);
   const at = now.getTime();
-  if (at > certificate.validTo) return { ok: false, reason: 'expired', certificate };
-  if (at < certificate.validFrom) return { ok: false, reason: 'not_yet_valid', certificate };
-  if (!signsDocuments(held)) return { ok: false, reason: 'not_for_signing', certificate };
+  if (at > certificate.validTo) return { ok: false, reason: "expired", certificate };
+  if (at < certificate.validFrom) return { ok: false, reason: "not_yet_valid", certificate };
+  if (!signsDocuments(held)) return { ok: false, reason: "not_for_signing", certificate };
   return { ok: true, certificate, signer: await sealed(signer) };
 }
 
@@ -214,18 +206,18 @@ const boxArray = (box: readonly number[]) => new PdfArray(box.map((n) => PdfNumb
  * page is, its `MK` `R` saying so (signing.md "The visible appearance": On a page the file turns).
  */
 function ownWidget(field: PdfDict, page: PDFPage, rect: Box | null, turn: number): void {
-  field.delete('Kids');
-  field.set('Type', PdfName.of('Annot'));
-  field.set('Subtype', PdfName.of('Widget'));
-  field.set('F', PdfNumber.of(rect ? PRINT : PRINT | LOCKED));
-  field.set('P', page.ref);
-  field.set('Rect', boxArray(rect ?? NO_BOX));
-  if (rect && turn) field.set('MK', PdfDict.of({ R: PdfNumber.of(turn) }));
+  field.delete("Kids");
+  field.set("Type", PdfName.of("Annot"));
+  field.set("Subtype", PdfName.of("Widget"));
+  field.set("F", PdfNumber.of(rect ? PRINT : PRINT | LOCKED));
+  field.set("P", page.ref);
+  field.set("Rect", boxArray(rect ?? NO_BOX));
+  if (rect && turn) field.set("MK", PdfDict.of({ R: PdfNumber.of(turn) }));
 }
 
 /** How far a widget's own `MK` `R` turns it, anticlockwise: a quarter, a half or three quarters, else none. */
 function widgetTurn(widget: PdfDict): number {
-  const turn = widget.getDict('MK')?.getNumber('R')?.value ?? 0;
+  const turn = widget.getDict("MK")?.getNumber("R")?.value ?? 0;
   return turn % 90 === 0 ? (MarkTurn.normal(turn) ?? 0) : 0;
 }
 
@@ -266,8 +258,7 @@ async function fieldPlan(
   if (graphic) {
     if (!StampPictureBytes.fit(graphic.type, graphic.bytes)) return null;
     try {
-      const embedded =
-        graphic.type === 'jpeg' ? pdf.embedJpeg(graphic.bytes) : pdf.embedPng(graphic.bytes);
+      const embedded = embedPicture(pdf, graphic.type, graphic.bytes);
       image = { ref: embedded.ref, aspect: embedded.width / embedded.height };
     } catch {
       return null;
@@ -285,7 +276,7 @@ async function fieldPlan(
     writeReferences(pdf, field, details);
   };
 
-  if (visible?.place.kind === 'field') {
+  if (visible?.place.kind === "field") {
     const { name } = visible.place;
     const field = form.getSignatureFields().find((each) => each.name === name);
     if (!field || field.isSigned()) return null;
@@ -295,30 +286,29 @@ async function fieldPlan(
       name,
       finish,
       place: (dict) => {
-        for (const widget of widgets)
-          widget.dict.set('AP', appearance(widget.rect, widgetTurn(widget.dict)));
+        for (const widget of widgets) widget.dict.set("AP", appearance(widget.rect, widgetTurn(widget.dict)));
         locked(dict);
       },
     };
   }
 
   const name = freeName(pdf);
-  const index = visible?.place.kind === 'box' ? visible.place.page : 0;
+  const index = visible?.place.kind === "box" ? visible.place.page : 0;
   const page = pdf.getPage(index);
   if (!page) return null;
   const ref = form.createSignatureField(name).getRef();
   if (!ref) return null;
-  const rect = visible?.place.kind === 'box' ? visible.place.rect : null;
+  const rect = visible?.place.kind === "box" ? visible.place.rect : null;
   return {
     name,
     finish,
     place: (dict) => {
       ownWidget(dict, page, rect, page.rotation);
       if (rect) {
-        dict.set('AP', appearance(rect, page.rotation));
-        const list = page.dict.getArray('Annots');
+        dict.set("AP", appearance(rect, page.rotation));
+        const list = page.dict.getArray("Annots");
         if (list) list.push(ref);
-        else page.dict.set('Annots', PdfArray.of(ref));
+        else page.dict.set("Annots", PdfArray.of(ref));
       }
       locked(dict);
     },
@@ -326,18 +316,14 @@ async function fieldPlan(
 }
 
 /** Signs `bytes` at PAdES B-B as an addition; a file that cannot take one is refused, never rewritten. */
-export async function signWithCertificate(
-  bytes: Uint8Array,
-  signer: Signer,
-  details: SigningDetails,
-): Promise<Signed> {
+export async function signWithCertificate(bytes: Uint8Array, signer: Signer, details: SigningDetails): Promise<Signed> {
   let pdf: PDF;
   try {
     pdf = await PDF.load(bytes);
   } catch {
-    return { ok: false, reason: 'failed' };
+    return { ok: false, reason: "failed" };
   }
-  if (pdf.canSaveIncrementally() !== null) return { ok: false, reason: 'damaged' };
+  if (pdf.canSaveIncrementally() !== null) return { ok: false, reason: "damaged" };
   // The standard lets only the first signature certify: a file signed already is not certified, nor signed.
   if (
     details.certify &&
@@ -346,7 +332,7 @@ export async function signWithCertificate(
       ?.getSignatureFields()
       .some((field) => field.isSigned())
   )
-    return { ok: false, reason: 'failed' };
+    return { ok: false, reason: "failed" };
   const reason = held(details.reason);
   const location = held(details.place);
   const contactInfo = held(details.contact);
@@ -356,7 +342,7 @@ export async function signWithCertificate(
   const verifying = timestampAuthority ? verificationFor(details.verification) : null;
   try {
     const plan = await fieldPlan(pdf, details);
-    if (!plan) return { ok: false, reason: 'failed' };
+    if (!plan) return { ok: false, reason: "failed" };
     const signed = await pdf.sign({
       fieldName: plan.name,
       placeField: (field) => {
@@ -366,8 +352,8 @@ export async function signWithCertificate(
       signer,
       signingTime: details.now,
       ...(timestampAuthority
-        ? { level: 'B-T', timestampAuthority, estimatedSize: PDF_TIME_STAMPED_RESERVED_BYTES }
-        : { level: 'B-B', estimatedSize: PDF_SIGNATURE_RESERVED_BYTES }),
+        ? { level: "B-T", timestampAuthority, estimatedSize: PDF_TIME_STAMPED_RESERVED_BYTES }
+        : { level: "B-B", estimatedSize: PDF_SIGNATURE_RESERVED_BYTES }),
       ...(verifying?.options ?? {}),
       ...(reason ? { reason } : {}),
       ...(location ? { location } : {}),
@@ -379,18 +365,18 @@ export async function signWithCertificate(
       return {
         ok: true,
         bytes: kept.bytes as Uint8Array<ArrayBuffer>,
-        level: added ? 'B-LT' : 'B-T',
+        level: added ? "B-LT" : "B-T",
         verification: kept.gathered,
       };
     }
     return {
       ok: true,
       bytes: signed.bytes as Uint8Array<ArrayBuffer>,
-      level: timestampAuthority ? 'B-T' : 'B-B',
+      level: timestampAuthority ? "B-T" : "B-B",
     };
   } catch {
-    return { ok: false, reason: relayed?.unanswered() ? 'no_answer' : 'failed' };
+    return { ok: false, reason: relayed?.unanswered() ? "no_answer" : "failed" };
   }
 }
-export { timeStampDocument } from './document-time-stamp';
-export { addVerificationInformation } from './verification-after';
+export { timeStampDocument } from "./document-time-stamp";
+export { addVerificationInformation } from "./verification-after";
