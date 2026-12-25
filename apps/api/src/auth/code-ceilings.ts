@@ -1,12 +1,8 @@
 // How often a sign-in code may be asked for (docs/specs/014-identity/auth-and-guest-access.md "How often a code may be
 // asked for"). A code is counted when it is asked for, before the one that waits is replaced: a refusal leaves that
 // one working, and a code whose mail failed is counted too, because it can be guessed all the same.
-import {
-  emailDailyLimit,
-  mailboxOf,
-  takeMailAllowance,
-  type MailLimit,
-} from '../email/mail-allowance';
+import { emailDailyLimit, shareOf } from '../email/ceilings';
+import { mailboxOf, takeMailAllowance, type MailLimit } from '../email/mail-allowance';
 import type { Env } from '../types';
 
 // What strangers together may have sent to one mailbox, and the part of it one network may take, so that the others
@@ -18,9 +14,10 @@ export const CODES_PER_NETWORK_AND_MAILBOX_PER_HOUR = 4;
 export const CODES_PER_NETWORK_AND_MAILBOX_PER_DAY = 8;
 
 // The part of the provider's day that codes to strangers may take before addresses without an account wait for the
-// next one, and the part of it for one network: a room of people signs up from one. Safe range: 0.05 to 0.3, and a
-// quarter to a half of it.
-export const NEW_ADDRESS_SHARE = 0.2;
+// next one, and the part of it for one network: a room of people signs up from one. A provider's day may touch two of
+// ours, so twice this and twice BEST_EFFORT_SHARE (email/ceilings.ts) stay below 1, and accounts keep the rest. Safe
+// range: 0.05 to 0.12, and a quarter to a half of it.
+export const NEW_ADDRESS_SHARE = 0.1;
 export const NEW_ADDRESS_NETWORK_SHARE = 0.05;
 
 export type CodeAsker = {
@@ -57,10 +54,13 @@ function mailboxLimits({ email, network, own }: CodeAsker): MailLimit[] {
 // would tell the two apart.
 function newAddressLimits(env: Env, network: string): MailLimit[] {
   const daily = emailDailyLimit(env);
-  const share = (part: number) => Math.max(1, Math.floor(daily * part));
   return [
-    { name: 'code-total', per: 'day', most: share(NEW_ADDRESS_SHARE) },
-    { name: `code-network:${network}`, per: 'day', most: share(NEW_ADDRESS_NETWORK_SHARE) },
+    { name: 'code-total', per: 'day', most: shareOf(daily, NEW_ADDRESS_SHARE) },
+    {
+      name: `code-network:${network}`,
+      per: 'day',
+      most: shareOf(daily, NEW_ADDRESS_NETWORK_SHARE),
+    },
   ];
 }
 

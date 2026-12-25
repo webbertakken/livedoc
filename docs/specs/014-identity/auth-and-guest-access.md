@@ -102,7 +102,7 @@ D1 counts every code when it is asked for, across all locations
 | One mailbox, whoever asks                           | 6       | 12                                |
 | One mailbox, from one network                       | 4       | 8                                 |
 | One mailbox, from a browser of its own              | 6       | 12, beside the 12 above           |
-| All codes that strangers ask for, on the whole host |         | a fifth of the provider's day     |
+| All codes that strangers ask for, on the whole host |         | a tenth of the provider's day     |
 | All codes that strangers ask for, from one network  |         | a twentieth of the provider's day |
 
 - **A browser of one's own** is one that is signed in to the address, or signed in to it with a code in the last 180

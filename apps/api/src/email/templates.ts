@@ -5,7 +5,7 @@
 // plus a team name the inviter already chose.
 
 import { markup } from '@livedoc/icons/markup-tag';
-import { displaySignInCode } from '@livedoc/api-schema';
+import { formatTypedCode } from '@livedoc/api-schema';
 import { xmlEscape } from '@livedoc/icons';
 import type { Env } from '../types';
 import { appBaseUrl } from './client';
@@ -371,7 +371,7 @@ export function inviteeWaitingEmail(env: Env): RenderedEmail {
 // A sign-in code (docs/specs/014-identity/auth-and-guest-access.md "Email code"). The code leads the subject so it
 // reads in a notification without opening the email; nothing in it is tracked.
 export function signInCodeEmail(env: Env, otp: string): RenderedEmail & { kind: 'SignInCode' } {
-  const code = displaySignInCode(otp);
+  const code = formatTypedCode(otp);
   return {
     kind: 'SignInCode',
     subject: `${code} is your LiveDoc code`,

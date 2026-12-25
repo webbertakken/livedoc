@@ -246,9 +246,9 @@ describe('a code', () => {
 });
 
 describe('the day the codes for new addresses run out', () => {
-  // 200 a day, 50 of them for one network.
+  // 100 a day, 50 of them for one network.
   async function useUpNewcomers(): Promise<void> {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 100; i++) {
       await askForCode(`new-${i}@example.com`, { network: `198.51.${100 + Math.floor(i / 50)}.1` });
     }
   }

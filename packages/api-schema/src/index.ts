@@ -584,14 +584,8 @@ export type ImageSummary = {
 // Lives here so the client and server can't drift on the dedup key
 // (see ./sha256.ts for the rationale).
 export { pkceChallenge, sha256Base64Url, sha256Hex } from './sha256';
-export {
-  displaySignInCode,
-  newSignInCode,
-  normaliseSignInCode,
-  readSignInCode,
-  SIGN_IN_CODE_ALPHABET,
-  SIGN_IN_CODE_LENGTH,
-} from './sign-in-code';
+export { newSignInCode, readSignInCode, SIGN_IN_CODE_LENGTH } from './sign-in-code';
+export { formatTypedCode, normaliseTypedCode, UNAMBIGUOUS_ALPHABET } from './typed-code';
 
 // Worker-safe base64 / base64url encoders for raw bytes, shared by both
 // workers and the editor (see ./bytes.ts).

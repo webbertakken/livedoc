@@ -174,9 +174,6 @@ export type Env = {
   // Resend API key (docs/specs/014-identity/transactional-email.md): the email transport when no `EMAIL` binding
   // exists (email/transport.ts). `wrangler secret put RESEND_API_KEY`; `apps/api/.dev.vars` locally.
   RESEND_API_KEY?: string;
-  // The emails a day the provider sends (docs/specs/014-identity/transactional-email.md "Ceilings"): each kind of
-  // email somebody else can cause takes at most a share of it. Unset: 1000, a new Cloudflare Email Service account's.
-  EMAIL_DAILY_LIMIT?: string;
   // Cloudflare Email Service's send_email binding: the preferred email transport (email/transport.ts).
   EMAIL?: { send: (message: Record<string, unknown>) => Promise<{ messageId: string }> };
   // "1" on previews and in the local e2e stack: every email is kept in `email_outbox` instead of being sent,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SIGN_IN_CODE_ALPHABET, SIGN_IN_CODE_LENGTH } from '@livedoc/api-schema';
+import { UNAMBIGUOUS_ALPHABET, SIGN_IN_CODE_LENGTH } from '@livedoc/api-schema';
 import { sqliteD1 } from '../test-sqlite-d1';
 import { handleAuth } from '../routes/auth';
 import { handlePreviewOutbox } from '../routes/preview-outbox';
@@ -258,7 +258,7 @@ describe('identity', () => {
   it('leaves a chance below one in a hundred thousand a year to guess into an account', () => {
     // Strangers ask one count of codes and the person's own browsers another; each code takes its tries.
     const guessesAYear = 2 * CODES_PER_MAILBOX_PER_DAY * EMAIL_CODE_ATTEMPTS * 366;
-    const codes = SIGN_IN_CODE_ALPHABET.length ** SIGN_IN_CODE_LENGTH;
+    const codes = UNAMBIGUOUS_ALPHABET.length ** SIGN_IN_CODE_LENGTH;
     expect(guessesAYear / codes).toBeLessThan(1 / 100_000);
   });
 

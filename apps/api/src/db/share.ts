@@ -3,7 +3,11 @@
 // live in share-link-row.ts so the defensive mapper has its own test
 // surface.
 
-import { SHARE_LINK_EXPIRY_MS, type ShareLinkExpiry } from '@livedoc/api-schema';
+import {
+  SHARE_LINK_EXPIRY_MS,
+  UNAMBIGUOUS_ALPHABET,
+  type ShareLinkExpiry,
+} from '@livedoc/api-schema';
 import {
   legacyRoleColumn,
   levelColumn,
@@ -20,10 +24,6 @@ export function expiresAtFor(expiry: ShareLinkExpiry, from: number): number | nu
   return expiry === 'never' ? null : from + SHARE_LINK_EXPIRY_MS[expiry];
 }
 
-// Short, URL-safe alphabet. Avoids visually ambiguous characters
-// (0/O/1/I/l) so the share codes are easy to read aloud or transcribe.
-const SHARE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
 // A share code is a bearer credential (docs/specs/015-api/api.md "Share codes"), and guessing runs against
 // every live link at once, not one: 14 characters of a 32-letter alphabet is 70 bits, where the old 8 were
 // 40 and a per-IP limit did not hold that population. Codes minted at 8 stay valid; nothing parses a code's
@@ -35,7 +35,7 @@ export function generateShareCode(length = SHARE_CODE_LENGTH): string {
   const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
   for (const byte of bytes) {
-    code += SHARE_ALPHABET[byte % SHARE_ALPHABET.length];
+    code += UNAMBIGUOUS_ALPHABET[byte % UNAMBIGUOUS_ALPHABET.length];
   }
   return code;
 }

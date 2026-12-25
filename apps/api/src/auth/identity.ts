@@ -12,7 +12,7 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { routeGoogleTokenCallsToFake } from './fake-google-route';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { jwt } from 'better-auth/plugins/jwt';
-import { newSignInCode, normaliseSignInCode, sha256Base64Url } from '@livedoc/api-schema';
+import { newSignInCode, normaliseTypedCode, sha256Base64Url } from '@livedoc/api-schema';
 import { generateAccountId } from './account-id';
 import { identityConfigOf, reportIdentityConfig, versionedSecrets } from './identity-config';
 import {
@@ -155,7 +155,7 @@ export function identityOptions(
         allowedAttempts: EMAIL_CODE_ATTEMPTS,
         generateOTP: newSignInCode,
         // Read as typed: either case, with or without its dash.
-        storeOTP: { hash: (code) => sha256Base64Url(normaliseSignInCode(code)) },
+        storeOTP: { hash: (code) => sha256Base64Url(normaliseTypedCode(code)) },
         sendVerificationOTP: async ({ email, otp }) => {
           const { admitted } = codeSend;
           if (admitted?.email !== email.toLowerCase()) {

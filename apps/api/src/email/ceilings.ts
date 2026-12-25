@@ -36,14 +36,19 @@ export const TYPED_EMAILS_PER_SENDER_PER_DAY = 60;
 export const TYPED_EMAILS_PER_MAILBOX_PER_DAY = 3;
 export const TYPED_EMAILS_PER_MAILBOX_PER_MONTH = 8;
 
-const shareOf = (limit: number, share: number): number => Math.max(1, Math.floor(limit * share));
+/** The emails a day the provider sends for this deployment. */
+export const emailDailyLimit = (env: Pick<Env, 'EMAIL_DAILY_LIMIT'>): number =>
+  parsePositiveCap(env.EMAIL_DAILY_LIMIT) ?? EMAIL_DAILY_LIMIT_DEFAULT;
+
+export const shareOf = (limit: number, share: number): number =>
+  Math.max(1, Math.floor(limit * share));
 
 export function emailLimits(
   env: Pick<Env, 'EMAIL_DAILY_LIMIT'>,
   to: string,
   from: Exclude<AddressFrom, 'operator'>,
 ): MailLimit[] {
-  const daily = parsePositiveCap(env.EMAIL_DAILY_LIMIT) ?? EMAIL_DAILY_LIMIT_DEFAULT;
+  const daily = emailDailyLimit(env);
   const everyEmail: MailLimit = {
     name: 'best-effort-total',
     per: 'day',

@@ -5,7 +5,7 @@
 // to <email>", one field for the code, "Sign in", and the two ways out, "Use a different email" and "Send a new code"
 // (held until the next one can be asked for, counting down silently and announced once it is available).
 
-import { displaySignInCode, readSignInCode, SIGN_IN_CODE_LENGTH } from '@livedoc/api-schema';
+import { formatTypedCode, readSignInCode, SIGN_IN_CODE_LENGTH } from '@livedoc/api-schema';
 import { Button, TextInput } from '@livedoc/ui';
 import { useEffect, useId, useState } from 'react';
 
@@ -57,7 +57,8 @@ export function EmailCodeStep({
   // As typed: rewriting a field while a phone's keyboard is composing in it doubles letters.
   const [typed, setTyped] = useState('');
   const code = readSignInCode(typed);
-  const remaining = useCooldown(nextCodeAt);
+  const now = useNowUntil(nextCodeAt);
+  const remaining = secondsLeft(nextCodeAt, now);
 
   return (
     <form
@@ -74,7 +75,7 @@ export function EmailCodeStep({
       {newAddressesFrom ? (
         <p className="text-body text-slate-600 dark:text-slate-400">
           Many new addresses asked for a code today. If yours has no account yet, no code comes now:
-          ask for one again {clockCopy(newAddressesFrom, Date.now())}.
+          ask for one again {clockCopy(newAddressesFrom, now)}.
         </p>
       ) : null}
       {outboxHref ? (
@@ -104,7 +105,7 @@ export function EmailCodeStep({
           aria-describedby={errorId}
           onChange={(e) => {
             const next = readSignInCode(e.target.value);
-            setTyped(next ? displaySignInCode(next) : e.target.value);
+            setTyped(next ? formatTypedCode(next) : e.target.value);
             // The last character sends it: nobody needs to reach for the button.
             if (next && !busy) onSubmit(next);
           }}
@@ -127,7 +128,7 @@ export function EmailCodeStep({
             {remaining === 0
               ? 'Send a new code'
               : remaining > COUNTDOWN_S
-                ? `Send a new code ${clockCopy(nextCodeAt, Date.now())}`
+                ? `Send a new code ${clockCopy(nextCodeAt, now)}`
                 : `Send a new code (${remaining}s)`}
           </span>
         </button>
@@ -144,8 +145,8 @@ export function secondsLeft(nextCodeAt: number, now: number): number {
   return Math.max(0, Math.ceil((nextCodeAt - now) / 1000));
 }
 
-// The cooldown, ticking once a second until it reaches 0.
-function useCooldown(nextCodeAt: number): number {
+// The time, ticking once a second until the next code can be asked for.
+function useNowUntil(nextCodeAt: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -154,5 +155,5 @@ function useCooldown(nextCodeAt: number): number {
     }, 1000);
     return () => window.clearInterval(id);
   }, [nextCodeAt]);
-  return secondsLeft(nextCodeAt, now);
+  return now;
 }
