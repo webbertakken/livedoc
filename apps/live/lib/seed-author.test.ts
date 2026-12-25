@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { itemPersonId } from '@livedoc/items';
+// The seeds load lazily; loaded with the file, their cost is in no test's time (testing.md "cold module load").
+import '@livedoc/templates/plan-template-seeds';
 import { seedAuthor } from './seed-author';
 
 // docs/specs/026-plan/plan-templates.md "Example cards": an offline document's example cards are made by the person
@@ -14,6 +16,5 @@ describe('seedAuthor', () => {
     const by = await seedAuthor({ id: 'pending', name: '', color: '#000000' });
     expect(by.id).toBe('example-maya');
     expect(by.name).toBe('Maya Chen');
-    // The example team loads lazily (the seeds' module): its first, cold transform can be slow under load.
-  }, 30_000);
+  });
 });

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { renderHook, waitFor } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
+// The hook loads this lazily; loaded with the file, its cost is in no test's time (testing.md "cold module load").
+import '@/lib/template-builders';
 import { untitledNameForPlanStart, usePlanStartDocumentName } from './usePlanStartDocumentName';
 
 // docs/specs/007-editor/templates-by-mode.md "The document's name": a Plan start on the first tab names a document
@@ -32,11 +34,8 @@ function setup(initial: Partial<Props> = {}) {
   return { nameDocument, ...hook };
 }
 
-// Lets the lazily imported naming rule answer (loaded once, up front, so a wait never races its first import).
+// Lets the lazily imported naming rule answer.
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-beforeAll(async () => {
-  await import('@/lib/template-builders');
-}, 30_000);
 
 describe('usePlanStartDocumentName', () => {
   it('names a still-untitled document after the board its first tab became', async () => {
@@ -47,9 +46,7 @@ describe('usePlanStartDocumentName', () => {
       documentName: 'Untitled Plan',
       canEdit: true,
     });
-    await waitFor(() => expect(nameDocument).toHaveBeenCalledWith('Untitled Bug Tracker'), {
-      timeout: 15_000,
-    });
+    await waitFor(() => expect(nameDocument).toHaveBeenCalledWith('Untitled Bug Tracker'));
   });
 
   it('keeps a name someone gave the document', async () => {
