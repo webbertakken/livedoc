@@ -2,7 +2,7 @@
 // writing where they stand, as marks on text (`insertion`, `deletion`, `format_change`), as the same attributes on an
 // object in a line or a whole block, and on a paragraph as its break (`insertion`), its join (`deletion`) or its
 // paragraph format (`formatChange`). A suggestion is every part with one id. Read, accepted and rejected here; the
-// room's judge reads the writing with one person's suggestions rejected (`ownRejected`).
+// room's judge reads the writing with one person's suggestions rejected (`rejectOwn`).
 import * as Y from 'yjs';
 import {
   CELL_MERGE,
@@ -42,7 +42,7 @@ import {
   type ParagraphFormatChangeMark,
   type SuggestionMark,
 } from './live-suggestion-marks';
-import { ownBy, ownMarksWellFormed, ownRejected } from './live-suggestions-own';
+import { ownBy, ownMarksWellFormed, readingOf } from './live-suggestions-own';
 
 export {
   DELETION_MARK,
@@ -260,6 +260,24 @@ function read(doc: Y.Doc): TextDocumentSuggestion[] {
 /** The distinct suggestions the bodies hold. */
 const count = (doc: Y.Doc): number => read(doc).length;
 
+/** Every suggestion's mark the writings hold, wherever it stands: on text, an object, a paragraph, a block or a cell. */
+function marks(doc: Y.Doc): SuggestionMark[] {
+  const visit = (parent: Y.XmlFragment | Y.XmlElement): unknown[] =>
+    elementsOf(parent).flatMap((node) =>
+      node instanceof Y.XmlText
+        ? deltaOf(node).flatMap((op) => SUGGESTION_MARKS.map((name) => op.attributes?.[name]))
+        : [
+            ...[INSERTION_MARK, DELETION_MARK, PARAGRAPH_FORMAT_CHANGE, CELL_MERGE, CELL_SPLIT].map(
+              (name) => node.getAttribute(name) as unknown,
+            ),
+            ...visit(node),
+          ],
+    );
+  return liveWritings(doc)
+    .flatMap(({ fragment }) => visit(fragment))
+    .filter(isSuggestionMark);
+}
+
 /** Appends a paragraph's content to the paragraph at `into` before it, its first text into the other's last. */
 function joinInto(parent: Y.XmlFragment | Y.XmlElement, index: number, into: number): void {
   const paragraph = parent.get(index) as Y.XmlElement;
@@ -275,8 +293,11 @@ function joinInto(parent: Y.XmlFragment | Y.XmlElement, index: number, into: num
   parent.delete(index, 1);
 }
 
+/** Which marks are settled: a suggestion's by its id, or every one of a person's. */
+type Settled = (value: unknown) => boolean;
+
 /** Settles some suggestions' marks on a text: deletes what goes, formats what stays. */
-function settleText(text: Y.XmlText, ids: ReadonlySet<string>, accept: boolean): void {
+function settleText(text: Y.XmlText, settled: Settled, accept: boolean): void {
   const steps: {
     at: number;
     length: number;
@@ -287,9 +308,9 @@ function settleText(text: Y.XmlText, ids: ReadonlySet<string>, accept: boolean):
   for (const op of deltaOf(text)) {
     const length = typeof op.insert === 'string' ? op.insert.length : 1;
     const attrs = op.attributes ?? {};
-    const inserted = marksOf(attrs[INSERTION_MARK], ids);
-    const deleted = marksOf(attrs[DELETION_MARK], ids);
-    const formatted = marksOf(attrs[FORMAT_CHANGE_MARK], ids);
+    const inserted = settled(attrs[INSERTION_MARK]);
+    const deleted = settled(attrs[DELETION_MARK]);
+    const formatted = settled(attrs[FORMAT_CHANGE_MARK]);
     if (inserted || deleted || formatted) {
       const drop = (inserted && !accept) || (deleted && accept);
       const attributes: Record<string, unknown> = {};
@@ -323,15 +344,15 @@ function restoreParagraph(
 }
 
 /** Whether settling takes a block away: its insertion rejected or its deletion accepted. */
-const takenAway = (node: unknown, ids: ReadonlySet<string>, accept: boolean): boolean =>
+const takenAway = (node: unknown, settled: Settled, accept: boolean): boolean =>
   node instanceof Y.XmlElement &&
   node.nodeName !== PARAGRAPH &&
-  marksOf(node.getAttribute(accept ? DELETION_MARK : INSERTION_MARK), ids);
+  settled(node.getAttribute(accept ? DELETION_MARK : INSERTION_MARK));
 
 /** Settles some suggestions within a parent's children, from the last backwards so indexes hold. */
 function settleChildren(
   parent: Y.XmlFragment | Y.XmlElement,
-  ids: ReadonlySet<string>,
+  settled: Settled,
   accept: boolean,
   inParagraph: boolean,
   // The tables a column of this suggestion was accepted into.
@@ -342,25 +363,25 @@ function settleChildren(
   for (let index = parent.length - 1; index >= 0; index--) {
     const node = parent.get(index);
     if (node instanceof Y.XmlText) {
-      settleText(node, ids, accept);
+      settleText(node, settled, accept);
       continue;
     }
     if (!(node instanceof Y.XmlElement)) continue;
     if (node.nodeName === PARAGRAPH && !inParagraph) {
-      settleChildren(node, ids, accept, true, widened, splitNew);
+      settleChildren(node, settled, accept, true, widened, splitNew);
       const format = node.getAttribute(PARAGRAPH_FORMAT_CHANGE) as unknown;
-      if (marksOf(format, ids)) {
+      if (settled(format)) {
         if (!accept) restoreParagraph(node, (format as ParagraphFormatChangeMark).before ?? {});
         node.removeAttribute(PARAGRAPH_FORMAT_CHANGE);
       }
       const joins =
-        (marksOf(node.getAttribute(INSERTION_MARK), ids) && !accept) ||
-        (marksOf(node.getAttribute(DELETION_MARK), ids) && accept);
-      if (marksOf(node.getAttribute(INSERTION_MARK), ids)) node.removeAttribute(INSERTION_MARK);
-      if (marksOf(node.getAttribute(DELETION_MARK), ids)) node.removeAttribute(DELETION_MARK);
+        (settled(node.getAttribute(INSERTION_MARK)) && !accept) ||
+        (settled(node.getAttribute(DELETION_MARK)) && accept);
+      if (settled(node.getAttribute(INSERTION_MARK))) node.removeAttribute(INSERTION_MARK);
+      if (settled(node.getAttribute(DELETION_MARK))) node.removeAttribute(DELETION_MARK);
       // The paragraph it joins: the one before, past any block this settling takes away.
       let before = index - 1;
-      while (before >= 0 && takenAway(parent.get(before), ids, accept)) before--;
+      while (before >= 0 && takenAway(parent.get(before), settled, accept)) before--;
       const previous = before >= 0 ? parent.get(before) : null;
       if (joins && previous instanceof Y.XmlElement && previous.nodeName === PARAGRAPH)
         joinInto(parent, index, before);
@@ -373,13 +394,13 @@ function settleChildren(
     if (node.nodeName === TABLE) {
       for (const cell of cellsOf(node)) if (isSplitNewCell(cell)) splitNew.add(cell);
       // Merges and splits first, so the rows settle on the table they leave.
-      settleCellReshapes(node, (mark) => marksOf(mark, ids), accept, PARAGRAPH);
+      settleCellReshapes(node, settled, accept, PARAGRAPH);
       // A merged cell crossing a row or column this settling takes away shrinks next, read on the whole grid.
-      shrinkCrossingSpans(node, (part) => takenAway(part, ids, accept) && !splitNew.has(part));
+      shrinkCrossingSpans(node, (part) => takenAway(part, settled, accept) && !splitNew.has(part));
     }
-    if (!inParagraph) settleChildren(node, ids, accept, false, widened, splitNew);
-    const inserted = marksOf(node.getAttribute(INSERTION_MARK), ids);
-    const deleted = marksOf(node.getAttribute(DELETION_MARK), ids);
+    if (!inParagraph) settleChildren(node, settled, accept, false, widened, splitNew);
+    const inserted = settled(node.getAttribute(INSERTION_MARK));
+    const deleted = settled(node.getAttribute(DELETION_MARK));
     if (
       inserted &&
       accept &&
@@ -421,7 +442,7 @@ function settleIds(
   doc.transact(() => {
     const widened = new Set<Y.XmlElement>();
     for (const { fragment } of liveWritings(doc))
-      settleChildren(fragment, ids, accept, false, widened);
+      settleChildren(fragment, (value) => marksOf(value, ids), accept, false, widened);
     if (fit) for (const table of widened) if (table.parent) fitTableWidth(table, fit.width);
   }, origin);
   return ids.size;
@@ -454,6 +475,22 @@ function settleAll(
       .map((s) => s.id),
   );
   return settleIds(doc, ids, accept, origin, fit);
+}
+
+/** Rejects every suggestion of the person whose key is `key` in one body, header, footer or note, as Reject does. */
+function rejectOwn(fragment: Y.XmlFragment, key: string): void {
+  fragment.doc?.transact(() =>
+    settleChildren(fragment, (value) => ownBy(value, key), false, false),
+  );
+}
+
+/** The fragment as it reads with `key`'s suggestions rejected, the document untouched. */
+function ownRejected(fragment: Y.XmlFragment, key: string): string {
+  const copy = new Y.Doc();
+  if (fragment.doc) Y.applyUpdate(copy, Y.encodeStateAsUpdate(fragment.doc));
+  const own = copy.getXmlFragment(Y.findRootTypeKey(fragment));
+  rejectOwn(own, key);
+  return readingOf(own);
 }
 
 /** A copy of the document with every suggestion accepted or rejected, the document untouched: a preview's. */
@@ -490,6 +527,7 @@ function rejectNotices(doc: Y.Doc, ids?: ReadonlySet<string>): CellRejectNotice[
 
 export const LiveSuggestions = {
   read,
+  marks,
   count,
   /** Whether a value is a well-read suggestion mark whose author holds `key`. */
   isOwnMark: ownBy,
@@ -505,6 +543,9 @@ export const LiveSuggestions = {
   settleAll,
   settledCopy,
   rejectNotices,
+  rejectOwn,
   ownRejected,
+  /** The fragment as it reads, printed so equal readings print equal. */
+  reading: readingOf,
   ownMarksWellFormed,
 } as const;

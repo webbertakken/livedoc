@@ -23,6 +23,8 @@ import {
 import { liveTabIds } from './live/live-tabs';
 import { liveStoryIds, STORY_PREFIX } from './live/live-stories';
 import { liveMediaOf } from './live/live-read';
+import { LiveShape } from './live/live-shape';
+import { leavesTheirs } from './live/live-suggestions-theirs';
 import { FOOTNOTE, INSERTION_MARK, MEDIA_MAP, PICTURE } from './live/live-names';
 import { TextDocumentState } from './text-document-state';
 
@@ -71,7 +73,7 @@ export function textDocumentLevelAsked(
   if (touched.has(THREADS_MAP) && !ownThreads(before, LiveThreads.read(doc), adderKey))
     return 'edit';
   const writing = [...touched].filter((root) => bodies.has(root));
-  if (writing.length > 0 && !ownSuggestions(stored, doc, writing, adderKey)) return 'edit';
+  if (writing.length > 0 && !ownSuggestions(stored, update, doc, writing, adderKey)) return 'edit';
   return 'participate';
 }
 
@@ -94,34 +96,59 @@ function ownThreads(
 
 /**
  * Whether the writing changed only by the sender's own suggestions (review.md "How a suggestion is kept"): each touched
- * body reads the same with the sender's suggestions rejected before and after, their marks are well formed, and the
- * document holds no more suggestions than it may.
+ * body holds nothing new that is not on the list of what the writing may hold, leaves what is not theirs where it was,
+ * and reads the same before and after once their suggestions are rejected as Reject does it; and the document holds no
+ * more suggestions than it may, none of theirs under the id of somebody else's. Last, since rejecting changes `after`.
  */
 function ownSuggestions(
   stored: readonly Uint8Array[],
+  update: Uint8Array,
   after: ReturnType<typeof TextDocumentState.load>,
   roots: readonly string[],
   adderKey: string,
 ): boolean {
   const before = TextDocumentState.load(stored);
   const known = new Set(liveStoryIds(before).map((id) => `${STORY_PREFIX}${id}`));
+  const isNewNote = (root: string) => root.startsWith(STORY_PREFIX) && !known.has(root);
+  const writers = new Set(Y.decodeUpdate(update).structs.map((struct) => struct.id.client));
   for (const root of roots) {
+    const was = before.getXmlFragment(root);
     const now = after.getXmlFragment(root);
     if (!LiveSuggestions.ownMarksWellFormed(now, adderKey)) return false;
+    if (bringsFaults(was, now)) return false;
+    if (!leavesTheirs(was, now, adderKey, writers)) return false;
     // A note new in the update, named only by the sender's own suggested footnotes, is theirs whole: what is left with
     // their suggestions rejected is its empty paragraphs (review.md "Headers, footers and notes").
-    if (root.startsWith(STORY_PREFIX) && !known.has(root)) {
-      if (!ownNewNote(after, root.slice(STORY_PREFIX.length), now, adderKey)) return false;
-      continue;
-    }
-    if (
-      LiveSuggestions.ownRejected(before.getXmlFragment(root), adderKey) !==
-      LiveSuggestions.ownRejected(now, adderKey)
-    )
+    if (isNewNote(root) && !ownNewNote(after, root.slice(STORY_PREFIX.length), now, adderKey))
       return false;
   }
+  if (!ownIds(after, adderKey)) return false;
   const count = LiveSuggestions.count(after);
-  return count <= TEXT_DOCUMENT_SUGGESTIONS_MAX || count <= LiveSuggestions.count(before);
+  if (count > TEXT_DOCUMENT_SUGGESTIONS_MAX && count > LiveSuggestions.count(before)) return false;
+  return roots.every((root) => {
+    if (isNewNote(root)) return true;
+    const [was, now] = [before.getXmlFragment(root), after.getXmlFragment(root)];
+    LiveSuggestions.rejectOwn(was, adderKey);
+    LiveSuggestions.rejectOwn(now, adderKey);
+    return LiveSuggestions.reading(was) === LiveSuggestions.reading(now);
+  });
+}
+
+/** Whether a writing holds something not on the list of what it may hold that it did not hold before. */
+function bringsFaults(before: Y.XmlFragment, after: Y.XmlFragment): boolean {
+  const now = LiveShape.faults(after);
+  if (now.length === 0) return false;
+  const held = new Set(LiveShape.faults(before));
+  return now.some((fault) => !held.has(fault));
+}
+
+/** Whether no suggestion's id is carried by the sender's marks and by somebody else's. */
+function ownIds(doc: Y.Doc, adderKey: string): boolean {
+  const own = new Set<string>();
+  const others = new Set<string>();
+  for (const { id, author } of LiveSuggestions.marks(doc))
+    (author.key === adderKey ? own : others).add(id);
+  return [...own].every((id) => !others.has(id));
 }
 
 /**
@@ -137,8 +164,8 @@ function emptyNoteWritings(): readonly string[] {
   paragraph.insert(0, [new Y.XmlText()]);
   fragment.insert(0, [paragraph]);
   emptyNote = [
-    LiveSuggestions.ownRejected(doc.getXmlFragment('none'), ''),
-    LiveSuggestions.ownRejected(fragment, ''),
+    LiveSuggestions.reading(doc.getXmlFragment('none')),
+    LiveSuggestions.reading(fragment),
   ];
   return emptyNote;
 }

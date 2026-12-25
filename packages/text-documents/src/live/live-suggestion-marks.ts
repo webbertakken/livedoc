@@ -32,6 +32,19 @@ export type ParagraphFormatChangeMark = SuggestionMark & {
 export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A value with every object's keys in order, so equal values print equal; a shared type, which is no value, as such. */
+export function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value instanceof Uint8Array) return [...value];
+  if (value instanceof Y.AbstractType) return '#shared';
+  if (!isObject(value)) return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, canonical(value[key])]),
+  );
+}
+
 /** Whether a value reads as a suggestion's mark: an id, a time and an author with a name. */
 export function isSuggestionMark(value: unknown): value is SuggestionMark {
   return (

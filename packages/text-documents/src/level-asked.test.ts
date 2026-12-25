@@ -410,7 +410,8 @@ describe('textDocumentLevelAsked on suggestions', () => {
       askedOn((doc) => {
         const line = new Y.XmlElement('paragraph');
         line.setAttribute('insertion', mark('a1') as unknown as string);
-        line.setAttribute('props', { borders: { bottom: { width: 1 } } } as unknown as string);
+        const bottom = { width: 1, dash: 'solid', color: '#000000', space: 1 };
+        line.setAttribute('props', { borders: { bottom } } as unknown as string);
         doc.getXmlFragment('body').insert(0, [line]);
       }),
     ).toBe('participate');
@@ -441,6 +442,7 @@ describe('textDocumentLevelAsked on suggestions', () => {
           if (media) doc.getMap('media').set(key, media);
           const picture = new Y.XmlElement('picture');
           picture.setAttribute('media', key);
+          for (const side of ['width', 'height']) picture.setAttribute(side, 40 as never);
           if (insertion) picture.setAttribute('insertion', insertion as string);
           (doc.getXmlFragment('body').get(0) as Y.XmlElement).insert(1, [picture]);
         });
