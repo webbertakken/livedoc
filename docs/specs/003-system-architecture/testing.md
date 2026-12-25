@@ -86,6 +86,9 @@ export default defineProject({ test: { environment: 'jsdom' } });
   beside a 4x slower runner because each budget keeps its own room over the
   local timing (Auto Layout: 100 ms against 24). A loose regression guard (a budget many times what the
   work measures) needs neither.
+- **A time limit catches a hang, never slow work.** The editor's suite holds guards that read its whole source, so
+  under coverage its limits on a test and a hook get the same headroom as a budget (3): 15 s and 30 s.
+  A test that is slow for a reason of its own is made faster first.
 - **A test never pays a cold module load.** When the code under test imports
   a module lazily (`await import(...)`), the test file also imports it
   statically, so its transform happens at collection, outside every test's
