@@ -134,7 +134,7 @@ Next renders the root not-found slot inside the layout, so its code is part of e
 A dialog, panel or view that renders only behind an open flag or a tab is loaded with
 `next/dynamic` (`ssr: false`), the way the editor's Dashboard page and Sheets host already are.
 The Explorer's Settings and move picker, and every telemetry dashboard view but the first, load
-this way. Where switching to one must stay instant, its code is fetched once the page is idle
+this way. A document's history, opened from its menu, comes with the first one opened (`lib/lazy-part.tsx`). Where switching to one must stay instant, its code is fetched once the page is idle
 (the telemetry dashboard), unless the browser asks to save data (`navigator.connection.saveData`, the Save-Data
 setting): then nothing is fetched ahead, and each view loads when it is opened, its skeleton holding its place.
 
