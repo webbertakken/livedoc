@@ -191,8 +191,8 @@ export class FileObjects {
     const length = dict.get('Length');
     // A length written elsewhere is that object's, and is read as a number alone.
     const said = length instanceof Ref ? this.numberAt(length.object) : length;
-    const least = typeof said === 'number' && said > 0 ? from + said : from;
-    const end = endOfStream(bytes, Math.min(least, bytes.length));
+    const least = Math.min(typeof said === 'number' && said > 0 ? from + said : from, bytes.length);
+    const end = endOfStream(bytes, least);
     this.budget.step(end - least);
     return bytes.subarray(from, end);
   }

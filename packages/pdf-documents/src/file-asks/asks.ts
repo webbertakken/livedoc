@@ -65,6 +65,9 @@ const most = (costs: readonly Cost[]): Cost => ({
   work: greatest(costs.map((cost) => cost.work)),
 });
 
+/** `cost`, `count` times. None of what has no end is nothing: as a product it is no number, which passes every ceiling. */
+const times = (count: number, cost: number): number => (count > 0 ? count * cost : 0);
+
 const number = (value: Value | undefined): number => (typeof value === 'number' ? value : 0);
 
 class Counting {
@@ -367,7 +370,7 @@ class Counting {
     const bits = number(file.one(dict.get('BitsPerComponent'))) || 1;
     const bytes = Math.max(1, (bits * colours.each) / 8);
     const slow = filters.some(({ filter }) => SLOW_PICTURES.has(filter)) ? SLOW_PICTURE_BYTE : 1;
-    let work = pixels * (bytes * slow + colours.steps);
+    let work = times(pixels, bytes * slow + colours.steps);
     if (withMasks)
       for (const key of ['SMask', 'Mask'])
         for (const mask of file.every(dict.get(key)))
@@ -442,7 +445,7 @@ class Counting {
             const bytes = greatest(
               this.file.writings(value.object).map((one) => this.file.unpacked(one).length),
             );
-            work = bytes * (MESH_BYTE + steps);
+            work = times(bytes, MESH_BYTE + steps);
           }
           return [{ content: 0, paints: 1, work }];
         }),
@@ -587,23 +590,24 @@ class Counting {
     let content = own.bytes;
     let paints = own.paints;
     let work = own.bytes * BYTE + own.paints * PAINT + inline;
-    for (const [form, times] of own.drawn) {
+    for (const [form, drawn] of own.drawn) {
       const cost = this.costOf(form, depth + 1);
-      content += cost.content * times;
-      paints += cost.paints * times;
-      work += cost.work * times;
+      content += times(drawn, cost.content);
+      paints += times(drawn, cost.paints);
+      work += times(drawn, cost.work);
     }
     for (const [font, characters] of own.glyphs) {
       const cost = this.costOf(font, depth + 1);
       content += cost.content;
-      work += cost.work * characters;
+      work += times(characters, cost.work);
     }
     for (const uses of [own.patterns, own.shadings])
-      for (const [use, times] of uses) work += this.costOf(use, depth + 1).work * times;
+      for (const [use, painted] of uses) work += times(painted, this.costOf(use, depth + 1).work);
     for (const [mask, under] of own.masked) {
-      let times = under.paints;
-      for (const [form, drawn] of under.drawn) times += this.costOf(form, depth + 1).paints * drawn;
-      work += (this.costOf(mask, depth + 1).work + PAGE_PIXELS) * times;
+      let painted = under.paints;
+      for (const [form, drawn] of under.drawn)
+        painted += times(drawn, this.costOf(form, depth + 1).paints);
+      work += times(painted, this.costOf(mask, depth + 1).work + PAGE_PIXELS);
     }
     this.budget.hold('page-content', content);
     return { content, paints, work };

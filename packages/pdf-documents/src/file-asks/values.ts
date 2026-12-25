@@ -15,13 +15,11 @@ export class Ref {
     this.object = object;
   }
 }
-/** A string as it lies in the file, its delimiters left off; read only where it is asked for. */
+/** A string as it lies in the file, its delimiters left off and its escapes not undone. */
 export class RawString {
   readonly bytes: Uint8Array;
-  readonly hex: boolean;
-  constructor(bytes: Uint8Array, hex: boolean) {
+  constructor(bytes: Uint8Array) {
     this.bytes = bytes;
-    this.hex = hex;
   }
 }
 export type Dict = ReadonlyMap<string, Value>;
@@ -163,12 +161,12 @@ export class ValueReader {
     if (byte === SLASH) return new Name(this.name());
     if (byte === OPEN) {
       const start = this.at;
-      return new RawString(bytes.subarray(start, this.skipString()), false);
+      return new RawString(bytes.subarray(start, this.skipString()));
     }
     if (byte === LESS) {
       if (bytes[this.at] !== LESS) {
         const start = this.at;
-        return new RawString(bytes.subarray(start, this.skipHexString()), true);
+        return new RawString(bytes.subarray(start, this.skipHexString()));
       }
       this.at += 1;
       return depth < DEPTH_MAX ? this.dict(depth + 1) : null;
@@ -270,41 +268,4 @@ export function latin(bytes: Uint8Array, start: number, end: number): string {
   let text = '';
   for (let at = start; at < end; at += 1) text += String.fromCharCode(bytes[at]!);
   return text;
-}
-
-/** The bytes a string holds, where they are asked for: hex pairs read, escapes undone. */
-export function stringBytes({ bytes, hex }: RawString): Uint8Array {
-  const out: number[] = [];
-  if (hex) {
-    let high = -1;
-    for (const byte of bytes) {
-      const digit = hexDigit(byte);
-      if (digit < 0) continue;
-      if (high < 0) high = digit;
-      else {
-        out.push(high * 16 + digit);
-        high = -1;
-      }
-    }
-    if (high >= 0) out.push(high * 16);
-    return Uint8Array.from(out);
-  }
-  const ESCAPES: Readonly<Record<string, number>> = { n: 10, r: 13, t: 9, b: 8, f: 12 };
-  for (let at = 0; at < bytes.length; at += 1) {
-    const byte = bytes[at]!;
-    if (byte !== BACKSLASH) {
-      out.push(byte);
-      continue;
-    }
-    const next = bytes[++at] ?? BACKSLASH;
-    if (next >= 0x30 && next <= 0x37) {
-      let code = next - 0x30;
-      for (let more = 0; more < 2 && bytes[at + 1]! >= 0x30 && bytes[at + 1]! <= 0x37; more += 1)
-        code = code * 8 + bytes[++at]! - 0x30;
-      out.push(code & 0xff);
-    } else if (next === CR || next === LF) {
-      if (next === CR && bytes[at + 1] === LF) at += 1;
-    } else out.push(ESCAPES[String.fromCharCode(next)] ?? next);
-  }
-  return Uint8Array.from(out);
 }
