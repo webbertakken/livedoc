@@ -45,6 +45,21 @@ describe('the work of a changeset', () => {
     expect(ms).toBeLessThan(cpuBudgetMs(2500));
   });
 
+  it('ends where a frame and the frame it lies in both grow for a new box', () => {
+    const { tab } = apply(
+      [
+        shape('outer', { shape: 'frame', y: 200, width: 300, height: 300 }),
+        shape('inner', { shape: 'frame', x: 50, y: 200, width: 250, height: 150 }),
+        shape('b', { x: 50, y: 150, width: 200, height: 150 }),
+      ],
+      ['add square id=z label="next" right-of:b'],
+    );
+    const at = (id: string) =>
+      tab.elements.find((el) => el.id === id) as { x: number; y: number; width: number };
+    expect(at('z').x).toBeGreaterThanOrEqual(at('b').x + at('b').width);
+    expect(at('inner').x + at('inner').width).toBeGreaterThan(at('z').x + at('z').width);
+  });
+
   it('finds a free slot in a vast frame without trying every spot in it', () => {
     const vast = { width: 200_000, height: 200_000 };
     const { ms, tab } = apply(

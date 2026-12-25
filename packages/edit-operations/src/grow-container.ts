@@ -112,7 +112,7 @@ export function growContainer(
       : {}),
   };
   state.log('[edit-ops] grow-container', { operation, shifted: moved.size });
-  growScope(state, scope, [container.id, ...moved], operation, settled);
+  growScope(state, scope, [container.id, ...moved], operation, new Set([...settled, held]));
 }
 
 // The container holding a grown one, grown in turn to hold it and what it moved on with HOLD_PAD, when either now
@@ -127,6 +127,9 @@ function growScope(
   const parent = scope ? state.byId.get(scope) : undefined;
   if (!parent || parent.type === 'arrow' || !isContainer(parent) || state.locked.has(parent.id))
     return;
+  // Two frames that lie over each other would make room for each other without end: one that has grown or moved on in
+  // this chain has its place.
+  if (settled.has(parent.id)) return;
   let [x, y] = [parent.x, parent.y];
   let [right, bottom] = [parent.x + parent.width, parent.y + parent.height];
   // A carried arrow has no box: only boxes count.

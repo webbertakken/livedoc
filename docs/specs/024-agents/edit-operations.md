@@ -345,6 +345,8 @@ The code cites each by its id.
   point, has a holder chain reaching the moved container; pinned ends follow their elements (default).
 - **EO52** How far make room reaches past b's container: Outward: the grown container makes room beyond its old far edge
   in its own holder, and so on up; a mind node holds but does not grow (default).
+  Each container grows once for a box that lands, and that box stays where it was placed: two frames that lie over each
+  other would otherwise make room for each other without end.
 - **EO53** Arrow style after `layout` or `wrap tidy`: `straight`, as the shared `reanchorArrow` sets it for every
   layout, printed as a change (default).
 - **EO54** How the MCP's `ops` mode names an element: The element its `elementId` resolves to (an id or a ref), by the
