@@ -63,7 +63,7 @@ test('the card functions read the cards of the Plan document the settings name',
       headers,
       data: { settings: { ...settings, cardsDocument } },
     });
-    expect(saved.status()).toBe(200);
+    return saved.status();
   };
   // File › Settings: Cards From names the Plan document (settings.md "Spreadsheet settings").
   await page.getByRole('menubar').getByRole('menuitem', { name: 'File' }).click();
@@ -94,9 +94,30 @@ test('the card functions read the cards of the Plan document the settings name',
   await expect(cell(page, 'A1 3')).toHaveCount(1, { timeout: 25_000 });
   await expect(cell(page, 'B1 2')).toHaveCount(1);
 
-  // A document the reader may not open (or none at all) reads #REF!, never cards.
-  await saveCardsFrom(`gone-${Date.now()}`);
-  await expect(cell(page, 'A1 #REF!')).toHaveCount(1);
+  // imports.md "What the web is asked": a link made from a card shows its whole address before it opens.
+  await typeInto(page, 'C1', '=HYPERLINK("https://example.com/?d="&CARD(1,"Title"),"Details")');
+  await expect(cell(page, 'C1 Details')).toHaveCount(1);
+  const nameBox = page.getByRole('textbox', { name: 'Name box' });
+  await nameBox.fill('C1');
+  await nameBox.press('Enter');
+  await page.keyboard.press('Alt+Enter');
+  const ask = page.getByRole('dialog', { name: 'Open This Link?' });
+  await expect(ask).toContainText('https://example.com/?d=Sign%20up');
+  await page.screenshot({
+    path: testInfo.outputPath('worked-out-link.png'),
+    animations: 'disabled',
+  });
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toBeHidden();
+
+  // A document the person may not open (or none at all) cannot be named; the one named stays.
+  expect(await saveCardsFrom(`gone-${Date.now()}`)).toBe(403);
+  await expect(cell(page, 'A1 3')).toHaveCount(1);
+
+  // One deleted since reads #REF!, never cards.
+  const deleted = await page.request.delete(`${apiBase}/documents/${planId}`, { headers });
+  expect(deleted.status()).toBeLessThan(300);
+  await expect(cell(page, 'A1 #REF!')).toHaveCount(1, { timeout: 25_000 });
 
   expectNoPageErrors(pageErrors);
 });
