@@ -582,13 +582,21 @@ export async function pooled<T>(tasks: (() => Promise<T>)[], limit: number): Pro
 // One drain: at most DRAIN_TABS tab units and the document unit, PUSH_CONCURRENCY batches at once. Never throws for a
 // unit: a failed unit keeps its keys (logged) and is counted in `failed`, so the room retries later.
 export async function drainOutbox(env: DocumentEnv, documentId: string): Promise<DrainResult> {
-  const all = (
-    await env.DOCUMENT_DB.prepare(
-      'SELECT id, kind, key FROM outbox WHERE document_id = ? ORDER BY id',
-    )
-      .bind(documentId)
-      .all<OutboxRow>()
-  ).results;
+  const db = env.DOCUMENT_DB;
+  const owed = await db.prepare('SELECT 1 AS one FROM outbox LIMIT 1').first<{ one: number }>();
+  if (!owed) return { keys: 0, units: 0, failed: 0, more: false };
+  // Read and marked as read together: a key written from here on is queued anew (outbox-trigger.ts), so it outlives
+  // the delete below.
+  const [read] = await db.batch<OutboxRow>([
+    db
+      .prepare('SELECT id, kind, key FROM outbox WHERE document_id = ? ORDER BY id')
+      .bind(documentId),
+    db.prepare(
+      `INSERT INTO outbox_taken (one, up_to) SELECT 1, MAX(id) FROM outbox WHERE true
+       ON CONFLICT (one) DO UPDATE SET up_to = excluded.up_to`,
+    ),
+  ]);
+  const all = read!.results;
   if (all.length === 0) return { keys: 0, units: 0, failed: 0, more: false };
   const tabs = all.filter((r) => r.kind === 'tab');
   const taken = new Set(tabs.slice(0, DRAIN_TABS).map((r) => r.id));
