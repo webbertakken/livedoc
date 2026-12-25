@@ -83,7 +83,8 @@ const refused = (path: string, reason: string, status: number): Response => {
 
 // The body's bytes, counted as they come, or null once there are more than the most: a request need not say its length.
 async function readAtMost(request: Request, most: number): Promise<Uint8Array<ArrayBuffer> | null> {
-  const reader = request.body?.getReader();
+  const body: ReadableStream<Uint8Array> | null = request.body;
+  const reader = body?.getReader();
   const read = new Uint8Array(most);
   let length = 0;
   while (reader) {
