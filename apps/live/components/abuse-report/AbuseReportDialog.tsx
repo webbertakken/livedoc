@@ -190,6 +190,7 @@ export function AbuseReportDialog({
           string,
           string
         >,
+      shareCode: place.shareCode,
     });
     if (result.kind === 'failed') {
       setPhase({ kind: 'editing', error: FAILURES[result.reason] });

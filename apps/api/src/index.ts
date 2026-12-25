@@ -378,6 +378,9 @@ async function routeApiRequest(
     });
     if (!ok.success) return rateLimited();
   }
+  // Whether a report of abuse may lead to its sender stands in its body, so nothing before its route notes who sends it
+  // (docs/specs/016-platform/abuse-reports.md "A report without a name"): it counts for its network.
+  const isAbuseReport = segments[1] === 'abuse-reports';
   if (
     isWrite &&
     url.pathname !== '/api/events' &&
@@ -392,14 +395,16 @@ async function routeApiRequest(
     // A caller with no identity yet (minting a guest id) is keyed on its
     // network, not one global 'anonymous' bucket every new visitor shares.
     // A workbench session's writes key on the session (WB10), apart from its owner's own app use.
-    const key = tokenAuth
-      ? `token:${tokenAuth.tokenId}`
-      : workbench
-        ? `workbench:${workbench.sessionId}`
-        : (resolveOwner() ?? `anonymous:${clientRateKey(request)}`);
+    const key = isAbuseReport
+      ? `anonymous:${clientRateKey(request)}`
+      : tokenAuth
+        ? `token:${tokenAuth.tokenId}`
+        : workbench
+          ? `workbench:${workbench.sessionId}`
+          : (resolveOwner() ?? `anonymous:${clientRateKey(request)}`);
     // A guest's by his network too, but for a caller whose key is his network already.
     const limited =
-      verifiedAccountId || !resolveOwner()
+      verifiedAccountId || !resolveOwner() || isAbuseReport
         ? await isWriteRateLimited(env, key)
         : await isCallerLimited({ env, request }, env.WRITE_RATE_LIMITER, { name: '', id: key });
     if (limited) return rateLimited();
@@ -407,13 +412,15 @@ async function routeApiRequest(
   // Whoever asks pays for what this writes, and a change past his ceiling for the day is refused here, whole, before any
   // of it runs (docs/specs/016-platform/written-rows.md "Ceilings").
   if (rows) {
-    rows.isPaidBy(await payerOf(env, request, verifiedAccountId, Date.now()));
+    rows.isPaidBy(
+      await payerOf(env, request, isAbuseReport ? null : verifiedAccountId, Date.now()),
+    );
     await rows.open();
   }
   // What a guest adds counts for their network (docs/specs/016-platform/kept-bytes.md "Guests"). A share link's id is
   // not proven, so it never changes the network of a guest already known.
   const guest = !sessionAccountId && !tokenAuth && !workbench ? resolveOwner() : null;
-  if (guest && (isWrite || segments[1] === 'share')) {
+  if (guest && !isAbuseReport && (isWrite || segments[1] === 'share')) {
     const proven = OWNER_SCOPED_SEGMENTS.has(segments[1] ?? '');
     await noteGuestNetwork(env, request, { id: guest, proven }, Date.now());
   }

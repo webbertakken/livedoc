@@ -3,12 +3,18 @@
 // Reason, Location, Tab, Selection, Notifier, Email, Identity and Good faith fields of the Abuse Report card type,
 // found by label. Decision is the operator's. Pure, so a refile makes the same card.
 import type { ItemFields, ItemTypeDef } from '@livedoc/items';
-import { abuseReasonLabel, type AbuseReason, type AbuseReportSelection } from './abuse-report';
+import {
+  abuseReasonLabel,
+  isUnnamedAbuseReport,
+  type AbuseReason,
+  type AbuseReportSelection,
+} from './abuse-report';
 import { reporterLine, type BugReporter } from './bug-report-card';
 import { findTypeLabelled, reportCard } from './report-card';
 
 export const ABUSE_REPORT_TYPE_LABEL = 'Abuse Report';
 
+const NOBODY: BugReporter = { kind: 'anonymous', id: null };
 const ANONYMOUS_EMAIL = 'Anonymous (child sexual abuse material)';
 const UNTITLED = 'Untitled document';
 
@@ -57,7 +63,10 @@ export function abuseReportCard(
         },
         { label: 'Notifier', value: filing.name },
         { label: 'Email', value: filing.email ?? ANONYMOUS_EMAIL },
-        { label: 'Identity', value: reporterLine(filing.identity) },
+        {
+          label: 'Identity',
+          value: reporterLine(isUnnamedAbuseReport(filing) ? NOBODY : filing.identity),
+        },
         { label: 'Good faith', value: 'Confirmed' },
       ],
     },

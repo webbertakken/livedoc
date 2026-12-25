@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ABUSE_REPORT_LIMITS } from '@livedoc/api-schema';
 import { listItems } from '../db';
 import { seedAbuseBoard, seedBugTracker } from '../bug-reports/test-bug-tracker';
@@ -324,4 +324,80 @@ describe('POST /api/abuse-reports', () => {
     });
     expect((await cards())[0]?.fields['description']).toContain(`Guest \`${OTHER}\``);
   });
+});
+
+// docs/specs/016-platform/abuse-reports.md "A report without a name"
+describe('a report of child sexual abuse material without a name and an email', () => {
+  const ACCOUNT = 'user_ann';
+  const unnamed = (extra: Record<string, unknown> = {}) =>
+    report({ reason: 'child-abuse', name: undefined, email: undefined, ...extra });
+  const senders = [
+    ['an account', { verifiedAccountId: ACCOUNT }],
+    ['a guest', {}],
+  ] as const;
+  const logged = () =>
+    JSON.stringify(
+      [console.info, console.warn, console.error, console.log].flatMap(
+        (log) => vi.mocked(log).mock.calls,
+      ),
+    );
+  const namesNobody = (text: string) => {
+    expect(text).not.toContain(ACCOUNT);
+    expect(text).not.toContain(GUEST);
+  };
+
+  beforeEach(() => {
+    for (const level of ['info', 'warn', 'error', 'log'] as const)
+      vi.spyOn(console, level).mockImplementation(() => {});
+    db.sql.exec("UPDATE documents SET owner_id = 'acct_other' WHERE id = 'doc_1'");
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each(senders)(
+    'holds nothing that leads to %s: card, log and limiter',
+    async (_who, sender) => {
+      const res = await post(unnamed({ documentId: 'doc_2' }), {
+        ...sender,
+        headers: { 'X-Share-Code': 'VIEW2', Cookie: 'better-auth.session_token=abc' },
+      });
+      expect(res.status).toBe(201);
+      const [card] = await cards();
+      expect(card?.fields['f-loc']).toBe('https://docs.nu/document/doc_2?s=VIEW2');
+      expect(card?.fields['description']).toContain('Identity:\nAnonymous');
+      namesNobody(JSON.stringify(card));
+      namesNobody(logged());
+      expect(limiterKeys).toEqual(['abuse-ip:203.0.113.0/24']);
+    },
+  );
+
+  it.each(senders)('stores nothing that leads to %s', async (_who, sender) => {
+    db.sql.exec("DELETE FROM documents WHERE id = 'abuse'");
+    expect((await post(unnamed({ documentId: 'doc_2' }), sender)).status).toBe(202);
+    const [row] = storedRows();
+    expect(row).toMatchObject({ owner_id: null, notifier_kind: 'anonymous' });
+    namesNobody(JSON.stringify(row));
+  });
+
+  // Whoever may open it is known by the credentials the report leaves out.
+  it('is taken whether or not its sender shows a right to the document, and answers alike', async () => {
+    const there = await post(unnamed());
+    const gone = await post(unnamed({ documentId: 'doc_nowhere' }));
+    expect([there.status, gone.status]).toEqual([201, 201]);
+    expect((await cards()).map((card) => card.fields['title'])).toEqual([
+      'Child sexual abuse material: Quarterly notes',
+      'Child sexual abuse material: Document not found',
+    ]);
+  });
+
+  it.each([{ name: 'Ann' }, { email: 'ann@example.com' }])(
+    'keeps the identity with %o',
+    async (given) => {
+      await post(unnamed({ documentId: 'doc_2', ...given }), {
+        headers: { 'X-Share-Code': 'VIEW2' },
+      });
+      expect((await cards())[0]?.fields['description']).toContain(`Identity:\nGuest \`${GUEST}\``);
+    },
+  );
 });

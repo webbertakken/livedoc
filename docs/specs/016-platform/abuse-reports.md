@@ -67,20 +67,38 @@ deployment sends email, "We have sent a confirmation to <email>." Focus moves to
 **On failure** the form keeps every field and says: "You have sent several reports just now. Try again later." for
 `429`; otherwise "Sending failed. Please try again."
 
+## A report without a name
+
+A report of Child sexual abuse material whose name and email are both empty leads to nobody (`isUnnamedAbuseReport`).
+
+- **The request** carries no session, no guest id, no cookie and no referrer.
+  It carries the share code the document was opened by, which leads to the document.
+- **The api** decides by the report's reason, name and email, so a credential that comes along all the same is not read.
+- **The card** says Identity "Anonymous", the store keeps no owner, and no log line names one.
+- **The limits** count it by its network alone. The api's general limits count every report of abuse so, since they come
+  before the body is read.
+- It shows no right to the document, so none is asked: it is filed on the document it names, and the answer is the same
+  when there is no such document (the card then says "Document not found").
+- With a name or an email the report keeps the identity.
+
+A share link carries no name of whom it was made for, so its code never leads to one person by itself.
+Whoever made a link for a single person knows whom they gave it to.
+
 ## Filing
 
-`POST /api/abuse-reports`, with the browser's identity as every api call:
+`POST /api/abuse-reports`, with the browser's identity as every api call, but for [a report without a
+name](#a-report-without-a-name):
 
 1. Refuses where the deployment takes none (`404 not_enabled`), any method but `POST` (`405`), a body over 64 KB
    (`413`).
 2. **Rate**: per network and per notifier (director): the `ABUSE_REPORT_RATE_LIMITER` binding, 3 a minute keyed
-   `abuse-ip:<network>` and again keyed `abuse-owner:<owner id>` when the request has one (D668); over either, `429
+   `abuse-ip:<network>` and again keyed `abuse-owner:<owner id>` when the report names its sender (D668); over either, `429
 rate_limited` with `Retry-After: 60`. Absent binding: no limit, logged once per request.
 3. **Parses** (`parseAbuseReportSubmission`): the document id must name a document, the tab id a tab of it when given,
    the selection two non-negative integers in order; the reason one of the list; the explanation, name, email and
    statement as the form asks (the name and email may be absent only for Child sexual abuse material; the statement
    must be `true`). Any other field is dropped. A refused body is `400 invalid_abuse_report`.
-4. The document must exist (`404 document_not_found` otherwise, the same answer for a document the notifier cannot
+4. The document of a report with a name must exist (`404 document_not_found` otherwise, the same answer for a document the notifier cannot
    see, so a report never tells whether an id exists); its content is never read.
 5. **Files** it as a bug report is filed (the room's item store, the same write), on the Abuse Reports board: an
    **Abuse Report** card in the first column of the first live board on the configured tab that takes that type.

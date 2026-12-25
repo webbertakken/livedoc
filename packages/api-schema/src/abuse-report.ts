@@ -24,6 +24,18 @@ export type AbuseReason = (typeof ABUSE_REPORT_REASONS)[number]['id'];
 // The reason a report may be sent without a name and email.
 export const ANONYMOUS_ABUSE_REASON: AbuseReason = 'child-abuse';
 
+/**
+ * Whether a report is sent without a name (docs/specs/016-platform/abuse-reports.md "A report without a name"): then
+ * nothing of it, in the request, on the card, in the store or in a log, may lead to who sent it.
+ */
+export function isUnnamedAbuseReport(report: {
+  reason: AbuseReason;
+  name?: string;
+  email?: string;
+}): boolean {
+  return report.reason === ANONYMOUS_ABUSE_REASON && !report.name && !report.email;
+}
+
 // Every bound a report is held to (D669; the name, the email as RFC 5321 bounds an address; the body).
 export const ABUSE_REPORT_LIMITS = {
   explanationMin: 20,

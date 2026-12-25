@@ -7,7 +7,7 @@ import { guestSignatureEnforced } from '../auth/guest-rest';
 import { verifyOwnerId } from '../auth/owner-signature';
 import type { RouteContext } from '../routes/context';
 
-const ANONYMOUS: BugReporter = { kind: 'anonymous', id: null };
+export const ANONYMOUS: BugReporter = { kind: 'anonymous', id: null };
 
 export async function resolveReportSender(ctx: RouteContext, log: string): Promise<BugReporter> {
   if (ctx.verifiedAccountId) return { kind: 'account', id: ctx.verifiedAccountId };

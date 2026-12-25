@@ -6,6 +6,7 @@ import {
   ABUSE_REPORT_LIMITS,
   abuseReportReference,
   documentPath,
+  isUnnamedAbuseReport,
   parseAbuseReportSubmission,
   type AbuseReportFiledResponse,
   type AbuseReportFiling,
@@ -20,7 +21,7 @@ import { appBaseUrl, emailEnabled, sendEmail } from '../email/client';
 import { json } from '../responses';
 import { parseReportJson, readReportBody } from '../reports/body';
 import { fileReport } from '../reports/file';
-import { resolveReportSender } from '../reports/sender';
+import { ANONYMOUS, resolveReportSender } from '../reports/sender';
 import { gateRead, shareCodeOf, type RouteContext } from '../routes/context';
 import { ABUSE_REPORT_RETRY_AFTER_SECONDS, abuseReportAllowed } from './rate';
 
@@ -51,6 +52,15 @@ async function documentNameFor(
   return doc.name;
 }
 
+// An unnamed report shows no right to the document, so none is asked: it is filed on whatever document it names, and
+// its sender is answered alike whether that exists or not.
+async function reportedDocumentName(
+  ctx: RouteContext,
+  { documentId }: AbuseReportSubmission,
+): Promise<string> {
+  return (await getDocument(ctx.env, documentId))?.name ?? 'Document not found';
+}
+
 // The receipt by email (Art. 16(4)) where an address was given and the deployment sends email; best-effort.
 async function emailReceipt(
   ctx: RouteContext,
@@ -79,21 +89,27 @@ export async function submitAbuseReport(ctx: RouteContext): Promise<Response> {
     console.info(`${LOG} report.refused`, { problem: 'too_large' });
     return text;
   }
-  const identity = await resolveReportSender(ctx, LOG);
+  // Read before anything asks who sends it: a report without a name is nobody's, whatever came along with it
+  // (docs/specs/016-platform/abuse-reports.md "A report without a name"). One that does not parse is not known to
+  // have a name either.
+  const parsed = parseAbuseReportSubmission(parseReportJson(text));
+  const unnamed = !parsed.ok || isUnnamedAbuseReport(parsed.submission);
+  const identity = unnamed ? ANONYMOUS : await resolveReportSender(ctx, LOG);
   if (!(await abuseReportAllowed(ctx, identity.id)))
     return json(
       { error: 'rate_limited' },
       { status: 429, headers: { 'Retry-After': String(ABUSE_REPORT_RETRY_AFTER_SECONDS) } },
     );
 
-  const parsed = parseAbuseReportSubmission(parseReportJson(text));
   if (!parsed.ok) {
     console.info(`${LOG} report.refused`, { problem: parsed.problem });
     return json({ error: 'invalid_abuse_report', problem: parsed.problem }, { status: 400 });
   }
   const { submission } = parsed;
   const seen = { reason: submission.reason, documentId: submission.documentId };
-  const documentName = await documentNameFor(ctx, submission);
+  const documentName = unnamed
+    ? await reportedDocumentName(ctx, submission)
+    : await documentNameFor(ctx, submission);
   if (documentName === null) {
     console.info(`${LOG} report.refused`, { problem: 'document_not_found', ...seen });
     return documentNotFound();
