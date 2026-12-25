@@ -20,7 +20,7 @@ const RATIO_CEILING = 8;
 const RUNS = 3;
 // The container order pass is a few milliseconds a run: under a loaded machine's coverage run, the best of three
 // still caught a pause (a ratio of 8.3 where linear reads 4); the best of five does not.
-const ORDER_RUNS = 5;
+const ORDER_RUNS = 25;
 // Passes a run of a sub-millisecond step makes, so the run is long enough to time.
 const PASSES = 10;
 // How many times more targets the larger run notes.
