@@ -73,4 +73,17 @@ describe('the work of a changeset', () => {
     const z = tab.elements.find((el) => el.id === 'z') as { y: number };
     expect(z.y).toBeGreaterThanOrEqual(vast.height - 400);
   });
+
+  it('puts a box moved into a full frame clear of what the frame holds', () => {
+    const { tab } = apply(
+      [
+        shape('f', { shape: 'frame', width: 300, height: 200 }),
+        shape('full', { x: 10, y: 40, width: 280, height: 150 }),
+        shape('b', { x: 900, y: 900 }),
+      ],
+      ['move b inside:f'],
+    );
+    const b = tab.elements.find((el) => el.id === 'b') as { y: number };
+    expect(b.y).toBeGreaterThanOrEqual(190);
+  });
 });
