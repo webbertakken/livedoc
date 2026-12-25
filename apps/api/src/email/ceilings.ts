@@ -36,6 +36,12 @@ export const TYPED_EMAILS_PER_SENDER_PER_DAY = 60;
 export const TYPED_EMAILS_PER_MAILBOX_PER_DAY = 3;
 export const TYPED_EMAILS_PER_MAILBOX_PER_MONTH = 8;
 
+// Per mailbox of an account, whoever causes the email: a tenth of what all of them share, so ten accounts together
+// still leave the others theirs, and never fewer than the floor where the provider sends few. Three hours at the
+// hourly cap of document notices (TEXT_DOCUMENT_NOTICE_EMAILS_PER_HOUR) fit. Safe range: 0.02 to 0.05, and 5 to 20.
+export const ACCOUNT_MAILBOX_SHARE = 0.035;
+export const ACCOUNT_MAILBOX_FLOOR = 10;
+
 /** The emails a day the provider sends for this deployment. */
 export const emailDailyLimit = (env: Pick<Env, 'EMAIL_DAILY_LIMIT'>): number =>
   parsePositiveCap(env.EMAIL_DAILY_LIMIT) ?? EMAIL_DAILY_LIMIT_DEFAULT;
@@ -54,7 +60,10 @@ export function emailLimits(
     per: 'day',
     most: shareOf(daily, BEST_EFFORT_SHARE),
   };
-  if (from === 'account') return [everyEmail];
+  if (from === 'account') {
+    const most = Math.max(ACCOUNT_MAILBOX_FLOOR, shareOf(daily, ACCOUNT_MAILBOX_SHARE));
+    return [{ name: `account-mailbox:${mailboxOf(to)}`, per: 'day', most }, everyEmail];
+  }
   const mailbox = `typed-mailbox:${mailboxOf(to)}`;
   const sender = `typed-sender:${from.typedBy}`;
   return [
