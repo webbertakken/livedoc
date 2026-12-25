@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { isEmailAddress } from './email-address';
 
 describe('isEmailAddress', () => {
-  it.each(['ada@example.com', 'a.b+c@mail.example.org', "o'neil@example.com", 'ada@müller.example'])(
-    'takes %s',
-    (email) => {
-      expect(isEmailAddress(email)).toBe(true);
-    },
-  );
+  it.each([
+    'ada@example.com',
+    'a.b+c@mail.example.org',
+    "o'neil@example.com",
+    'ada@müller.example',
+  ])('takes %s', (email) => {
+    expect(isEmailAddress(email)).toBe(true);
+  });
 
   it.each([
     'ada',
