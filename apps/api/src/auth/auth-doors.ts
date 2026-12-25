@@ -1,6 +1,7 @@
 // The doors into better-auth (docs/specs/014-identity/auth-and-guest-access.md "What sign-in accepts"): only the paths
 // the app uses answer, each takes only the fields the app sends, and every field has a length. So a stranger decides
 // the size of nothing that sign-in keeps, and a new version of better-auth opens nothing by itself.
+import { bytesUpTo } from '../request-body';
 import { isProfilePictureUrl, MAX_PARTICIPANT_NAME_LEN } from '@livedoc/api-schema';
 import { json, notFound } from '../responses';
 
@@ -74,25 +75,6 @@ const refused = (path: string, reason: string, status: number): Response => {
   return json({ code: 'BAD_REQUEST', message: 'This request cannot be read.' }, { status });
 };
 
-// The body's bytes, counted as they come, or null once there are more than the most: a request need not say its length.
-async function readAtMost(request: Request, most: number): Promise<Uint8Array<ArrayBuffer> | null> {
-  const body: ReadableStream<Uint8Array> | null = request.body;
-  const reader = body?.getReader();
-  const read = new Uint8Array(most);
-  let length = 0;
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (length + value.length > most) {
-      await reader.cancel();
-      return null;
-    }
-    read.set(value, length);
-    length += value.length;
-  }
-  return read.slice(0, length);
-}
-
 function fieldsOf(bytes: Uint8Array): Record<string, unknown> | null {
   if (bytes.length === 0) return {};
   try {
@@ -113,7 +95,7 @@ export async function throughAuthDoor(request: Request): Promise<Request | Respo
   const path = new URL(request.url).pathname.replace(/\/+$/, '').slice(AUTH_BASE.length);
   if (request.method === 'GET') return READS.has(path) ? request : notFound();
   if (request.method !== 'POST' || !Object.hasOwn(WRITES, path)) return notFound();
-  const bytes = await readAtMost(request, AUTH_BODY_MAX_BYTES);
+  const bytes = await bytesUpTo(request.body, AUTH_BODY_MAX_BYTES);
   if (bytes === null) return refused(path, 'too_long', 413);
   const sent = fieldsOf(bytes);
   if (sent === null) return refused(path, 'not_json', 400);

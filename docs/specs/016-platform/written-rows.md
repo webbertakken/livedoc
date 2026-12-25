@@ -16,7 +16,8 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 ## Who pays
 
-- A guest pays by network (`clientNetwork`: an IPv4 `/24`, an IPv6 `/56`), whatever guest ids it holds.
+- A guest pays by network (`clientDayNetwork`: an IPv4 `/24`, an IPv6 `/48`), whatever guest ids it holds.
+- A home or a free tunnel often holds a whole IPv6 `/48`, so anything narrower would be many networks for one stranger.
 - A person signed in, an API token and a workbench session pay by the account.
 - An account younger than 7 days is a `new-account`.
 - The owner of the Bug Tracker (`BUG_REPORT_DOCUMENT_ID`) is the `operator`, whom no ceiling stops.
@@ -184,6 +185,7 @@ Two designs were weighed:
 
 - Every limit that goes by a guest's id has one for his network beside it, as new ids cost nothing
   (`apps/api/src/caller-limit.ts`).
+- The network is the narrower one here (`clientNetwork`, an IPv6 `/56`): a mobile provider seats many people in a `/48`.
 - A network may make 3,000 changes, and as many reads of a kind, in a minute; 120 where the worker fetches elsewhere.
 
 ## Share roles

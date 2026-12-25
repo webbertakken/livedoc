@@ -33,6 +33,17 @@ export function clientNetwork(ip: string): string {
   return `${hextets.slice(0, 3).join(':')}:${hextets[3]!.slice(0, 2)}00::/56`;
 }
 
+/**
+ * The network whose day is counted (docs/specs/016-platform/written-rows.md "Who pays"): as `clientNetwork`, but an IPv6
+ * one by its /48. A home or a free tunnel often holds a whole /48, which is 256 of the /56 above, so by those one
+ * stranger could spend many networks' days. A limit by the minute keeps the narrower one: a mobile provider seats many
+ * people in a /48, and they do not all act in one minute's share.
+ */
+export function clientDayNetwork(ip: string): string {
+  const hextets = expandIpv6(ip.trim());
+  return hextets ? `${hextets.slice(0, 3).join(':')}::/48` : clientNetwork(ip);
+}
+
 // The eight four-digit hextets of an IPv6 address (an embedded IPv4 tail counts as two), or null when it is not one.
 export function expandIpv6(ip: string): string[] | null {
   if (!ip.includes(':')) return null;

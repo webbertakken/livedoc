@@ -5,12 +5,10 @@
 // @livedoc/document (isValidTab); these are the SIZE bounds a structurally
 // valid payload must also respect.
 
-// Outer bound on any request body, gated on Content-Length before dispatch so
-// a hostile payload that DECLARES its size never reaches a route's req.json().
-// It can only ever be that: the gate runs before the body is read, so there is
-// nothing to measure when the header is absent, and it deliberately fails open
-// there. The per-route caps are what actually bound an undeclared body — see
-// bodyExceedsCap at the bottom of this file.
+// Outer bound on any request body, held before dispatch: one that declares its
+// length is refused by it, unread, and one that does not is counted as it comes
+// (request-body.ts), so no route's req.json() ever takes in more. The per-route
+// caps below it are smaller — see bodyExceedsCap at the bottom of this file.
 export const MAX_BODY_BYTES = 8 * 1024 * 1024; // 8 MB
 
 // A single uploaded image's raw bytes (docs/specs/009-elements/images.md). Larger than MAX_BODY_BYTES,
