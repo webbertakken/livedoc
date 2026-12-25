@@ -1,8 +1,7 @@
 name: Preview
 
 # Builds a pull request's preview: one complete, isolated copy of docs.nu, at https://<branch>.preview.docs.nu
-# (docs/specs/016-platform/preview-deployments.md). This run follows the pull request's own files, so it holds no key:
-# it builds, and keeps the build. preview-deploy.yml, which GitHub takes from main, deploys it, and deletes the preview
+# (docs/specs/016-platform/preview-deployments.md). This run holds no key: it builds, and keeps the build. preview-deploy.yml, which GitHub takes from main, deploys it, and deletes the preview
 # once the pull request is closed. Pull requests from forks and Dependabot get no preview.
 on:
   pull_request:

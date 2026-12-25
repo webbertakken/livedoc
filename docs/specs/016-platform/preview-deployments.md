@@ -38,8 +38,8 @@ the check **Deploy preview**: deploying, answering or failed, with a link to its
 
 ## Built without a key
 
-A pull request's run follows the pull request's own files, so it holds no key
-([Secrets policy](../002-project-scope/secrets-policy.md#a-key-belongs-to-main)). A preview is made in two runs.
+A pull request's run holds no key ([Secrets policy](../002-project-scope/secrets-policy.md#a-key-belongs-to-main)), so a
+preview is made in two runs.
 
 1. **`preview.yml`, on the pull request, builds.** It builds every app, bundles each worker, and keeps the result as the
    artifact `preview-build`: per app its `wrangler.toml`, its bundled worker and its static files, and the api's
@@ -108,8 +108,8 @@ so that it can be withdrawn without stopping production.
 - On the account: Workers Scripts, D1 and Workers R2 Storage edit, plus Account Settings read.
 - On the `docs.nu` zone: DNS and Workers Routes edit, to attach and detach the preview hosts.
 
-That token can reach production's workers too, so it must stay on `main`. A preview makes new workers, and Cloudflare
-lets a token make one only when it may manage every worker of the account. The smallest token that cannot reach
+A preview makes new workers, and Cloudflare lets a token make one only when it may manage every worker of the account. So
+the preview's token is a strong key too, and belongs to `main`. The smallest token that cannot reach
 production is one of a second Cloudflare account, which has no `docs.nu` zone and so no `preview.docs.nu` hosts.
 
 ## Configuration lives in the file

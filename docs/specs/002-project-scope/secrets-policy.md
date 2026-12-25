@@ -29,13 +29,11 @@ The deploy workflow also **syncs** four of the worker secrets below from GitHub 
 
 ### A key belongs to main
 
-A workflow run on a branch follows the workflow files of that branch, and a secret of the repository is there for every
-run. So a key is a secret of an **environment**, and each environment accepts `main` alone.
+A key is a secret of an **environment**, never of the repository, and each environment accepts `main` alone.
 
 - **Every job that uses a key names its environment**: `production` or `preview`.
 - The two hold the same two names, `CF_API_TOKEN` and `CF_ACCOUNT_ID`, and may hold different tokens.
 - Every other secret belongs to `production`.
-- **No secret lies at the repository itself.**
 - **A run for a pull request has no key.** What needs one is done by a workflow GitHub takes from `main`
   (`workflow_run`), which treats whatever the pull request built as a stranger's file: it runs nothing of it
   ([Preview deployments](../016-platform/preview-deployments.md#built-without-a-key)).
