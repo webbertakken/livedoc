@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRESENCE_OP_KINDS, ROOM_OP_KINDS, type AccessLevel } from '@livedoc/api-schema';
+import { ROOM_OP_KINDS, type AccessLevel } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { roomNetwork, tabSeed } from '../test-room-network';
 import { PAYER_ROWS_PER_DAY } from './ceilings';
@@ -212,20 +212,5 @@ describe('a payer who may write', () => {
     const received = bea.heard.filter((f) => f.op?.kind === 'text-document');
     expect(received.map((f) => f.op!.update)).toEqual(updates.map((u) => base64OfBytes(u)));
     expect(stored()).toBe(before + 1);
-  });
-
-  it.each(['view', 'edit'] as const)('costs nothing by joining and looking (%s)', async (level) => {
-    const { net, seat, sleeps } = await room();
-    await sleeps();
-    const before = net.rows.used(GUEST);
-    const me = seat(level);
-    me.say({ kind: 'sync', epoch: 'e', lastSeq: 0 });
-    for (const kind of PRESENCE_OP_KINDS)
-      if (kind !== 'select' && kind !== 'poll-answer')
-        me.say({ kind: 'op', op: { kind, ...ABOUT } });
-    await vi.advanceTimersByTimeAsync(0);
-
-    expect(vi.getTimerCount()).toBe(0);
-    expect(net.rows.used(GUEST)).toBe(before);
   });
 });

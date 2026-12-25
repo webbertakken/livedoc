@@ -100,7 +100,6 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - It is kept on the payer's sessions, which outlive the room's sleep: a room forgets everything else it was told.
 - The first change taken after that moment has the room say so to all his pages in it (`writes-paused`, until 0), and
   they send what they kept.
-- Whoever joins, reads or points asks the counter nothing.
 
 ### What a room gathers
 

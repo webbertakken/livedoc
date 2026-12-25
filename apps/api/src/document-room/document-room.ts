@@ -776,6 +776,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     tabShowsAll = false,
     payer: string | null = null,
   ): void {
+    // Asked now, so the first change is judged by an answer.
+    this.rows.pausedUntil(Payer.read(payer) ?? Payer.unnamed);
     ws.serializeAttachment(
       newSessionAttachment(
         {
