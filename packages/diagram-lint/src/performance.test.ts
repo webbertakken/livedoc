@@ -81,8 +81,9 @@ describe('a tab whose elements lie on one heap', () => {
     expect(formatLintReport(report)).toContain('… the rest of this tab was not checked');
   });
 
-  it('does not count the crossings of a few arrows with thousands of bends', () => {
-    const bends = Array.from({ length: 500 }, (_, i) => ({ dx: i % 7, dy: i % 5 }));
+  it('does not count the crossings of a few arrows with thousands of bends between them', () => {
+    // 25,200 runs, past LINT_MAX_RUNS; the time a test may take is no part of what this proves.
+    const bends = Array.from({ length: 34 }, (_, i) => ({ dx: i % 7, dy: i % 5 }));
     const elements = [
       ...grid(100),
       ...Array.from({ length: 60 }, (_, i) =>
