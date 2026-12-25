@@ -3,6 +3,7 @@ import type { AccessLevel } from '@livedoc/api-schema';
 import { base64OfBytes, Body, TextDocumentState } from '@livedoc/text-documents';
 import { ROOM_GATHERS_MS } from '../live-tabs/gathered-updates';
 import { ownerIdentity, roomNetwork, tabSeed } from '../test-room-network';
+import { typing } from '../written-rows/test-visitors';
 
 // docs/specs/016-platform/written-rows.md "What a room gathers", in a real room on SQLite.
 
@@ -21,7 +22,7 @@ afterEach(() => {
 type Frame = { kind: string; ref?: number; seq?: number; op?: { kind: string; update?: string } };
 
 async function room() {
-  const net = roomNetwork([], { lazy: true });
+  const net = roomNetwork(['d']);
   const seed = tabSeed([{ id: 't', extra: { kind: 'text-document' } }]);
   const { documentRoom } = await import('./document-client');
   await documentRoom(net.env, 'd').create(seed);
@@ -56,14 +57,6 @@ async function room() {
   return { net, handle, seat, rows, rowsAtStart: rows() };
 }
 
-/** What a page sends as it is typed: one update for each text. */
-function typing(...texts: string[]): Uint8Array[] {
-  const doc = TextDocumentState.load([TextDocumentState.seed()]);
-  const updates: Uint8Array[] = [];
-  doc.on('update', (update: Uint8Array) => void updates.push(update));
-  for (const text of texts) TextDocumentState.replaceBody(doc, Body.of(text));
-  return updates;
-}
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
 describe('a room gathers what is typed', () => {

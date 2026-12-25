@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHEET_CELLS_MAX, SHEET_WRITE_CELLS_MAX } from '@livedoc/sheets';
 import { WRITES_PAUSED_UNTIL_HEADER } from '@livedoc/api-schema';
-import { base64OfBytes, TextDocumentState } from '@livedoc/text-documents';
+import { base64OfBytes } from '@livedoc/text-documents';
 import { PAYER_ROWS_PER_DAY } from './ceilings';
 import { EVERYONE } from './ledger';
 import { guestPayer, Payer } from './payer';
-import { docsNu, planWithSheet, SHEET, type Caller } from './test-visitors';
+import { docsNu, planWithSheet, SHEET, typing, type Caller } from './test-visitors';
 
 // docs/specs/016-platform/written-rows.md "Ceilings", on the real worker, its real rooms and its real counters.
 
@@ -190,6 +190,7 @@ describe('what one open document writes', () => {
     const payer = await leave(site, IP, 500_000);
     const { room, sql } = site.net.room('text');
     let attachment: unknown = null;
+    let typed = 0;
     const heard: Record<string, unknown>[] = [];
     const ws = {
       send: (frame: string) => void heard.push(JSON.parse(frame) as Record<string, unknown>),
@@ -216,10 +217,6 @@ describe('what one open document writes', () => {
     const say = (frame: unknown) => room.webSocketMessage(ws, JSON.stringify(frame));
     say({ kind: 'hello', participant: { id: 'me', name: 'Me', color: '#123456' } });
     await site.settle();
-    const empty = TextDocumentState.encode(TextDocumentState.load([]));
-    const update = base64OfBytes(
-      TextDocumentState.since(empty, TextDocumentState.stateVectorOf(empty)),
-    );
     const stored = () =>
       Number(sql.prepare('SELECT COUNT(*) AS n FROM text_document_updates').get()!.n);
     return {
@@ -228,8 +225,12 @@ describe('what one open document writes', () => {
       stored,
       room,
       type: async (times: number) => {
-        for (let i = 0; i < times; i++)
-          say({ kind: 'op', op: { kind: 'text-document', tabId: 't', update } });
+        const texts = Array.from({ length: times }, (_, i) => `${typed++} ${i}`);
+        for (const update of typing(...texts))
+          say({
+            kind: 'op',
+            op: { kind: 'text-document', tabId: 't', update: base64OfBytes(update) },
+          });
         await vi.waitFor(async () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
           await room.settledWrites();
@@ -246,7 +247,8 @@ describe('what one open document writes', () => {
     await type(20);
     await site.settle();
 
-    expect(site.net.rows.used(payer) - before).toBeGreaterThan(20);
+    // One row of the log, the last edit and the settings of the room, whatever the number of frames.
+    expect(site.net.rows.used(payer) - before).toBeGreaterThanOrEqual(3);
   });
 
   it('stores nothing past the ceiling, says until when, and goes on after', async () => {

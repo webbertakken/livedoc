@@ -129,8 +129,10 @@ kind**. The room stores each one the same way, the kind declaring only what is i
 - **Its schema step**: its three tables and their outbox triggers, made by one shared step builder and appended to the
   room's schema as any step is; a shipped step is never edited, so the text document's own steps stay as written.
 - **Storing**: a frame from an Editor is checked (the tab is of the kind, in this document; the update decodes; no
-  limit passed), appended to the updates log on the room's write queue and only then relayed; the door's posted update
-  the same, folded straight into chunks when no log row could hold it. Past the log's bytes or updates, compaction
+  limit passed), relayed at once and gathered for a moment with the others, appended to the updates log as one row on
+  the room's write queue, and only then confirmed to its sender, who sends again what is not confirmed
+  ([What a room gathers](../016-platform/written-rows.md#what-a-room-gathers)). The door's posted update is appended
+  and then relayed, folded straight into chunks when no log row could hold it. Past the log's bytes or updates, compaction
   folds the log into chunks under the row cap, in one batch. Each is logged with the kind's tag and a fingerprint:
   `persisted`, `compacted`, `update-refused reason=`, `edit-refused limit=`.
 - <a id="the-revision"></a>**The revision** of a live tab moves with every change to its content and never goes back:

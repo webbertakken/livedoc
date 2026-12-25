@@ -645,7 +645,7 @@ describe("a text document update, for a Viewer's copy", () => {
     const { room, sequence, viewers, calls } = await watched(answer);
     const op = frame('t1', 'Typed');
     await room.accept(editor, op);
-    expect(calls).toEqual(['ready stored=0', 'relay stored=1']);
+    expect(calls).toEqual(['ready stored=0', 'relay stored=0']);
     expect(viewers.relay).toHaveBeenCalledWith(
       { documentId: 'D', tabId: 't1' },
       expect.any(Uint8Array),

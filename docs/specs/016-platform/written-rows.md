@@ -52,7 +52,8 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 ### Why these numbers
 
 - A normal day of all of docs.nu writes some 50,000 rows, its busiest of a month 513,000 in one room.
-- A person who types without a pause for an hour writes at most 120,000 rows: a network's ceiling is eight such hours.
+- A person who types for an hour writes some 35,000 rows ([What a room gathers](#what-a-room-gathers)): a network's
+  ceiling is 28 such hours.
 - The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 250,000 rows as it is imported.
 - A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 1 million.
 - A spreadsheet of more than 200,000 cells (a guest's) or 400,000 (an account's) is imported over several days; what is
@@ -94,6 +95,25 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - Its pointer, selection and presence still reach the others.
 - A minute after a refusal the room asks the counter again as the session next tries, whatever moment it was told. Once
   there is room it says so (`writes-paused`, until 0), and the page sends what it kept.
+
+### What a room gathers
+
+- A text document's and a PDF's updates from Editors are relayed at once and stored together, 400 ms after the first.
+- They land as one merged row, with one round of what follows it: who wrote, the last edit, the room's own records.
+- Each is confirmed to its sender only once that row has landed; what could not be stored is confirmed to nobody.
+- A page sends again what was not confirmed, so a room that stops within those 400 ms loses nothing.
+- Everything that reads or writes the document's content first has the gathered stored, a request of the api included.
+- Anyone else's update is judged against the whole state, so it is stored as it comes, after the gathered.
+- An update that changes nothing is confirmed and neither stored nor relayed.
+- Gathered updates of 256 KiB together are stored at once.
+- A selection is stored the same way: the last one within 400 ms.
+- The order of ops is stored 64 ahead while they flow, and exactly after 5 quiet seconds.
+- An alarm is set only when it has to come sooner; one that comes early finds nothing due and sets the next.
+
+| A minute of ordinary typing (200 characters, 40 words) | Rows  | Confirmed after |
+| ------------------------------------------------------ | ----- | --------------- |
+| Every update stored by itself                          | 2,017 | 19 ms           |
+| Gathered                                               | 584   | 229 ms          |
 
 ### The counter
 
