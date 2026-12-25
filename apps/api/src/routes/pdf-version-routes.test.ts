@@ -78,7 +78,7 @@ beforeEach(async () => {
     enqueue: (step) => step(),
     sequence: () => 0,
     sendTo: () => {},
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
     stored: (place, update, by) => versions.stored(place, update, by),
     replaced: (place, replaced) => versions.replaced(place, replaced),
   });

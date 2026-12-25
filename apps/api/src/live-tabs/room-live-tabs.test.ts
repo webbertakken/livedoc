@@ -53,7 +53,7 @@ async function roomWith(db: SqliteD1, caps?: typeof ROOMY) {
     enqueue: (step) => step(),
     sequence,
     sendTo,
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
     ...(caps ? { caps } : {}),
   });
   return { room, sequence, sendTo };
@@ -315,7 +315,7 @@ describe('RoomLiveTabs, for a text document', () => {
       enqueue: (step) => step(),
       sequence: () => 0,
       sendTo: () => {},
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
     });
     expect(await room.acceptPosted('D', 't1', TextDocumentState.fromBody(Body.of('y')))).toBe(
       'no-store',
@@ -506,7 +506,7 @@ describe('a text document update, once stored', () => {
       enqueue: (step) => step(),
       sequence,
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
       stored,
     });
     return { db, room, stored, sequence };
@@ -554,7 +554,7 @@ describe('a text document update, once stored', () => {
       enqueue: (step) => step(),
       sequence: vi.fn(() => 7),
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
     });
     await expect(
       room.storeAndRelay('D', 't1', TextDocumentState.fromBody(Body.of('x'))),
@@ -627,7 +627,7 @@ describe("a text document update, for a Viewer's copy", () => {
       enqueue: (step) => step(),
       sequence,
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
       viewers,
     });
     return { room, sequence, viewers, calls };
@@ -685,7 +685,7 @@ describe('a text document update, for its notification window', () => {
       enqueue: (step) => step(),
       sequence: vi.fn(() => 1),
       sendTo: vi.fn(),
-      position: () => ({ epoch: 'e' }),
+      position: () => ({ epoch: 'e', seq: 0 }),
       notices,
     });
     await room.accept(

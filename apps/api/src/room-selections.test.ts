@@ -66,9 +66,9 @@ describe('RoomSelectionStore', () => {
   it("answers each live session's selection on the tab, marking the agent owner's own", async () => {
     const storage = memoryStorage();
     const store = new RoomSelectionStore(storage);
-    await store.note('p-bea', { tabId: 't1', elementIds: ['a', 'b'] });
-    await store.note('p-webber', { tabId: 't1', elementIds: ['c'] });
-    await store.note('p-other-tab', { tabId: 't2', elementIds: ['a'] });
+    store.note('p-bea', { tabId: 't1', elementIds: ['a', 'b'] });
+    store.note('p-webber', { tabId: 't1', elementIds: ['c'] });
+    store.note('p-other-tab', { tabId: 't2', elementIds: ['a'] });
     const answer = await store.read(
       't1',
       live([
@@ -89,8 +89,8 @@ describe('RoomSelectionStore', () => {
   it("answers no Viewer's selection, but still the agent owner's own from a Viewer's seat", async () => {
     const storage = memoryStorage();
     const store = new RoomSelectionStore(storage);
-    await store.note('p-viewer', { tabId: 't1', elementIds: ['a'] });
-    await store.note('p-bea', { tabId: 't1', elementIds: ['b'] });
+    store.note('p-viewer', { tabId: 't1', elementIds: ['a'] });
+    store.note('p-bea', { tabId: 't1', elementIds: ['b'] });
     const viewer: LiveSession = { name: 'Vic', color: '#000', personTag: 'tag-vic', holds: false };
     const answer = await store.read(
       't1',
@@ -110,7 +110,7 @@ describe('RoomSelectionStore', () => {
 
   it('never marks a session mine without both tags', async () => {
     const store = new RoomSelectionStore(memoryStorage());
-    await store.note('p', { tabId: 't1', elementIds: ['a'] });
+    store.note('p', { tabId: 't1', elementIds: ['a'] });
     const untagged = live([['p', { ...bea, personTag: null }]]);
     expect((await store.read('t1', untagged, ''))[0]!.mine).toBe(false);
     expect((await store.read('t1', live([['p', bea]]), ''))[0]!.mine).toBe(false);
@@ -119,10 +119,10 @@ describe('RoomSelectionStore', () => {
   it('forgets a cleared selection and a dropped session, and prunes entries with no socket', async () => {
     const storage = memoryStorage();
     const store = new RoomSelectionStore(storage);
-    await store.note('p-bea', { tabId: 't1', elementIds: ['a'] });
-    await store.note('p-gone', { tabId: 't1', elementIds: ['b'] });
-    await store.note('p-left', { tabId: 't1', elementIds: ['c'] });
-    await store.note('p-bea', null);
+    store.note('p-bea', { tabId: 't1', elementIds: ['a'] });
+    store.note('p-gone', { tabId: 't1', elementIds: ['b'] });
+    store.note('p-left', { tabId: 't1', elementIds: ['c'] });
+    store.note('p-bea', null);
     await store.drop('p-left');
     expect(await store.read('t1', live([]), 'x')).toEqual([]);
     expect(storage.map.size).toBe(0);

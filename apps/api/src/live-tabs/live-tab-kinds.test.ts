@@ -71,7 +71,7 @@ async function roomWith(db: SqliteD1) {
     enqueue: (step) => step(),
     sequence,
     sendTo,
-    position: () => ({ epoch: 'e' }),
+    position: () => ({ epoch: 'e', seq: 0 }),
   });
   return { room, sequence, sendTo };
 }

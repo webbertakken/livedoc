@@ -1,5 +1,6 @@
 import { MAX_SELECTION_IDS } from '@livedoc/api-schema';
 import type { RoomSelection } from './room-client';
+import { ROOM_GATHERS_MS } from './live-tabs/gathered-updates';
 
 // The room's record of what each open editor has selected (docs/specs/024-agents/agent-changesets.md
 // "What the room does", CS38): the api's held check asks for a tab's selections before it applies an
@@ -51,18 +52,47 @@ export function selectionFromOp(op: unknown): StoredSelection | null {
 
 export class RoomSelectionStore {
   private readonly storage: SelectionStorage;
+  // Noted and not stored yet: a person dragging a selection writes the one it ends on.
+  private readonly waiting = new Map<string, StoredSelection | null>();
+  private storing: ReturnType<typeof setTimeout> | null = null;
 
   constructor(storage: SelectionStorage) {
     this.storage = storage;
   }
 
-  async note(presenceId: string, selection: StoredSelection | null): Promise<void> {
-    if (selection === null) await this.storage.delete(KEY_PREFIX + presenceId);
-    else await this.storage.put(KEY_PREFIX + presenceId, selection);
+  note(presenceId: string, selection: StoredSelection | null): void {
+    this.waiting.set(presenceId, selection);
+    this.storing ??= setTimeout(
+      () =>
+        void this.settle().catch((error: unknown) =>
+          console.warn('[room-selections] not stored', { error: String(error) }),
+        ),
+      ROOM_GATHERS_MS,
+    );
+  }
+
+  /** Stores each person's last selection now. */
+  async settle(): Promise<void> {
+    if (this.storing !== null) clearTimeout(this.storing);
+    this.storing = null;
+    const noted = [...this.waiting];
+    this.waiting.clear();
+    for (const [presenceId, selection] of noted) {
+      if (selection === null) await this.storage.delete(KEY_PREFIX + presenceId);
+      else await this.storage.put(KEY_PREFIX + presenceId, selection);
+    }
   }
 
   async drop(presenceId: string): Promise<void> {
+    this.waiting.delete(presenceId);
     await this.storage.delete(KEY_PREFIX + presenceId);
+  }
+
+  /** The room holds nothing any more: nothing noted is stored. */
+  forget(): void {
+    if (this.storing !== null) clearTimeout(this.storing);
+    this.storing = null;
+    this.waiting.clear();
   }
 
   // Every live session's selection on `tabId`, from the sessions that hold (a Participant or an Editor) and the
@@ -72,6 +102,7 @@ export class RoomSelectionStore {
     sessions: ReadonlyMap<string, LiveSession>,
     person: string,
   ): Promise<RoomSelection[]> {
+    await this.settle();
     const out: RoomSelection[] = [];
     for (const [key, value] of await this.storage.list({ prefix: KEY_PREFIX })) {
       const presenceId = key.slice(KEY_PREFIX.length);
