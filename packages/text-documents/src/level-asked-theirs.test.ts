@@ -79,7 +79,7 @@ describe('textDocumentLevelAsked on what is not the sender’s own', () => {
     it('asks for Editing for a paragraph written anew that reads the same', () => {
       expect(
         one((body) => {
-          const again = (body.get(0) as Y.XmlElement).clone() as Y.XmlElement;
+          const again = (body.get(0) as Y.XmlElement).clone();
           body.delete(0, 1);
           body.insert(0, [again]);
         }),
@@ -160,11 +160,13 @@ describe('textDocumentLevelAsked on what is not the sender’s own', () => {
   });
 
   describe('what Reject does not put back', () => {
-    const format = (attributes: object, before: object) => (body: Y.XmlFragment) => {
-      const heading = body.get(0) as Y.XmlElement;
-      for (const [name, value] of Object.entries(attributes)) heading.setAttribute(name, value);
-      heading.setAttribute('formatChange', mark('ada-1', ADA, { before }) as never);
-    };
+    const format =
+      (attributes: Record<string, object | string>, before: object) => (body: Y.XmlFragment) => {
+        const heading = body.get(0) as Y.XmlElement;
+        for (const [name, value] of Object.entries(attributes))
+          heading.setAttribute(name, value as never);
+        heading.setAttribute('formatChange', mark('ada-1', ADA, { before }) as never);
+      };
     const was = { style: 'Heading1', props: { align: 'center' }, list: null };
 
     it('lets a Participant suggest a paragraph’s format, naming all that stood before it', () => {

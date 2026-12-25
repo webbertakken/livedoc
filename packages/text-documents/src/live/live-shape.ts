@@ -62,12 +62,7 @@ import {
   type TABLE_CELL_ATTRIBUTES,
   type TABLE_ROW_ATTRIBUTES,
 } from './live-names';
-import {
-  isWellFormedCellMerge,
-  isWellFormedCellSplit,
-  type CellMergeMark,
-  type CellSplitMark,
-} from './live-cell-reshapes';
+import { isWellFormedCellMerge, isWellFormedCellSplit } from './live-cell-reshapes';
 import type { LiveHeaders, LiveStory } from './live-stories';
 import { canonical, deltaOf, isObject, type SuggestionMark } from './live-suggestion-marks';
 import type { TextDocumentCommentAuthor } from './live-threads';
@@ -313,14 +308,13 @@ const CELL_SHAPES: Record<(typeof TABLE_CELL_ATTRIBUTES)[number], Shape> = {
   deletion: mark,
   [CELL_MERGE]: (value) =>
     isWellFormedCellMerge(value) &&
-    (value as CellMergeMark).before.cells.every(
+    value.before.cells.every(
       (cell) =>
         ownCell(cell.attributes) &&
         (cell.writing === undefined ||
           elementFaults(cell.writing.element, cell.writing.attributes).length === 0),
     ),
-  [CELL_SPLIT]: (value) =>
-    isWellFormedCellSplit(value) && ownCell((value as CellSplitMark).before.attributes),
+  [CELL_SPLIT]: (value) => isWellFormedCellSplit(value) && ownCell(value.before.attributes),
 };
 
 /** What every object in a line holds beside its own. */
