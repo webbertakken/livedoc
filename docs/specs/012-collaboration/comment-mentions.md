@@ -90,6 +90,9 @@ is mentioned in it, commented in it, or owns the document, and carries the same 
 
 ## The email
 
+A teammate who has not accepted their team invite gets no quote, only that something is waiting for them
+([Before they accept](../014-identity/transactional-email.md#before-they-accept)).
+
 After a comment with mentions is added, the author's editor asks the api to
 notify: `POST /api/teams/<teamId>/notify-mention` with `{ documentId,
 commentText, mentions: [{ userId?, memberId? }] }` for a comment on the canvas, or `{ documentId, itemId,

@@ -1,11 +1,13 @@
 // The worker issue email (docs/specs/016-platform/worker-issues.md "The email"): one to the operator on first sight
 // and on recurrence, naming the error, worker, route, count, first seen and the card. Never the stack, a header or an
 // address. Transactional for the operator, so no unsubscribe: removing the automation or the secret stops it.
+import { xmlEscape } from '@livedoc/icons';
 import { markup } from '@livedoc/icons/markup-tag';
 import { workerIssueContextLines, type WorkerIssue } from '@livedoc/api-schema';
 import type { Env } from '../types';
 import { appBaseUrl } from './client';
-import { escapeHtml, escapeText, shell, type RenderedEmail } from './templates';
+import { shell, type RenderedEmail } from './templates';
+import { oneLine } from './typed-words';
 
 // Where the card is: filed with its number, or waiting for the refile.
 export type WorkerIssueCardState = { kind: 'filed'; number: number } | { kind: 'waiting' };
@@ -60,13 +62,13 @@ export function workerIssueEmail(
   ].join('\n');
   return {
     kind: 'WorkerIssue',
-    subject: escapeText(subject),
+    subject: oneLine(subject),
     html: shell(env, {
-      heading: escapeHtml(heading),
-      intro: `<strong>${escapeHtml(what)}</strong> ${happened}`,
-      points: lines.map((l) => `${escapeHtml(l.label)}: ${escapeHtml(l.value)}`),
+      heading: xmlEscape(heading),
+      intro: `<strong>${xmlEscape(what)}</strong> ${happened}`,
+      points: lines.map((l) => `${xmlEscape(l.label)}: ${xmlEscape(l.value)}`),
       ...(issue.link
-        ? { outro: markup`<a href="${escapeHtml(issue.link)}">See it in Cloudflare</a>` }
+        ? { outro: markup`<a href="${xmlEscape(issue.link)}">See it in Cloudflare</a>` }
         : {}),
       ...(trackerHref ? { ctaText: 'Open the Bug Tracker', ctaHref: trackerHref } : {}),
       footer: FOOTER,

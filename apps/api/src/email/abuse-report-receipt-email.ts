@@ -1,10 +1,11 @@
 // The abuse report's receipt (docs/specs/016-platform/abuse-reports.md "Filing" step 7; DSA Art. 16(4): a notice's
 // receipt is sent to the notifier's contact): its reference, the document's link and the reason, and that a decision
 // follows. Never the explanation. Transactional, asked for by the notifier, so no unsubscribe.
+import { xmlEscape } from '@livedoc/icons';
 import { markup } from '@livedoc/icons/markup-tag';
 import { abuseReasonLabel, type AbuseReason } from '@livedoc/api-schema';
 import type { Env } from '../types';
-import { escapeHtml, escapeText, shell, type RenderedEmail } from './templates';
+import { shell, type RenderedEmail } from './templates';
 
 export type AbuseReportReceipt = {
   // AR-<n> once filed; null while stored for the refile.
@@ -32,14 +33,14 @@ export function abuseReportReceiptEmail(env: Env, receipt: AbuseReportReceipt): 
   ].join('\n');
   return {
     kind: 'AbuseReportReceipt',
-    subject: escapeText(SUBJECT),
+    subject: SUBJECT,
     html: shell(env, {
-      heading: escapeHtml(HEADING),
-      intro: escapeHtml(DECISION),
+      heading: xmlEscape(HEADING),
+      intro: xmlEscape(DECISION),
       points: [
-        escapeHtml(reference),
-        markup`Document: <a href="${escapeHtml(receipt.location)}">${escapeHtml(receipt.location)}</a>`,
-        `Reason: ${escapeHtml(reason)}`,
+        xmlEscape(reference),
+        markup`Document: <a href="${xmlEscape(receipt.location)}">${xmlEscape(receipt.location)}</a>`,
+        `Reason: ${xmlEscape(reason)}`,
       ],
     }),
     text,

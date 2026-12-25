@@ -204,7 +204,7 @@ async function clearRejectedInvites(
 // to the caller for the invite email and is never stored.
 export async function addTeamMember(
   env: Env,
-  m: { teamId: string; email: string },
+  m: { teamId: string; email: string; invitedBy: string },
 ): Promise<{ member: TeamMember; declineToken: string }> {
   const now = Date.now();
   const id = crypto.randomUUID();
@@ -217,9 +217,9 @@ export async function addTeamMember(
     env.DB.prepare(
       `INSERT INTO team_members
          (id, team_id, user_id, email, role, status, decline_token_hashes, clock_started_at,
-          created_at, updated_at)
-       VALUES (?, ?, NULL, ?, 'member', 'invited', ?, ?, ?, ?)`,
-    ).bind(id, m.teamId, m.email, decline.hash, now, now, now),
+          invited_by, created_at, updated_at)
+       VALUES (?, ?, NULL, ?, 'member', 'invited', ?, ?, ?, ?, ?)`,
+    ).bind(id, m.teamId, m.email, decline.hash, now, m.invitedBy, now, now),
   ]);
   const member: TeamMember = {
     id,

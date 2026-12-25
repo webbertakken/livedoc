@@ -1,7 +1,7 @@
 // What LiveDoc does when better-auth creates an account, a session or a sign-in method , and how a sign-in
 // code is sent. Sign-up and sign-in are counted here, from the server's own
 // writes, so every method counts once (docs/specs/017-telemetry/telemetry.md "Session").
-import { sendEmailNow } from '../email/client';
+import { sendSignInCodeEmail } from '../email/client';
 import { welcomeOnSighting } from '../email/lifecycle';
 import { signInCodeEmail } from '../email/templates';
 import { reportServerEvent } from '../server-telemetry';
@@ -87,7 +87,7 @@ export async function sendSignInCode(
   env: Env,
   { email, otp }: { email: string; otp: string },
 ): Promise<boolean> {
-  const outcome = await sendEmailNow(env, { to: email, ...signInCodeEmail(env, otp) });
+  const outcome = await sendSignInCodeEmail(env, { to: email, ...signInCodeEmail(env, otp) });
   if (outcome.ok) {
     console.info('[auth] code_sent');
     return true;

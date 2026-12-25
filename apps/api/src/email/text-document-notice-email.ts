@@ -12,14 +12,8 @@ import {
 } from '@livedoc/text-documents';
 import type { Env } from '../types';
 import { appBaseUrl } from './client';
-import {
-  escapeHtml,
-  escapeText,
-  mentionQuote,
-  profilePath,
-  shell,
-  type RenderedEmail,
-} from './templates';
+import { mentionQuote, profilePath, shell, type RenderedEmail } from './templates';
+import { typedHtml, typedText } from './typed-words';
 
 /** One comment as the email says it. */
 export type NoticeEmailComment = {
@@ -81,12 +75,12 @@ function byThread(comments: readonly NoticeEmailComment[]): NoticeEmailComment[]
 function threadBlock(base: string, input: NoticeEmailInput, thread: NoticeEmailComment[]): string {
   const first = thread[0]!;
   const quote = first.quote.trim()
-    ? markup`<span style="display:block;margin:0 0 6px;color:${QUOTE};border-left:3px solid #cbd5e1;padding-left:8px">“${escapeHtml(cutAtWord(first.quote.replace(/\s+/g, ' '), TEXT_DOCUMENT_NOTICE_QUOTE_CHARS))}”</span>`
+    ? markup`<span style="display:block;margin:0 0 6px;color:${QUOTE};border-left:3px solid #cbd5e1;padding-left:8px">“${typedHtml(cutAtWord(first.quote.replace(/\s+/g, ' '), TEXT_DOCUMENT_NOTICE_QUOTE_CHARS))}”</span>`
     : '';
   const lines = thread
     .map(
       (c) =>
-        markup`<span style="display:block;margin:0 0 4px;color:${MUTED}"><strong>${escapeHtml(c.authorName.trim() || 'Someone')}</strong>: ${escapeHtml(mentionQuote(c.text))}</span>`,
+        markup`<span style="display:block;margin:0 0 4px;color:${MUTED}"><strong>${typedHtml(c.authorName.trim() || 'Someone')}</strong>: ${typedHtml(mentionQuote(c.text))}</span>`,
     )
     .join('');
   const open = markup`<a href="${threadHref(base, input, first.tabId, first.threadId)}" style="color:#2563eb;text-decoration:underline">Open</a>`;
@@ -94,8 +88,8 @@ function threadBlock(base: string, input: NoticeEmailInput, thread: NoticeEmailC
 }
 
 function changeLine(change: NoticeEmailChange): string {
-  const who = escapeHtml(change.authorName?.trim() || 'Someone');
-  const text = escapeHtml(
+  const who = typedHtml(change.authorName?.trim() || 'Someone');
+  const text = typedHtml(
     cutAtWord(change.text.replace(/\s+/g, ' '), TEXT_DOCUMENT_NOTICE_CHANGE_CHARS),
   );
   return markup`<span style="color:${MUTED}"><strong>${who}</strong> ${change.kind}: “${text}”</span>`;
@@ -137,8 +131,8 @@ function emailOf(comments: number, changes: number) {
 export function textDocumentNoticeEmail(env: Env, input: NoticeEmailInput): NoticeEmail {
   const base = appBaseUrl(env);
   const name = input.documentName.trim();
-  const docHtml = name ? escapeHtml(name) : 'a text document';
-  const docText = name ? escapeText(name) : 'a text document';
+  const docHtml = name ? typedHtml(name) : 'a text document';
+  const docText = name ? typedText(name) : 'a text document';
   const query = input.shareCode ? `?s=${encodeURIComponent(input.shareCode)}` : '';
   const settingsPage = input.settingsToken
     ? `${base}/notification-settings?token=${encodeURIComponent(input.settingsToken)}`

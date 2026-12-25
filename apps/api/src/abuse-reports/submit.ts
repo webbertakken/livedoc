@@ -58,8 +58,9 @@ async function emailReceipt(
   reference: string | null,
 ): Promise<boolean> {
   if (!filing.email || !emailEnabled(ctx.env)) return false;
-  const { sent } = await sendEmail(ctx.env, {
+  const { sent, held } = await sendEmail(ctx.env, {
     to: filing.email,
+    addressFrom: { typedBy: null },
     ...abuseReportReceiptEmail(ctx.env, {
       reference,
       location: filing.location,
@@ -67,6 +68,7 @@ async function emailReceipt(
     }),
   });
   if (sent) console.info(`${LOG} receipt.sent`);
+  else if (held) console.warn(`${LOG} receipt.held`);
   else console.error(`${LOG} receipt.failed`);
   return sent;
 }

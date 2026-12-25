@@ -43,7 +43,7 @@ describe('runTokenExpirySweep', () => {
       { id: 't1', ownerId: 'u1', name: 'CI', expiresAt: Date.UTC(2026, 0, 5) },
     ]);
     vi.mocked(getOwnerEmail).mockResolvedValue('a@b.com');
-    vi.mocked(sendEmail).mockResolvedValue({ sent: true });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: true, held: false });
     await runTokenExpirySweep(env);
     expect(sendEmail).toHaveBeenCalledOnce();
     expect(markApiTokenExpiryWarned).toHaveBeenCalledWith(env, 't1');
@@ -64,7 +64,7 @@ describe('runTokenExpirySweep', () => {
       { id: 't1', ownerId: 'u1', name: null, expiresAt: 1 },
     ]);
     vi.mocked(getOwnerEmail).mockResolvedValue('a@b.com');
-    vi.mocked(sendEmail).mockResolvedValue({ sent: false });
+    vi.mocked(sendEmail).mockResolvedValue({ sent: false, held: false });
     await runTokenExpirySweep(env);
     expect(markApiTokenExpiryWarned).not.toHaveBeenCalled();
   });

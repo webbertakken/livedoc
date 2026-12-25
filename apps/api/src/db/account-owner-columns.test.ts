@@ -95,6 +95,7 @@ const OWNER_COLUMNS: OwnerColumn[] = [
   // A spreadsheet's notification rules (docs/specs/029-sheets/settings.md "Notification rules"): accounts only.
   { table: 'sheet_notification_rules', column: 'owner_id', migrate: { kind: 'account-only' } },
   { table: 'team_members', column: 'user_id', migrate: { kind: 'account-only' } },
+  { table: 'team_members', column: 'invited_by', migrate: { kind: 'account-only' } },
   // Google Drive mirror (docs/specs/022-drive-mirror/drive-mirror.md): signed-in only.
   { table: 'drive_connections', column: 'owner_id', migrate: { kind: 'account-only' } },
   { table: 'drive_items', column: 'owner_id', migrate: { kind: 'account-only' } },
@@ -106,7 +107,7 @@ const OWNER_COLUMNS: OwnerColumn[] = [
 ];
 
 // Column names that mark an owner-keyed column wherever they appear.
-const OWNER_COLUMN_NAMES = ['owner_id', 'user_id', 'sender_id'];
+const OWNER_COLUMN_NAMES = ['owner_id', 'user_id', 'sender_id', 'invited_by'];
 
 const ACCOUNT = 'user_account';
 const OTHER = 'user_other';
@@ -357,6 +358,16 @@ function seedAccountOnly(sql: DatabaseSync, id: string, peer: string) {
       updated_at: T0,
     });
   }
+  insert(sql, 'team_members', {
+    id: `m-invited-by-${id}`,
+    team_id: 'team-1',
+    email: 'invited@example.com',
+    role: 'member',
+    status: 'invited',
+    invited_by: id,
+    created_at: T0,
+    updated_at: T0,
+  });
   liveDoc(sql, `d-team-${id}`, id, 'team-1');
   // A workbench pairing of their token, its pending request, a ticket and an open session.
   const workbenchRow = { owner_id: id, token_id: `tok-${id}`, origin: 'https://w.example' };

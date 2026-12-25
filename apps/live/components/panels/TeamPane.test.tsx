@@ -4,7 +4,7 @@
 // re-render (a new inline callback) never drops it back to the skeleton or refetches, while
 // switching team does both.
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TeamDetailResponse } from '@/lib/api/teams';
 import { TeamPane } from './TeamPane';
@@ -13,8 +13,8 @@ vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('./ScopedTimeline', () => ({ TeamTimeline: () => null }));
 vi.mock('@/components/panels/TeamSharedDocuments', () => ({ TeamSharedDocuments: () => null }));
 
-const getTeam = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/api-client', () => ({ apiGetTeam: getTeam }));
+const { getTeam, inviteMember } = vi.hoisted(() => ({ getTeam: vi.fn(), inviteMember: vi.fn() }));
+vi.mock('@/lib/api-client', () => ({ apiGetTeam: getTeam, apiInviteTeamMember: inviteMember }));
 
 const detail = (id: string, organisation: string): TeamDetailResponse =>
   ({
@@ -105,6 +105,31 @@ describe('TeamPane children', () => {
     );
     expect(duplicateKey).toBe(false);
     errors.mockRestore();
+  });
+});
+
+// docs/specs/013-workspace/teams.md "The invitation's email": the invite stands whether or not an email goes out.
+describe('TeamPane inviting by email', () => {
+  async function inviteSam(invitationEmail: string) {
+    getTeam.mockResolvedValue({ ...detail('t1', 'ACME'), myRole: 'admin' });
+    inviteMember.mockResolvedValue({ ok: true, member: {}, invitationEmail });
+    render(pane());
+    await act(async () => {});
+    const field = screen.getByLabelText<HTMLInputElement>('Invite by email address');
+    fireEvent.change(field, { target: { value: 'sam@x.test' } });
+    await act(async () => void fireEvent.submit(field.form!));
+    return field;
+  }
+
+  it('tells the admin when no email went out, and clears the field as for any invite', async () => {
+    const field = await inviteSam('held');
+    expect(screen.getByText(/sam@x\.test is invited, but no email went out/)).toBeTruthy();
+    expect(field.value).toBe('');
+  });
+
+  it.each(['sending', 'off'])('says nothing more when the email is %s', async (state) => {
+    await inviteSam(state);
+    expect(screen.queryByText(/no email went out/)).toBeNull();
   });
 });
 
