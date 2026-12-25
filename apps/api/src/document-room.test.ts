@@ -1350,6 +1350,7 @@ describe('DocumentRoom op ordering + reconnect catch-up (docs/specs/012-collabor
   // wake, so any client reconnecting afterwards mismatched and resynced —
   // which cost it a full page reload. Both values now survive the wake.
   it('keeps its epoch and seq across a simulated hibernation wake', async () => {
+    vi.useFakeTimers();
     const store = new Map<string, unknown>();
     const before = new DocumentRoom(makeState(store) as unknown as DurableObjectState);
     await Promise.resolve();
@@ -1359,6 +1360,9 @@ describe('DocumentRoom op ordering + reconnect catch-up (docs/specs/012-collabor
       op: { kind: 'el', tabId: 't', op: { kind: 'remove', id: 'a' } },
     });
     expect(before.seq).toBe(1);
+    // A room sleeps only once it has been quiet, by when it has stored its seq as it is.
+    vi.advanceTimersByTime(5_000);
+    vi.useRealTimers();
 
     const after = new DocumentRoom(makeState(store) as unknown as DurableObjectState);
     await Promise.resolve();
@@ -1370,6 +1374,7 @@ describe('DocumentRoom op ordering + reconnect catch-up (docs/specs/012-collabor
   });
 
   it('sends a caught-up client an empty delta after a wake, not a resync', async () => {
+    vi.useFakeTimers();
     const store = new Map<string, unknown>();
     const before = new DocumentRoom(makeState(store) as unknown as DurableObjectState);
     await Promise.resolve();
@@ -1378,6 +1383,8 @@ describe('DocumentRoom op ordering + reconnect catch-up (docs/specs/012-collabor
       kind: 'op',
       op: { kind: 'el', tabId: 't', op: { kind: 'remove', id: 'a' } },
     });
+    vi.advanceTimersByTime(5_000);
+    vi.useRealTimers();
 
     const after = new DocumentRoom(makeState(store) as unknown as DurableObjectState);
     await Promise.resolve();

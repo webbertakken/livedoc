@@ -122,7 +122,7 @@ export class RoomContent {
   private upkeepAt: number | null = null;
   private lastFlushAt = 0;
   private draining = false;
-  private editDue: ReturnType<typeof setTimeout> | null = null;
+  private editedAt: number | null = null;
   // Upkeep's own writes, as the drain's, are no edit (room-edits.ts).
   private upkeeping = false;
 
@@ -519,8 +519,7 @@ export class RoomContent {
   // After the room's storage was deleted (a purge): this instance forgets the document it held, so a later create of
   // the same id (a document synced back from This Browser) starts from an empty room, schema and move record alike.
   forget(): void {
-    if (this.editDue !== null) clearTimeout(this.editDue);
-    this.editDue = null;
+    this.editedAt = null;
     this.documentId = null;
     this.schemaReady = false;
     this.migrated = false;
@@ -531,18 +530,10 @@ export class RoomContent {
     this.lastFlushAt = 0;
   }
 
-  // The room's record of the writes made to it from outside, the one still due included.
+  // The room's record of the writes made to it from outside. Whoever read it is told of the next write, whenever.
   private edits(): RoomEdits {
-    if (this.editDue !== null) {
-      clearTimeout(this.editDue);
-      this.recordEdit();
-    }
+    this.editedAt = null;
     return readRoomEdits(this.state.storage.kv);
-  }
-
-  private recordEdit(): void {
-    this.editDue = null;
-    noteRoomEdit(this.state.storage.kv, Date.now());
   }
 
   private owedKeys(): number {
@@ -579,9 +570,12 @@ export class RoomContent {
   private noteWrite(): void {
     if (!this.schemaReady) return;
     const edits = this.state.storage.kv;
-    // One record for all that a step writes: its statements land in one turn.
-    if (edits && !this.draining && !this.upkeeping)
-      this.editDue ??= setTimeout(() => this.recordEdit(), 0);
+    const now = Date.now();
+    // One record for all that a step writes at one moment, which is all a step's statements do.
+    if (edits && !this.draining && !this.upkeeping && now !== this.editedAt) {
+      this.editedAt = now;
+      noteRoomEdit(edits, now);
+    }
     let armed = false;
     const owes = !this.draining && this.owesD1();
     if (owes) noteOwed(this.state.storage.kv, Date.now());

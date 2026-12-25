@@ -1472,7 +1472,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // The alarm as last set or read (null: none; undefined: not known), so a wake that changes no deadline writes none.
   private armedAt: number | null | undefined = undefined;
 
+  // Whether an alarm's parts are running: what they ask for is armed once, when all of them have.
+  private alarming = false;
+
   private armAlarm(): void {
+    if (this.alarming) return;
     const deadlines = [
       this.baton.deadline(),
       this.agents.nextExpiry() ?? undefined,
@@ -1503,8 +1507,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   private async runAlarm(): Promise<void> {
     this.wake.take();
-    // A fired alarm is spent: none is set until this sets the next.
+    // A fired alarm is spent: none is set until this sets the next. The runtime runs one again that did not finish.
     this.armedAt = null;
+    this.alarming = true;
     const id = this.content.boundId;
     try {
       await alarmPart(id, 'agents', async () => {
@@ -1517,6 +1522,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       await alarmPart(id, 'sheet-notices', () => this.sheetNotices?.alarm(Date.now()));
       await this.content.alarm(Date.now());
     } finally {
+      this.alarming = false;
       this.armAlarm();
     }
   }
