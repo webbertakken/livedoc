@@ -53,9 +53,9 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 ### Why these numbers
 
 - A normal day of all of docs.nu writes some 50,000 rows, its busiest of a month 513,000 in one room.
-- A person who types for an hour writes some 19,000 rows ([What a room gathers](#what-a-room-gathers)): a network's
+- A person who types for an hour writes some 20,000 rows ([What a room gathers](#what-a-room-gathers)): a network's
   ceiling is 50 such hours.
-- A team of ten who type four hours each on one network writes 760,000.
+- A team of ten who type four hours each on one network writes 800,000.
 - The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 100,000 rows as it is imported.
 - A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 400,000.
 - A spreadsheet of more than 500,000 cells (a guest's) or 1 million (an account's) is imported over several days; what
@@ -114,9 +114,9 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 | A minute of ordinary typing (200 characters, 40 words) | Rows  | Confirmed after |
 | ------------------------------------------------------ | ----- | --------------- |
-| Every update stored by itself                          | 2,017 | 19 ms           |
-| Gathered                                               | 584   | 229 ms          |
-| Gathered, and the outbox queued once                   | 309   | 226 ms          |
+| Every update stored by itself                          | 2,000 | 19 ms           |
+| Gathered                                               | 600   | 229 ms          |
+| Gathered, and the outbox queued once                   | 330   | 226 ms          |
 
 ### The counter
 
