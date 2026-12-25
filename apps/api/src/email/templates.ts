@@ -85,6 +85,7 @@ export type EmailKind =
   | 'AccountDeleted'
   | 'SignInCode'
   | 'WorkerIssue'
+  | 'OperatorNotice'
   | 'AbuseReportReceipt';
 
 export type RenderedEmail = {

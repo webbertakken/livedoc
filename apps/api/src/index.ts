@@ -57,6 +57,9 @@ import { noteProbeAnswer, ProbeAnswers } from './worker-issues/probe-answers';
 import { CORS_HEADERS, forbidden, json, notFound, payloadTooLarge, rateLimited } from './responses';
 import { failedRequestResponse } from './request-failure';
 import { withReadRetry } from './safe-read-retry';
+import { underDatabaseUse, withDatabaseUse, type DatabaseUse } from './read-limit/database-use';
+import { tellOfOverload } from './read-limit/overloaded';
+import { withReadLimit } from './read-limit/read-limit';
 import { deleteOldDocumentOpens } from './db/document-opens';
 import { clientIp, clientNetwork, clientRateKey } from './client-ip';
 import { MAX_BODY_BYTES, MAX_IMAGE_BYTES } from './limits';
@@ -276,7 +279,7 @@ async function routeApiRequest(
   // generous ceiling (wrangler.toml WRITE_RATE_LIMITER) so a bot
   // pacing under Cloudflare's DDoS threshold still can't spam
   // document / image creation through to D1 / R2 quota
-  // exhaustion. Reads pass through untouched. When neither a
+  // exhaustion. Reads have a limit of their own (read-limit/). When neither a
   // session token nor X-Owner-Id resolves the caller, fall back to
   // a literal 'anonymous' key so one unauthenticated client still
   // can't burn the global quota. Telemetry ingest (/api/events)
@@ -540,17 +543,27 @@ const worker = {
     // Timed (server-timing.ts): the whole answer, and a fresh isolate named, since its start precedes any clock.
     const timing = new ServerTiming();
     if (apiIsolate.take()) timing.add('api-cold', 0);
+    const use: DatabaseUse = { ms: 0, overloaded: false };
+    const background = executionCtx && ((work: Promise<unknown>) => executionCtx.waitUntil(work));
     let response: Response;
     try {
       // D1 reads ask once more on its transient errors (api.md "A read asks once more").
-      const reading = withReadRetry(env);
-      response = await timing.measure('api', () => routeApiRequest(request, reading, executionCtx));
+      const reading = withReadRetry(withDatabaseUse(env));
+      // What a network may read in a minute, whoever asks (docs/specs/016-platform/read-limit.md).
+      response = await timing.measure('api', () =>
+        underDatabaseUse(use, () =>
+          withReadLimit(request, env, use, background, () =>
+            routeApiRequest(request, reading, executionCtx),
+          ),
+        ),
+      );
     } catch (err) {
       response = failedRequestResponse(err, request, env, executionCtx);
     }
+    if (use.overloaded) background?.(tellOfOverload(env, Date.now()));
     await discardUnreadBody(request);
     // docs/specs/016-platform/worker-issues.md "Probe answers": a 2xx given to a probe path is counted, after it goes.
-    noteProbeAnswer(env, request, response, executionCtx && ((p) => executionCtx.waitUntil(p)));
+    noteProbeAnswer(env, request, response, background);
     return withServerRelease(withServerTiming(response, timing), env.BUILD_ID);
   },
 

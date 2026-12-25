@@ -57,6 +57,10 @@ export type Env = {
   // The mark faces a PDF's bake sets words in (routes/pdf-faces.ts): the worker's static assets. Optional: without
   // them GET /api/pdf/faces/<key> answers 503 faces_unavailable, and a CLI's bake of typed words is refused by name.
   MARK_FACES?: Fetcher;
+  // What one network may read in a minute, in units (docs/specs/016-platform/read-limit.md): pages and tokens on the
+  // first, stored files on the second. Optional: a host without them holds no read.
+  READ_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
+  PICTURE_READ_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
   // Report a Bug (docs/specs/016-platform/bug-reports.md): the screenshots bucket (90-day lifecycle), the burst gate
   // per network, and the Bug Tracker document and board tab reports are filed on. Each optional: without the bucket a
   // report goes without its screenshot, without the limiter only the D1 window limits, and without the two ids every
