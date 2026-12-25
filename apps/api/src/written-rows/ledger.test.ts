@@ -52,6 +52,19 @@ function counters() {
 }
 
 describe('one payer', () => {
+  it('has rows that are gone already counted whatever the answer', async () => {
+    const { ledger, rows, spend } = counters();
+    const who = payer('guest');
+    expect(await ledger.goOn(who, 10)).toEqual({ ok: true });
+    expect(rows.used('guest:k0')).toBe(10);
+
+    await spend(who, PAYER_ROWS_PER_DAY.guest);
+    expect(await ledger.goOn(who, 10)).toEqual({ ok: true });
+    await spend(who, PAYER_GRACE_ROWS);
+    expect(await ledger.goOn(who, 10)).toEqual({ ok: false, until: MIDNIGHT });
+    expect(rows.used('guest:k0')).toBe(PAYER_ROWS_PER_DAY.guest + PAYER_GRACE_ROWS + 30);
+  });
+
   it('takes rows up to its ceiling and is refused until the next UTC day', async () => {
     const { ledger, spend } = counters();
     const who = payer('guest');

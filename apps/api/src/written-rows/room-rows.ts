@@ -2,7 +2,7 @@
 // write is added up for whoever caused it. A room holds rows in advance for each payer, so a frame is judged without
 // waiting; it asks for more once they run out, and tells the difference when it falls quiet. A timer that waits keeps the
 // room awake, which costs money by the second, so the room's timers go through here too ("Time awake").
-import { MS_AWAKE_PER_ROW } from './ceilings';
+import { HELD_PAUSE_MS, MS_AWAKE_PER_ROW } from './ceilings';
 import { UNREACHED_PAUSE_MS, type RowLedger } from './ledger-client';
 import { Payer } from './payer';
 import { currentTally, underTally, WritesPausedError, type RowTally } from './tally';
@@ -34,6 +34,9 @@ type Account = {
   /** The counter's last answer: when he may write again, 0 for now. Null until it has answered since the room woke. */
   answer: number | null;
   asking: Promise<void> | null;
+  /** Rows of what goes on past a ceiling that the counter has not heard of, and whether it is being told of some. */
+  goneOn: number;
+  goingOn: boolean;
 };
 
 const isPaused = (account: Account): boolean => (account.answer ?? 0) > Date.now();
@@ -52,6 +55,8 @@ type RoomRowsHooks = {
   readonly answered?: (payer: Payer, until: number) => void;
   /** The room fell quiet: what it left for then is written now, before the counters are told. */
   readonly quiet?: () => void;
+  /** For the rest of the day not even what goes on past a ceiling goes on for this payer. */
+  readonly stopped?: (payer: Payer) => void;
 };
 
 export class RoomRows {
@@ -133,6 +138,17 @@ export class RoomRows {
     if (account.held <= account.written) void this.ask(account, 0);
     // The counter has not answered for a great many frames: they wait until it does.
     return owedBy(account) >= OWED_MAX_ROWS ? Date.now() + UNREACHED_PAUSE_MS : null;
+  }
+
+  /**
+   * `rows` of what goes on past a ceiling, such as frames that change nothing: told at once, so the room need not stay
+   * awake for them. One call at a time; what comes meanwhile goes with the next.
+   */
+  goesOn(payer: Payer, rows: number): void {
+    if (!this.ledger) return;
+    const account = this.accountOf(payer);
+    account.goneOn += rows;
+    if (!account.goingOn) void this.tellGoneOn(account, this.ledger);
   }
 
   /** The room will set an alarm: what it does then is for whoever wrote here last, also after it slept. */
@@ -233,6 +249,8 @@ export class RoomRows {
       telling: null,
       answer: null,
       asking: null,
+      goneOn: 0,
+      goingOn: false,
     };
     this.accounts.set(key, account);
     return account;
@@ -274,6 +292,18 @@ export class RoomRows {
     });
     account.asking = asking;
     return asking;
+  }
+
+  private async tellGoneOn(account: Account, ledger: RowLedger): Promise<void> {
+    account.goingOn = true;
+    while (account.goneOn > 0) {
+      const rows = account.goneOn;
+      account.goneOn = 0;
+      const more = await ledger.goOn(account.payer, rows);
+      // A refusal of a minute is about rows that others hold, and may give back.
+      if (!more.ok && more.until > Date.now() + HELD_PAUSE_MS) this.hooks.stopped?.(account.payer);
+    }
+    account.goingOn = false;
   }
 
   private async tell(account: Account): Promise<void> {

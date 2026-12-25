@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRESENCE_OP_KINDS, ROOM_OP_KINDS, type AccessLevel } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { roomNetwork, tabSeed } from '../test-room-network';
-import { MS_AWAKE_PER_ROW, PAYER_ROWS_PER_DAY } from './ceilings';
+import { MS_AWAKE_PER_ROW, PAYER_GRACE_ROWS, PAYER_ROWS_PER_DAY } from './ceilings';
+import { FRAMES_PAID_AHEAD, ROWS_PAID_AHEAD } from './room-frames';
 import { typing } from './test-visitors';
 
 // docs/specs/016-platform/written-rows.md "Time awake", in a real room on SQLite with the real counters.
@@ -49,9 +50,14 @@ async function room() {
   const seat = (level: AccessLevel, payer = GUEST) => {
     let attachment: unknown = null;
     const heard: Frame[] = [];
+    const closed: number[] = [];
     const ws = {
+      // As the runtime has it: open, then closing until the other side closes too.
+      get readyState() {
+        return closed.length === 0 ? 1 : 2;
+      },
       send: (frame: string) => void heard.push(JSON.parse(frame) as Frame),
-      close: () => {},
+      close: (code: number) => void closed.push(code),
       serializeAttachment: (value: unknown) => void (attachment = structuredClone(value)),
       deserializeAttachment: () => attachment,
     } as unknown as WebSocket;
@@ -71,7 +77,8 @@ async function room() {
       false,
       payer,
     );
-    const say = (frame: unknown) => awake.webSocketMessage(ws, JSON.stringify(frame));
+    const send = (text: string | ArrayBuffer) => awake.webSocketMessage(ws, text);
+    const say = (frame: unknown) => send(JSON.stringify(frame));
     const hello = (facilitatorToken?: string) =>
       say({
         kind: 'hello',
@@ -86,6 +93,8 @@ async function room() {
       });
     return {
       heard,
+      closed,
+      send,
       say,
       hello,
       change,
@@ -103,7 +112,7 @@ async function room() {
     awake = handle.wake();
     await vi.advanceTimersByTimeAsync(0);
   };
-  return { net, seat, stored, written, sleeps };
+  return { net, handle, seat, stored, written, sleeps };
 }
 
 const quiet = () => vi.advanceTimersByTimeAsync(60_000);
@@ -258,6 +267,59 @@ describe('a room', () => {
       expect(net.rows.used(GUEST) - before).toBeGreaterThanOrEqual(awake);
     },
   );
+});
+
+describe('the frames of a session', () => {
+  const POINTER = { kind: 'op', op: { kind: 'cursor', tabId: 't', x: 1, y: 1 } };
+
+  it('are paid for by its payer, whatever is in them', async () => {
+    const { net, seat } = await room();
+    const me = seat('view');
+    await quiet();
+    const before = net.rows.used(GUEST);
+
+    const ODD = ['{', 'null', '5', 'x'.repeat(300_000), new ArrayBuffer(8), JSON.stringify(POINTER)];
+    for (let i = 0; i < FRAMES_PAID_AHEAD; i++) me.send(ODD[i % ODD.length]!);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(net.rows.used(GUEST) - before).toBe(ROWS_PAID_AHEAD);
+    expect(me.closed).toEqual([]);
+  });
+
+  it('go on past the ceiling, and end with the grace, for that payer alone', async () => {
+    const { net, seat } = await room();
+    const [me, mine, host] = [seat('view'), seat('edit'), seat('edit', HOST)];
+    full(net);
+    for (let i = 0; i < FRAMES_PAID_AHEAD; i++) me.say(POINTER);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(me.closed).toEqual([]);
+
+    net.rows.of(GUEST).settle(GUEST, 0, PAYER_GRACE_ROWS);
+    for (let i = 0; i < FRAMES_PAID_AHEAD; i++) me.say(POINTER);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect([me.closed, mine.closed, host.closed]).toEqual([[1013], [1013], []]);
+  });
+
+  it('sent on after the room closed it end every connection, with all that waited stored', async () => {
+    const { net, handle, seat, stored } = await room();
+    const [me, host] = [seat('view'), seat('edit', HOST)];
+    net.rows.of(GUEST).settle(GUEST, 0, PAYER_ROWS_PER_DAY.guest + PAYER_GRACE_ROWS);
+    for (let i = 0; i < FRAMES_PAID_AHEAD; i++) me.say(POINTER);
+    await vi.advanceTimersByTimeAsync(0);
+    const before = stored();
+    host.change(typing('a')[0]!);
+
+    for (let i = 0; i < FRAMES_PAID_AHEAD - 1; i++) me.say(POINTER);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(handle.sockets).toHaveLength(2);
+    expect(stored()).toBe(before);
+    me.say(POINTER);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(handle.sockets).toEqual([]);
+    expect(stored()).toBe(before + 1);
+  });
 });
 
 describe('whoever leaves', () => {

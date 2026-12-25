@@ -23,7 +23,9 @@ import { gateGrant, missingDocument, ownsDocument, type RouteContext } from './c
 import { personTagFor } from '../person-tag';
 import { answerToUpgrade } from '../room-full';
 import { networkTagFor } from '../vote-integrity';
+import { writesPaused } from '../written-rows/answer';
 import { SESSION_PAYER_HEADER } from '../written-rows/payer';
+import { payForConnection } from '../written-rows/room-frames';
 import { writtenPayer } from '../written-rows/tally';
 
 // Returns null when the request isn't a room route.
@@ -196,6 +198,11 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
       const attempt = p === null ? null : { value: p, rateKey: clientRateKey(request) };
       if (!(await sharePasswordOk(env, id, attempt))) return forbidden();
     }
+    // Who pays for what this session sends and changes (docs/specs/016-platform/written-rows.md "Who pays"): whoever
+    // minted the ticket, else the network it comes from.
+    const payer = admission?.payer ?? writtenPayer();
+    const pausedUntil = await payForConnection(env, payer);
+    if (pausedUntil !== null) return writesPaused(pausedUntil);
     // Presence identity is no longer forwarded: the DO assigns each session a
     // fresh ephemeral id for its broadcast presence / cursor (docs/specs/015-api/public-api-and-tokens.md §6), so
     // the real owner id never reaches the room and a joiner can't spoof
@@ -236,9 +243,8 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     // The document this room serves, so a Participant's write knows its row; the room is named after it, and the
     // header is set on every path for the same reason as the headers above.
     forwarded.headers.set('X-Verified-Document', id);
-    // Who pays for the rows this session's changes write (docs/specs/016-platform/written-rows.md "Who pays"): whoever
-    // minted the ticket, else the network it comes from. Set on every path as the headers above.
-    forwarded.headers.set(SESSION_PAYER_HEADER, admission?.payer ?? writtenPayer() ?? '');
+    // Who pays, set on every path as the headers above.
+    forwarded.headers.set(SESSION_PAYER_HEADER, payer ?? '');
     // The caller's network, hashed with the document id (docs/specs/012-collaboration/vote-integrity.md): what
     // caps a poll's answers from one network. Set on every path for the same reason as the headers above.
     forwarded.headers.set('X-Verified-Network', await networkTagFor(id, clientRateKey(request)));

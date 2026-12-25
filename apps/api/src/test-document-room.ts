@@ -178,6 +178,7 @@ export function testDocumentRoom(
       writes++;
       alarm = at;
     },
+    sync: async () => {},
     deleteAlarm: async () => {
       writes++;
       alarm = null;
@@ -196,6 +197,8 @@ export function testDocumentRoom(
     getWebSockets: () => [...sockets],
     // A socket the room accepts is listed until a test takes it away, as the runtime lists a live one.
     acceptWebSocket: (ws: WebSocket) => void sockets.push(ws),
+    // As the runtime: every connection ends. `wake` is what comes after.
+    abort: () => void sockets.splice(0),
   } as unknown as DurableObjectState;
   // A fired alarm is spent before its handler runs, as the runtime has it.
   const made = (): DocumentRoom => {

@@ -68,5 +68,11 @@ export const GROUP_GRACE_ROWS = 1 * MILLION;
  */
 export const MS_AWAKE_PER_ROW = 500;
 
+/**
+ * Frames that cost what a row does: 0.75 of it is Cloudflare's price (a request for every 20 frames, at 0.15 dollars a
+ * million), the rest the room's time. Safe range 50 to 130.
+ */
+export const FRAMES_PER_ROW = 100;
+
 /** Accounts younger than this share a ceiling (default: a week). */
 export const NEW_ACCOUNT_MS = 7 * 86_400_000;

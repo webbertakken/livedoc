@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MS_AWAKE_PER_ROW } from './ceilings';
+import { HELD_PAUSE_MS, MS_AWAKE_PER_ROW } from './ceilings';
 import type { RowLedger } from './ledger-client';
 import { Payer } from './payer';
 import { meteredStorage, ROOM_HOLDS_ROWS, ROOM_RESTS_MS, RoomRows } from './room-rows';
@@ -20,7 +20,7 @@ function room({ until = null as number | null, hears = true } = {}) {
   const used = new Map<string, number>();
   const add = (payer: Payer, rows: number) =>
     used.set(payer.key, (used.get(payer.key) ?? 0) + rows);
-  const state = { until, hears };
+  const state = { until, hears, goesOnUntil: null as number | null };
   const ledger = {
     take: vi.fn(async (payer: Payer, rows: number) => {
       if (state.until !== null) return { ok: false as const, until: state.until };
@@ -31,6 +31,12 @@ function room({ until = null as number | null, hears = true } = {}) {
       if (state.hears) add(payer, written - held);
       return state.hears;
     }),
+    goOn: vi.fn(async (payer: Payer, rows: number) => {
+      add(payer, rows);
+      return state.goesOnUntil === null
+        ? { ok: true as const }
+        : { ok: false as const, until: state.goesOnUntil };
+    }),
   } satisfies RowLedger;
   const kept = new Map<string, unknown>();
   const kv = {
@@ -40,10 +46,12 @@ function room({ until = null as number | null, hears = true } = {}) {
   const storage = { kv } as unknown as Pick<DurableObjectStorage, 'kv'>;
   const answered = vi.fn();
   const quiet = vi.fn<() => void>();
+  const stopped = vi.fn();
   return {
     answered,
     quiet,
-    rows: new RoomRows(ledger, storage, { answered, quiet }),
+    stopped,
+    rows: new RoomRows(ledger, storage, { answered, quiet, stopped }),
     wake: () => new RoomRows(ledger, storage),
     ledger,
     used,
@@ -291,5 +299,42 @@ describe("a room's storage with its rows counted", () => {
     expect(written).toBe(1 + 2 + 2 + 1 + 1 + 1 + 1 + 7);
     expect(metered.sql.databaseSize).toBe(9);
     expect(calls).toHaveLength(9);
+  });
+});
+
+describe('what goes on past a ceiling in a room', () => {
+  it('is told at once, one call at a time, and keeps no timer waiting', async () => {
+    const { rows, ledger, used } = room();
+    rows.goesOn(GUEST, 10);
+    rows.goesOn(GUEST, 10);
+    rows.goesOn(GUEST, 10);
+    expect(ledger.goOn).toHaveBeenCalledExactlyOnceWith(GUEST, 10);
+
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(ledger.goOn.mock.calls).toEqual([
+      [GUEST, 10],
+      [GUEST, 20],
+    ]);
+    expect(used.get('g')).toBe(30);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('stops for the payer whose grace is over, and only for the day', async () => {
+    const { rows, state, stopped } = room();
+    state.goesOnUntil = NOW + HELD_PAUSE_MS;
+    rows.goesOn(GUEST, 10);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stopped).not.toHaveBeenCalled();
+
+    state.goesOnUntil = NOW + HELD_PAUSE_MS + 1;
+    rows.goesOn(GUEST, 10);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stopped).toHaveBeenCalledExactlyOnceWith(GUEST);
+  });
+
+  it('is nothing where nobody counts', () => {
+    const storage = { kv: { get: () => undefined } } as unknown as Pick<DurableObjectStorage, 'kv'>;
+    expect(() => new RoomRows(null, storage).goesOn(GUEST, 10)).not.toThrow();
   });
 });

@@ -10,6 +10,8 @@ export type RowLedger = {
   take(payer: Payer, rows: number, takenFor: TakenFor): Promise<Taken>;
   /** `held` rows are free again, `written` were written. Answers whether the counter heard it. */
   settle(payer: Payer, held: number, written: number): Promise<boolean>;
+  /** `rows` gone already for what goes on past a ceiling, and whether more may go. */
+  goOn(payer: Payer, rows: number): Promise<Taken>;
 };
 
 /** Null on a host without the binding, which counts nothing and stops nobody. */
@@ -17,16 +19,19 @@ export function rowLedger(env: Pick<Env, 'WRITTEN_ROWS_LEDGER'>): RowLedger | nu
   const ledgers = env.WRITTEN_ROWS_LEDGER;
   if (!ledgers) return null;
   const of = (payer: Payer) => ledgers.get(ledgers.idFromName(Payer.write(payer)));
+  const asked = async (payer: Payer, question: () => Promise<Taken>): Promise<Taken> => {
+    try {
+      return await question();
+    } catch (error) {
+      const goes = Payer.goesOnUncounted(payer);
+      console.error('[written-rows] ledger.unreached', { group: payer.group, goes }, error);
+      return goes ? { ok: true } : { ok: false, until: Date.now() + UNREACHED_PAUSE_MS };
+    }
+  };
   return {
-    take: async (payer, rows, takenFor) => {
-      try {
-        return await of(payer).take(Payer.write(payer), rows, takenFor);
-      } catch (error) {
-        const goes = Payer.goesOnUncounted(payer);
-        console.error('[written-rows] ledger.unreached', { group: payer.group, goes }, error);
-        return goes ? { ok: true } : { ok: false, until: Date.now() + UNREACHED_PAUSE_MS };
-      }
-    },
+    take: (payer, rows, takenFor) =>
+      asked(payer, () => of(payer).take(Payer.write(payer), rows, takenFor)),
+    goOn: (payer, rows) => asked(payer, () => of(payer).goOn(Payer.write(payer), rows)),
     settle: async (payer, held, written) => {
       if (held === 0 && written === 0) return true;
       try {

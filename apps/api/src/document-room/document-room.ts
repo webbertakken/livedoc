@@ -104,6 +104,7 @@ import { RoomWake } from './room-wake';
 import { rowLedger } from '../written-rows/ledger-client';
 import { withMeteredRows } from '../written-rows/metered-d1';
 import { Payer, PAYER_HEADER } from '../written-rows/payer';
+import { RoomFrames } from '../written-rows/room-frames';
 import { meteredStorage, overlay, RoomRows } from '../written-rows/room-rows';
 import { roomIsolate, ServerTiming, withServerTiming } from '../server-timing';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
@@ -112,6 +113,7 @@ import type { SheetRoomRun, SplitSpreadsheet } from '../sheets-migration/sheet-m
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
 import {
   newSessionAttachment,
+  payerOfSession,
   readSessionAttachment,
   verifiedSessionOf,
   type SessionAttachment,
@@ -185,12 +187,12 @@ const ORDER_STATE_KEY = 'order-state';
 const ORDER_AHEAD = 64;
 const NOT_STORED = -1;
 
+// The WebSocket protocol's own "try again later" (RFC 6455, registered with IANA).
+const TRY_AGAIN_LATER_CLOSE = 1013;
+
 // Close code for a socket whose share link was revoked or rescoped. In the
 // 4000-4999 application range; the client reloads or leaves on the op itself.
 const SHARE_LINK_CHANGED_CLOSE = 4003;
-
-const payerOfSession = (session: SessionAttachment): Payer =>
-  Payer.read(session.payer) ?? Payer.unnamed;
 
 // When this session may write again, as the counter last said while the room was awake; null when it may.
 const pauseOfSession = ({ pausedUntil = 0 }: SessionAttachment): number | null =>
@@ -294,6 +296,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private readonly liveTabReplacements: ReadonlyMap<string, RoomLiveTabs>;
   // Whom the rows written here are charged to, and whether they may write more (written-rows/room-rows.ts).
   readonly rows: RoomRows;
+  // What comes in on the sockets, paid for by whoever sends it (written-rows/room-frames.ts).
+  private readonly frames = new RoomFrames({
+    goesOn: (payer, rows) => this.rows.goesOn(payer, rows),
+    startAnew: () => this.state.waitUntil(this.startAnew()),
+  });
   // The document's content in this room's SQLite (room-content.ts).
   private readonly content: RoomContent;
   // A tab-scoped session's structure check (docs/specs/013-workspace/tab-scoped-share-links.md "Structure").
@@ -309,6 +316,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, {
       answered: (payer, until) => this.keepPause(payer, until),
       quiet: () => this.storeExactOrder(),
+      stopped: (payer) => this.closeSessionsOfPayer(payer),
     });
     const state = env?.WRITTEN_ROWS_LEDGER
       ? overlay(given, { storage: meteredStorage(given.storage, (written) => rows.add(written)) })
@@ -933,6 +941,31 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return closed;
   }
 
+  // A payer past his grace too (docs/specs/016-platform/written-rows.md "Frames"): his pages try again by themselves,
+  // and are let in the next day.
+  private closeSessionsOfPayer(payer: Payer): void {
+    const closed = this.closeSockets((ws) => {
+      const session = this.readSession(ws);
+      const his = session !== null && Payer.write(payerOfSession(session)) === Payer.write(payer);
+      return his ? [TRY_AGAIN_LATER_CLOSE, 'writes-paused'] : null;
+    });
+    console.warn('[room] payer stopped', { group: payer.group, closed });
+  }
+
+  // Ends every connection, as the runtime does with an update of docs.nu, and stores all that waits first. The pages
+  // join again and catch up.
+  private async startAnew(): Promise<void> {
+    console.warn('[room] starts anew: a closed socket went on sending');
+    try {
+      await this.settledWrites();
+      this.storeExactOrder();
+      await this.rows.settle();
+      await this.state.storage.sync();
+    } finally {
+      this.state.abort('a closed socket went on sending');
+    }
+  }
+
   // Close every session an access change affects (room-access.ts). The editor reloads on the
   // close code, so the next join meets the gates again.
   private closeSessionsForAccessChange(close: AccessCloseMatch): void {
@@ -1096,6 +1129,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // may have just been re-materialized from cold — everything this needs
   // beyond flood control comes from the socket's attachment.
   override webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
+    if (!this.frames.came(ws)) return;
     // Drop an oversized frame before parsing / broadcasting it: ops are
     // re-broadcast opaquely to every peer, so without a cap one socket
     // could fan a multi-MB payload out to the whole room. Far above any
@@ -1103,17 +1137,19 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // protocol and parse to nothing.
     const raw = typeof message === 'string' ? message : '';
     if (raw.length > MAX_MESSAGE_CHARS) return;
-    let msg: ClientMessage;
+    let msg: ClientMessage | null;
     try {
-      msg = JSON.parse(raw) as ClientMessage;
+      msg = JSON.parse(raw) as ClientMessage | null;
     } catch {
       return;
     }
+    if (!msg) return;
     // Per-session frame-rate cap (sliding 1s window). The decision is
     // admitFrame in document-room-rules; this is the socket plumbing.
     const decision = admitFrame(this.opRates.get(ws), Date.now(), OP_RATE_CAP);
     this.opRates.set(ws, decision.rate);
     if (!decision.admit) return;
+    this.frames.answeredWithAll(ws, msg.kind);
     const session = this.readSession(ws);
     if (!session) return;
     this.rows.run(payerOfSession(session), () => this.take(ws, session, msg));
