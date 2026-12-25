@@ -1,7 +1,8 @@
 // The operator's notice (docs/specs/016-platform/written-rows.md "Webber hears of it"): the product tells the owner of
 // its Bug Tracker, in plain words, something about itself that needs a person. Transactional for the operator.
+import { xmlEscape } from '@livedoc/icons';
 import type { Env } from '../types';
-import { escapeHtml, shell, type RenderedEmail } from './templates';
+import { shell, type RenderedEmail } from './templates';
 
 export type OperatorNotice = {
   readonly subject: string;
@@ -22,9 +23,9 @@ export function operatorNoticeEmail(
     kind: 'OperatorNotice',
     subject: notice.subject,
     html: shell(env, {
-      heading: escapeHtml(notice.subject),
-      intro: escapeHtml(notice.what),
-      points: notice.points.map(escapeHtml),
+      heading: xmlEscape(notice.subject),
+      intro: xmlEscape(notice.what),
+      points: notice.points.map(xmlEscape),
       footer: FOOTER,
     }),
     text: [notice.what, '', ...notice.points.map((point) => `- ${point}`), '', FOOTER].join('\n'),
