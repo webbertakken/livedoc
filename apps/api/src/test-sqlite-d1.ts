@@ -162,6 +162,12 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
     }
   };
 
+  // What D1 says the database holds with every answer.
+  const databaseBytes = () => {
+    const pragma = (name: string) => Number(Object.values(sql.prepare(`PRAGMA ${name}`).get()!)[0]);
+    return pragma('page_count') * pragma('page_size');
+  };
+
   // D1 refuses a compound SELECT of more than five terms, where node:sqlite allows 500.
   const statement = (query: string, args: SQLInputValue[]) => {
     assertD1Compound(query);
@@ -185,7 +191,17 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
         const before = totalChanges(sql);
         if (prepared.columns().length > 0) {
           const results = rows();
-          return { results, success: true, meta: { rows_written: totalChanges(sql) - before } };
+          return {
+            results,
+            success: true,
+            meta: {
+              rows_written: totalChanges(sql) - before,
+              // Asked only by who reads it: every read of every test passes here.
+              get size_after() {
+                return databaseBytes();
+              },
+            },
+          };
         }
         const res = prepared.run(...args);
         return {

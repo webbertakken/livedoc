@@ -4,6 +4,7 @@
 //   POST /api/files/<key>/uploads/<upload>/complete       puts the parts together, checked against the key
 // Each also takes `?document=<id>`; the door is opened by blob-store-routes.ts.
 import { FILE_PART_BYTES, filePartCount, filePartSize } from '@livedoc/document';
+import { filesAllowance } from '../blob-store/allowance';
 import { abandonParts, beginParts, completeParts, storePart } from '../blob-store/blob-parts';
 import {
   blobUpload,
@@ -18,7 +19,14 @@ import {
   type BlobUpload,
 } from '../db';
 import { json } from '../responses';
-import { declaredLength, refusedBlob, short, sizeRefusal, type BlobDoor } from './blob-door';
+import {
+  declaredLength,
+  noRoomFor,
+  refusedBlob,
+  short,
+  tooLarge,
+  type BlobDoor,
+} from './blob-door';
 import type { RouteContext } from './context';
 
 const resumed = (upload: BlobUpload, status: number): Response =>
@@ -33,7 +41,7 @@ async function begin(ctx: RouteContext, door: BlobDoor): Promise<Response> {
     console.info(`[blob-store] held document=${documentId ?? '-'} key=${short(key)}`);
     return json({ held: true });
   }
-  const refusal = await sizeRefusal(ctx, door, size);
+  const refusal = tooLarge(door, size);
   if (refusal) return refusal;
   const unfinished = await unfinishedBlobUpload(ctx.env, ownerId, key, size);
   if (unfinished) {
@@ -43,15 +51,19 @@ async function begin(ctx: RouteContext, door: BlobDoor): Promise<Response> {
     return resumed(unfinished, 200);
   }
   const now = Date.now();
-  await claimBlob(ctx.env, ownerId, key, size, now);
+  const allowance = filesAllowance(ctx.env, ownerId);
+  if ((await claimBlob(ctx.env, ownerId, key, size, allowance, now)) === null)
+    return noRoomFor(ctx, door);
   const id = crypto.randomUUID();
   const r2Upload = await beginParts(bucket, id);
   if (r2Upload === null) return refusedBlob('store_failed', { documentId, key });
   const upload: BlobUpload = { id, ownerId, key, size, r2Upload, parts: {}, begunAt: now };
   if (!(await insertBlobUpload(ctx.env, upload))) {
-    // Two began at once: the other's stands and is answered, and this one's is given back to storage.
+    // Two began at once: the other's stands and is answered, and this one's is given back to storage. Equal bytes
+    // are of one size, so an upload of that key with another size is no file's.
     await abandonParts(bucket, upload);
-    return begin(ctx, door);
+    const other = await unfinishedBlobUpload(ctx.env, ownerId, key, size);
+    return other ? resumed(other, 200) : refusedBlob('size_invalid', { documentId, key });
   }
   console.info(
     `[blob-store] upload-begun document=${documentId ?? '-'} key=${short(key)} parts=${filePartCount(size)}`,
@@ -93,7 +105,9 @@ async function complete(ctx: RouteContext, door: BlobDoor, uploadId: string): Pr
   const count = filePartCount(upload.size);
   if (storedParts(upload).length !== count)
     return refusedBlob('upload_incomplete', { documentId, key }, { parts: storedParts(upload) });
-  const object = await claimBlob(ctx.env, ownerId, key, upload.size, Date.now());
+  const allowance = filesAllowance(ctx.env, ownerId);
+  const object = await claimBlob(ctx.env, ownerId, key, upload.size, allowance, Date.now());
+  if (object === null) return noRoomFor(ctx, door);
   const outcome = await completeParts(bucket, upload, object, key);
   if (outcome === 'store_failed') return refusedBlob(outcome, { documentId, key });
   // Stored or refused, the upload is over: its parts are gone.

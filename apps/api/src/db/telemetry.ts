@@ -1,58 +1,76 @@
-// telemetry events (docs/specs/017-telemetry/telemetry.md). Anonymous: the events table stores only
-// the three-field vocabulary + a server-stamped timestamp. No owner /
-// IP column.
+// Telemetry's counters (docs/specs/017-telemetry/telemetry.md "What is stored"). Anonymous: a UTC day, the three-field
+// vocabulary and how often it happened. No owner, no address, no moment.
 
 import type { Env } from '../types';
 
+/**
+ * The most distinct events one day holds (docs/specs/016-platform/kept-bytes.md): over ten times the busiest day seen.
+ * An event's type is the caller's to choose, so without an end a stranger could fill the database with made-up ones.
+ */
+export const EVENT_COUNTS_PER_DAY = 3_000;
+
+type StoredEvent = { category: string; action: string; type: string | null };
+
+/** Counts events on the day of `ts`. Past the day's ceiling a new kind of event is left out; a known one counts on. */
 export async function insertTelemetryEvents(
-  env: Env,
-  events: { category: string; action: string; type: string | null }[],
+  env: Pick<Env, 'DB'>,
+  events: readonly StoredEvent[],
   ts: number,
 ): Promise<void> {
   if (events.length === 0) return;
-  const stmt = env.DB.prepare(
-    'INSERT INTO events (category, action, type, ts) VALUES (?, ?, ?, ?)',
-  );
-  await env.DB.batch(events.map((e) => stmt.bind(e.category, e.action, e.type, ts)));
+  const counts = new Map<
+    string,
+    { category: string; action: string; type: string; count: number }
+  >();
+  for (const { category, action, type } of events) {
+    const key = JSON.stringify([category, action, type]);
+    const counted = counts.get(key) ?? { category, action, type: type ?? '', count: 0 };
+    counts.set(key, { ...counted, count: counted.count + 1 });
+  }
+  await env.DB.prepare(
+    `INSERT INTO event_counts (day, category, action, type, count)
+     SELECT date(?1 / 1000, 'unixepoch'), e.value ->> 'category', e.value ->> 'action', e.value ->> 'type',
+            e.value ->> 'count'
+       FROM json_each(?2) e
+      WHERE EXISTS (SELECT 1 FROM event_counts c
+                     WHERE c.day = date(?1 / 1000, 'unixepoch') AND c.category = e.value ->> 'category'
+                       AND c.action = e.value ->> 'action' AND c.type = e.value ->> 'type')
+         OR (SELECT COUNT(*) FROM event_counts WHERE day = date(?1 / 1000, 'unixepoch')) + e.key < ?3
+     ON CONFLICT (day, category, action, type) DO UPDATE SET count = count + excluded.count`,
+  )
+    .bind(ts, JSON.stringify([...counts.values()]), EVENT_COUNTS_PER_DAY)
+    .run();
 }
 
-// Retention sweep: drop rows older than `cutoffMs`. Wired to the
-// daily 03:00 UTC cron via the worker's `scheduled` handler, with a
-// 60-day floor (twice the dashboard's longest window, see docs/specs/017-telemetry/telemetry.md
-// "Retention"). The events_ts_idx supports the range scan. Returns
-// the row count deleted so the handler can log it for observability,
-// mirroring the other retention sweeps.
+/**
+ * Retention: drops the days that ended before `cutoffMs`, daily, twice the dashboard's longest window. Answers the rows
+ * deleted, for the sweep's log line.
+ */
 export async function deleteOldEvents(env: Env, cutoffMs: number): Promise<number> {
-  const result = await env.DB.prepare('DELETE FROM events WHERE ts < ?').bind(cutoffMs).run();
+  const result = await env.DB.prepare(
+    `DELETE FROM event_counts WHERE day < date(? / 1000, 'unixepoch')`,
+  )
+    .bind(cutoffMs)
+    .run();
   return result.meta.changes ?? 0;
 }
 
-// Per-day per-event counts since `since`: the dashboard's ONE query. The
-// daily-volume line, the per-category and per-metric trend lines, AND the
-// Today / Last 7 days / Last 30 days window counts are all folded from these rows
-// (routes/telemetry.ts), so a window covers exactly the days its highlighted
-// trend span shows. Grouped down to
-// (category, action, type) so the caller can fold the rows up into both
-// a per-category and a per-metric 30-day series. SQLite's date() with
-// the 'unixepoch' modifier produces YYYY-MM-DD which is naturally
-// sortable; we re-bucket into the caller's 30-day array client-side
-// rather than in SQL so missing-day rows (zero events) still show up as
-// zero rather than being dropped. The events_ts_idx covers the range
-// filter.
+/**
+ * Each event's count for each UTC day from the day of `since`: the dashboard's one query. The volume line, the
+ * categories' and metrics' trends and the windows' counts are all folded from these rows (routes/telemetry.ts), so a
+ * window covers exactly the days its trend shows. A day without events has no row: the caller fills it in.
+ */
 export async function telemetryDailyCountsSince(
   env: Env,
   since: number,
-): Promise<
-  { day: string; category: string; action: string; type: string | null; count: number }[]
-> {
+): Promise<(StoredEvent & { day: string; count: number })[]> {
   const result = await env.DB.prepare(
-    `SELECT date(ts / 1000, 'unixepoch') AS day, category, action, type, COUNT(*) AS count
-       FROM events
-      WHERE ts >= ?
-      GROUP BY day, category, action, type
+    `SELECT day, category, action, NULLIF(type, '') AS type, count
+       FROM event_counts
+      WHERE day >= date(? / 1000, 'unixepoch')
       ORDER BY day ASC`,
   )
     .bind(since)
-    .all<{ day: string; category: string; action: string; type: string | null; count: number }>();
+    .all<StoredEvent & { day: string; count: number }>();
   return result.results ?? [];
 }

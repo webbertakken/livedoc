@@ -28,30 +28,29 @@ export function sweepTripped(old: number, unused: number): boolean {
 // Store-wide, whoever owns the document. A purged document's rows went with it (FK cascade).
 const LIVE_REFERENCE = `EXISTS (SELECT 1 FROM document_images r WHERE r.image_id = images.id)`;
 
+// A document whose room has never pushed has an unknown set of images. It can only show its owner's and those granted
+// to it, so these wait for it, and everybody else's are swept all the same: one document that never pushes keeps its
+// own images, never the store's.
+const MAY_BE_UNTOLD = `(owner_id IN (SELECT owner_id FROM documents WHERE content_summary IS NULL)
+  OR id IN (SELECT g.image_id FROM image_grants g
+             WHERE g.document_id IN (SELECT d.id FROM documents d WHERE d.content_summary IS NULL)))`;
+
+const IN_USE = `(${LIVE_REFERENCE} OR ${MAY_BE_UNTOLD})`;
+
 // Daily retention sweep (docs/specs/009-elements/images.md "Retention"). Deletes images that are
 // BOTH older than `cutoff` AND referenced by no tab, reading only the index.
 // Returns the number of images deleted.
 //
-// Keeps bytes whenever in doubt: a no-op without R2, paused while any document
-// has not pushed its images, and slowed by the tripwire to one capped page, oldest
+// Keeps bytes whenever in doubt: a no-op without R2, waiting for the images of a
+// document that has not pushed, and slowed by the tripwire to one capped page, oldest
 // first. Each page is deleted from D1 by a statement that re-checks the
 // reference at that instant, then from R2, so an image placed after it was
 // counted survives.
 export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<number> {
   if (!env.IMAGES) return 0;
   const bucket = env.IMAGES;
-  // A document whose room has never pushed (one not yet moved into its room) has an unknown image set, so the
-  // sweep waits until every document has (docs/specs/006-document/document-storage.md "The content summary").
-  const { n: unknown } = (await env.DB.prepare(
-    'SELECT COUNT(*) AS n FROM documents WHERE content_summary IS NULL',
-  ).first<{ n: number }>())!;
-  if (unknown > 0) {
-    console.log(`image sweep: paused, ${unknown} documents have not pushed their images`);
-    return 0;
-  }
-
   const { old, unused } = (await env.DB.prepare(
-    `SELECT COUNT(*) AS old, COALESCE(SUM(NOT ${LIVE_REFERENCE}), 0) AS unused
+    `SELECT COUNT(*) AS old, COALESCE(SUM(NOT ${IN_USE}), 0) AS unused
        FROM images WHERE created_at < ?`,
   )
     .bind(cutoff)
@@ -63,7 +62,7 @@ export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<n
     );
     const page = await env.DB.prepare(
       `SELECT id FROM images
-        WHERE created_at < ?1 AND NOT ${LIVE_REFERENCE}
+        WHERE created_at < ?1 AND NOT ${IN_USE}
         ORDER BY created_at, id LIMIT ?2`,
     )
       .bind(cutoff, IMAGE_SWEEP_TRIPPED_MAX)
@@ -80,7 +79,7 @@ export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<n
   for (;;) {
     const page = await env.DB.prepare(
       `SELECT id FROM images
-        WHERE created_at < ?1 AND id > ?2 AND NOT ${LIVE_REFERENCE}
+        WHERE created_at < ?1 AND id > ?2 AND NOT ${IN_USE}
         ORDER BY id LIMIT ?3`,
     )
       .bind(cutoff, after, IMAGE_SWEEP_PAGE)
@@ -101,7 +100,7 @@ export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<n
 async function reapPage(env: Env, bucket: R2Bucket, ids: string[]): Promise<number> {
   const gone = await env.DB.prepare(
     `DELETE FROM images
-      WHERE id IN (SELECT value FROM json_each(?)) AND NOT ${LIVE_REFERENCE}
+      WHERE id IN (SELECT value FROM json_each(?)) AND NOT ${IN_USE}
       RETURNING id`,
   )
     .bind(JSON.stringify(ids))

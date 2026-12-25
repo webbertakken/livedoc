@@ -62,7 +62,7 @@ const threadTabs = (d1: DatabaseSync) =>
 
 // The tab a batch's unit is for: a tab unit's first statement deletes that tab's collab_actions.
 const tabOf = (sql: string[], binds: unknown[][]): string | null =>
-  sql[0]?.includes('DELETE FROM collab_actions') ? (binds[0]?.[1] as string) : null;
+  sql[1]?.includes('DELETE FROM collab_actions') ? (binds[1]?.[1] as string) : null;
 
 const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

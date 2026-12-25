@@ -10,7 +10,14 @@ import { filesAllowance } from '../blob-store/allowance';
 import { keepBlob } from '../blob-store/keep-blob';
 import { blobUsage, getDocumentMeta, heldBlob } from '../db';
 import { json, notFound } from '../responses';
-import { declaredLength, refusedBlob, short, sizeRefusal, type BlobDoor } from './blob-door';
+import {
+  declaredLength,
+  noRoomFor,
+  refusedBlob,
+  short,
+  tooLarge,
+  type BlobDoor,
+} from './blob-door';
 import { blobUploadDoorOf, handleBlobUploadRoutes } from './blob-upload-routes';
 import {
   deniedParticipate,
@@ -37,7 +44,10 @@ async function usage(ctx: RouteContext): Promise<Response> {
   if (!ctx.env.FILES) return refusedBlob('files_unavailable', {});
   const caller = requireOwner(ctx);
   if (caller instanceof Response) return caller;
-  return json({ ...(await blobUsage(ctx.env, caller)), allowanceBytes: filesAllowance(ctx.env) });
+  return json({
+    ...(await blobUsage(ctx.env, caller)),
+    allowanceBytes: filesAllowance(ctx.env, caller),
+  });
 }
 
 async function storeInOneRequest(ctx: RouteContext, door: BlobDoor): Promise<Response> {
@@ -51,7 +61,7 @@ async function storeInOneRequest(ctx: RouteContext, door: BlobDoor): Promise<Res
   const length = declaredLength(ctx.request);
   if (length === null || !ctx.request.body)
     return refusedBlob('length_required', { documentId, key });
-  const refusal = await sizeRefusal(ctx, door, length);
+  const refusal = tooLarge(door, length);
   if (refusal) return refusal;
   const kept = await keepBlob(
     { env: ctx.env, bucket, ownerId, key, documentId },
@@ -59,6 +69,7 @@ async function storeInOneRequest(ctx: RouteContext, door: BlobDoor): Promise<Res
     ctx.request.body,
   );
   if (kept === 'held') return json({ held: true });
+  if (kept === 'usage_exceeded') return noRoomFor(ctx, door);
   if (kept !== 'stored') return refusedBlob(kept, { documentId, key });
   console.info(
     `[blob-store] stored document=${documentId ?? '-'} key=${short(key)} bytes=${length} parts=1`,

@@ -19,7 +19,11 @@ import { tabSearchText } from '@livedoc/document-views';
 import { itemsSearchText } from '@livedoc/items';
 import { tabBlobHolds } from '../blob-store/tab-blobs';
 import { previousStoredFiles, type PreviousStoredFile } from '../pdf-documents/pdf-previous';
-import { contentSearchStatements, ITEMS_SEARCH_KEY } from '../db/content-search';
+import {
+  clearOldestSearchTexts,
+  contentSearchStatements,
+  ITEMS_SEARCH_KEY,
+} from '../db/content-search';
 import { listItems } from '../db/items';
 import { readSheetSearchInputs } from '../db/sheet-search-inputs';
 import { refreshLiveTabDigest } from '../live-tabs/live-tab-digest';
@@ -29,6 +33,16 @@ import type { LiveTabDigest } from '../live-tabs/live-tab-kind';
 import { documentImageIds } from '../db/image-refs';
 import { imageGrantPlacementStatements } from '../db/image-grants';
 import { formLinkShown } from '../forms/form-link-shown';
+import {
+  allTold,
+  askUnit,
+  rowsBytes,
+  tell,
+  telling,
+  tellUnit,
+  unitAdmitted,
+  type Telling,
+} from '../kept-bytes/kept-units';
 import type { DocumentEnv } from '../types';
 import { contentSummaryOf } from './content-summary';
 import { CARD_THREADS_TAB, readInboxCards } from './inbox-cards';
@@ -115,21 +129,23 @@ async function imagesStatements(
       ).bind(documentId, chunk),
     ),
     ...imageGrantPlacementStatements(env, documentId, ids, now),
+    // Never refused: an image nothing says is in use is swept.
+    tellUnit(env, { documentId, unit: 'images', bytes: rowsBytes(ids) }),
   ];
 }
 
 // The Inbox's Plan cards and their threads (docs/specs/013-workspace/inbox.md §2.4, §2.5), replaced whole.
-async function cardsStatements(
-  env: DocumentEnv,
-  documentId: string,
-): Promise<D1PreparedStatement[]> {
+async function cardsStatements(env: DocumentEnv, documentId: string): Promise<Telling> {
   const { cards, threads } = await readInboxCards(env, documentId);
+  const unit = { documentId, unit: 'cards', bytes: rowsBytes(cards) + rowsBytes(threads) };
   const stmts = [
-    env.DB.prepare('DELETE FROM inbox_cards WHERE document_id = ?1').bind(documentId),
-    env.DB.prepare('DELETE FROM collab_threads WHERE document_id = ?1 AND tab_id = ?2').bind(
-      documentId,
-      CARD_THREADS_TAB,
-    ),
+    askUnit(env, unit),
+    env.DB.prepare(
+      `DELETE FROM inbox_cards WHERE document_id = ?1 AND ${unitAdmitted('?2', '?3')}`,
+    ).bind(documentId, unit.unit, unit.bytes),
+    env.DB.prepare(
+      `DELETE FROM collab_threads WHERE document_id = ?1 AND tab_id = ?2 AND ${unitAdmitted('?3', '?4')}`,
+    ).bind(documentId, CARD_THREADS_TAB, unit.unit, unit.bytes),
   ];
   for (const chunk of jsonChunks(cards)) {
     stmts.push(
@@ -140,8 +156,8 @@ async function cardsStatements(
                 value ->> '$.status', value ->> '$.assignee_id', value ->> '$.listed', value ->> '$.updated_at',
                 value ->> '$.board', value ->> '$.boards'
            FROM json_each(?2)
-          WHERE ${EXISTS_DOCUMENT}`,
-      ).bind(documentId, chunk),
+          WHERE ${unitAdmitted('?3', '?4')}`,
+      ).bind(documentId, chunk, unit.unit, unit.bytes),
     );
   }
   for (const chunk of jsonChunks(threads)) {
@@ -155,11 +171,11 @@ async function cardsStatements(
                 COALESCE(value ->> '$.latest_author_name', ''), COALESCE(value ->> '$.latest_author_color', ''),
                 COALESCE(value ->> '$.first_at', 0), COALESCE(value ->> '$.latest_at', 0)
            FROM json_each(?2)
-          WHERE ${EXISTS_DOCUMENT}`,
-      ).bind(documentId, chunk, CARD_THREADS_TAB),
+          WHERE ${unitAdmitted('?4', '?5')}`,
+      ).bind(documentId, chunk, CARD_THREADS_TAB, unit.unit, unit.bytes),
     );
   }
-  return stmts;
+  return telling(stmts, [unit]);
 }
 
 // ---------- A tab unit ------------------------------------------------------------------------------------
@@ -195,25 +211,22 @@ function parseBody(data: string): Record<string, unknown> {
 
 // The tab's comment threads and actions (docs/specs/013-workspace/inbox.md §2.1), replaced whole. `tab` null: the
 // tab has gone, and its rows with it.
-function collabStatements({
-  env,
-  documentId,
-  tabId,
-  tab,
-  collab,
-}: TabUnitInput): D1PreparedStatement[] {
+function collabStatements({ env, documentId, tabId, tab, collab }: TabUnitInput): Telling {
+  const { rows, anchor } = collab;
+  const unit = {
+    documentId,
+    unit: `collab:${tabId}`,
+    bytes: tab ? rowsBytes(rows.actions) + rowsBytes(rows.threads) : 0,
+  };
   const stmts = [
-    env.DB.prepare('DELETE FROM collab_actions WHERE document_id = ?1 AND tab_id = ?2').bind(
-      documentId,
-      tabId,
-    ),
-    env.DB.prepare('DELETE FROM collab_threads WHERE document_id = ?1 AND tab_id = ?2').bind(
-      documentId,
-      tabId,
+    askUnit(env, unit),
+    ...['collab_actions', 'collab_threads'].map((table) =>
+      env.DB.prepare(
+        `DELETE FROM ${table} WHERE document_id = ?1 AND tab_id = ?2 AND ${unitAdmitted('?3', '?4')}`,
+      ).bind(documentId, tabId, unit.unit, unit.bytes),
     ),
   ];
-  if (!tab) return stmts;
-  const { rows, anchor } = collab;
+  if (!tab) return telling(stmts);
   for (const chunk of jsonChunks(rows.actions)) {
     stmts.push(
       env.DB.prepare(
@@ -227,8 +240,8 @@ function collabStatements({
                 value ->> '$.assignerId', value ->> '$.assignerName', value ->> '$.teamId',
                 value ->> '$.createdAt', value ->> '$.updatedAt', ?5
            FROM json_each(?4)
-          WHERE ${EXISTS_DOCUMENT}`,
-      ).bind(documentId, tabId, tab.name, chunk, anchor),
+          WHERE ${unitAdmitted('?6', '?7')}`,
+      ).bind(documentId, tabId, tab.name, chunk, anchor, unit.unit, unit.bytes),
     );
   }
   for (const chunk of jsonChunks(rows.threads)) {
@@ -244,38 +257,32 @@ function collabStatements({
                 value ->> '$.latestAuthorName', value ->> '$.latestAuthorColor',
                 value ->> '$.firstAt', value ->> '$.latestAt', ?5
            FROM json_each(?4)
-          WHERE ${EXISTS_DOCUMENT}`,
-      ).bind(documentId, tabId, tab.name, chunk, anchor),
+          WHERE ${unitAdmitted('?6', '?7')}`,
+      ).bind(documentId, tabId, tab.name, chunk, anchor, unit.unit, unit.bytes),
     );
   }
-  return stmts;
+  return telling(stmts, [unit]);
 }
 
 // What the Inbox shows of the tab's form (docs/specs/030-forms/forms.md "Hearing about responses"): its name, its
 // heading and the board its responses land on, on the tab's form links.
-function formLinkStatements({
-  env,
-  documentId,
-  tabId,
-  tab,
-  body,
-}: TabUnitInput): D1PreparedStatement[] {
-  if (!tab) return [];
+function formLinkStatements({ env, documentId, tabId, tab, body }: TabUnitInput): Telling {
+  if (!tab) return telling([]);
   const shown = formLinkShown(tab.name, body);
-  return [
+  return telling([
     env.DB.prepare(
       `UPDATE form_links SET tab_name = ?3, heading = ?4, board_tab_id = ?5
         WHERE document_id = ?1 AND tab_id = ?2
           AND (tab_name IS NOT ?3 OR heading IS NOT ?4 OR board_tab_id IS NOT ?5)`,
     ).bind(documentId, tabId, shown.tabName, shown.heading, shown.boardTabId),
-  ];
+  ]);
 }
 
 // A tab that has gone takes its tab-scoped share links with it (docs/specs/013-workspace/tab-scoped-share-links.md),
 // as the tab's own delete route does; this keeps any other way a tab goes from leaving one behind.
-function goneTabStatements({ env, documentId, tabId, tab }: TabUnitInput): D1PreparedStatement[] {
-  if (tab) return [];
-  return [
+function goneTabStatements({ env, documentId, tabId, tab }: TabUnitInput): Telling {
+  if (tab) return telling([]);
+  return telling([
     env.DB.prepare('DELETE FROM shared_with WHERE document_id = ?1 AND tab_id = ?2').bind(
       documentId,
       tabId,
@@ -284,7 +291,7 @@ function goneTabStatements({ env, documentId, tabId, tab }: TabUnitInput): D1Pre
       documentId,
       tabId,
     ),
-  ];
+  ]);
 }
 
 // The keys the tab holds in the blob store (docs/specs/006-document/blob-store.md "Holds and retention"), replaced
@@ -298,9 +305,9 @@ function blobHoldStatements({
   body,
   previous,
   marked,
-}: TabUnitInput): D1PreparedStatement[] {
+}: TabUnitInput): Telling {
   const holds = tab ? tabBlobHolds(body, previous, marked) : [];
-  if (holds === null) return [];
+  if (holds === null) return telling([]);
   const stmts = [
     env.DB.prepare('DELETE FROM document_blobs WHERE document_id = ?1 AND tab_id = ?2').bind(
       documentId,
@@ -315,7 +322,9 @@ function blobHoldStatements({
           WHERE ${EXISTS_DOCUMENT}`,
       ).bind(documentId, tabId, JSON.stringify(holds)),
     );
-  return stmts;
+  // Never refused: a file nothing holds is swept.
+  stmts.push(tellUnit(env, { documentId, unit: `blobs:${tabId}`, bytes: rowsBytes(holds) }));
+  return telling(stmts);
 }
 
 // The tab's content search row (docs/specs/013-workspace/content-search.md): its text with the texts it holds outside
@@ -328,10 +337,7 @@ function searchStatements({
   tab,
   body,
   storedTexts,
-}: Pick<
-  TabUnitInput,
-  'env' | 'documentId' | 'tabId' | 'tab' | 'body' | 'storedTexts'
->): D1PreparedStatement[] {
+}: Pick<TabUnitInput, 'env' | 'documentId' | 'tabId' | 'tab' | 'body' | 'storedTexts'>): Telling {
   if (!tab || tab.drawing_of) return contentSearchStatements(env, documentId, tabId, '', null);
   const text = tabSearchText({ ...body, name: tab.name }, storedTexts);
   return contentSearchStatements(env, documentId, tabId, tab.name, text);
@@ -383,9 +389,9 @@ async function textDocumentSearchStatements(
   env: DocumentEnv,
   documentId: string,
   textTabId: string,
-): Promise<D1PreparedStatement[]> {
+): Promise<Telling> {
   const tab = await readStoredTab(env, documentId, textTabId);
-  if (!tab || tab.drawing_of) return [];
+  if (!tab || tab.drawing_of) return telling([]);
   const body = parseBody(tab.data);
   const { texts } = await storedTextsOf(env, documentId, textTabId, body);
   return searchStatements({ env, documentId, tabId: textTabId, tab, body, storedTexts: texts });
@@ -413,7 +419,7 @@ async function tabStatements(
   env: DocumentEnv,
   documentId: string,
   tabId: string,
-): Promise<D1PreparedStatement[]> {
+): Promise<Telling> {
   const tab = await readStoredTab(env, documentId, tabId);
   // One body at a time: a drain after a 200-tab import holds one tab in memory, never the document.
   const body = tab ? parseBody(tab.data) : {};
@@ -425,9 +431,9 @@ async function tabStatements(
   const collab = await tabCollab(env, documentId, tabId, body, digest);
   const marked = digest?.blobKeys ?? [];
   const input = { env, documentId, tabId, tab, body, storedTexts: texts, previous, marked, collab };
-  const unit = TAB_UNIT_PARTS.flatMap((part) => part(input));
-  if (!tab?.drawing_of) return unit;
-  return [...unit, ...(await textDocumentSearchStatements(env, documentId, tab.drawing_of))];
+  const unit = TAB_UNIT_PARTS.map((part) => part(input));
+  if (!tab?.drawing_of) return allTold(unit);
+  return allTold([...unit, await textDocumentSearchStatements(env, documentId, tab.drawing_of)]);
 }
 
 // What a tab holds outside its body, as text: a live tab's (a text document's writing), read through its digest
@@ -516,10 +522,7 @@ async function documentTeam(env: DocumentEnv, documentId: string): Promise<strin
 }
 
 // The cards' content search row, under ITEMS_SEARCH_KEY; no cards deletes it.
-async function itemsSearchStatements(
-  env: DocumentEnv,
-  documentId: string,
-): Promise<D1PreparedStatement[]> {
+async function itemsSearchStatements(env: DocumentEnv, documentId: string): Promise<Telling> {
   const text = itemsSearchText(await listItems(env, documentId));
   return contentSearchStatements(env, documentId, ITEMS_SEARCH_KEY, '', text);
 }
@@ -530,7 +533,7 @@ type Unit = {
   name: string;
   kind: 'document' | 'tab';
   rows: OutboxRow[];
-  build: () => Promise<D1PreparedStatement[]>;
+  build: () => Promise<Telling>;
 };
 
 function unitsOf(env: DocumentEnv, documentId: string, rows: OutboxRow[], now: number): Unit[] {
@@ -542,12 +545,13 @@ function unitsOf(env: DocumentEnv, documentId: string, rows: OutboxRow[], now: n
       name: 'summary',
       kind: 'document',
       rows: documentRows,
-      build: async () => [
-        ...(kinds.has('summary') ? await summaryStatements(env, documentId) : []),
-        ...(kinds.has('images') ? await imagesStatements(env, documentId, now) : []),
-        ...(kinds.has('cards') ? await cardsStatements(env, documentId) : []),
-        ...(kinds.has('items') ? await itemsSearchStatements(env, documentId) : []),
-      ],
+      build: async () =>
+        allTold([
+          telling(kinds.has('summary') ? await summaryStatements(env, documentId) : []),
+          telling(kinds.has('images') ? await imagesStatements(env, documentId, now) : []),
+          ...(kinds.has('cards') ? [await cardsStatements(env, documentId)] : []),
+          ...(kinds.has('items') ? [await itemsSearchStatements(env, documentId)] : []),
+        ]),
     });
   }
   for (const row of rows.filter((r) => r.kind === 'tab')) {
@@ -593,8 +597,14 @@ export async function drainOutbox(env: DocumentEnv, documentId: string): Promise
   const now = Date.now();
   const push = (unit: Unit) => async () => {
     try {
-      const statements = await unit.build();
-      if (statements.length > 0) await env.DB.batch(statements);
+      const told = await unit.build();
+      let refused = await tell(env, told);
+      if (refused.length > 0 && (await clearOldestSearchTexts(env, documentId, refused)))
+        refused = await tell(env, told);
+      if (refused.length > 0)
+        console.warn(
+          `[kept-bytes] unit_refused id=${documentId} units=${refused.map((r) => r.unit).join(',')}`,
+        );
       return { unit, ok: true };
     } catch (error) {
       console.warn(`[outbox] unit failed id=${documentId} unit=${unit.name}`, error);

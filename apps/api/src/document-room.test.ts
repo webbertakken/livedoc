@@ -1644,11 +1644,15 @@ describe('DocumentRoom multiplayer telemetry (docs/specs/017-telemetry/telemetry
   function envWithRows(): { env: Env; rows: unknown[][] } {
     const rows: unknown[][] = [];
     const DB = {
-      prepare: () => ({ bind: (...args: unknown[]) => args }),
-      batch: (stmts: unknown[][]) => {
-        rows.push(...stmts);
-        return Promise.resolve([]);
-      },
+      prepare: () => ({
+        bind: (_at: number, events: string) => ({
+          run: () => {
+            const counted = JSON.parse(events) as Record<'category' | 'action' | 'type', string>[];
+            rows.push(...counted.map((e) => [e.category, e.action, e.type]));
+            return Promise.resolve({ meta: {} });
+          },
+        }),
+      }),
     };
     return { env: { TELEMETRY_ENABLED: 'true', DB } as unknown as Env, rows };
   }

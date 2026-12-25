@@ -3,6 +3,7 @@
 
 import { apiRouteLabel, errorTypeToken } from '@livedoc/api-schema';
 import { insertTelemetryEvents } from './db/telemetry';
+import { storageFullResponse } from './kept-bytes/storage-full';
 import { json } from './responses';
 import type { Env } from './types';
 
@@ -45,6 +46,9 @@ export function failedRequestResponse(
   env: Env,
   executionCtx?: ExecutionContext,
 ): Response {
+  // The person's own doing, or the day's: neither a fault nor worth a retry.
+  const full = storageFullResponse(err, request);
+  if (full) return full;
   const route = apiRouteLabel(request.method, new URL(request.url).pathname);
   if (isStorageUnavailable(err)) {
     console.error(`[d1] unavailable route=${route}`, err);

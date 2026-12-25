@@ -99,7 +99,7 @@ const records = (db: SqliteD1) =>
   db.sql.prepare('SELECT * FROM agent_changesets ORDER BY rev').all() as Record<string, unknown>[];
 const events = (db: SqliteD1) =>
   db.sql
-    .prepare("SELECT action, type FROM events WHERE category = 'Agent'")
+    .prepare("SELECT action, type FROM event_counts WHERE category = 'Agent'")
     .all()
     .map((r) => ({ ...r }));
 

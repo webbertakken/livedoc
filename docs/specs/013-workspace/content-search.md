@@ -36,6 +36,8 @@ A tab's search text is, in reading order:
 
 A document's items (titles and text fields) are one more search text of the document, under no tab.
 Each search text is cut at 32,768 characters; what lies past it is not found.
+A person's words have a ceiling together ([Kept bytes](../016-platform/kept-bytes.md#copies)): past it the documents
+longest unsaved are found by their name alone until they are written again.
 A sheet's inputs are read only as far as that cut needs: its rows holding cells, in their order, a page of 1,000 at
 a time (default), until the text is full, so indexing a sheet of a million cells reads little more of it than one of a
 few thousand, and its empty rows are never read.

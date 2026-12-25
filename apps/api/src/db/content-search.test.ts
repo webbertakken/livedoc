@@ -12,6 +12,7 @@ import {
   TRIGRAM_SEARCH,
   trimSnippet,
 } from './content-search';
+import { tell } from '../kept-bytes/kept-units';
 
 const NOW = 1_000_000;
 
@@ -44,7 +45,7 @@ function setup({ ownTabsMax }: Way = WAYS[0]!) {
     INSERT INTO shared_with (owner_id, document_id, role, last_seen, tab_id) VALUES ('me', 'scoped', 'view', 1, 'tab-a');
   `);
   const index = async (documentId: string, tabId: string, text: string | null, tabName = tabId) => {
-    for (const s of contentSearchStatements(env, documentId, tabId, tabName, text)) await s.run();
+    await tell(env, contentSearchStatements(env, documentId, tabId, tabName, text));
   };
   const search = (q: string, owner = 'me') => searchContent(env, owner, q, NOW, ownTabsMax);
   return { env, sql, index, search };

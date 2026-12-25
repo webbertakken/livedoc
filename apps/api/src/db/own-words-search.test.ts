@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { tell } from '../kept-bytes/kept-units';
 import { sqliteD1 } from '../test-sqlite-d1';
 import { contentSearchStatements, searchContent } from './content-search';
 import { matchOwnTabsSql, rankTabs, type MatchingTab } from './own-words-search';
@@ -17,8 +18,7 @@ async function library(tabs: number) {
     for (let i = 0; i < count; i++) {
       sql.exec(`INSERT INTO documents (id, owner_id, name, saved_at, created_at)
         VALUES ('${owner}-${i}', '${owner}', 'n', ${NOW + i}, 1)`);
-      for (const s of contentSearchStatements(env, `${owner}-${i}`, 't', 'T', 'customer order'))
-        await s.run();
+      await tell(env, contentSearchStatements(env, `${owner}-${i}`, 't', 'T', 'customer order'));
     }
   }
   env.DB.prepare = (query: string) => {

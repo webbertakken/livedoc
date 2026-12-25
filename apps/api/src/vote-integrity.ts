@@ -10,6 +10,8 @@ import type { Env } from './types';
 // take part in one target (a document over REST, a poll in the room). Far above a household or an office on one
 // address, far below what a flood needs.
 export const GUEST_VOTERS_PER_NETWORK = 100;
+// And at most this many in one document, wherever they come from: each is a row in the shared database.
+export const GUEST_VOTERS_PER_DOCUMENT = 10_000;
 
 // The caller's network as stored: a SHA-256 of the target's scope and the network key, so it cannot be read back or
 // matched across documents. 32 hex characters (128 bits) keeps the room's poll state and the ledger rows small.
@@ -34,8 +36,16 @@ export async function admitGuestVoter(
     env.DB.prepare(
       `INSERT OR IGNORE INTO guest_voters (document_id, network_tag, person_tag, created_at)
        SELECT ?1, ?2, ?3, ?4
-        WHERE (SELECT COUNT(*) FROM guest_voters WHERE document_id = ?1 AND network_tag = ?2) < ?5`,
-    ).bind(documentId, networkTag, personTag, now, GUEST_VOTERS_PER_NETWORK),
+        WHERE (SELECT COUNT(*) FROM guest_voters WHERE document_id = ?1 AND network_tag = ?2) < ?5
+          AND (SELECT COUNT(*) FROM guest_voters WHERE document_id = ?1) < ?6`,
+    ).bind(
+      documentId,
+      networkTag,
+      personTag,
+      now,
+      GUEST_VOTERS_PER_NETWORK,
+      GUEST_VOTERS_PER_DOCUMENT,
+    ),
     env.DB.prepare(
       `SELECT 1 AS admitted FROM guest_voters
         WHERE document_id = ? AND network_tag = ? AND person_tag = ?`,

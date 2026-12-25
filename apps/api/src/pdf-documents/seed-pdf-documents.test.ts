@@ -23,7 +23,7 @@ beforeEach(async () => {
   db = sqliteD1();
   db.env.FILES = testFilesBucket();
   key = await blobKeyOf(PDF);
-  await claimBlob(db.env, 'ada', key, PDF.byteLength, 1);
+  await claimBlob(db.env, 'ada', key, PDF.byteLength, null, 1);
   await markBlobStored(db.env, 'ada', key, PDF.byteLength, 1);
   for (const level of ['warn', 'info', 'log'] as const)
     vi.spyOn(console, level).mockImplementation(() => {});
