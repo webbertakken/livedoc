@@ -195,36 +195,31 @@ describe('Jump back in', () => {
     });
   });
 
-  it('is the 8 most used then the 8 most recent, none twice', async () => {
-    for (let i = 0; i < 10; i += 1) addDoc(`m${i}`, ME);
-    // m0..m3 on 5, 4, 3, 2 days; m0 also the newest of all, so it is both, and shows once.
-    for (const [i, days] of [5, 4, 3, 2].entries()) {
-      for (let d = days; d >= 1; d -= 1) {
-        await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (d + 1) * DAY);
-      }
+  // Two groups of HOME_WITHIN_REACH_SENT: a page that shows fewer takes its own out of them.
+  it('is the 16 most used then the 16 most recent, none twice', async () => {
+    for (let i = 0; i < 34; i += 1) addDoc(`m${i}`, ME);
+    // m0..m15 on two days, m0 the latest of them and the newest of all, so it is in both groups and shows once.
+    for (let i = 0; i < 16; i += 1) {
+      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - 60 * DAY);
+      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (40 + i) * DAY);
     }
     await recordDocumentOpen(db.env, docs.m0!, ME, NOW - 60_000);
-    // m4..m9 once each, m9 the newest of them.
-    for (let i = 4; i < 10; i += 1) {
-      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (10 - i) * HOUR);
+    // m16..m33 once each, m16 the newest of them.
+    for (let i = 16; i < 34; i += 1) {
+      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (i - 15) * DAY);
     }
 
     const { jumpBackIn } = await home();
-    // Most used fills its 8 (ties to the most recent), and recent takes the rest, newest first.
-    expect(jumpBackIn.map((d) => d.documentId)).toEqual([
-      'm0',
-      'm1',
-      'm2',
-      'm3',
-      'm9',
-      'm8',
-      'm7',
-      'm6',
-      'm5',
-      'm4',
+    // The two opened longest ago, once, are in neither.
+    expect(jumpBackIn.map((d) => d.documentId)).toEqual(
+      Array.from({ length: 32 }, (_, i) => `m${i}`),
+    );
+    expect(jumpBackIn.map((d) => d.useDays)).toEqual([
+      3,
+      ...Array.from({ length: 15 }, () => 2),
+      ...Array.from({ length: 16 }, () => 1),
     ]);
-    expect(jumpBackIn.map((d) => d.useDays)).toEqual([6, 4, 3, 2, 1, 1, 1, 1, 1, 1]);
-    expect(logs).toContain('home: read jump=10 used=8 recent=2 groups=0 actions=0');
+    expect(logs).toContain('home: read jump=32 used=16 recent=16 groups=0 actions=0');
   });
 
   it('counts only the last 90 days towards most used, but keeps an older open recent', async () => {
