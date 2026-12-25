@@ -101,6 +101,29 @@ describe('a Google sign-in that is only begun', () => {
   });
 });
 
+describe('a body the app would never send', () => {
+  it('is refused, and named in the log by its field alone', async () => {
+    const warn = vi.mocked(console.warn);
+    const social = { provider: 'google', callbackURL: '/explorer' };
+    for (const body of [
+      '{',
+      '[]',
+      'null',
+      { ...social, callbackURL: 7 },
+      { ...social, disableRedirect: 'no' },
+    ])
+      expect((await auth('/sign-in/social', { body })).status).toBe(400);
+    expect(warn.mock.calls.map(([line]) => String(line))).toEqual(
+      ['not_json', 'not_json', 'not_json', 'field_callbackURL', 'field_disableRedirect'].map(
+        (reason) => `[auth] body_refused route=/sign-in/social reason=${reason}`,
+      ),
+    );
+    expect(
+      (await auth('/sign-in/social', { body: { ...social, disableRedirect: true } })).status,
+    ).toBe(200);
+  });
+});
+
 describe('a body that says nothing of its length', () => {
   it('is counted as it comes, and let go of past the most', async () => {
     let pulled = 0;

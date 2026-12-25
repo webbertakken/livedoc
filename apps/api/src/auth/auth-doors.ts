@@ -15,31 +15,24 @@ export const RETURN_ADDRESS_MAX = 512;
 // Ids, codes and names of kinds: better-auth's own are at most 32 characters.
 const TOKEN_MAX = 128;
 
+// What a field is taken as, or REFUSED for one the app would never send.
 type Field = (value: unknown) => unknown;
 type Fields = Readonly<Record<string, Field>>;
 
-class FieldRefused extends Error {}
+const REFUSED = Symbol('refused');
 
 const textOf =
   (max: number): Field =>
-  (value) => {
-    if (typeof value !== 'string' || value.length > max) throw new FieldRefused();
-    return value;
-  };
+  (value) =>
+    typeof value === 'string' && value.length <= max ? value : REFUSED;
 const token = textOf(TOKEN_MAX);
 const email = textOf(EMAIL_ADDRESS_MAX);
 const name = textOf(MAX_PARTICIPANT_NAME_LEN);
-const picture: Field = (value) => {
-  if (value !== null && value !== '' && !isProfilePictureUrl(value)) throw new FieldRefused();
-  return value;
-};
-const flag: Field = (value) => {
-  if (typeof value !== 'boolean') throw new FieldRefused();
-  return value;
-};
+const picture: Field = (value) => (value === null || isProfilePictureUrl(value) ? value : REFUSED);
+const flag: Field = (value) => (typeof value === 'boolean' ? value : REFUSED);
 // An address too long to come back to is the front page: the person is signed in all the same.
 const returnAddress: Field = (value) => {
-  if (typeof value !== 'string') throw new FieldRefused();
+  if (typeof value !== 'string') return REFUSED;
   if (value.length <= RETURN_ADDRESS_MAX) return value;
   console.warn(`[auth] return_address_dropped length=${value.length}`);
   return '/';
@@ -127,12 +120,8 @@ export async function throughAuthDoor(request: Request): Promise<Request | Respo
   const taken: Record<string, unknown> = {};
   for (const [field, read] of Object.entries(WRITES[path]!)) {
     if (sent[field] === undefined) continue;
-    try {
-      taken[field] = read(sent[field]);
-    } catch (error) {
-      if (!(error instanceof FieldRefused)) throw error;
-      return refused(path, `field_${field}`, 400);
-    }
+    taken[field] = read(sent[field]);
+    if (taken[field] === REFUSED) return refused(path, `field_${field}`, 400);
   }
   const headers = new Headers(request.headers);
   headers.delete('Content-Length');
