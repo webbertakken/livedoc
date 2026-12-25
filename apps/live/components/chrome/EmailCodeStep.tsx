@@ -109,7 +109,7 @@ export function EmailCodeStep({
             // The last character sends it: nobody needs to reach for the button.
             if (next && !busy) onSubmit(next);
           }}
-          className="text-center text-dialog-title uppercase tabular-nums"
+          className="text-center text-dialog-title tabular-nums"
         />
       </div>
       <Button type="submit" size="md" disabled={busy || !code} className="w-full shadow-sm">

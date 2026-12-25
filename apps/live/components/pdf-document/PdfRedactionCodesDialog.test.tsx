@@ -130,7 +130,8 @@ describe('PdfRedactionCodesDialog', () => {
       'ada',
       expect.objectContaining({ name: 'Legal', codes: [] }),
     );
-    expect(screen.queryByText(REDACTION_CODES_COPY.noName)).toBeNull();
+    // The set shows once it is kept, a moment before the form that made it closes.
+    await waitFor(() => expect(screen.queryByText(REDACTION_CODES_COPY.noName)).toBeNull());
   });
 
   it('renames the chosen set, and Escape leaves it as it was', async () => {
