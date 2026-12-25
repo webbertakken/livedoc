@@ -19,6 +19,7 @@ async function library(tabs: number) {
       sql.exec(`INSERT INTO documents (id, owner_id, name, saved_at, created_at)
         VALUES ('${owner}-${i}', '${owner}', 'n', ${NOW + i}, 1)`);
       await tell(env, contentSearchStatements(env, `${owner}-${i}`, 't', 'T', 'customer order'));
+    }
   }
   env.DB.prepare = (query: string) => {
     queries.push(query);
