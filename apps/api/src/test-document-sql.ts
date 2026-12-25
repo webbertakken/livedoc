@@ -38,8 +38,14 @@ export const forgetCompiled = (db: DatabaseSync): void => void statements.delete
 export const totalChanges = (db: DatabaseSync): number =>
   Number((compiled(db, 'SELECT total_changes() AS n').get() as { n: number }).n);
 
-export function nodeDocumentSql(db: DatabaseSync): DocumentSql {
+export function nodeDocumentSql(db: DatabaseSync): DocumentSql & { readonly databaseSize: number } {
+  const pragma = (name: string): number =>
+    Number(Object.values(db.prepare(`PRAGMA ${name}`).get() ?? {})[0]);
   return {
+    // As a room's own SQLite says it: the pages in use, without those that rows left behind.
+    get databaseSize(): number {
+      return (pragma('page_count') - pragma('freelist_count')) * pragma('page_size');
+    },
     exec(query: string, ...bindings: unknown[]): DocumentSqlCursor {
       // A room's SQLite holds D1's query limits: a compound SELECT of more than five terms is refused.
       assertD1Compound(query);

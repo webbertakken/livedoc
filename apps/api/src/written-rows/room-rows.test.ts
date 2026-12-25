@@ -4,6 +4,7 @@ import type { RowLedger } from './ledger-client';
 import { Payer } from './payer';
 import { meteredStorage, ROOM_HOLDS_ROWS, ROOM_RESTS_MS, RoomRows } from './room-rows';
 import { reserveRows, WritesPausedError } from './tally';
+import { rowsToKeep } from './weigh';
 
 // docs/specs/016-platform/written-rows.md "In a room".
 
@@ -20,7 +21,7 @@ function room({ until = null as number | null, hears = true } = {}) {
   const used = new Map<string, number>();
   const add = (payer: Payer, rows: number) =>
     used.set(payer.key, (used.get(payer.key) ?? 0) + rows);
-  const state = { until, hears, goesOnUntil: null as number | null };
+  const state = { until, hears, goesOnUntil: null as number | null, bytes: 0 };
   const ledger = {
     take: vi.fn(async (payer: Payer, rows: number) => {
       if (state.until !== null) return { ok: false as const, until: state.until };
@@ -43,7 +44,12 @@ function room({ until = null as number | null, hears = true } = {}) {
     get: (key: string) => kept.get(key),
     put: (key: string, value: unknown) => void kept.set(key, value),
   };
-  const storage = { kv } as unknown as Pick<DurableObjectStorage, 'kv'>;
+  const sql = {
+    get databaseSize() {
+      return state.bytes;
+    },
+  };
+  const storage = { kv, sql } as unknown as DurableObjectStorage;
   const answered = vi.fn();
   const quiet = vi.fn<() => void>();
   const stopped = vi.fn();
@@ -186,6 +192,75 @@ describe("a room's written rows", () => {
     await woken.settle();
 
     expect(used.get('ann')).toBe(10 + 2 * ONE_REST);
+  });
+});
+
+describe('what a room keeps', () => {
+  const MB = 1_000_000;
+  /** `payer` writes a row that leaves the room holding `bytes`. */
+  const holds = ({ rows, state }: ReturnType<typeof room>, payer: Payer, bytes: number) =>
+    rows.run(payer, () => {
+      state.bytes = bytes;
+      rows.add(1);
+    });
+  const rested = () => vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
+
+  it('is paid for in rows by whoever adds it, all he writes in one go at once', async () => {
+    const at = room();
+    at.rows.run(GUEST, () => {
+      at.state.bytes = 3 * MB;
+      at.rows.add(1);
+      at.state.bytes = 5 * MB;
+      at.rows.add(1);
+    });
+    await rested();
+    holds(at, ANN, 6 * MB);
+    await rested();
+
+    expect(Object.fromEntries(at.used)).toEqual({
+      g: 2 + rowsToKeep(5 * MB) + ONE_REST,
+      ann: 1 + rowsToKeep(MB) + ONE_REST,
+    });
+  });
+
+  it('makes room as it goes, and is paid for again only past the most it was', async () => {
+    const at = room();
+    holds(at, GUEST, 5 * MB);
+    await rested();
+    const paid = at.used.get('g')!;
+
+    for (const bytes of [MB, 5 * MB]) {
+      holds(at, GUEST, bytes);
+      await rested();
+    }
+    expect(at.used.get('g')).toBe(paid + 2 * (1 + ONE_REST));
+
+    holds(at, GUEST, 6 * MB);
+    await rested();
+    expect(at.used.get('g')).toBe(paid + 3 * (1 + ONE_REST) + rowsToKeep(MB));
+  });
+
+  it('is not paid for again as the room wakes', async () => {
+    const at = room();
+    at.state.bytes = 5 * MB;
+    const woken = at.wake();
+    woken.run(GUEST, () => woken.add(1));
+    await rested();
+    expect(at.used.get('g')).toBe(1 + ONE_REST);
+  });
+
+  it("is nobody's where the room lays its own tables", async () => {
+    const at = room();
+    at.rows.run(GUEST, () => {
+      at.rows.layTables(() => {
+        at.state.bytes = 0.7 * MB;
+        at.rows.add(3);
+      });
+      at.state.bytes += MB;
+      at.rows.add(1);
+    });
+    await rested();
+    expect(at.used.get('g')).toBe(4 + rowsToKeep(MB) + ONE_REST);
   });
 });
 

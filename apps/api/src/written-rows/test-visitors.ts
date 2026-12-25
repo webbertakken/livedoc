@@ -12,6 +12,9 @@ export type Caller = { headers: Record<string, string>; ip: string };
 
 export const SHEET = 'sheetA00';
 
+const contentTypeOf = (body: unknown): string =>
+  body instanceof Uint8Array ? 'application/octet-stream' : 'application/json';
+
 export function docsNu(): {
   net: RoomNetwork;
   call: (who: Caller, method: string, path: string, body?: unknown) => Promise<Answer>;
@@ -32,9 +35,11 @@ export function docsNu(): {
         headers: {
           ...who.headers,
           'CF-Connecting-IP': who.ip,
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(body === undefined ? {} : { 'Content-Type': contentTypeOf(body) }),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined
+          ? {}
+          : { body: body instanceof Uint8Array ? body.slice().buffer : JSON.stringify(body) }),
       }),
       net.env,
       {

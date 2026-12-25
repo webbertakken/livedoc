@@ -6,6 +6,7 @@ import { HELD_PAUSE_MS, MS_AWAKE_PER_ROW } from './ceilings';
 import { UNREACHED_PAUSE_MS, type RowLedger } from './ledger-client';
 import { Payer } from './payer';
 import { currentTally, underTally, WritesPausedError, type RowTally } from './tally';
+import { rowsToKeep } from './weigh';
 
 /** Rows held at once for one payer: minutes of typing (default). Safe range 200 to 5,000. */
 export const ROOM_HOLDS_ROWS = 1_000;
@@ -53,7 +54,9 @@ function takeWholeRows(account: Account): number {
   return rows;
 }
 
-type Storage = Pick<DurableObjectStorage, 'kv'>;
+type Storage = Pick<DurableObjectStorage, 'kv'> & {
+  readonly sql?: Pick<SqlStorage, 'databaseSize'>;
+};
 const LAST_PAYER_KEY = 'rows-payer';
 
 type RoomRowsHooks = {
@@ -80,6 +83,9 @@ export class RoomRows {
   private last: Payer | null = null;
   private stored: string | null = null;
   private readonly begun = new WeakSet<RowTally>();
+  // The most bytes this room held since it woke: somebody was charged for them, so what goes makes room again.
+  private countedBytes = 0;
+  private growthAwaited = false;
 
   private readonly hooks: RoomRowsHooks;
 
@@ -88,6 +94,7 @@ export class RoomRows {
     this.hooks = hooks;
     this.storage = storage;
     if (!ledger) return;
+    this.countedBytes = this.keptBytes;
     const stored = storage.kv?.get(LAST_PAYER_KEY);
     this.stored = typeof stored === 'string' ? stored : null;
     this.last = Payer.read(this.stored);
@@ -129,12 +136,20 @@ export class RoomRows {
     this.callOffRest = this.wait(payer, ROOM_RESTS_MS, () => void this.rest());
   }
 
+  /** Lays the room's own tables. Their rows are the writer's, their bytes nobody's: he did not bring them. */
+  layTables<T>(lay: () => T): T {
+    const before = this.keptBytes;
+    const laid = lay();
+    this.countedBytes += Math.max(0, this.keptBytes - before);
+    return laid;
+  }
+
   /** Rows this room's storage wrote, for whoever is being worked for. */
   add(rows: number): void {
     if (!this.ledger || rows === 0) return;
     const tally = currentTally();
-    if (tally) tally.add(rows);
-    else this.addTo(this.last ?? Payer.house, rows);
+    this.charge(tally, rows);
+    this.countGrowthSoon(tally);
   }
 
   /**
@@ -257,6 +272,30 @@ export class RoomRows {
     if (!this.ledger || !tally || this.begun.has(tally)) return false;
     const account = this.accounts.get(Payer.write(tally.payer));
     return account !== undefined && owedBy(account) >= OWED_MAX_ROWS;
+  }
+
+  private charge(tally: RowTally | null, rows: number): void {
+    if (tally) tally.add(rows);
+    else this.addTo(this.last ?? Payer.house, rows);
+  }
+
+  private get keptBytes(): number {
+    return this.storage.sql?.databaseSize ?? 0;
+  }
+
+  // What was written in one go is asked about once, right after it and still in its writer's name: the question costs
+  // more than a small statement (20 microseconds). What the house adds is nobody's.
+  private countGrowthSoon(tally: RowTally | null): void {
+    if (this.growthAwaited) return;
+    this.growthAwaited = true;
+    queueMicrotask(() => {
+      this.growthAwaited = false;
+      const grown = this.keptBytes - this.countedBytes;
+      if (grown <= 0) return;
+      this.countedBytes += grown;
+      const payer = tally?.payer ?? this.last ?? Payer.house;
+      if (payer.group !== 'house') this.charge(tally, rowsToKeep(grown));
+    });
   }
 
   private accountOf(payer: Payer): Account {

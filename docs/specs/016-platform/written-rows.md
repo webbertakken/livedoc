@@ -15,6 +15,7 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - **Mark**: a number of rows of all of docs.nu in a day, past which a group writes no more.
 - **Time awake**: how long a room stays in memory because something in it waits.
 - **Frame**: one message a page sends over its connection to a room.
+- **Growth**: the bytes a room holds more than it did, as its own database says it.
 - **Paused**: what a payer is once a ceiling or mark refused it, until the next UTC midnight.
 
 ## Who pays
@@ -53,8 +54,8 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - The marks are of everything docs.nu writes in a day, the operator's and the house's rows included.
 - The most a day costs is 40 dollars, and beside it what the operator writes himself, the house's own work, the grace
   below and the changes already under way as a mark is met.
-- What this bounds is rows, [time awake](#time-awake) and [frames](#frames); requests, reads and stored bytes are priced
-  apart.
+- What this bounds is rows, [time awake](#time-awake), [frames](#frames) and [what a room keeps](#what-a-room-keeps).
+  Requests and reads are priced apart, and the bytes of D1 and of files have [ceilings of their own](./kept-bytes.md).
 
 ### Why these numbers
 
@@ -65,7 +66,7 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - A team of ten who type four hours each in one document on one network costs 820,000.
 - The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 100,000 rows as it is imported.
 - A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 400,000.
-- A spreadsheet of more than 500,000 cells (a guest's) or 1 million (an account's) is imported over several days; what
+- A spreadsheet of more than 450,000 cells (a guest's) or 900,000 (an account's) is imported over several days; what
   is left goes in the next day.
 
 ## Counting
@@ -83,7 +84,7 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 - A change is weighed before it runs and holds that many rows of its payer's.
 - It gets all of them or is refused whole, so two changes never share the last rows.
-- Its weight is 50 rows and 5 for each object in its JSON; a short body is weighed by its length.
+- Its weight is 50 rows, 5 for each object in its JSON and one for each 400 bytes; a short body is weighed by its length.
 - A brace inside a text is no object, and a tab is one row whatever is drawn on it.
 - A change that weighs more than its payer's whole day is refused with `413`, and nothing is held for it.
 - A payer's changes hold 250,000 rows at once at most, five of the largest writes of a sheet; a heavier one holds that.
@@ -163,6 +164,19 @@ Two designs for what a room leaves for later were weighed:
 - After 1,000 such frames the room stores all that waits and starts anew, which ends every connection it has. The pages
   join again and catch up.
 - A page's keepalive is answered by Cloudflare itself, which does not charge for it.
+
+### What a room keeps
+
+- A room's bytes cost money every month, 0.20 dollars for a GB. 400 of them cost in a year what a written row costs
+  once, so a room's growth is counted as rows, 400 bytes each (`KEPT_BYTES_PER_ROW`).
+- So the rooms of one guest network grow by 400 MB a day at most, those of all guests together by 4 GB.
+- A room asks its database for its size after it wrote, once for all that is written in one go (`RoomRows`).
+- What goes makes room again: only what takes a room past the most it held since it woke is counted.
+- An update of a text document or a PDF is a row or two, whatever its size. Its bytes are reserved before the room takes
+  it, so one that does not fit in the day is refused whole.
+- A room's own empty tables are 0.7 MB and nobody's. How many documents a person makes has a ceiling of its own
+  ([kept-bytes.md](./kept-bytes.md)).
+- A cell holds some 70 bytes with its place in the index, so it counts for a fifth of a row beside those it writes.
 
 ### The counter
 

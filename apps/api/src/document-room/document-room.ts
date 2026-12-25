@@ -351,6 +351,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       armAlarm: () => this.armAlarm(),
       prepare: (documentId) => this.prepareForRpc(documentId),
       beforeWrite: () => (rows.owesMuch ? rows.ready() : null),
+      layTables: (lay) => rows.layTables(lay),
     });
     this.participantWrites = new RoomParticipantWrites({
       env: this.content.env,

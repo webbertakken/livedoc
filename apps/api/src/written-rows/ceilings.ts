@@ -32,6 +32,13 @@ export const SHARES: readonly { readonly from: number; readonly share: number }[
  */
 export const HELD_ROWS_MAX = 250_000;
 
+/**
+ * Bytes that cost in a year what a written row costs once: 0.20 dollars a GB each month (a room's database, December
+ * 2026) against a millionth of a dollar. A room's growth counts as rows by it, so a guest's network makes its rooms
+ * grow by 400 MB a day at most, all guests together by 4 GB. Safe range 200 to 4,000.
+ */
+export const KEPT_BYTES_PER_ROW = 400;
+
 /** How long to wait when rows others hold, and may yet give back, stand in the way. */
 export const HELD_PAUSE_MS = 60_000;
 
