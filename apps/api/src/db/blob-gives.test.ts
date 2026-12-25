@@ -29,7 +29,7 @@ afterEach(() => vi.restoreAllMocks());
 const keyOf = (n: number) => n.toString(16).padStart(64, '0') as BlobKey;
 
 async function stored(owner: string, of: BlobKey = key, size = PDF.byteLength): Promise<string> {
-  const object = await claimBlob(db.env, owner, of, size, NOW);
+  const object = await claimBlob(db.env, owner, of, size, null, NOW);
   await bucket.put(object, PDF);
   await markBlobStored(db.env, owner, of, size, NOW);
   return object;
@@ -94,7 +94,7 @@ describe('a copy by someone else', () => {
   it('makes a claim of the copier’s not yet stored the given row', async () => {
     document('src', 'ada');
     const object = await stored('ada');
-    await claimBlob(db.env, 'bob', key, PDF.byteLength, NOW);
+    await claimBlob(db.env, 'bob', key, PDF.byteLength, null, NOW);
     expect(await heldBlob(db.env, 'bob', key)).toBeNull();
     await give('bob');
     expect(await heldBlob(db.env, 'bob', key)).toEqual({ size: PDF.byteLength, object });
@@ -103,7 +103,7 @@ describe('a copy by someone else', () => {
   it('gives nothing the source’s owner does not hold, and nothing for no keys', async () => {
     document('src', 'ada');
     // A claim of the owner's never stored is not a blob.
-    await claimBlob(db.env, 'ada', key, PDF.byteLength, NOW);
+    await claimBlob(db.env, 'ada', key, PDF.byteLength, null, NOW);
     await give('bob');
     expect(await heldBlob(db.env, 'bob', key)).toBeNull();
     expect(blobGiveCopyStatements(db.env, 'src', 'bob', [], NOW)).toEqual([]);

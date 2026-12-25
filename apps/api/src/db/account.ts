@@ -133,6 +133,12 @@ export async function deleteAccount(
   await env.DB.prepare('DELETE FROM header_footer_presets WHERE owner_id = ?').bind(ownerId).run();
   // shape_libraries (docs/specs/013-workspace/shape-libraries.md): this owner's libraries go too.
   await env.DB.prepare('DELETE FROM shape_libraries WHERE owner_id = ?').bind(ownerId).run();
+  // What they kept, in bytes (docs/specs/016-platform/kept-bytes.md): nothing by now.
+  await env.DB.batch(
+    ['kept_owners', 'guest_networks', 'kept_transfers'].map((table) =>
+      env.DB.prepare(`DELETE FROM ${table} WHERE owner_id = ?`).bind(ownerId),
+    ),
+  );
   // Workbench rows (docs/specs/013-workspace/workbench-embeds.md), before the tokens they were minted from.
   await env.DB.batch(
     [
@@ -247,6 +253,9 @@ export async function migrateOwnerId(
   const now = Date.now();
   const move = (sql: string, ...binds: unknown[]) => env.DB.prepare(sql).bind(...binds);
   const statements = {
+    // What a guest kept passes to the account whatever its ceilings (docs/specs/016-platform/kept-bytes.md "Becoming
+    // an account"): the rows copied below are no new ones. Taken back in this batch, so no other write ever sees it.
+    transferBegins: move('INSERT OR IGNORE INTO kept_transfers (owner_id) VALUES (?)', toOwnerId),
     // The grant first, while the guest still owns the documents: an image left on the guest id by the
     // dedupe below keeps serving in them.
     grant: imageGrantOwnerChangeStatement(env, 'd.owner_id = ?2', [fromOwnerId], now),
@@ -419,6 +428,7 @@ export async function migrateOwnerId(
       toOwnerId,
       fromOwnerId,
     ),
+    transferEnds: move('DELETE FROM kept_transfers WHERE owner_id = ?', toOwnerId),
   };
   const keys = Object.keys(statements) as (keyof typeof statements)[];
   const results = await env.DB.batch(keys.map((key) => statements[key]));

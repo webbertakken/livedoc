@@ -100,7 +100,7 @@ const docView = (db: SqliteD1, query: string, who: Who = {}) =>
   call(db, 'GET', `/api/documents/D?${query}`, undefined, who);
 const viewed = (db: SqliteD1) =>
   db.sql
-    .prepare("SELECT type FROM events WHERE category = 'Agent' AND action = 'Viewed' ORDER BY type")
+    .prepare("SELECT type FROM event_counts WHERE category = 'Agent' AND action = 'Viewed' ORDER BY type")
     .all()
     .map((r) => r.type);
 

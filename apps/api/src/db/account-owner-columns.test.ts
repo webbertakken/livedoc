@@ -62,6 +62,22 @@ const OWNER_COLUMNS: OwnerColumn[] = [
   { table: 'bug_reports', column: 'owner_id', migrate: { kind: 'moves' } },
   // Stored abuse reports (docs/specs/016-platform/abuse-reports.md "Privacy"): guests notify too.
   { table: 'abuse_reports', column: 'owner_id', migrate: { kind: 'moves' } },
+  // What each person keeps, in bytes (docs/specs/016-platform/kept-bytes.md).
+  {
+    table: 'kept_owners',
+    column: 'owner_id',
+    migrate: { kind: 'stays', why: 'the bytes are taken off it as the rows move' },
+  },
+  {
+    table: 'guest_networks',
+    column: 'owner_id',
+    migrate: { kind: 'stays', why: 'an account counts for no network; swept after two days' },
+  },
+  {
+    table: 'kept_transfers',
+    column: 'owner_id',
+    migrate: { kind: 'stays', why: 'a row of the account, gone within the move itself' },
+  },
   { table: 'participants', column: 'id', migrate: { kind: 'moves' } },
   { table: 'timeline_events', column: 'actor_id', migrate: { kind: 'moves' } },
   {
@@ -148,6 +164,8 @@ function liveDoc(sql: DatabaseSync, id: string, ownerId: string, teamId: string 
 function seedGuestHoldable(sql: DatabaseSync, id: string, peerDocument: string) {
   insert(sql, 'participants', { id, name: 'Otter', color: '#ff8800', created_at: T0 });
   liveDoc(sql, `d-${id}`, id);
+  insert(sql, 'guest_networks', { owner_id: id, network: 'net', seen_at: T0 });
+  insert(sql, 'kept_transfers', { owner_id: id });
   insert(sql, 'folders', {
     id: `f-${id}`,
     owner_id: id,

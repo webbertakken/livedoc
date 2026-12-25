@@ -39,7 +39,7 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 async function stored(owner: string, at = OLD): Promise<string> {
-  const object = await claimBlob(db.env, owner, key, PDF.byteLength, at);
+  const object = (await claimBlob(db.env, owner, key, PDF.byteLength, null, at))!;
   await bucket.put(object, PDF);
   await markBlobStored(db.env, owner, key, PDF.byteLength, at);
   return object;

@@ -46,7 +46,7 @@ export async function sizeRefusal(
   const { documentId, key } = door;
   if (size > FILE_TAB_MAX_BYTES)
     return refusedBlob('file_too_large', { documentId, key }, { limitBytes: FILE_TAB_MAX_BYTES });
-  const left = await allowanceLeft(ctx.env, door.ownerId);
+  const left = await allowanceLeft(ctx.env, door.ownerId, key);
   if (left !== null && size > left)
     return refusedBlob('usage_exceeded', { documentId, key }, { leftBytes: left });
   return null;

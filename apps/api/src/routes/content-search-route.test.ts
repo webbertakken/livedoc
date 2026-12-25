@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sqliteD1 } from '../test-sqlite-d1';
 import { contentSearchStatements } from '../db/content-search';
+import { tell } from '../kept-bytes/kept-units';
 import { handleContentSearch } from './content-search-route';
 import { makeTestRouteContext } from './test-route-context';
 import type { Env } from '../types';
@@ -25,8 +26,7 @@ describe('GET /api/search/content', () => {
   it('answers the matches as ContentSearchDTO', async () => {
     const { env } = setup();
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    for (const s of contentSearchStatements(env, 'd1', 't1', 'Tab', 'flamingo notes'))
-      await s.run();
+    await tell(env, contentSearchStatements(env, 'd1', 't1', 'Tab', 'flamingo notes'));
     const res = await handleContentSearch(ctx(env, '/api/search/content?q=flamngo'));
     expect(res.status).toBe(200);
     const body = await res.json<{ matches: { documentId: string; tabName: string }[] }>();

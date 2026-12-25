@@ -28,7 +28,7 @@ beforeEach(async () => {
 });
 
 async function hold(owner: string, key: BlobKey, size: number) {
-  await claimBlob(db.env, owner, key, size, T0);
+  await claimBlob(db.env, owner, key, size, null, T0);
   await markBlobStored(db.env, owner, key, size, T0);
 }
 

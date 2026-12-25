@@ -7,6 +7,14 @@
 // trigrams occur in the tab's folded text, and every shorter word starts one of its words. Ranked by bm25.
 
 import { foldSearchText, searchQueryWords } from '@livedoc/explorer-lens';
+import {
+  askUnit,
+  searchBytes,
+  telling,
+  unitAdmitted,
+  type KeptUnit,
+  type Telling,
+} from '../kept-bytes/kept-units';
 import { VISIBLE_DOCUMENTS_CTES } from './document-visibility';
 import type { Env } from '../types';
 
@@ -83,11 +91,17 @@ export function capSearchText(text: string): { text: string; capped: boolean } {
   return { text: text.slice(0, end), capped: true };
 }
 
-const EXISTS_DOCUMENT = 'EXISTS (SELECT 1 FROM documents WHERE id = ?1)';
+const SEARCH_UNIT = 'search:';
+const searchUnit = (documentId: string, tabId: string, bytes: number): KeptUnit => ({
+  documentId,
+  unit: `${SEARCH_UNIT}${tabId}`,
+  bytes,
+});
 
 /**
  * The statements that set one tab's (or the cards', under ITEMS_SEARCH_KEY) search text: an upsert that rewrites only
- * when the text or name changed, or a delete when the text is empty or the tab gone (`text` null).
+ * when the text or name changed, or a delete when the text is empty or the tab gone (`text` null). The words are asked
+ * for (docs/specs/016-platform/kept-bytes.md): a text that does not fit its owner leaves the row as it was.
  */
 export function contentSearchStatements(
   env: Pick<Env, 'DB'>,
@@ -95,28 +109,90 @@ export function contentSearchStatements(
   tabId: string,
   tabName: string,
   text: string | null,
-): D1PreparedStatement[] {
+): Telling {
   if (text === null || text.trim() === '') {
-    return [
+    return telling([
       env.DB.prepare('DELETE FROM content_search WHERE document_id = ?1 AND tab_id = ?2').bind(
         documentId,
         tabId,
       ),
-    ];
+      askUnit(env, searchUnit(documentId, tabId, 0)),
+    ]);
   }
   const capped = capSearchText(text);
   console.log(
     `[content-search] indexed id=${documentId} tab=${tabId} chars=${capped.text.length} capped=${capped.capped}`,
   );
-  return [
+  const unit = searchUnit(documentId, tabId, searchBytes(tabName, capped.text));
+  const statements = [
+    askUnit(env, unit),
     env.DB.prepare(
       `INSERT INTO content_search (document_id, tab_id, tab_name, text, folded)
-       SELECT ?1, ?2, ?3, ?4, ?5 WHERE ${EXISTS_DOCUMENT}
+       SELECT ?1, ?2, ?3, ?4, ?5 WHERE ${unitAdmitted('?6', '?7')}
        ON CONFLICT (document_id, tab_id) DO UPDATE SET
          tab_name = excluded.tab_name, text = excluded.text, folded = excluded.folded
        WHERE content_search.text IS NOT excluded.text OR content_search.tab_name IS NOT excluded.tab_name`,
-    ).bind(documentId, tabId, tabName, capped.text, foldSearchText(capped.text)),
+    ).bind(
+      documentId,
+      tabId,
+      tabName,
+      capped.text,
+      foldSearchText(capped.text),
+      unit.unit,
+      unit.bytes,
+    ),
   ];
+  return telling(statements, [unit]);
+}
+
+// What an owner's index is cleared to below its ceiling, so that the next save does not clear again.
+const SEARCH_CLEARANCE = 0.05;
+
+/**
+ * Makes room for words an owner's ceiling refused: the words of the owner's other documents go, the longest unsaved
+ * first, and those documents are found by their name until they are written again. False where the owner's own ceiling
+ * is not what refused them, or nothing is left to clear.
+ */
+export async function clearOldestSearchTexts(
+  env: Pick<Env, 'DB'>,
+  documentId: string,
+  refused: readonly KeptUnit[],
+): Promise<boolean> {
+  const wanted = refused.filter((unit) => unit.unit.startsWith(SEARCH_UNIT));
+  if (wanted.length === 0) return false;
+  const bytes = wanted.reduce((sum, unit) => sum + unit.bytes, 0);
+  const { results } = await env.DB.prepare(
+    `WITH standing AS (
+       SELECT r.owner_id, ?2 - r.own_left AS missing, r.own_left + o.bytes AS most
+         FROM documents d
+         JOIN kept_room r ON r.owner_id = d.owner_id AND r.store = 'database'
+         JOIN kept_owners o ON o.owner_id = r.owner_id AND o.store = r.store
+        WHERE d.id = ?1 AND r.own_left < ?2
+     ), kept AS (
+       SELECT k.document_id, k.unit, s.missing + s.most * ?3 AS clear,
+              SUM(k.bytes) OVER (ORDER BY d.saved_at, k.document_id, k.unit) - k.bytes AS cleared
+         FROM standing s
+         JOIN documents d ON d.owner_id = s.owner_id AND d.id <> ?1
+         JOIN kept_units k ON k.document_id = d.id AND k.unit LIKE '${SEARCH_UNIT}%'
+     )
+     SELECT document_id AS documentId, unit FROM kept WHERE cleared < clear`,
+  )
+    .bind(documentId, bytes, SEARCH_CLEARANCE)
+    .all<{ documentId: string; unit: string }>();
+  if (results.length === 0) return false;
+  const oldest = JSON.stringify(results);
+  await env.DB.batch([
+    env.DB.prepare(
+      `DELETE FROM content_search WHERE (document_id, tab_id) IN (
+         SELECT value ->> 'documentId', substr(value ->> 'unit', ${SEARCH_UNIT.length + 1}) FROM json_each(?1))`,
+    ).bind(oldest),
+    env.DB.prepare(
+      `DELETE FROM kept_units WHERE (document_id, unit) IN (
+         SELECT value ->> 'documentId', value ->> 'unit' FROM json_each(?1))`,
+    ).bind(oldest),
+  ]);
+  console.info(`[kept-bytes] search_cleared document=${documentId} units=${results.length}`);
+  return true;
 }
 
 /** A snippet cut to at most `max` characters around its first mark, at word boundaries, with ellipses. */

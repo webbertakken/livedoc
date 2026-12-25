@@ -45,7 +45,7 @@ const keyOf = (n: number) => n.toString(16).padStart(64, '0') as BlobKey;
 
 // A blob stored for the owner at that time, with bytes in the bucket.
 async function stored(owner: string, of: BlobKey, at: number): Promise<string> {
-  const object = await claimBlob(db.env, owner, of, PDF.byteLength, at);
+  const object = await claimBlob(db.env, owner, of, PDF.byteLength, null, at);
   await bucket.put(object, PDF);
   await markBlobStored(db.env, owner, of, PDF.byteLength, at);
   return object;
@@ -321,7 +321,7 @@ describe('unfinished uploads and claims', () => {
   });
 
   it('forgets a claim never stored, and whatever storage has under it', async () => {
-    const object = await claimBlob(db.env, 'ada', key, PDF.byteLength, ABANDONED);
+    const object = await claimBlob(db.env, 'ada', key, PDF.byteLength, null, ABANDONED);
     await bucket.put(object, PDF);
     await sweep();
     expect(bucket.objects.size).toBe(0);

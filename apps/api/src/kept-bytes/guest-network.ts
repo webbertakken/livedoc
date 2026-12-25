@@ -1,0 +1,54 @@
+// The network a guest writes from (docs/specs/016-platform/kept-bytes.md "Guests"): a guest id costs nothing to make, so
+// what guests add in a day counts for their network. It is written down when a guest first writes, for the triggers
+// that count and for a document's room, which sees no network of its own.
+import { sha256Hex } from '@livedoc/api-schema';
+import { clientIp, clientNetwork } from '../client-ip';
+import type { Env } from '../types';
+
+const DAY_MS = 86_400_000;
+// How long a guest's network is kept: a room still open the day after counts for it.
+export const GUEST_NETWORK_KEPT_MS = 2 * DAY_MS;
+
+// What this isolate has written down already, so an autosave asks D1 nothing; forgotten whole when it is full.
+const REMEMBERED_MAX = 5_000;
+const remembered = new Map<string, string>();
+
+/**
+ * Writes down the guest's network, once a day for each guest and network. An id that is not proven (a share link asks for
+ * no signature) is written down where nothing is known of it, so nobody moves another guest to a network of theirs.
+ */
+export async function noteGuestNetwork(
+  env: Pick<Env, 'DB'>,
+  request: Request,
+  guest: { readonly id: string; readonly proven: boolean },
+  now: number,
+): Promise<void> {
+  // No address: not behind Cloudflare, where there is no network to tell from another.
+  const address = clientIp(request, '');
+  if (!address) return;
+  const network = clientNetwork(address);
+  const noted = `${network} ${Math.floor(now / DAY_MS)}`;
+  if (remembered.get(guest.id) === noted) return;
+  const tag = (
+    await sha256Hex(new TextEncoder().encode(`kept-bytes:network:v1:${network}`))
+  ).slice(0, 32);
+  await env.DB.prepare(
+    `INSERT INTO guest_networks (owner_id, network, seen_at) VALUES (?1, ?2, ?3)
+     ON CONFLICT (owner_id) DO ${guest.proven ? 'UPDATE SET network = excluded.network, seen_at = excluded.seen_at' : 'NOTHING'}`,
+  )
+    .bind(guest.id, tag, now)
+    .run();
+  if (remembered.size >= REMEMBERED_MAX) remembered.clear();
+  if (guest.proven) remembered.set(guest.id, noted);
+}
+
+/** Deletes the networks of guests who wrote nothing since `cutoff`. Answers the rows deleted. */
+export async function deleteOldGuestNetworks(
+  env: Pick<Env, 'DB'>,
+  cutoff: number,
+): Promise<number> {
+  const result = await env.DB.prepare('DELETE FROM guest_networks WHERE seen_at < ?')
+    .bind(cutoff)
+    .run();
+  return result.meta.changes ?? 0;
+}

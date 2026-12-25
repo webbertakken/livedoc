@@ -75,14 +75,15 @@ export async function blobUpload(
   return row ? uploadOf(row) : null;
 }
 
-/** Records a begun upload; false when the owner already has one of that key and size (two began at once). */
+/** Records a begun upload; false when the owner already has one of that key (two began at once). */
 export async function insertBlobUpload(
   env: Db,
   upload: Omit<BlobUpload, 'parts'>,
 ): Promise<boolean> {
   const res = await env.DB.prepare(
     `INSERT OR IGNORE INTO blob_uploads (id, owner_id, key, size, r2_upload, begun_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6
+      WHERE NOT EXISTS (SELECT 1 FROM blob_uploads WHERE owner_id = ?2 AND key = ?3)`,
   )
     .bind(upload.id, upload.ownerId, upload.key, upload.size, upload.r2Upload, upload.begunAt)
     .run();

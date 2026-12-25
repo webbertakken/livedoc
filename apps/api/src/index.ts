@@ -117,6 +117,12 @@ import { resolveWorkbenchSession } from './auth/workbench-session';
 import { isShareLinkList, withVisitOpened } from './auth/read-only-caller';
 import { workbenchRefusal } from './auth/workbench-confinement';
 import { sweepWorkbench } from './db/workbench';
+import { deleteOldGuestNetworks, GUEST_NETWORK_KEPT_MS, noteGuestNetwork } from './kept-bytes/guest-network';
+import {
+  DATABASE_SIZES_KEPT_DAYS,
+  deleteOldDatabaseSizes,
+  watchDatabaseSize,
+} from './kept-bytes/database-size';
 import { withServerRelease } from './server-release-header';
 import { apiIsolate, ServerTiming, withServerTiming } from './server-timing';
 import { backgroundWaitUntil } from './background';
@@ -382,6 +388,13 @@ async function routeApiRequest(
         : (resolveOwner() ?? `anonymous:${clientRateKey(request)}`);
     if (await isWriteRateLimited(env, key)) return rateLimited();
   }
+  // What a guest adds counts for their network (docs/specs/016-platform/kept-bytes.md "Guests"). A share link's id is
+  // not proven, so it never changes the network of a guest already known.
+  const guest = !sessionAccountId && !tokenAuth && !workbench ? resolveOwner() : null;
+  if (guest && (isWrite || segments[1] === 'share')) {
+    const proven = OWNER_SCOPED_SEGMENTS.has(segments[1] ?? '');
+    await noteGuestNetwork(env, request, { id: guest, proven }, Date.now());
+  }
   // Token-authed READS (docs/specs/015-api/public-api-and-tokens.md §3.5): reads under a token aren't covered by
   // the write limiter, so an external integration's reads get their own
   // per-token throttle. Optional binding → allow when absent (self-host).
@@ -576,6 +589,23 @@ const worker = {
       scheduleSweep(ctx, env, 'ai_daily_usage', 'rows', now - DAY_MS, deleteOldAiDailyUsage);
       // docs/specs/014-identity/transactional-email.md "Ceilings": every window that has ended.
       scheduleSweep(ctx, env, 'mail_allowance', 'rows', now, deleteOldMailCounts);
+      // docs/specs/016-platform/kept-bytes.md "Guests", "Webber hears of it".
+      scheduleSweep(
+        ctx,
+        env,
+        'guest_networks',
+        'rows',
+        now - GUEST_NETWORK_KEPT_MS,
+        deleteOldGuestNetworks,
+      );
+      scheduleSweep(
+        ctx,
+        env,
+        'database_sizes',
+        'rows',
+        now - DATABASE_SIZES_KEPT_DAYS * DAY_MS,
+        deleteOldDatabaseSizes,
+      );
       // docs/specs/014-identity/auth-and-guest-access.md: expired sessions and sign-in codes, and the
       // outbox's day of mail (previews only).
       scheduleSweep(ctx, env, 'identity', 'rows', now, deleteExpiredIdentityRows);
@@ -706,6 +736,12 @@ const worker = {
     // docs/specs/006-document/document-storage-move.md "The sweep": every minute, documents whose content is still
     // in D1 move into their rooms.
     if (event.cron === CONTENT_MOVE_CRON) {
+      // docs/specs/016-platform/kept-bytes.md "Webber hears of it": the ceilings follow the database's size.
+      ctx.waitUntil(
+        watchDatabaseSize(env, Date.now()).catch((err: unknown) =>
+          console.error('[kept-bytes] database_size failed', err),
+        ),
+      );
       ctx.waitUntil(
         sweepContentMoves(env, Date.now()).catch((err: unknown) =>
           console.error('[content-move] sweep failed', err),

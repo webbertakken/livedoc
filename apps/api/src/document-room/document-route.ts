@@ -7,6 +7,7 @@
 
 import type { DocumentRouteContext, RouteContext, WorkbenchContext } from '../routes/context';
 import { handleDocumentRequest } from '../routes/documents';
+import { storageFullResponse } from '../kept-bytes/storage-full';
 import { json } from '../responses';
 import { roomFailureMarks } from '../safe-read-retry';
 import type { DocumentEnv } from '../types';
@@ -85,9 +86,11 @@ export function answerDocumentRequest(
 export const RETRY_AFTER_S = 5;
 
 // What a document request answers when its room throws or cannot be reached: 503 `room_unavailable`, logged with
-// the document's id, the path and the error (D16). A create names the id it was making (`documentId`): its path,
+// the document's id, the path and the error (D16). A write there is no room for says so instead. A create names the id it was making (`documentId`): its path,
 // `POST /api/documents`, holds none.
 export function roomUnavailable(request: Request, error: unknown, documentId?: string): Response {
+  const full = storageFullResponse(error, request);
+  if (full) return full;
   const url = new URL(request.url);
   const id = documentId ?? url.pathname.split('/')[3] ?? '';
   const name = error instanceof Error ? error.name : typeof error;

@@ -53,26 +53,59 @@ export async function documentOwnerBlobSize(
   return (await documentOwnerBlob(env, documentId, key))?.size ?? null;
 }
 
+const HOUR_MS = 3_600_000;
+
+// What an owner's allowance counts, as SQL on their rows in `blobs`: files held, and files on their way. A claim with no
+// upload in parts behind it is one request's, over within the hour, whether its bytes came or not.
+const COUNTED = (now: string) => `(stored_at IS NOT NULL OR claimed_at > ${now} - ${HOUR_MS}
+    OR EXISTS (SELECT 1 FROM blob_uploads u WHERE u.owner_id = blobs.owner_id AND u.key = blobs.key))`;
+
+/** The bytes an owner's files count now, those on their way too, and `except` left out. */
+export async function claimedBlobBytes(
+  env: Db,
+  ownerId: string,
+  except: BlobKey | null,
+  now: number,
+): Promise<number> {
+  const row = await env.DB.prepare(
+    `SELECT COALESCE(SUM(size), 0) AS bytes FROM blobs
+      WHERE owner_id = ?1 AND key IS NOT ?2 AND ${COUNTED('?3')}`,
+  )
+    .bind(ownerId, except, now)
+    .first<{ bytes: number }>();
+  return row!.bytes;
+}
+
 /**
- * Claims the key for the owner before the first byte, and answers the object the bytes go to. A claim made again
- * (an upload tried again) is the same row, its day renewed; a key already held keeps its row untouched.
+ * Claims the key for the owner before the first byte, and answers the object the bytes go to, or null where the size
+ * would pass `allowance` (null: none). The claim is counted in the statement that makes it, so files sent at the same
+ * moment share what is left. A claim made again (an upload tried again) is the same row, its day renewed and its size
+ * never lowered; a key already held keeps its row untouched.
  */
 export async function claimBlob(
   env: Db,
   ownerId: string,
   key: BlobKey,
   size: number,
+  allowance: number | null,
   now: number,
-): Promise<string> {
+): Promise<string | null> {
   const [, row] = await env.DB.batch<{ object: string }>([
     env.DB.prepare(
-      `INSERT INTO blobs (owner_id, key, size, object, claimed_at) VALUES (?1, ?2, ?3, ?4, ?5)
-       ON CONFLICT (owner_id, key) DO UPDATE SET size = excluded.size, claimed_at = excluded.claimed_at
+      `INSERT INTO blobs (owner_id, key, size, object, claimed_at)
+       SELECT ?1, ?2, ?3, ?4, ?5
+        WHERE ?6 IS NULL OR ?3 + (SELECT COALESCE(SUM(size), 0) FROM blobs
+                                   WHERE owner_id = ?1 AND key <> ?2 AND ${COUNTED('?5')}) <= ?6
+       ON CONFLICT (owner_id, key) DO UPDATE
+          SET size = MAX(blobs.size, excluded.size), claimed_at = excluded.claimed_at
         WHERE blobs.stored_at IS NULL`,
-    ).bind(ownerId, key, size, blobObjectName(ownerId, key, claimMark()), now),
-    env.DB.prepare('SELECT object FROM blobs WHERE owner_id = ? AND key = ?').bind(ownerId, key),
+    ).bind(ownerId, key, size, blobObjectName(ownerId, key, claimMark()), now, allowance),
+    env.DB.prepare(
+      `SELECT object FROM blobs
+        WHERE owner_id = ?1 AND key = ?2 AND (stored_at IS NOT NULL OR (claimed_at = ?3 AND size >= ?4))`,
+    ).bind(ownerId, key, now, size),
   ]);
-  return row!.results[0]!.object;
+  return row!.results[0]?.object ?? null;
 }
 
 /**
@@ -95,7 +128,7 @@ export async function markBlobStored(
   return res.meta.changes > 0;
 }
 
-/** What an owner's blobs count ("Usage"): each distinct key once, claims never. */
+/** What an owner is shown of their files ("Usage"): each distinct key once, those on their way never. */
 export async function blobUsage(
   env: Db,
   ownerId: string,
