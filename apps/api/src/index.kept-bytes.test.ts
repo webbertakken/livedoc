@@ -174,8 +174,8 @@ describe('many visitors', () => {
   it('share the day of the network they come from', async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 5; i++) {
-      // An IPv6 home has every address of its wide prefix.
-      const guest = await visitor(`2001:db8:1:1::${i + 1}`);
+      // An IPv6 home may hold every network of its /48.
+      const guest = await visitor(`2001:db8:1:${i + 1}00::1`);
       for (let n = 0; n < 4; n++)
         statuses.push((await keep(guest, `lib-${i}-${n}`, 1.9 * MB)).status);
     }

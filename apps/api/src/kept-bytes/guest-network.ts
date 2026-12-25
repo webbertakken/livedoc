@@ -4,7 +4,7 @@
 // reads an address back.
 import { sha256Hex } from '@livedoc/api-schema';
 import { guestKeySecret } from '../auth/guest-key';
-import { clientIp, clientNetwork } from '../client-ip';
+import { clientIp, clientDayNetwork } from '../client-ip';
 import type { Env } from '../types';
 
 const DAY_MS = 86_400_000;
@@ -32,7 +32,7 @@ export async function noteGuestNetwork(
   // No address: not behind Cloudflare, where there is no network to tell from another.
   const address = clientIp(request, '');
   if (!address) return;
-  const network = clientNetwork(address);
+  const network = clientDayNetwork(address);
   const noted = `${network} ${Math.floor(now / DAY_MS)}`;
   if (remembered.get(guest.id) === noted) return;
   const tag = (

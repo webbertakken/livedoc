@@ -30,7 +30,7 @@ own.
 - A day is a UTC day, and what is deleted in it makes room in it again. A file deleted from storage does not.
 - **A small addition may go to twice every ceiling**, so a rename, a share or a new empty document still works for
   someone whose storage is full.
-- A guest's network is `clientNetwork`, an IPv6 address by its wide prefix, so new guest ids and new addresses of one
+- A guest's network is `clientDayNetwork`, an IPv6 address by its /48, so new guest ids and new addresses of one
   home share one day.
 - Where nobody can sign in, a guest has an account's ceiling and no ceiling by the day.
 
