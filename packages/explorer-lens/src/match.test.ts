@@ -62,8 +62,13 @@ describe('documentSubject', () => {
     });
   });
 
-  it('reads a document the CLI made as made by a person, not by AI', () => {
+  it('reads a document the CLI made as Generated', () => {
     expect(documentSubject({ ...summary, source: 'cli' }, 'me-id').madeBy).toBe('ai');
+  });
+
+  it('names no hand for what a colleague made by hand in a team', () => {
+    const theirs = documentSubject({ ...summary, teamId: 'T1' }, 'other');
+    expect(theirs).toMatchObject({ people: 'others', madeBy: null });
   });
 
   it('reads a spreadsheet as the sheet kind', () => {
