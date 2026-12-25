@@ -16,7 +16,7 @@ import { mailboxOf, takeMailAllowance, type MailLimit } from './mail-allowance';
 export type AddressFrom = 'account' | 'operator' | { typedBy: string | null };
 
 // The emails a day the provider sends where EMAIL_DAILY_LIMIT names no other number: what Cloudflare Email Service
-// gives a new account.
+// allows docs.nu's account.
 export const EMAIL_DAILY_LIMIT_DEFAULT = 1000;
 
 // The share of the provider's day that everything but sign-in codes may take, and the part of it that emails to typed
