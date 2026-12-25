@@ -10,11 +10,11 @@ import {
   ROW_OVERHEAD_BYTES,
   type ChildTable,
   type FileBytes,
+  type KeptStore,
   type OwnedTable,
 } from './kept-tables';
 
 type Counted = OwnedTable | ChildTable;
-type Store = 'database' | 'files';
 
 const countedTables = Object.entries(KEPT_TABLES).filter(
   (entry): entry is [string, Counted] => entry[1].by !== 'bound',
@@ -56,7 +56,7 @@ function childBytes(name: string, row: string): string {
 const howOf = (table: Counted, row: string): string =>
   table.told ? `CASE WHEN ${on(table.told, row)} THEN 'told' ELSE 'asked' END` : `'asked'`;
 
-const change = (store: Store, owner: string, bytes: string, how: string): string =>
+const change = (store: KeptStore, owner: string, bytes: string, how: string): string =>
   `INSERT INTO kept_changes (owner_id, store, bytes, how)
   SELECT ${owner}, '${store}', ${bytes}, ${how} WHERE ${owner} IS NOT NULL;`;
 
@@ -115,15 +115,19 @@ function ownedTriggers(name: string, table: OwnedTable): string[] {
   ];
 }
 
-// The bytes a row names in object storage. A row given with a copy names bytes that are there already, and what goes
+// The bytes a row names outside D1. A row given with a copy names bytes that are there already, and what goes
 // from storage makes no room in the day: only a claim whose bytes never came does.
-function fileTriggers(name: string, owner: string, { size, claimed }: FileBytes): string[] {
+function fileTriggers(
+  name: string,
+  owner: string,
+  { store, size, claimed, grows }: FileBytes,
+): string[] {
   const how = (row: string, claim: string, otherwise: string) =>
     claimed
       ? `CASE WHEN ${on(claimed, row)} THEN '${claim}' ELSE '${otherwise}' END`
       : `'${row === 'NEW' ? claim : otherwise}'`;
   const line = (row: string, bytes: string, kind: string) =>
-    change('files', `${row}.${owner}`, bytes, kind);
+    change(store, `${row}.${owner}`, bytes, kind);
   return [
     trigger(
       `kept_${name}_file_added`,
@@ -135,13 +139,13 @@ function fileTriggers(name: string, owner: string, { size, claimed }: FileBytes)
       `kept_${name}_file_changed`,
       `AFTER UPDATE OF ${size} ON ${name}`,
       `NEW.${owner} IS OLD.${owner} AND NEW.${size} <> OLD.${size}`,
-      line('NEW', `NEW.${size} - OLD.${size}`, `'asked'`),
+      line('NEW', `NEW.${size} - OLD.${size}`, grows ? `'told'` : `'asked'`),
     ),
     trigger(
       `kept_${name}_file_gone`,
       `AFTER DELETE ON ${name}`,
       null,
-      line('OLD', `-OLD.${size}`, how('OLD', 'told', 'moved')),
+      line('OLD', `-OLD.${size}`, grows ? `'told'` : how('OLD', 'told', 'moved')),
     ),
     trigger(
       `kept_${name}_file_moved`,
@@ -206,7 +210,7 @@ export function keptTriggers(): ReadonlyMap<string, string> {
 
 /** What each person keeps now, counted from the rows, as SELECTs of `owner_id`, `store` and `bytes`. */
 export function keptCountSelects(): string[] {
-  const select = (store: Store, owner: string, bytes: string, from: string, persons?: string) =>
+  const select = (store: KeptStore, owner: string, bytes: string, from: string, persons?: string) =>
     `SELECT ${owner} AS owner_id, '${store}' AS store, SUM(${bytes}) AS bytes FROM ${from} WHERE ${owner} IS NOT NULL${persons ? ` AND ${on(persons, 'r')}` : ''} GROUP BY ${owner}`;
   return countedTables.flatMap(([name, table]) => {
     const bytes = rowBytes(table, 'r');
@@ -222,7 +226,7 @@ export function keptCountSelects(): string[] {
     const owner = `r.${table.owner}`;
     return [
       select('database', owner, bytes, `${name} r`, table.persons),
-      ...(table.file ? [select('files', owner, `r.${table.file.size}`, `${name} r`)] : []),
+      ...(table.file ? [select(table.file.store, owner, `r.${table.file.size}`, `${name} r`)] : []),
     ];
   });
 }

@@ -263,6 +263,44 @@ describe('copies of a long document', () => {
   });
 });
 
+describe('the rooms of a person’s documents', () => {
+  const setRooms = (column: string, value: number) =>
+    db.sql.prepare(`UPDATE kept_limits SET ${column} = ? WHERE store = 'rooms'`).run(value);
+
+  it('hold copies up to a ceiling, however small the request for one, and nobody passes it at one moment', async () => {
+    const guest = await visitor();
+    const owner = guest['X-Owner-Id']!;
+    expect((await ask(guest, 'POST', '/documents', written('source', 4, 9_000))).status).toBe(201);
+    const one = kept(owner, 'rooms');
+    expect(one).toBeGreaterThan(36_000);
+    setRooms('guest_bytes', 4.5 * one);
+    const copies = await Promise.all(
+      Array.from({ length: 6 }, () => ask(guest, 'POST', '/documents/source/copy')),
+    );
+    expect(copies.map((copy) => copy.status).sort()).toEqual([201, 201, 201, 403, 403, 403]);
+    expect(copies.find((copy) => copy.status === 403)!.json).toMatchObject({
+      error: 'storage_full',
+      reason: 'yours',
+    });
+    // What is refused leaves nothing, and a copy that goes makes room.
+    expect(scalar('SELECT COUNT(*) FROM documents')).toBe(4);
+    const { id } = copies.find((copy) => copy.status === 201)!.json.document as { id: string };
+    db.sql.prepare('DELETE FROM documents WHERE id = ?').run(id);
+    expect((await ask(guest, 'POST', '/documents/source/copy')).status).toBe(201);
+  });
+
+  it('are counted as the room says, and what is open is never refused for it', async () => {
+    const guest = await visitor();
+    await ask(guest, 'POST', '/documents', written('doc', 1, 100));
+    setRooms('guest_bytes', 1_000);
+    const { drainOutbox } = await import('./document-room/document-outbox');
+    db.sql.exec("INSERT INTO outbox (document_id, kind, key) VALUES ('doc', 'summary', '')");
+    await drainOutbox(db.env, 'doc', 5_000_000);
+    expect(kept(guest['X-Owner-Id']!, 'rooms')).toBe(20 * 262_144);
+    expect(ledger()).toEqual(counted());
+  });
+});
+
 describe('a person of today with the largest documents', () => {
   it('notices nothing: every word of 200 long tabs is found, and nothing is refused', async () => {
     // Four times the most words anybody keeps, on an account.
