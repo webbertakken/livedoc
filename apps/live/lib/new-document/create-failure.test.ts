@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api-client';
+import { noteWritesPaused, noteWritesTaken, pausedUntilTime } from '@/lib/writes-paused';
 import { attemptCreate, createFailureCopy, createIdsFor } from './create-failure';
 
 // The card a failed create on /new shows (docs/specs/007-editor/new-document-route.md "Placement
@@ -18,6 +19,17 @@ describe('createFailureCopy', () => {
         'We couldn’t reach the server to create your document. Check your connection and try again.',
       actionLabel: 'Try again',
     });
+  });
+
+  // docs/specs/016-platform/written-rows.md "What a person reads".
+  it('says when a document can be made again while saving is paused', () => {
+    const until = Date.now() + 3 * 3_600_000;
+    noteWritesPaused(until);
+    const card = createFailureCopy(refused('writes_paused', 429));
+    expect(card.action).toBe('retry');
+    expect(card.message).toContain(`You can make a document again at ${pausedUntilTime(until)}.`);
+    noteWritesTaken();
+    expect(createFailureCopy(refused('writes_paused', 429)).message).toContain('in a moment');
   });
 
   it('keeps the connection card for a server error', () => {

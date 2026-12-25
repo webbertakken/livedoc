@@ -11,7 +11,7 @@ import { pausedUntilTime } from '@/lib/writes-paused';
 
 export const writesPausedMessage = (until: number): string =>
   `Saving is paused until ${pausedUntilTime(until)}: very many changes were made from here today. ` +
-  'You can still open, export and delete.';
+  'Keep this tab open and yours are saved then. You can still open, export and delete.';
 
 export function WritesPausedNotice() {
   const until = useWritesPausedUntil();

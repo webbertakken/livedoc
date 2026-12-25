@@ -1,9 +1,10 @@
 // The card a failed create on /new shows (docs/specs/007-editor/new-document-route.md "Placement
 // rides the create"). A refused placement will not clear on a retry, so it says why and offers
-// another place; any other failure keeps the connection copy and Try again.
+// another place; one for the day's ceiling says until when; any other failure keeps the connection copy and Try again.
 
-import { isPlacementRejection, type PlacementRejection } from '@livedoc/api-schema';
+import { isPlacementRejection, WRITES_PAUSED, type PlacementRejection } from '@livedoc/api-schema';
 import { ApiError } from '@/lib/api-client';
+import { pausedUntilTime, writesPausedUntil } from '@/lib/writes-paused';
 
 export type CreateFailure = {
   // `retry` re-runs the same create; `choose` reopens /new without the refused placement.
@@ -31,8 +32,24 @@ const CONNECTION_FAILURE: CreateFailure = {
   actionLabel: 'Try again',
 };
 
+// The day's ceiling (docs/specs/016-platform/written-rows.md "What a person reads").
+function pausedFailure(): CreateFailure {
+  const until = writesPausedUntil();
+  return {
+    action: 'retry',
+    eyebrow: 'Saving is paused',
+    title: 'No new documents for now',
+    message:
+      'Very many changes were made from here today. You can make a document again ' +
+      `${until === null ? 'in a moment' : `at ${pausedUntilTime(until)}`}. ` +
+      'Opening, exporting and deleting still work.',
+    actionLabel: 'Try again',
+  };
+}
+
 export function createFailureCopy(error: unknown): CreateFailure {
   const code = error instanceof ApiError ? error.code : null;
+  if (code === WRITES_PAUSED) return pausedFailure();
   if (!isPlacementRejection(code)) return CONNECTION_FAILURE;
   return {
     action: 'choose',
