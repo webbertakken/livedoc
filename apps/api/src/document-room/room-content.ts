@@ -97,6 +97,8 @@ type RoomState = Pick<DurableObjectState, 'storage' | 'id' | 'waitUntil' | 'bloc
 export type RoomContentHooks = {
   armAlarm: () => void;
   prepare: (documentId: string) => Promise<void>;
+  // Before a write of the document's: a wait while many rows written here are not counted yet (room-rows.ts), or null.
+  beforeWrite: () => Promise<void> | null;
 };
 
 export class RoomContent {
@@ -138,6 +140,7 @@ export class RoomContent {
       ensureSchema: () => this.ensureSchema(),
       hasSchema: () => this.schemaReady,
       onWrite: () => this.noteWrite(),
+      beforeWrite: hooks.beforeWrite,
     });
     this.db = db;
     this.env = {

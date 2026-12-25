@@ -1,4 +1,4 @@
-// The operator's notice (docs/specs/014-identity/transactional-email.md "Operator notice"): the product tells the owner of
+// The operator's notice (docs/specs/016-platform/written-rows.md "Webber hears of it"): the product tells the owner of
 // its Bug Tracker, in plain words, something about itself that needs a person. Transactional for the operator.
 import { xmlEscape } from '@livedoc/icons';
 import type { Env } from '../types';

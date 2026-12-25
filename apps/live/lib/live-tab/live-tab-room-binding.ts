@@ -16,6 +16,7 @@
 import * as Y from 'yjs';
 import { base64OfBytes } from '@livedoc/office-packages';
 import { debugLog } from '@/lib/debug-log';
+import { noteWritesTaken } from '@/lib/writes-paused';
 import { CopyLedger } from './copy-ledger';
 import type { LiveTabBus } from './live-tab-bus';
 import type { LiveTabCopy, LiveTabCopyStore } from './live-tab-copies';
@@ -286,7 +287,10 @@ export async function openLiveTabRoom<Frame extends string>(
       refused = true;
       debugLog(`${tag} sent-by-door refused`, { tabId, error: String(error) });
     }
-    if (stored) roomHolds(update);
+    if (stored) {
+      roomHolds(update);
+      noteWritesTaken();
+    }
     ledger = CopyLedger.settled(ledger, stored);
     ledgerChanged();
     if (!stored && framed && edit && bus.isConnected()) void catchUp();

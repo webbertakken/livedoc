@@ -53,6 +53,11 @@ import { handleOauthExchange } from './routes/oauth';
 import { DocumentRoom } from './document-room/document-room';
 import { LegacyDocumentRoom } from './document-room/legacy-document-room';
 import { WorkerIssuesLedger } from './worker-issues/ledger';
+import { answerCounted, runCounted } from './written-rows/counted-work';
+import { WrittenRowsLedger } from './written-rows/ledger';
+import { withMeteredRows } from './written-rows/metered-d1';
+import { payerOf } from './written-rows/payer';
+import type { RequestRows } from './written-rows/request-rows';
 import { noteProbeAnswer, ProbeAnswers } from './worker-issues/probe-answers';
 import { CORS_HEADERS, forbidden, json, notFound, payloadTooLarge, rateLimited } from './responses';
 import { failedRequestResponse } from './request-failure';
@@ -125,9 +130,10 @@ import { apiIsolate, ServerTiming, withServerTiming } from './server-timing';
 import { backgroundWaitUntil } from './background';
 import type { Env } from './types';
 import { isWriteMethod } from './request-method';
+import { isCallerLimited } from './caller-limit';
 import { discardUnreadBody } from './unread-body';
 
-export { DocumentRoom, LegacyDocumentRoom, ProbeAnswers, WorkerIssuesLedger };
+export { DocumentRoom, LegacyDocumentRoom, ProbeAnswers, WorkerIssuesLedger, WrittenRowsLedger };
 
 // Per-owner write rate limit (security audit item). Returns true
 // when the caller is over the configured cap (wrangler.toml's
@@ -144,7 +150,8 @@ async function isWriteRateLimited(env: Env, ownerId: string): Promise<boolean> {
 async function routeApiRequest(
   request: Request,
   env: Env,
-  executionCtx?: ExecutionContext,
+  executionCtx: ExecutionContext | undefined,
+  rows: RequestRows | null,
 ): Promise<Response> {
   if (request.method === 'OPTIONS') {
     return new Response(null, { headers: CORS_HEADERS });
@@ -154,7 +161,7 @@ async function routeApiRequest(
     console.warn('[legacy-documents-alias]', request.method, new URL(request.url).pathname);
     const current = await fromLegacyRequest(request, MAX_BODY_BYTES);
     if (!current) return payloadTooLarge();
-    return toLegacyResponse(await worker.fetch(current, env, executionCtx));
+    return toLegacyResponse(await routeApiRequest(current, env, executionCtx, rows));
   }
 
   const url = new URL(request.url);
@@ -383,7 +390,18 @@ async function routeApiRequest(
       : workbench
         ? `workbench:${workbench.sessionId}`
         : (resolveOwner() ?? `anonymous:${clientRateKey(request)}`);
-    if (await isWriteRateLimited(env, key)) return rateLimited();
+    // A guest's by his network too, but for a caller whose key is his network already.
+    const limited =
+      verifiedAccountId || !resolveOwner()
+        ? await isWriteRateLimited(env, key)
+        : await isCallerLimited({ env, request }, env.WRITE_RATE_LIMITER, { name: '', id: key });
+    if (limited) return rateLimited();
+  }
+  // Whoever asks pays for what this writes, and a change past his ceiling for the day is refused here, whole, before any
+  // of it runs (docs/specs/016-platform/written-rows.md "Ceilings").
+  if (rows) {
+    rows.isPaidBy(await payerOf(env, request, verifiedAccountId, Date.now()));
+    await rows.open();
   }
   // Token-authed READS (docs/specs/015-api/public-api-and-tokens.md §3.5): reads under a token aren't covered by
   // the write limiter, so an external integration's reads get their own
@@ -548,12 +566,15 @@ const worker = {
     let response: Response;
     try {
       // D1 reads ask once more on its transient errors (api.md "A read asks once more").
-      const reading = withReadRetry(withDatabaseUse(env));
-      // What a network may read in a minute, whoever asks (docs/specs/016-platform/read-limit.md).
+      const reading = withReadRetry(withMeteredRows(withDatabaseUse(env)));
+      // What a network may read in a minute, whoever asks (docs/specs/016-platform/read-limit.md). Every row the
+      // request writes is counted and charged (docs/specs/016-platform/written-rows.md "Counting").
       response = await timing.measure('api', () =>
         underDatabaseUse(use, () =>
           withReadLimit(request, env, use, background, () =>
-            routeApiRequest(request, reading, executionCtx),
+            answerCounted(request, reading, executionCtx, (weighed, ctx, rows) =>
+              routeApiRequest(weighed, reading, ctx, rows),
+            ),
           ),
         ),
       );
@@ -797,7 +818,12 @@ const worker = {
   },
 } satisfies ExportedHandler<Env>;
 
-export default worker;
+// What the scheduled jobs write is counted too, to the house (docs/specs/016-platform/written-rows.md "Who pays").
+export default {
+  ...worker,
+  scheduled: (event, env, ctx) =>
+    runCounted(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
+} satisfies ExportedHandler<Env>;
 
 // Run one daily retention sweep in the background: delete rows older than
 // `cutoff`, then log the count (or the failure) to `wrangler tail`. The

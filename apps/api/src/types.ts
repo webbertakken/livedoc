@@ -83,6 +83,15 @@ export type Env = {
   WORKER_ISSUES_LEDGER?: DurableObjectNamespace<
     import('./worker-issues/ledger').WorkerIssuesLedger
   >;
+  // The counters of written rows (docs/specs/016-platform/written-rows.md): one for each payer and one for everybody.
+  // Optional: a host without the binding counts nothing and stops nobody.
+  WRITTEN_ROWS_LEDGER?: DurableObjectNamespace<import('./written-rows/ledger').WrittenRowsLedger>;
+  // Beside every limit that goes by a guest's id, the same for the network it comes from (guest-network-limit.ts), as
+  // new ids cost nothing: the first for changes and reads, the second for what fetches from elsewhere.
+  GUEST_NETWORK_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
+  GUEST_NETWORK_FETCH_RATE_LIMITER?: {
+    limit: (input: { key: string }) => Promise<{ success: boolean }>;
+  };
   // Cloudflare Workers Rate Limiting API binding. Caps per-owner
   // writes (request-method.ts) at the configured limit/period in
   // wrangler.toml. Optional so self-host deployments without the

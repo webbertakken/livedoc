@@ -3,6 +3,7 @@ import type { ElementDelta, QaNote, RoomElementOp, Tab } from '@livedoc/document
 import type { ParticipantPresence } from './index';
 import type { AvatarConfig } from './avatar';
 import type { AvatarSayOp } from './avatar-say';
+import type { WritesPausedMessage } from './writes-paused';
 import type { LivePoll } from './poll';
 import type { DragPreviewPatch } from './drag-preview';
 import type { PdfDraftLook } from './pdf-draft';
@@ -345,6 +346,8 @@ export type FacilitatorAction =
 export type ServerMessage =
   // `agents`: agent presence, apart from `participants` so no session reader counts one (agent-presence PR14).
   | { kind: 'presence'; participants: ParticipantPresence[]; agents: AgentPresence[] }
+  // This session's changes are not stored until then (docs/specs/016-platform/written-rows.md "In a room").
+  | WritesPausedMessage
   // `seq`/`epoch` ride mutation ops only (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 1): the room
   // assigns each mutation a monotonic sequence within an `epoch` (a random
   // id minted per DO instantiation) so a reconnecting client can ask what
@@ -848,6 +851,7 @@ export type RoomOutgoing =
   | ({ kind: 'facilitator' } & FacilitatorAction);
 
 export type RoomIncoming =
+  | WritesPausedMessage
   | { kind: 'presence'; participants: ParticipantPresence[]; agents?: AgentPresence[] }
   | { kind: 'op'; from: string; op: RoomOp; seq?: number; epoch?: string }
   | {

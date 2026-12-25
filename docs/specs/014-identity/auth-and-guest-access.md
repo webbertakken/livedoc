@@ -90,6 +90,22 @@ An email code is only as good as its delivery, so sign-in email is not best-effo
 - **Fresh enough for the dangerous things.** Deleting the account and removing a sign-in method need a session
   verified within the last 10 minutes. An older one asks the person to verify again (an email code, or Google) first.
 
+### What sign-in accepts
+
+Anybody may write to `/api/auth/*` without an account, and what sign-in keeps lies in the database everybody shares.
+So a stranger decides the size of nothing it keeps (`apps/api/src/auth/auth-doors.ts`):
+
+- **Only the paths the app uses answer.** Every other path of better-auth is a `404`, so a new version of it opens
+  nothing by itself.
+- **Each path takes only the fields the app sends**, every one with its longest length, and a field of another name is
+  left out. One that is too long or of another kind is a `400`.
+- **A body has a ceiling** (`AUTH_BODY_MAX_BYTES`), counted on the bytes as they come: past it the request is a `413`,
+  whatever length it said it had.
+- An email address has at most 254 characters. A name and a picture are held to what the product shows, also when
+  Google's answer names them, and what a browser calls itself is cut to a fixed length.
+- **A Google sign-in that is only begun leaves no row.** Its state travels in the person's own encrypted cookie for ten
+  minutes. An address to come back to that would not fit it becomes the front page: the sign-in itself goes on.
+
 ## How the api knows who is calling
 
 One resolution at the top of every api request, in this order; the first credential present decides, and a
@@ -463,3 +479,5 @@ The code cites each by its id.
   re-keys guests (default).
 - **D30** What a browser does with an unsigned guest id on a host that signs: Takes a fresh signed id; the unsigned id's
   server rows stay unreachable (no upgrade path) (default).
+- **D31** What becomes of an address to come back to that is too long: The front page, for being signed in matters more
+  than where (default).

@@ -73,7 +73,8 @@ invite** — read from the [User preferences](../007-editor/user-preferences.md)
     Bug Tracker's owner, at most 10 an hour. Not opt-out: it stops when the Issues automations or the webhook secret
     go. See [Worker issues](../016-platform/worker-issues.md#the-email).
 16. **Operator notice** (transactional, operator only, kind `OperatorNotice`): this host tells the Bug Tracker's owner
-    something about itself that needs a person, each kind of news once a day at most. Not opt-out. See
+    something about itself, such as a ceiling met or its database overloaded. Whoever sends one says how often. See
+    [Written rows](../016-platform/written-rows.md#webber-hears-of-it) and
     [Read limit](../016-platform/read-limit.md#webber-hears-of-it).
 
 The three opt-out lifecycle/notification categories (`notifyComments`,

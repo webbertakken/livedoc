@@ -32,6 +32,9 @@ import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
 import type { SheetRoomRestore } from '../sheets-migration/sheet-migration-restore';
 import type { SheetRoomRun, SplitSpreadsheet } from '../sheets-migration/sheet-migration-run';
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
+import { Payer, PAYER_HEADER } from '../written-rows/payer';
+import { currentTally, reserveRows } from '../written-rows/tally';
+import { weighValue } from '../written-rows/weigh';
 
 /** Names the document on every worker-to-room fetch. */
 export const DOCUMENT_ID_HEADER = 'X-Document-Id';
@@ -115,22 +118,45 @@ type RoomStub = DocumentRoomRpc & {
   ): Promise<Record<string, string>>;
 };
 
+// The stub with every RPC sent as `paidBy`, so none is charged to nobody.
+function paidRoom(stub: RoomStub, payer: string): RoomStub {
+  // Called on the stub itself, never taken off it: any name read from a stub is a call to the room.
+  const room = stub as RoomStub & { paidBy: PaidBy };
+  return new Proxy(stub, {
+    get: (_target, key) => {
+      if (typeof key !== 'string') return undefined;
+      if (key === 'fetch')
+        return (input: Request | string, init?: RequestInit) => room.fetch(input, init);
+      return (...args: unknown[]) => room.paidBy(payer, key, ...args);
+    },
+  });
+}
+type PaidBy = (payer: string, method: string, ...args: unknown[]) => Promise<unknown>;
+
 export function documentRoom(
   env: Pick<Env, 'DOCUMENT_ROOM'>,
   documentId: string,
 ): DocumentRoomClient {
   const ns = env.DOCUMENT_ROOM;
   // The stub's RPC types wrap every answer for the wire; the shapes here are the class's own.
-  const room = ns.get(ns.idFromName(documentId)) as unknown as RoomStub;
+  const stub = ns.get(ns.idFromName(documentId)) as unknown as RoomStub;
+  // Who is being worked for pays for what the room writes too (docs/specs/016-platform/written-rows.md "Counting").
+  const payer = currentTally()?.payer;
+  const room = payer ? paidRoom(stub, Payer.write(payer)) : stub;
+  const name = (headers: Headers) => {
+    headers.set(DOCUMENT_ID_HEADER, documentId);
+    if (payer) headers.set(PAYER_HEADER, Payer.write(payer));
+    else headers.delete(PAYER_HEADER);
+  };
   return {
     fetch: (input, init) => {
       if (typeof input !== 'string') {
         const request = new Request(input, init);
-        request.headers.set(DOCUMENT_ID_HEADER, documentId);
+        name(request.headers);
         return room.fetch(request);
       }
       const headers = new Headers(init?.headers);
-      headers.set(DOCUMENT_ID_HEADER, documentId);
+      name(headers);
       return room.fetch(input, { ...init, headers });
     },
     route: (request, identity) => room.route(documentId, request, identity),
@@ -141,7 +167,11 @@ export function documentRoom(
     image: (request, identity) => room.image(documentId, request, identity),
     exportCopy: (onlyTabId, redact, viewer, review) =>
       room.exportCopy(documentId, onlyTabId, redact, viewer, review),
-    importCopy: (copy) => room.importCopy(documentId, copy),
+    importCopy: async (copy) => {
+      // A copy is asked for in a few bytes and written in full.
+      await reserveRows(weighValue(copy));
+      return room.importCopy(documentId, copy);
+    },
     item: (itemId) => room.item(documentId, itemId),
     respondToForm: (request, identity) => room.respondToForm(documentId, request, identity),
     readRange: (query, identity) => room.readRange(documentId, query, identity),

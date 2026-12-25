@@ -39,6 +39,9 @@ type WsAdmission = {
   // Whether the mint resolved the caller as the document's owner (ownsDocument): the room's `X-Verified-Owner`
   // bit, which lets the owner always take the facilitator baton back (docs/specs/012-collaboration/facilitator.md).
   owner: boolean;
+  // Who pays for the rows the session's changes write (docs/specs/016-platform/written-rows.md "Who pays"). Null on a
+  // host that counts none.
+  payer?: string | null;
 };
 
 export async function createWsTicket(
@@ -52,7 +55,7 @@ export async function createWsTicket(
   await env.DB.prepare('DELETE FROM ws_tickets WHERE expires_at <= ?').bind(now).run();
   const ticket = crypto.randomUUID();
   await env.DB.prepare(
-    'INSERT INTO ws_tickets (ticket, document_id, role, expires_at, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO ws_tickets (ticket, document_id, role, expires_at, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
     .bind(
       ticket,
@@ -66,6 +69,7 @@ export async function createWsTicket(
       admission.workbenchPairing,
       admission.adderKey,
       admission.owner ? 1 : 0,
+      admission.payer ?? null,
     )
     .run();
   return ticket;
@@ -82,7 +86,7 @@ export async function consumeWsTicket(
   now = Date.now(),
 ): Promise<WsAdmission | null> {
   const row = await env.DB.prepare(
-    'DELETE FROM ws_tickets WHERE ticket = ? AND document_id = ? AND expires_at > ? RETURNING role, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner',
+    'DELETE FROM ws_tickets WHERE ticket = ? AND document_id = ? AND expires_at > ? RETURNING role, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer',
   )
     .bind(ticket, documentId, now)
     .first<{
@@ -94,6 +98,7 @@ export async function consumeWsTicket(
       workbench_pairing?: string | null;
       adder_key?: string | null;
       owner?: number | null;
+      payer?: string | null;
     }>();
   // A ticket names a level this worker knows, or admits nobody.
   if (!row || !isAccessLevel(row.role)) return null;
@@ -106,5 +111,6 @@ export async function consumeWsTicket(
     workbenchPairing: row.workbench_pairing ?? null,
     adderKey: row.adder_key ?? null,
     owner: row.owner === 1,
+    payer: row.payer ?? null,
   };
 }

@@ -1,6 +1,7 @@
 // What LiveDoc does when better-auth creates an account, a session or a sign-in method , and how a sign-in
 // code is sent. Sign-up and sign-in are counted here, from the server's own
 // writes, so every method counts once (docs/specs/017-telemetry/telemetry.md "Session").
+import { isProfilePictureUrl, MAX_PARTICIPANT_NAME_LEN } from '@livedoc/api-schema';
 import { sendSignInCodeEmail } from '../email/client';
 import { welcomeOnSighting } from '../email/lifecycle';
 import { signInCodeEmail } from '../email/templates';
@@ -33,10 +34,26 @@ function withoutProviderTokens<T extends Record<string, unknown>>(account: T): T
   return { ...account, accessToken: null, refreshToken: null, idToken: null };
 }
 
+// What a browser calls itself, as the list of sessions reads it (apps/live/lib/user-agent.ts); the header has no end.
+export const USER_AGENT_MAX = 512;
+
+// A person's name and picture as the product shows them, wherever they come from: Google's answer names both too.
+function shownAsPerson<T extends { name?: unknown; image?: unknown }>(user: T): T {
+  return {
+    ...user,
+    ...(typeof user.name === 'string' && { name: user.name.slice(0, MAX_PARTICIPANT_NAME_LEN) }),
+    ...(user.image !== undefined && { image: isProfilePictureUrl(user.image) ? user.image : null }),
+  };
+}
+
 export function identityHooks(env: Env, executionCtx?: ExecutionContextLike) {
   return {
     user: {
+      update: {
+        before: async (user: Record<string, unknown>) => ({ data: shownAsPerson(user) }),
+      },
       create: {
+        before: async (user: Record<string, unknown>) => ({ data: shownAsPerson(user) }),
         after: async (user: { id: string; email: string }) => {
           console.info('[auth] signed_up');
           inBackground(
@@ -51,6 +68,9 @@ export function identityHooks(env: Env, executionCtx?: ExecutionContextLike) {
     },
     session: {
       create: {
+        before: async (session: { userAgent?: string | null }) => ({
+          data: { ...session, userAgent: session.userAgent?.slice(0, USER_AGENT_MAX) },
+        }),
         after: async (session: { userId: string }) => {
           inBackground(
             executionCtx,

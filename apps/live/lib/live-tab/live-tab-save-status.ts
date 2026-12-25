@@ -1,6 +1,7 @@
 // Which save status a live tab kind's title row shows (docs/specs/006-document/kinds-outside-the-canvas.md "Live
 // state"; docs/specs/034-text-documents/editing-surface.md "The title row"): from where the document lives, whether
 // its room is open, and what its binding reports. Each kind logs under its own tag.
+import { subscribeWritesPaused, writesPausedUntil } from '@/lib/writes-paused';
 import type {
   OfficeSaveStatus,
   OfficeSaveStatusSource,
@@ -12,9 +13,11 @@ export type SaveFacts = { readonly pending: boolean; readonly failed: boolean };
 export function liveTabSaveStatus({
   local,
   connected,
+  paused = false,
   pending,
   failed,
-}: SaveFacts & { local: boolean; connected: boolean }): OfficeSaveStatus {
+}: SaveFacts & { local: boolean; connected: boolean; paused?: boolean }): OfficeSaveStatus {
+  if (paused && !local) return 'paused';
   if (failed) return 'failed';
   if (local) return pending ? 'saving' : 'this-browser';
   if (!connected) return 'offline';
@@ -70,7 +73,13 @@ export function liveTabSaveStatusSource(
   connection: ConnectionSource,
   log: (message: string, data: object) => void,
 ): OfficeSaveStatusSource {
-  const get = () => liveTabSaveStatus({ ...facts.get(), local, connected: connection.get() });
+  const get = () =>
+    liveTabSaveStatus({
+      ...facts.get(),
+      local,
+      connected: connection.get(),
+      paused: writesPausedUntil() !== null,
+    });
   let said = get();
   return {
     get,
@@ -85,7 +94,9 @@ export function liveTabSaveStatusSource(
       };
       const stopFacts = facts.subscribe(changed);
       const stopConnection = connection.subscribe(changed);
+      const stopPaused = subscribeWritesPaused(changed);
       return () => {
+        stopPaused();
         stopFacts();
         stopConnection();
       };

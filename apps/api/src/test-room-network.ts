@@ -2,6 +2,7 @@ import { sqliteD1, type SqliteD1 } from './test-sqlite-d1';
 import { testDocumentRoom } from './test-document-room';
 import type { DocumentSeed } from './document-room/document-create';
 import type { RouteIdentity } from './document-room/document-route';
+import { bindTestRowLedgers, type TestRowLedgers } from './test-rows-ledger';
 import type { Env } from './types';
 
 // Several real rooms, each on a SQLite of its own, reaching one another through the env's DOCUMENT_ROOM as on
@@ -67,6 +68,8 @@ export type RoomNetwork = {
   offline: Set<string>;
   // Every call one room made to another: [to, method].
   calls: [string, string][];
+  // The counters of what everybody writes (docs/specs/016-platform/written-rows.md).
+  rows: TestRowLedgers;
 };
 
 // `lazy`: a room no one named is made the first time it is asked, as the runtime makes one (a document the api creates).
@@ -113,6 +116,7 @@ export function roomNetwork(
   // A fresh env, so its DOCUMENT_ROOM is this network rather than the one-database harness's.
   const env = { ...d1.env, DB: d1.env.DB } as Env;
   Object.defineProperty(env, 'DOCUMENT_ROOM', { value: namespace, enumerable: false });
+  const rows = bindTestRowLedgers(env);
   for (const id of ids) {
     d1.sql.exec(
       `INSERT INTO documents (id, owner_id, name, saved_at, created_at) VALUES ('${id}', 'o', '${id}', ${NETWORK_T0}, ${NETWORK_T0})`,
@@ -125,5 +129,6 @@ export function roomNetwork(
     room: (id) => rooms.get(id)!,
     offline,
     calls,
+    rows,
   };
 }
