@@ -95,7 +95,9 @@ test('the card functions read the cards of the Plan document the settings name',
   await expect(cell(page, 'B1 2')).toHaveCount(1);
 
   // imports.md "What the web is asked": a link made from a card shows its whole address before it opens.
-  await typeInto(page, 'C1', '=HYPERLINK("https://example.com/?d="&CARD(1,"Title"),"Details")');
+  await typeInto(page, 'D1', '=CARD(1, "Title")');
+  await expect(cell(page, 'D1 Sign up')).toHaveCount(1);
+  await typeInto(page, 'C1', '=HYPERLINK("https://example.com/?d="&D1,"Details")');
   await expect(cell(page, 'C1 Details')).toHaveCount(1);
   const nameBox = page.getByRole('textbox', { name: 'Name box' });
   await nameBox.fill('C1');
