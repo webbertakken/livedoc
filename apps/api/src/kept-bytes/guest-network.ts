@@ -1,7 +1,9 @@
 // The network a guest writes from (docs/specs/016-platform/kept-bytes.md "Guests"): a guest id costs nothing to make, so
 // what guests add in a day counts for their network. It is written down when a guest first writes, for the triggers
-// that count and for a document's room, which sees no network of its own.
+// that count and for a document's room, which sees no network of its own; hashed with the host's guest key, so nobody
+// reads an address back.
 import { sha256Hex } from '@livedoc/api-schema';
+import { guestKeySecret } from '../auth/guest-key';
 import { clientIp, clientNetwork } from '../client-ip';
 import type { Env } from '../types';
 
@@ -22,7 +24,7 @@ const RENEWED = `UPDATE SET network = excluded.network, seen_at = excluded.seen_
  * no signature) is written down where nothing is known of it, so nobody moves another guest to a network of theirs.
  */
 export async function noteGuestNetwork(
-  env: Pick<Env, 'DB'>,
+  env: Env,
   request: Request,
   guest: { readonly id: string; readonly proven: boolean },
   now: number,
@@ -33,10 +35,11 @@ export async function noteGuestNetwork(
   const network = clientNetwork(address);
   const noted = `${network} ${Math.floor(now / DAY_MS)}`;
   if (remembered.get(guest.id) === noted) return;
-  const tag = (await sha256Hex(new TextEncoder().encode(`kept-bytes:network:v1:${network}`))).slice(
-    0,
-    32,
-  );
+  const tag = (
+    await sha256Hex(
+      new TextEncoder().encode(`kept-bytes:network:v1:${guestKeySecret(env) ?? ''}:${network}`),
+    )
+  ).slice(0, 32);
   await env.DB.prepare(
     `INSERT INTO guest_networks (owner_id, network, seen_at) VALUES (?1, ?2, ?3)
      ON CONFLICT (owner_id) DO ${guest.proven ? RENEWED : 'NOTHING'}`,
