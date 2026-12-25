@@ -1,4 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
+import { changeEnds } from '@livedoc/live-updates';
+import { TextDocumentState } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { copiesKept, cuttableContext } from './live-tab-offline';
 
@@ -111,6 +113,61 @@ test('what is typed before closing the tab offline arrives when it is opened aga
   // The reopened tab loads the document over the link just restored, then merges the kept copy.
   await expect(again.locator(BODY)).toHaveText(typed, { timeout: 30_000 });
   await expect(page.locator(BODY)).toHaveText(typed, { timeout: 30_000 });
+  await ctx.close();
+  expectNoPageErrors(pageErrors);
+});
+
+// kinds-outside-the-canvas.md "Whose id a change is under": the room holds something else under the next clocks of the
+// person who was away. Their page makes what they wrote again, and says nothing of it.
+test('what is typed while away survives a change made under the same client id', async ({
+  page,
+  browser,
+  baseURL,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  const code = await sharedTextDocument(page, baseURL!);
+  const headers = await pageOwnerHeaders(page, { Origin: new URL(baseURL!).origin });
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+  const { document } = (await (
+    await page.request.get(`${apiBase}/documents/${id}`, { headers })
+  ).json()) as { document: { tabs: { id: string }[] } };
+  const door = `${apiBase}/documents/${id}/text-documents/${document.tabs[0]!.id}`;
+  const stateNow = async () =>
+    new Uint8Array(await (await page.request.get(`${door}/state`, { headers })).body());
+
+  const { ctx, link } = await cuttableContext(browser, baseURL!);
+  const peer = await joinShared(ctx, code);
+  await expect(peer.locator(BODY)).toHaveText('Agenda.');
+  const before = changeEnds(await stateNow());
+  await peer.locator(BODY).click();
+  await peer.keyboard.press('End');
+  await peer.keyboard.type(' Offer:');
+  await expect(page.locator(BODY)).toHaveText('Agenda. Offer:');
+  const client = [...changeEnds(await stateNow()).keys()].find((each) => !before.has(each))!;
+
+  await link.cut();
+  await peer.keyboard.type(' twelve thousand euro.');
+  const other = TextDocumentState.load([await stateNow()]);
+  other.clientID = client;
+  const known = TextDocumentState.stateVectorOf(TextDocumentState.encode(other));
+  other.getMap('elsewhere').set('a', 'something else');
+  const posted = await page.request.post(`${door}/updates`, {
+    headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+    data: Buffer.from(TextDocumentState.since(TextDocumentState.encode(other), known)),
+  });
+  expect(posted.status()).toBe(204);
+
+  await link.restore();
+  const whole = 'Agenda. Offer: twelve thousand euro.';
+  await expect(page.locator(BODY)).toHaveText(whole, { timeout: 45_000 });
+  await expect(peer.locator(BODY)).toHaveText(whole);
+  await expect(peer.locator('[data-save-status]')).toHaveAttribute('data-save-status', 'saved');
+  // Opened anew underneath: typing goes on, and reaches everyone.
+  await peer.locator(BODY).click();
+  await peer.keyboard.press('End');
+  await peer.keyboard.type(' Agreed.');
+  await expect(page.locator(BODY)).toHaveText(`${whole} Agreed.`);
   await ctx.close();
   expectNoPageErrors(pageErrors);
 });

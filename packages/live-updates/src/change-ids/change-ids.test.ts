@@ -88,6 +88,18 @@ describe('readChanges', () => {
     expect(read(gapped, second).adds.size).toBe(0);
   });
 
+  it('reads a gap in what is sent as nothing said, and another client beside it by itself', () => {
+    const held = shared();
+    const doc = load([held], EDITOR);
+    const first = changeOf(doc, () => doc.getText('body').insert(7, 'a'));
+    changeOf(doc, () => doc.getMap('m').set('a', 1));
+    const third = changeOf(doc, () => doc.getMap('m').set('b', 1));
+    const other = load([held], OTHER);
+    const theirs = changeOf(other, () => other.getMap('m').set('c', 1));
+    const after = read(Y.mergeUpdates([held, first]), Y.mergeUpdates([first, third, theirs]));
+    expect([[...after.adds].sort(), after.otherwise.size]).toEqual([[EDITOR, OTHER], 0]);
+  });
+
   it('reads content dropped by whoever held it as something else, and dropped by its sender as nothing lost', () => {
     const held = shared();
     const typing = (gc: boolean) => {
@@ -142,6 +154,41 @@ describe('changesMadeAgain', () => {
     expect(load([room, again], OTHER).getText('body').toString()).toBe('Offer: abcd');
   });
 
+  it('makes again only what was written here of a run the room wrote on under the same id', () => {
+    const held = shared();
+    const editor = load([held], EDITOR);
+    editor.getText('body').insert(7, 'ab');
+    const ends = own(editor);
+    // The room's run has the same second half, and goes on: Yjs joins it to what was written here.
+    const forger = load([held], EDITOR);
+    forger.getText('body').insert(7, 'xbcd');
+    const room = stateOf(forger);
+    Y.applyUpdate(editor, room);
+    const again = changesMadeAgain(room, stateOf(editor), ends, () => FRESH);
+    expect(changeEnds(again)).toEqual(new Map([[FRESH, 2]]));
+    const text = load([room, again], OTHER).getText('body').toString();
+    expect([text.includes('xbcd'), text.includes('ab')]).toEqual([true, true]);
+  });
+
+  it('makes again what a page dropped, and across a gap in its copy', () => {
+    const held = shared();
+    const editor = new Y.Doc({ gc: true });
+    Y.applyUpdate(editor, held);
+    editor.clientID = EDITOR;
+    const dropped = changeOf(editor, () => {
+      const paragraph = new Y.XmlElement('p');
+      editor.getXmlFragment('x').insert(0, [paragraph]);
+      paragraph.insert(0, [new Y.XmlText('gone')]);
+      editor.getXmlFragment('x').delete(0, 1);
+    });
+    changeOf(editor, () => editor.getMap('m').set('missing', 1));
+    const kept = changeOf(editor, () => editor.getText('body').insert(7, 'kept'));
+    const again = changesMadeAgain(held, Y.mergeUpdates([dropped, kept]), own(editor), () => FRESH);
+    expect([...changeEnds(again).keys()]).toEqual([FRESH]);
+    // What stands behind the gap waits for what is missing, as it did in the copy.
+    expect(load([held, again], OTHER).getText('body').toString()).toBe('Offer: ');
+  });
+
   it('never cuts a character in two', () => {
     const held = shared();
     const forger = load([held], EDITOR);
@@ -166,13 +213,21 @@ describe('changesMadeAgain', () => {
     paragraph.insert(0, [text]);
     const anchor = Y.encodeRelativePosition(Y.createRelativePositionFromTypeIndex(text, 2));
     editor.getMap('threads').set('a', anchor);
-    editor.getMap('threads').set('b', { nested: [anchor], bytes: Uint8Array.of(1, 2, 3) });
+    const empty = new Y.XmlElement('empty');
+    editor.getXmlFragment('x').insert(1, [empty]);
+    const inEmpty = Y.encodeRelativePosition(Y.createRelativePositionFromTypeIndex(empty, 0));
+    // Bytes that are no position: too short for one, longer than any, and one with something behind it.
+    const plain = [Uint8Array.of(1, 2, 3), new Uint8Array(40), Uint8Array.of(...anchor, 9)];
+    editor.getMap('threads').set('b', { nested: [anchor, inEmpty], plain });
     const again = changesMadeAgain(room, stateOf(editor), own(editor), () => FRESH);
 
     const after = load([room, again], OTHER);
     const run = (after.getXmlFragment('x').get(0) as Y.XmlElement).get(0) as Y.XmlText;
     expect(run.toString()).toBe('quoted');
-    const b = after.getMap('threads').get('b') as { nested: Uint8Array[]; bytes: Uint8Array };
+    const b = after.getMap('threads').get('b') as {
+      nested: Uint8Array[];
+      plain: Uint8Array[];
+    };
     for (const bytes of [after.getMap('threads').get('a') as Uint8Array, b.nested[0]!]) {
       const at = Y.createAbsolutePositionFromRelativePosition(
         Y.decodeRelativePosition(bytes),
@@ -180,7 +235,9 @@ describe('changesMadeAgain', () => {
       );
       expect([at?.type === run, at?.index]).toEqual([true, 2]);
     }
-    expect(b.bytes).toEqual(Uint8Array.of(1, 2, 3));
+    const place = Y.decodeRelativePosition(b.nested[1]!);
+    expect(place.type?.client).toBe(FRESH);
+    expect(b.plain).toEqual(plain);
   });
 
   it('leaves what somebody else wrote to them, and never deletes what is not written', () => {

@@ -8,7 +8,7 @@ import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { PDF_VERSION_TABLES } from '../pdf-documents/pdf-terms';
 import { TEXT_DOCUMENT_VERSIONED } from '../text-documents/text-document-versions';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
-import { compactLiveTab, storedUpdates } from './live-tab-store';
+import { appendLiveTabUpdate, compactLiveTab, storedUpdates } from './live-tab-store';
 import { RoomLiveTabs, type LiveTabSender } from './room-live-tabs';
 
 // docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under": a client id belongs to whoever
@@ -34,7 +34,8 @@ async function roomsOf() {
     }),
   );
   const gone = new Set<WebSocket>();
-  const wake = () => {
+  // `gathers`: an Editor's updates are kept a moment before they are stored, as the room does.
+  const wake = ({ gathers = false, saysWhoIsHere = true } = {}) => {
     const sequence = vi.fn((..._: unknown[]) => 7);
     const sendTo = vi.fn();
     const room = new RoomLiveTabs(TEXT_DOCUMENT_LIVE_TAB, {
@@ -43,7 +44,8 @@ async function roomsOf() {
       sequence,
       sendTo,
       position: () => ({ epoch: 'e', seq: 0 }),
-      isHere: (ws) => !gone.has(ws),
+      ...(gathers ? { enqueueGathering: (step) => step() } : {}),
+      ...(saysWhoIsHere ? { isHere: (ws) => !gone.has(ws) } : {}),
     });
     return { room, sequence, sendTo };
   };
@@ -287,6 +289,71 @@ describe('what honest people send', () => {
     const nobody = sender(socket('nobody'), null);
     expect(await first.room.accept(nobody, frame(theirs.types('A')), 2)).toBe(true);
     expect(await first.room.accept(nobody, frame(theirs.types('B')), 3)).toBe(true);
+  });
+});
+
+describe('a room that gathers what it stores', () => {
+  it('holds what was relayed and not stored yet to the same rule', async () => {
+    const { editor, here, stored, wake, text } = await offered();
+    const { room } = wake({ gathers: true });
+    const before = await stored();
+    const typed = editor.types('we ');
+    expect(await room.accept(sender(here, 'k-ed'), frame(typed), 2)).toBe(true);
+    expect(await room.accept(sender(here, 'k-ed'), frame(typed), 3)).toBe(true);
+    const other = page(before, EDITOR).types('no');
+    expect(await room.accept(sender(socket('two'), 'k-two'), frame(other), 4)).toBe(false);
+    expect(await room.accept(sender(here, 'k-ed'), frame(editor.types('pay')), 5)).toBe(true);
+    await room.storeGathered();
+    expect(await text()).toEqual(['Offer: we pay']);
+    room.forget();
+  });
+
+  it('takes again what it could not store', async () => {
+    const { db, editor, here, wake, text } = await offered();
+    const { room } = wake({ gathers: true });
+    const typed = editor.types('yes');
+    expect(await room.accept(sender(here, 'k-ed'), frame(typed), 2)).toBe(true);
+    db.sql.prepare('ALTER TABLE text_document_updates RENAME TO away').run();
+    await room.storeGathered();
+    db.sql.prepare('ALTER TABLE away RENAME TO text_document_updates').run();
+    expect(await room.accept(sender(here, 'k-ed'), frame(typed), 3)).toBe(true);
+    await room.storeGathered();
+    expect(await text()).toEqual(['Offer: yes']);
+  });
+
+  it('reads the tab again once anything else moved it', async () => {
+    const { db, first, here, editor, stored } = await offered();
+    // Written beside the room's knowing, as a restore writes a tab.
+    const beside = page(await stored(), 7777).types('restored');
+    await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1', beside);
+    await first.room.storeAndRelay('D', 't1', page(await stored(), 8888).types('made'));
+    const forged = page(await stored(), 7777).comments('ada', 'k-ada');
+    const commenter = sender(socket('commenter'), 'k-ada', 'participate');
+    expect(await first.room.accept(commenter, frame(forged), 2)).toBe(false);
+    expect(await first.room.accept(sender(here, 'k-ed'), frame(editor.types('.')), 3)).toBe(true);
+  });
+
+  it('counts whoever was heard as here where it is not told who is', async () => {
+    const { here, editor, stored, wake } = await offered();
+    const { room } = wake({ saysWhoIsHere: false });
+    expect(await room.accept(sender(here, 'k-ed'), frame(editor.types('a')), 2)).toBe(true);
+    const forged = page(await stored(), EDITOR).types('b');
+    expect(await room.accept(sender(socket('two'), 'k-two'), frame(forged), 3)).toBe(false);
+  });
+});
+
+describe('who an id is kept as', () => {
+  it('names a writer first heard by the door once they write by the socket', async () => {
+    const { db, first, stored } = await offered();
+    const theirs = page(await stored(), 3333);
+    const posted = { adderKey: 'k-two' };
+    expect(await first.room.acceptPosted('D', 't1', theirs.types('A'), posted)).toBe('stored');
+    const named = { ...sender(socket('two'), 'k-two'), author: { name: 'Two', color: '#0284c7' } };
+    expect(await first.room.accept(named, frame(theirs.types('B')), 2)).toBe(true);
+    const row = db.sql
+      .prepare('SELECT author, name, color FROM text_document_clients WHERE client = 3333')
+      .get();
+    expect({ ...row }).toEqual({ author: 'k-two', name: 'Two', color: '#0284c7' });
   });
 });
 

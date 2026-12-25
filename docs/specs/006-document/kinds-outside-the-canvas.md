@@ -122,10 +122,11 @@ kind**. The room stores each one the same way, the kind declaring only what is i
 ([Live editing and storage](../034-text-documents/live-editing-and-storage.md#storage) is the text document's).
 
 - **The kind declares**: its tab kind, its frame's op kind (its refusal is `<op kind>-refused`), its log tag, its
-  tables (updates, chunks, digest), how its updates merge and decode and how many characters one inserts, its sizes
-  (a chunk's bytes, the log's bytes and updates before compaction, a frame's characters) and limits (characters,
-  stored bytes), its digest (characters, words, pages, has content, search text, the gallery images it places) read from its state, and, where a
-  Participant may change some of it, the level an update asks.
+  tables (updates, chunks, digest, and the one keeping [whose each client id is](#whose-id)), how its updates merge and
+  decode and how many characters one inserts, its sizes (a chunk's bytes, the log's bytes and updates before compaction,
+  a frame's characters) and limits (characters, stored bytes), its digest (characters, words, pages, has content, search
+  text, the gallery images it places) read from its state, and, where a Participant may change some of it, the level an
+  update asks.
 - **Its schema step**: its three tables and their outbox triggers, made by one shared step builder and appended to the
   room's schema as any step is; a shipped step is never edited, so the text document's own steps stay as written.
 - **Storing**: a frame from an Editor is checked (the tab is of the kind, in this document; the update decodes; no
@@ -144,6 +145,32 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   the state they describe, so a [repository snapshot](../027-repositories/native-files.md#the-sync-record) names
   exactly the state it was written from. An update the room stores twice (a reconnecting surface's resend) counts
   twice: a revision may move with no visible change, never stay put across one.
+- <a id="whose-id"></a>**Whose id a change is under**: Yjs knows a change by the id of the client that made it and
+  that client's clock, and passes over one it holds already without a word, whatever it says.
+  Every page on a tab learns every other's id and clock.
+  - **An id belongs to whoever brought it.** The first update under a client id gives it to its sender: the
+    [adder key](../013-workspace/share-roles.md#integrity) of their verified session, never what the update says.
+    It is written before anybody hears of the update, one row an id, going with its tab, so it outlives the room's
+    sleep and a lost update alike. Two pages of one person, a reconnect and an offline copy sent back later are all
+    that person's.
+  - **A new change under it is its owner's to make.** Anybody else's is refused whole, and so is a deletion under
+    it of what is not written yet, which Yjs would carry out on whatever is written there next.
+  - **A Participant** writes under their own ids and new ones, never under another's.
+  - **An Editor** may hand in what the room lacks of somebody who is not here. A room can stop between relaying a
+    change and storing it, and another page may then hold the only copy. Whoever wrote under the id since the room
+    woke, on a connection still open, is here, and nobody writes under it beside them. The cost: an Editor can
+    write under the id of somebody who is away. It makes the Editor no owner of the id, is recorded as the Editor's,
+    and is never silent, by the next rule.
+  - **An id the state holds and nobody is known to own** (one the room itself wrote under, a copied state's, one of a
+    session without an identity) is nobody's: a Participant never writes under it, and an Editor's change is taken
+    as for somebody who is not here. A session without an identity goes on under its id while its connection lasts.
+  - **Nothing is passed over in silence.** An update that writes over clocks the room holds is read beside the state,
+    change by change: content, place and parent. What says the same is confirmed. One change that says something
+    else refuses the whole update, whoever sent it, and nothing more is taken from them under that id while the
+    room is awake. An update that only adds is told by its clocks alone and costs no read of the state.
+  - **Told** to the sender alone as `<op kind>-refused` with `name: change_id_taken` and the `client` id, before the
+    update's level is judged; the door answers `409 change_id_taken`. Logged `change-id-taken` with the level, the
+    client id and the reason: `another-writer`, `held-otherwise` or `refused-before`.
 - **The level an update asks**: an Editor's update is stored as it is. Anyone else's is judged by what it changes,
   never by what its sender claims: the kind reads the stored state and the update and answers the least level the
   update needs (`participate` or `edit`), that it changes what is another person's (`not_your_mark`, a PDF's mark), or
@@ -196,6 +223,15 @@ with the text document):
 - **A binding can be discarded**: it stops for good, keeps nothing in this browser's local copy and removes the copy
   it kept. A surface whose change the room refused discards its binding and binds the state again, read from the
   room, so nothing of the refused change is sent a second time. A binding that was closed or discarded never sends.
+- **A change refused for its client id is made again** ([Whose id a change is under](#whose-id)). The document it was
+  made in can never be the room's again, so the binding waits for what is on its way, reads the state, and has the
+  surface open the tab anew. What was written here and the room lacks, or holds otherwise, comes back in it under a
+  fresh id: every word, its place, its formatting, and the comments anchored on it.
+  - What somebody else wrote is left to them, so nothing arrives twice. Undo starts afresh, as on any open.
+  - A catch-up sends, beside what the room lacks, what was written here and never confirmed, so the room can tell
+    whether it holds just that. A local copy is read beside the state before it is merged, and made again too where
+    the state holds something else under its ids.
+  - The person is told nothing: nothing of theirs is lost.
 - **What lies beyond the room**: a kind whose state stands on something its tab's row names may declare how it reads,
   in its own terms, what this browser holds beyond what the room is known to hold. The binding then keeps what the
   room is known to hold (the state read, every update the room relayed, every update of this browser's the room

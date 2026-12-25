@@ -6,9 +6,6 @@ import * as Y from 'yjs';
 
 type Struct = ReturnType<typeof Y.decodeUpdate>['structs'][number];
 
-/** One client's changes in an update: from its first clock up to, not including, `to`. */
-type Span = { readonly from: number; readonly to: number };
-
 export type ChangesRead = {
   /** The clients the update writes a new change under, or deletes one of that is not written yet. */
   readonly adds: ReadonlySet<number>;
@@ -21,17 +18,10 @@ export function changeEnds(update: Uint8Array): Map<number, number> {
   return Y.parseUpdateMeta(update).to;
 }
 
-function spansOf(update: Uint8Array): Map<number, Span> {
-  const { from, to } = Y.parseUpdateMeta(update);
-  return new Map(
-    [...to].map(([client, end]) => [client, { from: from.get(client) ?? 0, to: end }]),
-  );
-}
-
 /** Whether the update writes over clocks held already, so that only the state itself can say what is new in it. */
 export function overlapsHeld(ends: ReadonlyMap<number, number>, update: Uint8Array): boolean {
-  for (const [client, span] of spansOf(update))
-    if (span.from < (ends.get(client) ?? 0)) return true;
+  for (const [client, from] of Y.parseUpdateMeta(update).from)
+    if (from < (ends.get(client) ?? 0)) return true;
   return false;
 }
 
@@ -95,17 +85,15 @@ function contentDiffersAt(a: Y.Item, b: Y.Item, from: number, to: number): numbe
   return bytesOf(a.content) === bytesOf(b.content) ? null : from;
 }
 
-/** Whether a struct holds nothing any more: what it held was deleted and dropped. */
-const isEmptied = (struct: Struct) =>
-  struct instanceof Y.GC ||
-  (struct instanceof Y.Item && struct.content instanceof Y.ContentDeleted);
+/** A struct that still holds content: neither dropped once deleted, nor a gap. */
+const isKept = (struct: Struct): struct is Y.Item =>
+  struct instanceof Y.Item && !(struct.content instanceof Y.ContentDeleted);
 
 /** The first clock in `from` up to `to` at which `sent` says something else than `held`, or null. */
 function differsAt(held: Struct, sent: Struct, from: number, to: number): number | null {
   // Nothing is lost of a change its own sender dropped.
-  if (isEmptied(sent)) return null;
-  if (isEmptied(held)) return from;
-  if (!(held instanceof Y.Item) || !(sent instanceof Y.Item)) return from;
+  if (!isKept(sent)) return null;
+  if (!isKept(held)) return from;
   const origin = originAt(sent, from);
   if (!sameId(originAt(held, from), origin)) return from;
   if (!sameId(held.rightOrigin, sent.rightOrigin)) return from;
@@ -166,8 +154,7 @@ export function readChanges(
       const read = readBeside(beside.get(client) ?? [], theirs);
       if (read.adds !== null) adds.add(client);
       if (read.otherwise !== null) otherwise.set(client, read.otherwise);
-    } else if (theirs.some((struct) => structEnd(struct) > (ends.get(client) ?? 0)))
-      adds.add(client);
+    } else adds.add(client);
   }
   // Yjs keeps a deletion of what is not written yet, and carries it out on whatever is written there next.
   for (const [client, ranges] of ds.clients) {

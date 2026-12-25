@@ -106,6 +106,8 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 - A text document's and a PDF's updates from Editors are relayed at once and stored together, 400 ms after the first.
 - They land as one merged row, with one round of what follows it: who wrote, the last edit, the room's own records.
+- Whose a page's client id is ([Whose id a change is under](../006-document/kinds-outside-the-canvas.md#whose-id)) is
+  one row, written once a page, before its first update is relayed.
 - Each is confirmed to its sender only once that row has landed; what could not be stored is confirmed to nobody.
 - A page sends again what was not confirmed, so a room that stops within those 400 ms loses nothing.
 - Everything that reads or writes the document's content first has the gathered stored, a request of the api included.

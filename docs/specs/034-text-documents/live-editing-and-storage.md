@@ -156,7 +156,9 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   offline) goes by `POST /api/documents/:id/text-documents/:tabId/updates`, the update's bytes as the body.
   - The door asks edit access (a tab-scoped link on its own tab only) and answers `204` once the room has stored it;
     `400 update_invalid` when the bytes are no Yjs update, `413 update_too_large` past
-    `TEXT_DOCUMENT_UPDATE_MAX_BYTES`, `404 text_document_not_found` when the tab is absent or another kind.
+    `TEXT_DOCUMENT_UPDATE_MAX_BYTES`, `409 change_id_taken` for one under
+    [a client id that is taken](../006-document/kinds-outside-the-canvas.md#whose-id), `404 text_document_not_found`
+    when the tab is absent or another kind.
   - The room applies it on the same write queue as the ops, so compaction never folds the log under it; an update
     past `TEXT_DOCUMENT_CHUNK_BYTES` is folded into the chunks at once, since no row of the log may hold it.
   - Everyone else hears it as a `text-document` op when it fits a frame, else as the tab's `stale` op
@@ -166,7 +168,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   [local copy](#the-local-copy).
   - Each time the room opens and the surface may have missed something (it loaded while the room was closed, or the
     room closed since), and when the room tells it to re-hydrate, the surface reads what the state holds beyond its
-    own (`since`), merges it, and sends what it holds that the state lacks, by op or by the door by size:
+    own (`since`), merges it, and sends what it holds that the state lacks, and what was written here and never
+    confirmed, by op or by the door by size:
     `[text-document] caught-up`.
   - Updates from the room that arrive while the state is being read are held and applied after it, so none fall
     between the read and the binding. Yjs makes all of it harmless to repeat.
@@ -308,15 +311,17 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
 - The room records, per tab, each Yjs client id an update writes with, under its sender's adder key and the name and
   colour their session presents, as a comment's author is kept ([How a comment is kept](review.md#how-a-comment-is-kept)):
   the key says whose without saying who, guests and share-link people alike. The first sender of a client id keeps
-  it; another key's update with it is stored and logged `[text-document] author-conflict`.
+  it, and the room refuses others a change under it
+  ([Whose id a change is under](../006-document/kinds-outside-the-canvas.md#whose-id)); what an Editor hands in for
+  somebody who is not here is stored and logged `[text-document] author-conflict`.
 - It records the deletions each sender's updates make, per key, until the next version takes them.
 - A version's **editors** are the keys whose client ids wrote between it and the version before it, and those whose
-  deletions it holds. A sender without an adder key, and an update posted by the door without one, are recorded as
-  none: an unrecorded editor, drawn in the neutral grey.
+  deletions it holds. A sender without an adder key is recorded as none: an unrecorded editor, drawn in the neutral grey.
 - The tab's **last edit** is kept too: when the newest update was stored and its sender (key, name and colour as
   above; none for a sender without a key), one row per tab, replaced with each update.
-- The record is written after the update is stored, outside its transaction: writing it never delays, refuses or
-  fails an edit. A failed write is logged `[text-document] author-record-failed` and its edits read as unrecorded.
+- Whose a new client id is, is written before its first update is relayed. Everything else of the record is written
+  after the update is stored, outside its transaction: writing it never delays, refuses or fails an edit. A failed write
+  is logged `[text-document] author-record-failed` and its edits read as unrecorded.
 
 ### Restoring a version
 
