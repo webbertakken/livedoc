@@ -32,12 +32,13 @@ export async function bytesUpTo(
 }
 
 /**
- * The most a request's body may be, by its path; null for a stored file, whose own door asks for its length
- * (docs/specs/006-document/blob-store.md "Refusals").
+ * The most a request's body may be, by its path; null where a door of its own keeps to less: a stored file's asks for
+ * its length (docs/specs/006-document/blob-store.md "Refusals"), and sign-in's counts to a few kilobytes
+ * (auth/auth-doors.ts).
  */
 export function bodyCapOf(path: string): number | null {
   const [api, resource] = path.split('/').filter(Boolean);
-  if (api === 'api' && resource === 'files') return null;
+  if (api === 'api' && (resource === 'files' || resource === 'auth')) return null;
   return api === 'api' && resource === 'images' ? MAX_IMAGE_BYTES : MAX_BODY_BYTES;
 }
 
