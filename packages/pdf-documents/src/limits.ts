@@ -822,8 +822,8 @@ export const PDF_SEARCH_READ_PAGES_BY_WORKER = 250;
 export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;
 /**
  * (default) What a file may ask of a server, counted before the engine has it (performance.md "What a file asks for").
- * The most any file of the corpus asks: 2,070 objects, 1,008 pages, 4.8 MiB unpacked, 0.9 MiB of content on a page and
- * 4.8 MiB in all, and 419 million units to draw a page.
+ * The most the corpus and a book of 1,000 pages ask: 2,070 objects, 1,000 pages, 4.8 MiB unpacked, 0.9 MiB of content on
+ * a page and 4.8 MiB in all, and 419 million units to draw a page.
  */
 export const PDF_SERVER_ASKS: PdfAskCeilings = {
   objects: 250_000,

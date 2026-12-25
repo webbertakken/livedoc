@@ -148,7 +148,7 @@ A file of two kilobytes can ask for two million drawings, so its size says littl
 What it asks for is counted from its bytes before the engine has them (`packages/pdf-documents/src/file-asks/`).
 
 - The count walks what the pages name, each thing once with its answer remembered, never what they draw.
-- It takes time in step with the file's size: under 0.2 s for every file of the corpus.
+- It takes time in step with the file's size: under half a second for every file of the corpus on a busy workstation.
 - Where a tree miscounts itself, the larger number counts.
 - A file that is encrypted, or writes an object more than once, is counted from a copy the engine writes of it first:
   each object once and open, as the engine has it, before a page is loaded.
@@ -156,14 +156,16 @@ What it asks for is counted from its bytes before the engine has them (`packages
 - Forms that draw one another in a circle ask for more than any ceiling.
 - Every call that hands the server's engine a file counts it, whichever call it is (`serverEngine`).
 
-| `PDF_SERVER_ASKS` | Ceiling `(default)` | What is counted                                                                | The most in the corpus |
-| ----------------- | ------------------- | ------------------------------------------------------------------------------ | ---------------------- |
-| `objects`         | 250,000             | Objects, and the fields of a form as they are walked                           | 2,070                  |
-| `pages`           | 10,000              | Pages as the tree is walked, and as it says of itself                          | 1,008                  |
-| `unpacked`        | 128 MiB             | What the streams the engine unpacks whole come to: content, fonts, objects     | 4.8 MiB                |
-| `page-content`    | 4 MiB               | Content on one page, each form, glyph and pattern as often as it is drawn      | 0.9 MiB                |
-| `file-content`    | 20 MiB              | The same for all pages, where all are read; for the pages read, where some are | 4.8 MiB                |
-| `drawing`         | 2,000 million units | The work of drawing one page, a unit being about 4 ns                          | 419 million            |
+| `PDF_SERVER_ASKS` | Ceiling `(default)` | What is counted                                                                | The most measured |
+| ----------------- | ------------------- | ------------------------------------------------------------------------------ | ----------------- |
+| `objects`         | 250,000             | Objects, and the fields of a form as they are walked                           | 2,070             |
+| `pages`           | 10,000              | Pages as the tree is walked, and as it says of itself                          | 1,000             |
+| `unpacked`        | 128 MiB             | What the streams the engine unpacks whole come to: content, fonts, objects     | 4.8 MiB           |
+| `page-content`    | 4 MiB               | Content on one page, each form, glyph and pattern as often as it is drawn      | 0.9 MiB           |
+| `file-content`    | 20 MiB              | The same for all pages, where all are read; for the pages read, where some are | 4.8 MiB           |
+| `drawing`         | 2,000 million units | The work of drawing one page, a unit being about 4 ns                          | 419 million       |
+
+Measured on the corpus and on a book of 1,000 pages of 50 lines, which has the most pages and content.
 
 - **Drawing** adds up the pixels of every picture, and for each paint the tiles of its pattern, the steps of its
   colours' functions, the mask it lies under and the glyphs of its Type 3 font.
