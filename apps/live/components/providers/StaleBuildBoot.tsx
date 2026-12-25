@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { watchHistoryTraversal } from '@/components/primitives/windowed-list/history-traversal';
 import {
   browserNavigationDeps,
   installStaleBuildNavigation,
@@ -14,6 +15,9 @@ import {
 export function StaleBuildBoot() {
   const router = useRouter();
   useEffect(() => installStaleBuildNavigation(browserNavigationDeps()), []);
+  // React may draw what a back brings before the next listener runs, so a list learns here that it was one
+  // (docs/specs/013-workspace/explorer-structure.md "Back").
+  useEffect(watchHistoryTraversal, []);
   useEffect(() => {
     setClientNavigator((url, replace) => (replace ? router.replace(url) : router.push(url)));
     return () => setClientNavigator(null);

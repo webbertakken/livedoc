@@ -547,7 +547,7 @@ export const EXPLORER_DESIGNS_PICKED = chart(
   'Explorer',
   'Selected',
   'Explorer Designs Picked',
-  'A design chosen for the Explorer: Classic, Daybook, Columns, Index or Lightbox.',
+  'A design chosen for the Explorer: Classic, Daybook, Split, Index or Lightbox.',
   { typeIn: (type) => (type ?? '').startsWith('Design.'), rising: 'good' },
 );
 export const EXPLORER_ORIGINS_PICKED = chart(

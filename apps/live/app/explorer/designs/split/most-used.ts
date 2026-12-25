@@ -1,5 +1,5 @@
 // Which documents stand on Home's line, and how many the width holds (docs/specs/013-workspace/explorer-designs.md
-// "Columns"). Pure.
+// "Split"). Pure.
 import type { JumpBackInItem } from '../../home/home-model';
 import type { PaneDocument } from '../../views';
 

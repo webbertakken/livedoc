@@ -21,7 +21,7 @@ import { useStage } from './kit/useStage';
 
 const DESIGNS = {
   daybook: dynamic(DESIGN_CODE.daybook, { ssr: false }),
-  columns: dynamic(DESIGN_CODE.columns, { ssr: false }),
+  split: dynamic(DESIGN_CODE.split, { ssr: false }),
   index: dynamic(DESIGN_CODE.index, { ssr: false }),
   lightbox: dynamic(DESIGN_CODE.lightbox, { ssr: false }),
 } as const;
@@ -49,8 +49,8 @@ export function DesignSurface({ design }: { design: DrawnDesign }) {
           total={lensResult.total}
           muted={lens.view === null || selected.kind === 'team'}
         />
-        {/* Columns has a menu of its own, and draws its own drawer. */}
-        {mobileNavOpen && design !== 'columns' ? (
+        {/* Split has a menu of its own, and draws its own drawer. */}
+        {mobileNavOpen && design !== 'split' ? (
           <SectionsDrawer onClose={() => setMobileNavOpen(false)}>
             <ExplorerSidebar overview={<OverviewRows />} />
           </SectionsDrawer>

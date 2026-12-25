@@ -40,7 +40,7 @@ const entry = (page: Page, name: string) =>
     .locator('[data-explorer-document]')
     .getByRole('link', { name: new RegExp(`^${name}`) });
 
-for (const design of ['daybook', 'columns', 'index', 'lightbox'] as const) {
+for (const design of ['daybook', 'split', 'index', 'lightbox'] as const) {
   test(`the ${design} design lists, splits, peeks and moves`, async ({
     page,
     pageErrors,
@@ -63,8 +63,8 @@ for (const design of ['daybook', 'columns', 'index', 'lightbox'] as const) {
     for (const name of TOOL) await expect(entry(page, name)).toBeVisible();
     for (const name of HAND) await expect(entry(page, name)).toHaveCount(0);
 
-    // In Columns a press shows a document in the preview, and never opens it.
-    if (design === 'columns') {
+    // In Split a press shows a document in the preview, and never opens it.
+    if (design === 'split') {
       await entry(page, TOOL[1]!).click();
       await expect(page.getByRole('complementary', { name: 'Preview' })).toContainText(TOOL[1]!);
       await expect(page).toHaveURL(/\/explorer\/home$/);
@@ -97,6 +97,18 @@ for (const design of ['daybook', 'columns', 'index', 'lightbox'] as const) {
     expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(
       true,
     );
+    // In Split a folder opens in the list's place, never beside it, and the keyboard finds its way back to it.
+    if (design === 'split') {
+      const folder = page.locator('[data-folder]').getByRole('button', { name: /^Projects/ });
+      await folder.click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
+      await expect(page.locator('[data-list]')).toHaveCount(1);
+      await expect(entry(page, TOOL[1]!)).toBeVisible();
+      await expect(entry(page, TOOL[0]!)).toHaveCount(0);
+      await page.keyboard.press('ArrowLeft');
+      await expect(page).toHaveURL(/\/explorer\/all$/);
+      await expect(folder).toBeFocused();
+    }
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-explorer-design', design);
     await expect(entry(page, TOOL[0]!)).toBeVisible({ timeout: 30_000 });

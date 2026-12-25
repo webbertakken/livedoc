@@ -2,7 +2,7 @@
 
 An **Explorer design** is a complete way to draw the Explorer page: its frame, its landing, how it lists documents and
 how it moves.
-There are five: **Classic** ([Explorer structure](explorer-structure.md)), **Daybook**, **Columns**, **Index** and
+There are five: **Classic** ([Explorer structure](explorer-structure.md)), **Daybook**, **Split**, **Index** and
 **Lightbox**.
 They share one state, one set of routes and one set of actions; only the drawing differs.
 
@@ -14,7 +14,7 @@ Each design makes one of them the fastest way in, and keeps the other three one 
 | Design   | What is remembered  | How it is found                                                       |
 | -------- | ------------------- | --------------------------------------------------------------------- |
 | Daybook  | When it was touched | One stream of days, and a ribbon of the year to jump along            |
-| Columns  | Where it was put    | Places, folders and documents side by side, the last column a preview |
+| Split    | Where it was put    | The folders in a menu, one list, and the chosen document large beside |
 | Index    | What it is called   | A field that always listens, over one dense table that answers        |
 | Lightbox | What it looked like | A wall of pictures, one slider for their size, one line that names it |
 
@@ -31,7 +31,7 @@ Each design makes one of them the fastest way in, and keeps the other three one 
 
 ## Shared rules
 
-These hold in Daybook, Columns, Index and Lightbox alike.
+These hold in Daybook, Split, Index and Lightbox alike.
 
 ### Whose work it is
 
@@ -109,7 +109,7 @@ white text at 4.5:1, marks at 3:1, in light and dark.
 | Design   | Ground            | Accent                                  |
 | -------- | ----------------- | --------------------------------------- |
 | Daybook  | Sage paper        | Pine, with a marigold mark for today    |
-| Columns  | LiveDoc's slate   | LiveDoc's sky, Steel in dark            |
+| Split    | LiveDoc's slate   | LiveDoc's sky, Steel in dark            |
 | Index    | White paper       | Ink, with a marker's yellow for matches |
 | Lightbox | Photographic grey | Grease-pencil orange                    |
 
@@ -141,11 +141,12 @@ One stream of days.
 - Words in the search order the list by match, so it stands under **Best matches** and not under days.
 - **Its move**: the bracket glides along the ribbon as the days pass.
 
-## Columns
+## Split
 
-Everything on one screen, nothing scrolls but the columns.
+One list that stays put, and the chosen document large beside it; nothing scrolls but the list and the preview.
 
-- **Frame.** The menu at the left; then the columns; then the preview.
+- **Frame.** A bar across the top with the mark, search, New Diagram, More and the account; the menu at the left;
+  then the list; then the preview (Webber, 2026-12-25).
 - **The menu** is short, so the person's own folders have the room (Webber, 2026-12-24).
   - At its top: Home, Inbox with its count, Shared With Me.
   - In the middle, scrolling by itself: **Documents** and each team, collapsed until opened, their folders under them.
@@ -153,23 +154,31 @@ Everything on one screen, nothing scrolls but the columns.
   - Invites shows while one is pending, New Team while there is no team (after that it is in More), and This Browser
     while it holds a document.
   - A chevron stands at the end of its row, so every icon starts at one edge.
-- **Library** opens a column of its own: Favourites, Tags, Timeline, Image Gallery, Themes and Shape Libraries.
-- **Home** is the quick view: the documents touched last beside the ones used most.
+- **Nothing opens beside what is there.** A folder, in the menu or in the list, takes the list's place (Webber,
+  2026-12-25: "not the way more columns open from folders").
+  - The path stands at the head of the list, each step a way back.
+  - A folder lists its folders first, each with how much it holds and its latest change; then its documents,
+    newest first.
+- **Library** opens on Favourites, with its places on one line over the page: Favourites, Tags, Timeline, Image Gallery,
+  Themes and Shape Libraries.
+- **Home** is the quick view: the documents used most on one line of pictures, over the ones touched last.
   - Touched last counts a change by anyone, an agent among them, and the person's own opens.
   - Most used is the use days of [Jump Back In](explorer-home.md#jump-back-in).
   - A picture there opens its document: it is the preview already.
-- **The first column is the place picked in the menu**; one more opens for each folder opened in a column.
 - **A press selects** a document and shows it in the preview; a double press, Enter or the picture opens it.
   On touch a press opens it.
+- **A place opens on its first document**, so the preview is never empty while there is one to show.
+  A place that holds only folders says there what it holds.
 - **The preview** holds the picture, the name, where it is, when it changed and by whom, when it was made and how, what
   is in it, its tags and what happened lately.
-- **The origin switch** stands over every list; folder columns always show all they hold.
-- **Keys** follow the platform's own column browsers: up and down in a column, right into a folder, left out of it,
-  a letter to the next name that starts with it.
-- With nothing selected the preview says what the place holds.
-- On a phone one column shows at a time, with the way back at its top, and the menu is a drawer.
+- **The origin switch** stands over every list.
+- **Keys**: up and down in the list, right into a folder or to the preview, left to the folder above, a letter to the
+  next name that starts with it.
+  - The focus follows: to the first row of a folder opened, and back to the folder that was left.
+  - From the top of a space, left goes to the menu.
+- On a phone there is the list alone, and the menu is a drawer.
 - Without room for the preview (under 1024 px) a press opens the document.
-- **Its move**: a folder's column slides in from the folder, and the selection glides between rows.
+- **Its move**: the selection glides from row to row.
 
 ## Index
 
