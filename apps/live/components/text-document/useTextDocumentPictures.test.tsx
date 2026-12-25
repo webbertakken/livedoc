@@ -4,6 +4,7 @@
 import type { ReactElement } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pngMeasuring } from '@livedoc/api-schema/testing-photos';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { TextDocumentState } from '@livedoc/text-documents';
@@ -26,10 +27,7 @@ const { ImageUploadError } = await import('@/lib/upload-image');
 const { useTextDocumentPictures, INSERT_IMAGE_CONTROL, PICTURE_NOTICE_MS } =
   await import('./useTextDocumentPictures');
 
-const PNG = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 4,
-  0, 0, 0, 4, 8, 2, 0, 0, 0,
-]);
+const PNG = pngMeasuring(4, 4);
 const png = () => new File([PNG.slice()], 'p.png', { type: 'image/png' });
 
 function setup(canEdit = true, byUrl = false) {

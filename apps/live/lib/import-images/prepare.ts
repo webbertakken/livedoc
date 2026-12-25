@@ -3,7 +3,7 @@
 // The DOM work sits behind the injected codec, so this runs under Node.
 
 import { MAX_IMAGE_BYTES, sniffImageType, strippedImage } from '@livedoc/api-schema';
-import { liesTurned } from '../upright-photo';
+import { liesTurned } from '../kept-picture';
 import { IMPORT_IMAGE_JPEG_QUALITY, IMPORT_IMAGE_WEBP_QUALITY } from './constants';
 import { fallbackOutputType, planImageEncoding } from './policy';
 import type {

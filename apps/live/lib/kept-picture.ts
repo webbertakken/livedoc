@@ -1,7 +1,13 @@
-// A photo that only its camera's note turns upright, drawn upright as it comes in (docs/specs/009-elements/images.md
-// "What a stored picture holds"): a stored picture holds no such note, so its pixels have to stand as they are seen, on
-// the screen and in every file the picture goes on in.
-import { jpegOrientation } from '@livedoc/api-schema';
+// A picture somebody adds, made what is kept of it (docs/specs/009-elements/images.md "What a stored picture holds").
+// Nothing but the picture is kept, so not its camera's note of the way up either: a photo that only this note turns
+// upright is drawn upright first, and stands as it is seen on the screen and in every file it goes on in.
+import {
+  jpegOrientation,
+  sniffImageType,
+  strippedImage,
+  type AcceptedImageType,
+} from '@livedoc/api-schema';
+import { browserImageCodec } from './import-images/browser-codec';
 import type { ImageCodec } from './import-images/types';
 
 const UPRIGHT = 1;
@@ -14,7 +20,10 @@ export const UPRIGHT_PHOTO_QUALITY = 0.92;
 export const liesTurned = (bytes: Uint8Array): boolean => jpegOrientation(bytes) !== UPRIGHT;
 
 /** The file, or where its photo lies turned, that photo drawn upright; the file too where the browser cannot draw it. */
-export async function uprightPhoto(file: File, codec: ImageCodec): Promise<File> {
+export async function uprightPhoto(
+  file: File,
+  codec: ImageCodec = browserImageCodec,
+): Promise<File> {
   if (!liesTurned(new Uint8Array(await file.arrayBuffer()))) return file;
   const read = await codec.decode(file, file.type);
   if (!read) return file;
@@ -33,4 +42,17 @@ export async function uprightPhoto(file: File, codec: ImageCodec): Promise<File>
   } finally {
     read.close();
   }
+}
+
+/**
+ * What a document itself keeps of a file: its picture alone, as the gallery keeps one (docs/specs/009-elements/images.md
+ * "What a stored picture holds"), since the document may be exported or synced later. Null where the file holds none.
+ */
+export async function pictureAlone(
+  file: File,
+): Promise<{ type: AcceptedImageType; bytes: Uint8Array<ArrayBuffer> } | null> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffImageType(bytes);
+  const picture = type && (await strippedImage(type, bytes));
+  return picture ? { type, bytes: picture } : null;
 }

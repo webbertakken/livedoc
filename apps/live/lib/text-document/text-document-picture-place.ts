@@ -76,7 +76,10 @@ export async function placeStoredPicture(
   return placed;
 }
 
-/** Stores and places a file chosen, pasted or dropped; false (and said why) when it is not placed. */
+/**
+ * Stores and places a file chosen, pasted or dropped; false (and said why) when it is not placed. Its place is measured
+ * on, and its bytes kept of, the picture as it is stored: upright, and with nothing its camera wrote beside it.
+ */
 export async function placePictureFile(
   placing: PicturePlacing,
   file: File,
@@ -84,8 +87,12 @@ export async function placePictureFile(
   put: PutPicture = INSERT_PICTURE,
 ): Promise<boolean> {
   let stored: string | null;
+  let own: { bytes: Uint8Array } | null;
   try {
-    stored = await store(file);
+    const { pictureAlone, uprightPhoto } = await import('@/lib/kept-picture');
+    const upright = await uprightPhoto(file);
+    stored = await store(upright);
+    own = await pictureAlone(upright);
   } catch (error) {
     const message =
       error instanceof ImageUploadError ? error.message : 'The picture could not be added.';
@@ -96,7 +103,12 @@ export async function placePictureFile(
     });
     return false;
   }
-  return placeStoredPicture(placing, new Uint8Array(await file.arrayBuffer()), stored, put);
+  if (!own) {
+    placing.onRefused(PICTURE_UNREADABLE);
+    debugLog('[text-document] picture refused', { reason: 'no-picture' });
+    return false;
+  }
+  return placeStoredPicture(placing, own.bytes, stored, put);
 }
 
 /** The store for a document: the gallery, or the bytes in the state where it answers `images_unavailable`. */

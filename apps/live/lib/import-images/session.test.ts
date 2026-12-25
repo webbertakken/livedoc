@@ -6,13 +6,11 @@ import { fakeCodec } from './test-fakes';
 import type { ImportImageSource } from './types';
 import { IMPORT_IMAGE_CONCURRENCY, OFFLINE_IMPORT_EMBED_BUDGET_CHARS } from './constants';
 
-const pngSource = (fill = 1): ImportImageSource => {
-  const bytes = png(pngChunk('gAMA', [0, 0, 0, fill]));
-  return {
-    kind: 'data-url',
-    dataUrl: `data:image/png;base64,${btoa(String.fromCharCode(...bytes))}`,
-  };
-};
+const picture = (fill = 1) => png(pngChunk('gAMA', [0, 0, 0, fill]));
+const pngSource = (fill?: number): ImportImageSource => ({
+  kind: 'data-url',
+  dataUrl: `data:image/png;base64,${btoa(String.fromCharCode(...picture(fill)))}`,
+});
 
 function deps(over: Partial<ImportImageSessionDeps> = {}): ImportImageSessionDeps {
   return {
@@ -176,7 +174,7 @@ describe('createImportImageSession', () => {
     expect(log).toHaveBeenCalledWith(
       '[import-images]',
       'uploaded',
-      expect.objectContaining({ mimeType: 'image/png', sourceBytes: 64 }),
+      expect.objectContaining({ mimeType: 'image/png', sourceBytes: picture().length }),
     );
   });
 });

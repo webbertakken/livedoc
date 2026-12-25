@@ -2,7 +2,7 @@
 import { phonePhoto, png } from '@livedoc/api-schema/testing-photos';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeCodec } from './import-images/test-fakes';
-import { uprightPhoto } from './upright-photo';
+import { uprightPhoto } from './kept-picture';
 
 const SIXTEEN_MEGAPIXELS = 4096 * 4096;
 

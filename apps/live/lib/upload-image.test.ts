@@ -78,11 +78,14 @@ function stubBrowserGlobals(opts: { width: number; height: number }) {
       override naturalHeight = opts.height;
     },
   );
-  vi.stubGlobal('URL', {
-    ...URL,
-    createObjectURL: vi.fn(() => 'blob:fake'),
-    revokeObjectURL: vi.fn(),
-  });
+  // Still a class: what loads on demand makes real addresses with it.
+  vi.stubGlobal(
+    'URL',
+    class StubURL extends URL {
+      static override createObjectURL = vi.fn(() => 'blob:fake');
+      static override revokeObjectURL = vi.fn();
+    },
+  );
 }
 
 function makeFile(bytes: number[], type: string, name = 'pic.png'): File {

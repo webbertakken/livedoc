@@ -1,9 +1,7 @@
-import { sha256Hex, sniffImageType, strippedImage, type ImageSummary } from '@livedoc/api-schema';
+import { sha256Hex, type ImageSummary } from '@livedoc/api-schema';
 import type { ImageCredit } from '@livedoc/document';
 import { ApiError, apiUploadImage } from './api-client';
-import { browserImageCodec } from './import-images/browser-codec';
 import { isOfflineIdSync } from './offline/offline-store';
-import { uprightPhoto } from './upright-photo';
 import {
   ACCEPTED_IMAGE_TYPES,
   IMAGE_ACCEPT_ATTR,
@@ -86,12 +84,16 @@ function validateImageFile(file: File): void {
   }
 }
 
+/** What makes a picture as it is kept: loaded with the first one somebody adds, not with every page that can add one. */
+const keptPicture = () => import('./kept-picture');
+
 // Runs the full upload flow for one file picked by the user (via
 // drop, paste, or file input). Returns the uploaded image + the
 // dedupe flag the picker uses to flash "already in your gallery".
 export async function uploadImageFile(ownerId: string, chosen: File): Promise<UploadResult> {
   validateImageFile(chosen);
-  const file = await uprightPhoto(chosen, browserImageCodec);
+  const { uprightPhoto } = await keptPicture();
+  const file = await uprightPhoto(chosen);
   const bytes = await file.arrayBuffer();
   // SHA-256 dedupe key. The server re-verifies this against the
   // body so a client can't poison the gallery with a fake hash.
@@ -128,25 +130,23 @@ export async function uploadImageFile(ownerId: string, chosen: File): Promise<Up
 // callers stay agnostic: `id` IS the data URI.
 async function embedImageFile(chosen: File): Promise<UploadResult> {
   validateImageFile(chosen);
-  const file = await uprightPhoto(chosen, browserImageCodec);
+  const { uprightPhoto, pictureAlone } = await keptPicture();
+  const file = await uprightPhoto(chosen);
   const dims = await readImageDimensions(file);
   if (!dims) {
     throw new ImageUploadError('Could not read image dimensions.');
   }
-  // The picture alone, as the gallery keeps one (docs/specs/009-elements/images.md "What a stored picture holds"): the
-  // document may be exported or synced later, and a photo's place would go along.
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = sniffImageType(bytes);
-  const picture = type && (await strippedImage(type, bytes));
+  const picture = await pictureAlone(file);
   if (!picture) throw new ImageUploadError('Could not read the file.');
-  const dataUrl = await blobToDataUrl(new Blob([picture], { type })).catch(() => {
+  const { type, bytes } = picture;
+  const dataUrl = await blobToDataUrl(new Blob([bytes], { type })).catch(() => {
     throw new ImageUploadError('Could not read the file.');
   });
   return {
     image: {
       id: dataUrl,
       contentType: type,
-      byteSize: picture.length,
+      byteSize: bytes.length,
       width: dims.width,
       height: dims.height,
       originalName: file.name || undefined,
