@@ -178,6 +178,8 @@ describe('somebody signed in', () => {
       name: 'Ada',
       image: picture,
     });
+    expect((await auth('/update-user', { body: { image: null }, headers })).status).toBe(200);
+    expect(db.sql.prepare('SELECT image FROM identity_users').get()!.image).toBeNull();
   });
 
   it('is remembered by a browser’s name cut to a fixed length', async () => {
