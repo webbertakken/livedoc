@@ -107,7 +107,7 @@ export function DocumentRow({
         <SelectionCheckbox
           name={doc.name}
           selection={selection && { ...selection, selected, anySelected: several }}
-          className={`design-check ${several ? '' : 'max-md:hidden'} ${twoLines ? '' : '-left-0.5! -top-0.5!'}`}
+          className={`design-check ${several ? '' : 'max-md:hidden'}`}
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">

@@ -102,6 +102,8 @@ export function ContentsList({
   };
 
   const drop = useExplorerDropTarget({ teamId, folderId });
+  // Nothing in the place at all: no list to name, to split or to filter.
+  const bare = state !== null && list.bare;
   const ranked = list.narrowed && lensResult.text.length > 0;
   const groups = useMemo<Group[]>(() => {
     if (isSpace)
@@ -141,19 +143,21 @@ export function ContentsList({
           </nav>
         ) : null}
         <h1 className="min-w-16 truncate text-panel-title">
-          {selected.kind === 'home' ? 'Recent' : title}
+          {selected.kind === 'home' ? (bare ? 'Home' : 'Recent') : title}
         </h1>
         <span className="ml-auto flex shrink-0 items-center gap-1">
           {folderId === null ? <TeamPageLink /> : null}
-          <FilterToggle open={filters.open} onToggle={filters.toggle} />
+          {bare ? null : <FilterToggle open={filters.open} onToggle={filters.toggle} />}
         </span>
       </div>
-      <div className="shrink-0 overflow-x-auto px-3 pb-2">
-        <OriginSwitch origin={list.origin} counts={list.counts} look={ORIGIN_LOOK} />
-      </div>
+      {bare ? null : (
+        <div className="shrink-0 overflow-x-auto px-3 pb-2">
+          <OriginSwitch origin={list.origin} counts={list.counts} look={ORIGIN_LOOK} />
+        </div>
+      )}
       {filters.open ? (
         <div className="shrink-0 px-3">
-          <FilterChips open />
+          <FilterChips open wrap />
         </div>
       ) : null}
       <div ref={scroller} className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-6">

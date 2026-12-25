@@ -34,7 +34,7 @@ export function FilterToggle({ open, onToggle }: { open: boolean; onToggle: () =
   );
 }
 
-export function FilterChips({ open }: { open: boolean }) {
+export function FilterChips({ open, wrap = false }: { open: boolean; wrap?: boolean }) {
   const { lens, lensResult } = useExplorer();
   const chips = useMemo(() => lensChips(lens.parsed, lens.context), [lens.parsed, lens.context]);
   if (!open) return null;
@@ -47,6 +47,7 @@ export function FilterChips({ open }: { open: boolean }) {
         lens.setInput(chooseChipValue(lens.input, dimension, value, lens.context))
       }
       onClear={() => lens.setInput('')}
+      wrap={wrap}
     />
   );
 }

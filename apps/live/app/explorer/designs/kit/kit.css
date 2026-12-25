@@ -16,10 +16,10 @@
 /* Over a picture's corner, on a ground of its own; on touch it always shows, so it costs the row no width. */
 .design-check {
   position: absolute;
-  left: 0.125rem;
-  top: 0.125rem;
-  width: 1.375rem;
-  height: 1.375rem;
+  left: 0;
+  top: 0;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, white 92%, transparent);
 }

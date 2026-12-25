@@ -97,6 +97,18 @@ for (const design of ['daybook', 'split', 'index', 'lightbox'] as const) {
     expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(
       true,
     );
+    // In Split a folder opens in the list's place, never beside it, and the keyboard finds its way back to it.
+    if (design === 'split') {
+      const folder = page.locator('[data-folder]').getByRole('button', { name: /^Projects/ });
+      await folder.click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
+      await expect(page.locator('[data-list]')).toHaveCount(1);
+      await expect(entry(page, TOOL[1]!)).toBeVisible();
+      await expect(entry(page, TOOL[0]!)).toHaveCount(0);
+      await page.keyboard.press('ArrowLeft');
+      await expect(page).toHaveURL(/\/explorer\/all$/);
+      await expect(folder).toBeFocused();
+    }
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-explorer-design', design);
     await expect(entry(page, TOOL[0]!)).toBeVisible({ timeout: 30_000 });

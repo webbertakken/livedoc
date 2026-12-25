@@ -22,6 +22,7 @@ export function LensChips({
   active,
   onChoose,
   onClear,
+  wrap = false,
 }: {
   chips: readonly LensChip[];
   issues: readonly LensIssue[];
@@ -29,13 +30,15 @@ export function LensChips({
   active: boolean;
   onChoose: (dimension: LensDimension, value: string | null) => void;
   onClear: () => void;
+  /** In a narrow list the chips take more lines, so none is out of sight. */
+  wrap?: boolean;
 }) {
   return (
     <div className="mb-3">
       <div
         role="group"
         aria-label="Filters"
-        className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1"
+        className={`-mx-1 flex items-center gap-2 px-1 py-1 ${wrap ? 'flex-wrap' : 'overflow-x-auto'}`}
       >
         {chips.map((chip) => (
           <MultipleChip key={chip.dimension} chip={chip} onChoose={onChoose} />
