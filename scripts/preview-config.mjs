@@ -14,6 +14,7 @@ export const PREVIEW_APPS = ['api', 'marketing', 'telemetry', 'help', 'live', 'r
 const CARRIED = [
   'compatibility_date',
   'compatibility_flags',
+  'limits',
   'observability',
   'triggers',
   'upload_source_maps',
