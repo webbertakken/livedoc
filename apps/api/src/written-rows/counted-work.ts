@@ -1,12 +1,13 @@
 // The worker's two ways in, a request and a scheduled job, each run under its tally and settled when all it started has
 // ended (docs/specs/016-platform/written-rows.md "Counting").
+import { payloadTooLarge } from '../responses';
 import type { Env } from '../types';
 import { writesPaused } from './answer';
 import { writeModeOf } from './going-on';
 import { rowLedger } from './ledger-client';
 import { guestPayer } from './payer';
 import { HouseRows, RequestRows } from './request-rows';
-import { pausedUntilOf, underTally } from './tally';
+import { ChangeTooLargeError, pausedUntilOf, underTally } from './tally';
 import { weighRequest } from './weigh-request';
 
 type Background = Pick<ExecutionContext, 'waitUntil'>;
@@ -58,11 +59,16 @@ export async function answerCounted(
       answer(weighed.request, work.ctx as ExecutionContext, rows),
     );
   } catch (error) {
+    if (error instanceof ChangeTooLargeError) {
+      console.warn('[written-rows] too-large', { payer: rows.payer.group, error: error.message });
+      return payloadTooLarge();
+    }
     const until = pausedUntilOf(error);
     if (until === null) throw error;
     return writesPaused(until);
   } finally {
-    const settled = work.ended().then(() => rows.settle());
+    // What it held is free as soon as it is answered; what its background work writes is told once that has ended.
+    const settled = Promise.all([rows.settle(), work.ended()]).then(() => rows.settle());
     if (executionCtx) executionCtx.waitUntil(settled);
     else await settled;
   }

@@ -1,24 +1,31 @@
-// The counter of written rows (docs/specs/016-platform/written-rows.md "Counting"): a Durable Object for each payer, and
-// one more, `everyone`, for all of them together. A single writer each, so two requests asking for the last rows at the
-// same moment are answered one after the other. A payer's counter takes rows from everyone's in lots and gives back what
-// it did not use, so everyone's is asked once for many writes and its ceilings still hold.
+// The counter of written rows (docs/specs/016-platform/written-rows.md "The counter"): a Durable Object for each payer,
+// and one more, `everyone`, for all of them together. A single writer each, so two requests asking for the last rows at
+// the same moment are answered one after the other. Rows are either written, which is for the day, or held for a change
+// that has not ended, which is for a moment: only the first closes anybody's day. A payer's counter borrows from
+// everyone's a little ahead, and gives back all but a small lot as soon as it is not needed.
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../types';
-import { EARLY_WARNING_ROWS } from './ceilings';
+import { EARLY_WARNING_ROWS, HELD_PAUSE_MS, HELD_ROWS_MAX } from './ceilings';
 import { DayCount, nextUtcDay } from './day-count';
-import { groupIsFull, payerIsFull } from './full';
+import { groupIsFull, payerIsFull, shareOf } from './full';
 import { Payer, type PayerGroup } from './payer';
 import { tellOperatorOfRows, type RowsNews } from './tell-operator';
 
-/** `until`: when the payer may write again (ms). */
+/** `until`: when to ask again (ms). */
 export type Taken = { readonly ok: true } | { readonly ok: false; readonly until: number };
+
+/**
+ * `change`: weighed from what was sent. `known`: counted from what is stored, which a copy will write. `goes-on`: what
+ * goes on past a ceiling, within a grace.
+ */
+export type TakenFor = 'change' | 'known' | 'goes-on';
 
 /** The one counter all payers share. */
 export const EVERYONE = 'everyone';
 
 /** Rows counted for each row the counter itself writes. */
 const STEP_ROWS = 5_000;
-/** How many rows a payer's counter takes from everyone's at once. */
+/** The most a payer's counter keeps of everyone's rows for later, and leaves untold of what was written. */
 const LOT_ROWS = 2_000;
 /** A counter left alone this long gives back what it holds and stores what it counted. */
 const REST_MS = 10_000;
@@ -28,86 +35,122 @@ const TELL_AGAIN_MS = 5 * 60_000;
 const TOLD_KEY = 'told';
 
 export class WrittenRowsLedger extends DurableObject<Env> {
-  private readonly count: DayCount;
-  // A payer's: rows taken from everyone's counter and not used yet; below none, used and still to be told.
-  private lot = 0;
+  private readonly written: DayCount;
   private group: PayerGroup = 'house';
+  // A payer's: rows held by changes that have not ended.
+  private held = 0;
+  // A payer's: rows borrowed from everyone's that nobody holds; below none, written and never borrowed.
+  private lot = 0;
+  // A payer's: what everyone's counter believes it has out here, and what it wrote that everyone's has not heard of.
+  private borrowed = 0;
+  private untold = 0;
+  // Everyone's: rows out with the payers of a group.
+  private readonly lent = new Map<PayerGroup, number>();
   private resting: ReturnType<typeof setTimeout> | null = null;
   private sayAgainAt = 0;
   private readonly tryAgainAt = new Map<RowsNews, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.count = new DayCount(ctx.storage.kv, STEP_ROWS);
+    this.written = new DayCount(ctx.storage.kv, STEP_ROWS);
   }
 
-  /** `rows` for this payer, all of them or none. `goesOn`: for what goes on past a ceiling. */
-  async take(written: string, rows: number, goesOn: boolean): Promise<Taken> {
+  /** `rows` held for this payer, all of them or none, until `settle` says how many were written. */
+  async take(named: string, rows: number, takenFor: TakenFor): Promise<Taken> {
     const now = Date.now();
-    const payer = this.begin(written, now);
-    const refused = { ok: false, until: nextUtcDay(now) } as const;
-    if (!Payer.isCapped(payer)) {
-      this.spend(rows);
-      return { ok: true };
+    const payer = this.begin(named, now);
+    if (!Payer.isCapped(payer)) return { ok: true };
+    const goesOn = takenFor === 'goes-on';
+    const written = this.written.of(payer.group);
+    if (payerIsFull(payer.group, written, rows, goesOn)) {
+      this.sayFull(`${payer.group}-payer`, now, `written=${written}`);
+      return { ok: false, until: nextUtcDay(now) };
     }
-    if (payerIsFull(payer.group, this.count.of(payer.group), rows, goesOn)) {
-      const used = this.count.of(payer.group);
-      console.warn(`[written-rows] refused ceiling=payer group=${payer.group} used=${used}`);
-      if (now >= this.sayAgainAt) {
-        this.sayAgainAt = now + TELL_AGAIN_MS;
-        this.ctx.waitUntil(this.everyone().hear(`${payer.group}-payer`));
-      }
-      return refused;
+    // The rest is only held: by his own changes under way, which end soon.
+    const tooMuchAtOnce =
+      takenFor === 'change' && this.held > 0 && this.held + rows > HELD_ROWS_MAX;
+    if (tooMuchAtOnce || payerIsFull(payer.group, written + this.held, rows, goesOn)) {
+      console.warn(`[written-rows] held-up group=${payer.group} held=${this.held} rows=${rows}`);
+      return { ok: false, until: now + HELD_PAUSE_MS };
     }
     // Held before everyone's counter is asked, so a second take that comes meanwhile sees them gone.
-    this.spend(rows);
+    this.held += rows;
+    this.lot -= rows;
     if (this.lot >= 0) return { ok: true };
-    const short = -this.lot;
-    const lot = await this.everyone().lend(payer.group, short, goesOn);
-    if (lot > 0) {
-      this.lot += lot;
-      return { ok: true };
+    const loan = await this.everyone().lend(payer.group, -this.lot, goesOn, written);
+    if ('until' in loan) {
+      this.held -= rows;
+      this.lot += rows;
+      return { ok: false, until: loan.until };
     }
-    this.spend(-rows);
-    return refused;
+    this.borrowed += loan.rows;
+    this.lot += loan.rows;
+    return { ok: true };
   }
 
-  /** What was written beyond what was taken, or, below none, what was taken and not written. Never refused. */
-  settle(written: string, rows: number): void {
-    this.begin(written, Date.now());
-    this.spend(rows);
-    if (this.lot < -LOT_ROWS) this.tellEveryone();
+  /** A change ended, or a room fell quiet: `held` rows are free again, `written` of the day's are gone. */
+  settle(named: string, held: number, written: number): void {
+    this.begin(named, Date.now());
+    const freed = Math.min(held, this.held);
+    this.held -= freed;
+    this.written.add(this.group, written);
+    this.lot += freed - written;
+    this.untold += written;
+    if (Math.abs(this.lot) > LOT_ROWS || this.untold > LOT_ROWS) this.tellEveryone(LOT_ROWS);
   }
 
-  /** Rows counted here today, by whoever they are of. */
+  /** Rows counted here today, by whoever they are of, those only held included. */
   usedToday(): number {
-    this.count.turn(Date.now());
-    return this.count.total();
+    this.turn(Date.now());
+    return this.written.total() + this.held + sumOf(this.lent);
   }
 
   // --- everyone's counter ---
 
-  /** At least `need` rows of the group's, a lot when there is one; none when a ceiling is met. */
-  lend(group: PayerGroup, need: number, goesOn: boolean): number {
-    this.begin(null, Date.now());
-    if (group === 'operator' || group === 'house') return this.lent(group, need);
-    const used = { group: this.count.of(group), all: this.count.total() };
-    const lot = need + LOT_ROWS;
-    if (!groupIsFull(group, used, lot, goesOn)) return this.lent(group, lot);
-    const full = groupIsFull(group, used, need, goesOn);
-    if (!full) return this.lent(group, need);
-    console.warn(
-      `[written-rows] refused ceiling=${full} group=${group} used=${used.group} all=${used.all}`,
-    );
-    this.hear(`${group}-${full}`);
-    return 0;
+  /**
+   * At least `need` rows of the group's, and a lot when there is one; or when to ask again: the next day where the rows
+   * written stand in the way, in a moment where those that are only held do. `his`: what the payer has written.
+   */
+  lend(
+    group: PayerGroup,
+    need: number,
+    goesOn: boolean,
+    his: number,
+  ): { rows: number } | { until: number } {
+    const now = Date.now();
+    this.begin(null, now);
+    if (group === 'operator' || group === 'house') return this.lendOut(group, need);
+    const written = { group: this.written.of(group), all: this.written.total() };
+    const share = shareOf(group, written);
+    if (!goesOn && his + need > share) {
+      console.warn(`[written-rows] refused ceiling=share group=${group} share=${share} his=${his}`);
+      return { until: nextUtcDay(now) };
+    }
+    const full = groupIsFull(group, written, need, goesOn);
+    if (full) {
+      this.hear(`${group}-${full}`);
+      console.warn(
+        `[written-rows] refused ceiling=${full} group=${group} written=${written.group} all=${written.all}`,
+      );
+      return { until: nextUtcDay(now) };
+    }
+    const used = {
+      group: written.group + (this.lent.get(group) ?? 0),
+      all: written.all + sumOf(this.lent),
+    };
+    if (!groupIsFull(group, used, need + LOT_ROWS, goesOn))
+      return this.lendOut(group, need + LOT_ROWS);
+    if (!groupIsFull(group, used, need, goesOn)) return this.lendOut(group, need);
+    console.warn(`[written-rows] held-up group=${group} lent=${used.group - written.group}`);
+    return { until: now + HELD_PAUSE_MS };
   }
 
-  /** Rows a payer wrote beyond what it borrowed, or gives back. */
-  use(group: PayerGroup, rows: number): void {
+  /** A payer wrote `written` rows, and has `lent` more of the group's out than before, or fewer. */
+  hearWritten(group: PayerGroup, written: number, lent: number): void {
     this.begin(null, Date.now());
-    this.count.add(group, rows);
-    this.warnEarly();
+    this.written.add(group, written);
+    this.lent.set(group, Math.max(0, (this.lent.get(group) ?? 0) + lent));
+    if (this.written.total() >= EARLY_WARNING_ROWS) this.hear('early');
   }
 
   /** Tells the operator once a day of each thing; one that did not go is tried again. */
@@ -117,7 +160,7 @@ export class WrittenRowsLedger extends DurableObject<Env> {
     const told = this.toldToday(now);
     if (told.includes(news) || now < (this.tryAgainAt.get(news) ?? 0)) return;
     this.tryAgainAt.set(news, now + TELL_AGAIN_MS);
-    const counts = { all: this.count.total(), guests: this.count.of('guest') };
+    const counts = { all: this.written.total(), guests: this.written.of('guest') };
     this.ctx.waitUntil(
       tellOperatorOfRows(this.env, news, counts, now).then((sent) => {
         if (!sent) return;
@@ -129,14 +172,9 @@ export class WrittenRowsLedger extends DurableObject<Env> {
     );
   }
 
-  private lent(group: PayerGroup, rows: number): number {
-    this.count.add(group, rows);
-    this.warnEarly();
-    return rows;
-  }
-
-  private warnEarly(): void {
-    if (this.count.total() >= EARLY_WARNING_ROWS) this.hear('early');
+  private lendOut(group: PayerGroup, rows: number): { rows: number } {
+    this.lent.set(group, (this.lent.get(group) ?? 0) + rows);
+    return { rows };
   }
 
   private toldToday(now: number): RowsNews[] {
@@ -146,19 +184,27 @@ export class WrittenRowsLedger extends DurableObject<Env> {
 
   // --- both ---
 
-  private begin(written: string | null, now: number): Payer {
-    const payer = Payer.read(written) ?? Payer.house;
+  private begin(named: string | null, now: number): Payer {
+    const payer = Payer.read(named) ?? Payer.house;
     this.group = payer.group;
-    // Yesterday's rows are over, and so is what was left of yesterday's lot.
-    if (this.count.turn(now)) this.lot = 0;
+    this.turn(now);
     if (this.resting !== null) clearTimeout(this.resting);
     this.resting = setTimeout(() => this.rest(), REST_MS);
     return payer;
   }
 
-  private spend(rows: number): void {
-    this.count.add(this.group, rows);
-    this.lot -= rows;
+  // Yesterday's written rows are over, and so is what a counter that lost its memory never gave back.
+  private turn(now: number): void {
+    if (!this.written.turn(now)) return;
+    this.untold = 0;
+    this.lent.clear();
+  }
+
+  private sayFull(news: RowsNews, now: number, why: string): void {
+    console.warn(`[written-rows] refused ceiling=payer group=${this.group} ${why}`);
+    if (now < this.sayAgainAt) return;
+    this.sayAgainAt = now + TELL_AGAIN_MS;
+    this.ctx.waitUntil(this.everyone().hear(news));
   }
 
   private everyone(): DurableObjectStub<WrittenRowsLedger> {
@@ -166,16 +212,21 @@ export class WrittenRowsLedger extends DurableObject<Env> {
     return ledgers.get(ledgers.idFromName(EVERYONE));
   }
 
-  private tellEveryone(): void {
-    const rows = -this.lot;
-    if (rows === 0) return;
-    this.lot = 0;
+  // What was written and not told yet, and the lot down to `keep`: all the rest is everybody's again.
+  private tellEveryone(keep: number): void {
+    const written = this.untold;
+    this.lot = Math.min(Math.max(this.lot, 0), keep);
+    const lent = this.lot + this.held - this.borrowed;
+    if (written === 0 && lent === 0) return;
+    this.untold = 0;
+    this.borrowed += lent;
     this.ctx.waitUntil(
       this.everyone()
-        .use(this.group, rows)
+        .hearWritten(this.group, written, lent)
         .catch((error: unknown) => {
-          // Kept, and told at the next rest.
-          this.lot -= rows;
+          // Kept, and told with the next.
+          this.untold += written;
+          this.borrowed -= lent;
           console.error('[written-rows] everyone.unreached', error);
         }),
     );
@@ -183,8 +234,10 @@ export class WrittenRowsLedger extends DurableObject<Env> {
 
   private rest(): void {
     this.resting = null;
-    // Everyone's own counter lends and never borrows.
-    this.tellEveryone();
-    this.count.rest();
+    this.tellEveryone(0);
+    this.written.rest();
   }
 }
+
+const sumOf = (rows: ReadonlyMap<PayerGroup, number>): number =>
+  [...rows.values()].reduce((sum, n) => sum + n, 0);

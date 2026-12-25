@@ -290,7 +290,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // the env it works with, its own storage by the state it works with. Nothing here holds either uncounted.
     const env = bindings && withMeteredRows(bindings);
     super(given, env);
-    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage);
+    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, (payer) =>
+      this.tellGoesOn(payer),
+    );
     const state = env?.WRITTEN_ROWS_LEDGER
       ? overlay(given, { storage: meteredStorage(given.storage, (written) => rows.add(written)) })
       : given;
@@ -1068,6 +1070,15 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (until === null) return true;
     this.sendTo(ws, { kind: 'writes-paused', until });
     return false;
+  }
+
+  // A paused payer may write again: his pages send what they kept now, not at their own next try.
+  private tellGoesOn(payer: Payer): void {
+    for (const ws of this.state.getWebSockets()) {
+      const session = this.readSession(ws);
+      if (session && Payer.write(payerOfSession(session)) === Payer.write(payer))
+        this.sendTo(ws, { kind: 'writes-paused', until: 0 });
+    }
   }
 
   // One frame of an admitted session, its rows charged to that session's payer.

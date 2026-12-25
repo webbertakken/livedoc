@@ -38,6 +38,14 @@ export class WritesPausedError extends Error {
   }
 }
 
+/** A change that weighs more than its payer may write in a whole day: answered 413, and never held. */
+export class ChangeTooLargeError extends Error {
+  constructor(rows: number) {
+    super(`change_too_large rows=${rows}`);
+    this.name = 'ChangeTooLargeError';
+  }
+}
+
 /** The moment a WritesPausedError names, also after it crossed from a room, which keeps an error's message alone. */
 export function pausedUntilOf(error: unknown): number | null {
   if (error instanceof WritesPausedError) return error.until;
