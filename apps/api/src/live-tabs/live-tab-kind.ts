@@ -104,6 +104,11 @@ export type LiveTabKind = {
   /** The tag its logs open with (`[text-document]`). */
   readonly tag: string;
   readonly tables: LiveTabTables;
+  /**
+   * The table keeping whose each client id is ("Whose id a change is under"); null only for a kind whose updates are
+   * not Yjs's.
+   */
+  readonly writers: string | null;
   readonly state: {
     /** Every update merged into one, in order. */
     readonly merge: (updates: readonly Uint8Array[]) => Uint8Array;
@@ -162,7 +167,7 @@ const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
 
 /** A kind as declared, its table names checked: they are written into SQL. */
 export function liveTabKind(kind: LiveTabKind): LiveTabKind {
-  for (const table of Object.values(kind.tables))
+  for (const table of [...Object.values(kind.tables), ...(kind.writers ? [kind.writers] : [])])
     if (!IDENTIFIER.test(table))
       throw new Error(`live tab kind ${kind.tabKind}: bad table ${table}`);
   return kind;

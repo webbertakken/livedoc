@@ -45,6 +45,7 @@ function harness(opts: { canEdit?: boolean; confirm?: () => boolean } = {}) {
       write: vi.fn(async (copy: TextDocumentCopy) => void copies.set(id(copy), copy)),
       remove: vi.fn(async (key: CopyKey) => void copies.delete(id(key))),
     },
+    reopen: vi.fn(),
     saveDelayMs: 0,
   };
   const roomBody = () => TextDocumentState.paragraphs(TextDocumentState.load([state()]));

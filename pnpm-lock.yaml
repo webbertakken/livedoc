@@ -629,6 +629,9 @@ importers:
       '@livedoc/items':
         specifier: workspace:*
         version: link:../../packages/items
+      '@livedoc/live-updates':
+        specifier: workspace:*
+        version: link:../../packages/live-updates
       '@livedoc/office-packages':
         specifier: workspace:*
         version: link:../../packages/office-packages

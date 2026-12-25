@@ -29,6 +29,8 @@ const NOTES = liveTabKind({
     chunks: 'test_notes_chunks',
     digest: 'test_notes_digest',
   },
+  // Its updates are no Yjs ones: there is no id to be under.
+  writers: null,
   state: {
     merge: (updates) => bytes(updates.map(text).join('')),
     decodes: (update) => !text(update).includes('!'),

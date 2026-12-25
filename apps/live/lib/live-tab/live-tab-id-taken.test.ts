@@ -1,0 +1,249 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as Y from 'yjs';
+import { changeEnds, overlapsHeld, readChanges } from '@livedoc/live-updates';
+import { base64OfBytes, bytesOfBase64 } from '@livedoc/office-packages';
+import { ApiError } from '@/lib/api/core';
+import { liveTabBus } from './live-tab-bus';
+import type { CopyKey, LiveTabCopy } from './live-tab-copies';
+import {
+  openLiveTabRoom,
+  type LiveTabClientKind,
+  type LiveTabFrame,
+  type LiveTabOpenRoomBinding,
+} from './live-tab-room-binding';
+
+// docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under": a change refused for its id, or
+// kept in a copy the room has since written over, is made again under a fresh one, and no word of it is lost.
+
+const bus = liveTabBus<string>('[test]');
+const load = (updates: readonly Uint8Array[]): Y.Doc => {
+  const doc = new Y.Doc({ gc: false });
+  for (const update of updates) Y.applyUpdate(doc, update);
+  return doc;
+};
+const KIND: LiveTabClientKind<'test'> = {
+  frame: 'test',
+  tag: '[test]',
+  frameChars: 400,
+  localSaveMs: 0,
+  bus,
+  load,
+};
+
+/** A room that keeps whose each id is and what it holds, one page on it, and what its browser keeps. */
+function harness(opts: { keepsCopies?: boolean } = {}) {
+  const stored: Uint8Array[] = [];
+  const foreign = new Set<number>();
+  const copies = new Map<string, LiveTabCopy>();
+  const id = (key: CopyKey) => `${key.documentId}/${key.tabId}`;
+  const state = () => Y.mergeUpdates([Y.encodeStateAsUpdate(new Y.Doc()), ...stored]);
+  const refusedId = (update: Uint8Array): number | null => {
+    const held = state();
+    const ends = changeEnds(held);
+    const read = readChanges(ends, update, overlapsHeld(ends, update) ? held : null);
+    const taken = [...read.adds].find((client) => foreign.has(client));
+    return taken ?? [...read.otherwise.keys()][0] ?? null;
+  };
+  const sequence = vi.fn(async (op: LiveTabFrame<'test'>) => {
+    const update = bytesOfBase64(op.update)!;
+    const client = refusedId(update);
+    if (client === null) stored.push(update);
+    else bus.idTaken('t1', client);
+    return client === null;
+  });
+  const post = vi.fn(async (update: Uint8Array) => {
+    if (refusedId(update) !== null) throw new ApiError('update', 409, 'change_id_taken');
+    stored.push(update);
+  });
+  const page: { binding: LiveTabOpenRoomBinding | null; opened: number } = {
+    binding: null,
+    opened: 0,
+  };
+  const open = async (): Promise<Y.Doc> => {
+    page.opened += 1;
+    page.binding = await openLiveTabRoom(KIND, {
+      documentId: 'D',
+      tabId: 't1',
+      canEdit: true,
+      sequence,
+      post,
+      loadState: async () => state(),
+      loadSince: async (vector) => ({
+        update: Y.diffUpdate(state(), vector),
+        stateVector: Y.encodeStateVectorFromUpdate(state()),
+      }),
+      // As a surface does: the binding is closed, and the tab opened anew.
+      reopen: () => {
+        page.binding!.close();
+        void open();
+      },
+      copies: {
+        read: async (key) => copies.get(id(key)) ?? null,
+        write: async (copy) => {
+          if (opts.keepsCopies === false) throw new Error('no IndexedDB');
+          copies.set(id(copy), copy);
+        },
+        remove: async (key) => void copies.delete(id(key)),
+      },
+      saveDelayMs: 0,
+    });
+    return page.binding.doc;
+  };
+  const inRoom = () => load([state()]).getText('body').toString();
+  const here = () => page.binding!.doc.getText('body').toString();
+  /** Somebody else writes under `client`, on what the room holds; relayed only when asked. */
+  const forged = (client: number, text: string): Uint8Array => {
+    const doc = load([state()]);
+    const before = Y.encodeStateVector(doc);
+    doc.clientID = client;
+    doc.getMap('threads').set('a', text);
+    doc.getMap('threads').set('b', text);
+    doc.getMap('threads').set('c', text);
+    const update = Y.encodeStateAsUpdate(doc, before);
+    stored.push(update);
+    return update;
+  };
+  return { stored, foreign, copies, page, open, inRoom, here, forged, sequence, post, state };
+}
+
+const type = (doc: Y.Doc, text: string) =>
+  doc.getText('body').insert(doc.getText('body').length, text);
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+let h: ReturnType<typeof harness>;
+beforeEach(() => bus.connected());
+afterEach(() => {
+  h.page.binding?.close();
+  bus.disconnected();
+});
+
+describe('a change under an id the room holds others under', () => {
+  it('comes back whole under a fresh id when the race for its clock is lost', async () => {
+    h = harness();
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    h.forged(doc.clientID, 'no');
+    type(doc, 'we pay 12,000 euro');
+    await settle();
+    expect(h.inRoom()).toBe('Offer: we pay 12,000 euro');
+    expect(h.here()).toBe('Offer: we pay 12,000 euro');
+    // Typing goes on in the document opened anew, and nothing waits any more.
+    type(h.page.binding!.doc, ' in January');
+    await settle();
+    expect(h.inRoom()).toBe('Offer: we pay 12,000 euro in January');
+    expect([h.page.opened, h.copies.size]).toEqual([2, 0]);
+  });
+
+  it('comes back whole after an absence, however much was written under the id meanwhile', async () => {
+    h = harness();
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    bus.disconnected();
+    type(doc, 'yes');
+    h.forged(doc.clientID, 'a long one, whose bytes are one clock each key');
+    type(doc, ', all of it');
+    bus.connected();
+    await settle();
+    expect(h.inRoom()).toBe('Offer: yes, all of it');
+    expect(h.here()).toBe('Offer: yes, all of it');
+  });
+
+  it('comes back in a browser that keeps no copy', async () => {
+    h = harness({ keepsCopies: false });
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    h.forged(doc.clientID, 'no');
+    type(doc, 'yes');
+    await settle();
+    expect(h.inRoom()).toBe('Offer: yes');
+  });
+
+  it('comes back from the door, which answers by name', async () => {
+    h = harness();
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    h.forged(doc.clientID, 'no');
+    const long = 'word '.repeat(200);
+    type(doc, long);
+    await settle();
+    expect(h.post).toHaveBeenCalled();
+    expect(h.inRoom()).toBe(`Offer: ${long}`);
+  });
+
+  it('comes back from a copy left behind by a page that is gone', async () => {
+    h = harness();
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    bus.disconnected();
+    type(doc, 'kept');
+    h.page.binding!.close();
+    await settle();
+    h.forged(doc.clientID, 'no');
+    bus.connected();
+    await h.open();
+    await settle();
+    expect(h.inRoom()).toBe('Offer: kept');
+    expect(h.copies.size).toBe(0);
+  });
+});
+
+describe('a change under an id that is somebody else’s', () => {
+  it('is made again when the id is refused before anything is held under it', async () => {
+    h = harness();
+    const doc = await h.open();
+    h.foreign.add(doc.clientID);
+    type(doc, 'mine');
+    await settle();
+    expect(h.inRoom()).toBe('mine');
+  });
+
+  it('is left out where somebody else wrote it, and what was written here goes', async () => {
+    h = harness();
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    // Relayed, never stored, and its writer is back to send it.
+    const peer = load([h.state()]);
+    const before = Y.encodeStateVector(peer);
+    peer.getMap('threads').set('theirs', 1);
+    h.foreign.add(peer.clientID);
+    bus.deliver({ tabId: 't1', update: base64OfBytes(Y.encodeStateAsUpdate(peer, before)) });
+    bus.disconnected();
+    type(doc, 'yes');
+    bus.connected();
+    await settle();
+    expect(h.inRoom()).toBe('Offer: yes');
+    expect(h.page.opened).toBe(2);
+  });
+
+  it('is nothing to a binding that never wrote under it', async () => {
+    h = harness();
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    bus.idTaken('t1', 77);
+    type(doc, 'yes');
+    await settle();
+    expect([h.inRoom(), h.page.opened]).toEqual(['Offer: yes', 1]);
+  });
+});
+
+describe('what the room holds just so', () => {
+  it('is not sent anew under another id after a confirmation that never came', async () => {
+    h = harness();
+    const doc = await h.open();
+    h.sequence.mockImplementationOnce(async (op) => {
+      h.stored.push(bytesOfBase64(op.update)!);
+      return false;
+    });
+    type(doc, 'once');
+    await settle();
+    expect([h.inRoom(), h.page.opened]).toEqual(['once', 1]);
+  });
+});

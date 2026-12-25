@@ -21,6 +21,7 @@ export const PDF_LIVE_TAB = liveTabKind({
   threads: { anchor: 'mark', log: 'pdf-threads' },
   tag: '[pdf]',
   tables: { updates: 'pdf_updates', chunks: 'pdf_chunks', digest: 'pdf_digest' },
+  writers: 'pdf_version_clients',
   state: {
     merge: (updates) => PdfLiveChanges.merge(updates),
     decodes: (update) => PdfLiveChanges.decodes(update),

@@ -7,6 +7,7 @@ import {
   TEXT_DOCUMENT_STATE_VECTOR_HEADER,
   TEXT_DOCUMENT_VIEWER_COPY_HEADER,
   type AccessLevel,
+  LIVE_TAB_ID_TAKEN,
 } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { opForTheWire } from '@livedoc/document';
@@ -75,6 +76,7 @@ const POSTED_STATUS: Record<PostedOutcome, number> = {
   'no-store': 503,
   level: 403,
   'not-yours': 403,
+  'id-taken': 403,
   unreadable: 409,
   'stands-elsewhere': 412,
   characters: 413,
@@ -172,6 +174,8 @@ export async function answerInternal(
       return Response.json({ limit: outcome }, { status: POSTED_STATUS[outcome] });
     if (outcome === 'not-yours')
       return Response.json({ name: 'not_your_mark' }, { status: POSTED_STATUS[outcome] });
+    if (outcome === 'id-taken')
+      return Response.json({ name: LIVE_TAB_ID_TAKEN }, { status: POSTED_STATUS[outcome] });
     return new Response(null, { status: POSTED_STATUS[outcome] });
   }
   // Internal: a live tab's replacement asked without a socket (docs/specs/035-pdf-documents/live-editing-and-storage.md

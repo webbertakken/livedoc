@@ -4,6 +4,7 @@
 //   POST /api/documents/<id>/text-documents/<tabId>/updates  one Yjs update too large for a frame ("Sending")
 // The reads are gated as the tab is (a tab-scoped link on its own tab only), the update as an edit of the tab.
 // Answered inside the document's room.
+import { adderKeyFor } from '../adder-key';
 import { refuseCopyOut } from './copy-out-gate';
 import type { TextDocumentFormat } from '@livedoc/document';
 import {
@@ -230,8 +231,10 @@ function stateResponse(ctx: DocumentRouteContext, state: Uint8Array, started: nu
   });
 }
 
-const refusedUpdate = (error: 'update_invalid' | 'update_too_large', status: number) =>
-  json({ error }, { status });
+const refusedUpdate = (
+  error: 'update_invalid' | 'update_too_large' | 'change_id_taken',
+  status: number,
+) => json({ error }, { status });
 
 // One update sent by the door: an edit of the tab, stored by the room on its write queue and relayed from there.
 async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
@@ -257,15 +260,19 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
     );
     return refusedUpdate('update_invalid', 400);
   }
-  const { status, limit } = await postLiveTabUpdate(
+  // Whose every client id in it is (kinds-outside-the-canvas.md "Whose id a change is under").
+  const adderKey = await adderKeyFor(documentId, owner);
+  const { status, limit, name } = await postLiveTabUpdate(
     env,
     TEXT_DOCUMENT_LIVE_TAB,
     documentId,
     tabId,
     update,
+    { adderKey },
   );
   if (status === 413) return json({ error: 'document_too_large', limit }, { status: 413 });
   if (status === 204) return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (status === 403 && name === 'change_id_taken') return refusedUpdate('change_id_taken', 409);
   if (status === 404) return notTextDocument();
   if (status === 400) return refusedUpdate('update_invalid', 400);
   return json({ error: 'room_unavailable' }, { status: 503 });

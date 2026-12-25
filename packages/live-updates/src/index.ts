@@ -15,3 +15,5 @@ export { deleteRange, VersionSnapshots, type DeleteSet } from './versions/versio
 export { deletionsOfUpdate, withoutDeletedContent } from './without-deleted-content';
 export { STACK_ITEM_FIELDS, UndoSteps, type UndoStep } from './versions/undo-step';
 export { CopiedThreads, type CopiedReviewChoice } from './copied-threads';
+export { changeEnds, overlapsHeld, readChanges, type ChangesRead } from './change-ids/held-changes';
+export { changesMadeAgain } from './change-ids/changes-made-again';

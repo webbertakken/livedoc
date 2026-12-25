@@ -6,6 +6,7 @@ import type { TextDocumentLastEditDto, VersionEditorDto } from '@livedoc/api-sch
 import { VersionSnapshots } from '@livedoc/live-updates';
 import { fromBlob, toBlob } from '../db/blob';
 import type { DocumentEnv } from '../types';
+import { writerStatement } from '../live-tabs/live-tab-writers';
 import type { VersionTables } from './version-rows';
 
 /** The sender of an update as the room knows them: their key (null: none), and their presence's name and colour. */
@@ -71,16 +72,12 @@ export class LiveTabAuthors {
     const statements: D1PreparedStatement[] = [];
     for (const client of clients) {
       const owner = known.get(client);
-      if (owner === undefined)
+      if (owner === undefined) {
+        const writer = { key, name: author.name, color: author.color };
         statements.push(
-          db
-            .prepare(
-              `INSERT OR IGNORE INTO ${this.tables.clients} (tab_id, client, author, name, color, first_at)
-               VALUES (?, ?, ?, ?, ?, ?)`,
-            )
-            .bind(tabId, client, key, author.name, author.color, this.now()),
+          writerStatement(this.env, this.tables.clients, tabId, client, writer, this.now()),
         );
-      else if (owner !== key)
+      } else if (owner !== key)
         console.warn(
           `${this.tag} author-conflict document=${where.documentId} tab=${tabId} client=${client}`,
         );

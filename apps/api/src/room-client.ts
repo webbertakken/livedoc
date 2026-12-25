@@ -532,7 +532,7 @@ export async function postLiveTabUpdate(
   update: Uint8Array,
   // `level`: the caller's as the route verified it; the room judges a Participant's update by what it changes.
   // `on`: what the update was made on, for a kind whose state stands on something its tab's row names. `adderKey`:
-  // the caller's on the document, for a Participant, what its own work carries.
+  // the caller's on the document: what its own work carries, and whose the client ids it writes under are.
   {
     level = 'edit',
     on,

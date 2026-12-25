@@ -280,6 +280,8 @@ type HeldSurfaceLink = {
   readonly sends: boolean;
   sequence: RoomYjsDeps['sequence'];
   copyChanged: () => void;
+  // The document held can never be the room's again (kinds-outside-the-canvas.md "Whose id a change is under").
+  reopen: () => void;
 };
 
 export function TextDocumentSurface({
@@ -490,6 +492,9 @@ export function TextDocumentSurface({
       sequence: (op) => live.current.sequence(op),
       copyChanged: () => {
         debugLog('[text-document] viewer copy changed', { documentId, tabId });
+        link.reopen();
+      },
+      reopen: () => {
         held.drop('reopened');
         setState('loading');
         setAttempt((n) => n + 1);
@@ -527,6 +532,7 @@ export function TextDocumentSurface({
                 (vector) => apiLoadTextDocumentStateSince(where, vector),
                 () => to.current.copyChanged(),
               ),
+              reopen: () => to.current.reopen(),
               copies: TextDocumentCopies,
             }),
     });

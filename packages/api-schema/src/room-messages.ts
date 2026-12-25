@@ -457,6 +457,12 @@ export const LIVE_TAB_REFUSAL_NAMES = [
   'stored_file_changed',
 ] as const;
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
+/**
+ * Why the room refused a live tab's update for the client id it is under, which the refusal names: the id is somebody
+ * else's, or the room holds other changes under it. The page that sent it makes the change again under a fresh one
+ * (docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under").
+ */
+export const LIVE_TAB_ID_TAKEN = 'change_id_taken';
 
 /** Why a PDF document's stored file is replaced (docs/specs/035-pdf-documents/saving.md "When the stored file is replaced"). */
 export const PDF_STORED_REASONS = [
@@ -572,6 +578,7 @@ export type RoomOp =
   // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state").
   | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName }
   | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName }
+  | { kind: 'text-document-refused'; tabId: string; name: typeof LIVE_TAB_ID_TAKEN; client: number }
   // One Yjs update to a PDF document's live changes, base64 (docs/specs/035-pdf-documents/live-editing-and-storage.md
   // "Storage"); `stale` when the door stored one too large for a frame, and the room's refusal to its sender alone.
   // `on`: the stored file the change was made on; the room refuses one made on another.
@@ -592,6 +599,7 @@ export type RoomOp =
   | { kind: 'pdf-refused'; tabId: string; name: PdfReplacementRefusalName; replacement: true }
   | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName }
   | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName }
+  | { kind: 'pdf-refused'; tabId: string; name: typeof LIVE_TAB_ID_TAKEN; client: number }
   | {
       kind: 'vote';
       tabId: string;

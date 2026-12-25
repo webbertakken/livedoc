@@ -131,8 +131,8 @@ describe('a room gathers what is typed', () => {
     const before = handle.storageWrites();
     for (const [i, update] of typing('a', 'ab', 'abc').entries()) ann.type(update, i + 1);
     await settle();
-    // Its order, and nothing else yet.
-    expect(handle.storageWrites() - before).toBe(1);
+    // Its order and whose the page's id is, each once, and nothing else yet.
+    expect(handle.storageWrites() - before).toBe(2);
     const last = Math.max(...ann.heard.map((f) => f.seq ?? 0), handle.room.seq);
     expect(order().seq).toBeGreaterThan(last);
 

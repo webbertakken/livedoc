@@ -23,6 +23,7 @@ export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
     chunks: 'text_document_chunks',
     digest: 'text_document_digest',
   },
+  writers: 'text_document_clients',
   state: {
     merge: (updates) => TextDocumentState.merge(updates),
     decodes: (update) => TextDocumentState.decodes(update),

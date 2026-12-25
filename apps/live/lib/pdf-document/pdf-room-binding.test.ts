@@ -322,6 +322,34 @@ describe('pdfRoomBinding', () => {
     expect(idsIn(again.doc)).toEqual(['kept']);
   });
 
+  // kinds-outside-the-canvas.md "Whose id a change is under": the surface binds again, and the change comes back.
+  it('gives a change refused for its client id to the next binding, whole and once', async () => {
+    let confirms = false;
+    const h = harness({ confirm: () => confirms });
+    const binding = await opened(h);
+    const again = vi.fn();
+    const refused = vi.fn();
+    binding.onMoved(again);
+    binding.onRefused(refused);
+    PdfLiveChanges.addMark(binding.doc, highlight('mine'));
+    PdfDocumentBus.idTaken('t1', binding.doc.clientID);
+    await tick();
+    expect(again).toHaveBeenCalledTimes(1);
+    expect(refused).not.toHaveBeenCalled();
+    // Carried by the binding itself, so the surface makes nothing of it a second time.
+    expect(binding.unconfirmed()).toEqual([]);
+    await binding.discard();
+    confirms = true;
+    const next = await opened(h);
+    await tick();
+    expect(idsIn(next.doc)).toEqual(['mine']);
+    expect(h.roomMarks()).toEqual(['mine']);
+    expect(Y.decodeStateVector(Y.encodeStateVector(next.doc)).has(binding.doc.clientID)).toBe(
+      false,
+    );
+    expect(h.copies.size).toBe(0);
+  });
+
   // live-editing-and-storage.md "Storage": every change names the stored file it was made on.
   it('names the stored file on every frame, and to the door', async () => {
     const h = harness();

@@ -9,12 +9,18 @@
 //   to repeat, so nothing is lost or doubled;
 // - an edit the room has not confirmed in time is kept in this browser's local copy, deleted once the room holds it,
 //   and a copy left behind is merged and sent when the tab is opened again;
+// - a change the room refuses for the client id it is under, or a copy the room by now holds other changes under, is
+//   made again under a fresh id ("Whose id a change is under"): the surface opens the tab again, and the binding it
+//   left hands what was written here to the next, every word of it;
 // - a binding closed or discarded never sends again, whatever answer arrives late; a discarded one keeps no local
 //   copy, so a change the room refused is gone from this browser;
 // - for a kind that reads what lies beyond the room, what the room is known to hold is kept, that reading is kept
 //   with the local copy, and a copy made on something else than the state stands on is handed over, never merged.
 import * as Y from 'yjs';
+import { changeEnds, changesMadeAgain, overlapsHeld, readChanges } from '@livedoc/live-updates';
+import { LIVE_TAB_ID_TAKEN } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/office-packages';
+import { ApiError } from '@/lib/api/core';
 import { debugLog } from '@/lib/debug-log';
 import { noteWritesTaken } from '@/lib/writes-paused';
 import { CopyLedger } from './copy-ledger';
@@ -50,7 +56,10 @@ export type LiveTabClientKind<Frame extends string> = {
   readonly frameChars: number;
   /** How long a change the room has not confirmed waits before this browser keeps it. */
   readonly localSaveMs: number;
-  readonly bus: Pick<LiveTabBus<string>, 'isConnected' | 'onUpdate' | 'onConnection' | 'onResync'>;
+  readonly bus: Pick<
+    LiveTabBus<string>,
+    'isConnected' | 'onUpdate' | 'onConnection' | 'onResync' | 'onIdTaken'
+  >;
   /** A live document of the kind holding the given updates. */
   readonly load: (updates: readonly Uint8Array[]) => Y.Doc;
 };
@@ -83,6 +92,9 @@ export type LiveTabRoomDeps<Frame extends string> = {
   // room relayed since is read at once.
   readonly stateReadEarlier?: boolean;
   loadSince: (stateVector: Uint8Array) => Promise<LiveTabStateSince>;
+  // The room holds other changes under an id used here, so this document can never be the room's again: the surface
+  // closes the binding and opens the tab anew, which brings back what was written here.
+  reopen: () => void;
   // For a kind whose state stands on something: how it reads, in its own terms, what `live` holds beyond `room`,
   // the document of what the room is known to hold, so it can be made again on a state that stands on something
   // else. The reading is kept with the local copy.
@@ -115,6 +127,22 @@ export type LiveTabOpenRoomBinding = LiveTabRoomBinding & {
 };
 
 const isEmpty = (update: Uint8Array) => update.byteLength <= EMPTY_UPDATE_BYTES;
+
+// The state vector of a document that holds nothing: what the room holds beyond it is its whole state.
+const NOTHING = Y.encodeStateVector(new Map());
+
+// What a binding left to the next one of its tab, by its kind's tag and the tab: held here and not only in the local
+// copy, so a browser that keeps no copy loses no word either.
+const leftToNext = new Map<string, LiveTabCopy>();
+
+/** A copy as it can be merged into `state`: made again under fresh ids where the state holds others under its own. */
+function mergeable(tag: string, copy: LiveTabCopy, state: Uint8Array): LiveTabCopy {
+  const ends = changeEnds(state);
+  if (!overlapsHeld(ends, copy.update)) return copy;
+  if (readChanges(ends, copy.update, state).otherwise.size === 0) return copy;
+  debugLog(`${tag} local-copy made-again`, { tabId: copy.tabId });
+  return { ...copy, update: changesMadeAgain(state, copy.update, changeEnds(copy.update)) };
+}
 
 async function readCopy(
   tag: string,
@@ -173,10 +201,15 @@ export async function openLiveTabRoom<Frame extends string>(
     if (doc) void catchUp();
     else resyncAsked = true;
   });
+  const offIdTaken = bus.onIdTaken(tabId, (client) => {
+    // One heard before this document is read is about a binding that is gone.
+    if (doc) void makeAgain(client);
+  });
   const stopListening = () => {
     offUpdate();
     offConnection();
     offResync();
+    offIdTaken();
   };
 
   let state: Uint8Array;
@@ -189,12 +222,18 @@ export async function openLiveTabRoom<Frame extends string>(
   }
 
   roomHolds(state);
+  const leftKey = `${tag} ${documentId} ${tabId}`;
+  if (deps.canEdit) {
+    left = leftToNext.get(leftKey) ?? left;
+    leftToNext.delete(leftKey);
+  }
   // A copy made on something else than this state stands on is never merged: its updates follow others this state
   // does not hold. A session that may send takes its reading and drops it; a viewer leaves it be.
   const onAnother =
     left !== null && left.on !== undefined && deps.on !== undefined && left.on !== deps.on;
   const leftBeyond = onAnother && deps.canEdit ? (left?.beyond ?? null) : null;
   if (onAnother) left = null;
+  if (left) left = mergeable(tag, left, state);
 
   const live = kind.load([state]);
   doc = live;
@@ -208,6 +247,13 @@ export async function openLiveTabRoom<Frame extends string>(
   let catchAgain = false;
   // Closed or discarded: nothing is sent or kept from here on, whatever answer arrives late.
   let stopped = false;
+  // What was written here, by each client id it was written under: the first clock past it.
+  const own = new Map<number, number>();
+  // The room refused an id used here. Its state is read, then the surface opens the tab again; nothing is sent
+  // meanwhile. `refusedOn`: that state, on which what was written here is made again.
+  let idTaken = false;
+  const sending = new Set<Promise<boolean>>();
+  let refusedOn: Uint8Array | null = null;
   // Failed: the door refused an update, or this browser could not keep its copy; both last until the room holds
   // everything here (or, for the copy, until a write succeeds).
   const facts = liveTabSaveFacts(tag, tabId, debugLog);
@@ -220,15 +266,36 @@ export async function openLiveTabRoom<Frame extends string>(
 
   for (const update of early.splice(0)) Y.applyUpdate(live, update, ROOM_ORIGIN);
 
+  // Where what the room may lack of this document begins: at what the room holds, and for what was written here at
+  // what it is known to hold just so. The rest is sent along, so the room can tell whether it does.
+  const unsureFrom = (roomVector: Uint8Array): Uint8Array => {
+    const known = Y.decodeStateVector(base);
+    return Y.encodeStateVector(
+      new Map(
+        [...Y.decodeStateVector(roomVector)].map(([client, clock]) => [
+          client,
+          own.has(client) ? Math.min(clock, known.get(client) ?? 0) : clock,
+        ]),
+      ),
+    );
+  };
+  const beyondRoom = (): Uint8Array => {
+    if (!refusedOn) return Y.encodeStateAsUpdate(live, base);
+    const from = unsureFrom(Y.encodeStateVectorFromUpdate(refusedOn));
+    return changesMadeAgain(refusedOn, Y.encodeStateAsUpdate(live, from), own);
+  };
+
   const writeCopy = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
     if (CopyLedger.isClean(ledger)) return;
     // Taken now: the document may be gone by the time the write runs.
-    const update = Y.encodeStateAsUpdate(live, base);
+    const update = beyondRoom();
     const beyond = deps.beyond ? { beyond: deps.beyond(roomDocument(), live) } : {};
+    const copy: LiveTabCopy = { ...key, update, savedAt: Date.now(), ...on, ...beyond };
+    if (refusedOn && stopped) leftToNext.set(leftKey, copy);
     chain = chain
-      .then(() => deps.copies.write({ ...key, update, savedAt: Date.now(), ...on, ...beyond }))
+      .then(() => deps.copies.write(copy))
       .then(() => {
         copyStored = true;
         copyFailed = false;
@@ -270,7 +337,13 @@ export async function openLiveTabRoom<Frame extends string>(
   // One update to the room, as a frame when it fits one, else by the door; answers whether the room stored it. A
   // frame of an edit the open room did not confirm (no answer in time) is caught up at once; the door's refusal is
   // not retried until the next open, so a refused update never loops.
-  const send = async (update: Uint8Array, edit: boolean): Promise<boolean> => {
+  const send = (update: Uint8Array, edit: boolean): Promise<boolean> => {
+    const sent = sendNow(update, edit);
+    sending.add(sent);
+    void sent.finally(() => sending.delete(sent));
+    return sent;
+  };
+  const sendNow = async (update: Uint8Array, edit: boolean): Promise<boolean> => {
     ledger = CopyLedger.sent(ledger);
     syncFacts();
     const encoded = base64OfBytes(update);
@@ -284,7 +357,8 @@ export async function openLiveTabRoom<Frame extends string>(
         debugLog(`${tag} sent-by-door`, { tabId, bytes: update.byteLength });
       }
     } catch (error: unknown) {
-      refused = true;
+      if (error instanceof ApiError && error.code === LIVE_TAB_ID_TAKEN) void makeAgain(null);
+      else refused = true;
       debugLog(`${tag} sent-by-door refused`, { tabId, error: String(error) });
     }
     if (stored) {
@@ -297,8 +371,35 @@ export async function openLiveTabRoom<Frame extends string>(
     return stored;
   };
 
+  // `client`: the id refused; null for one of this document's own, refused by the door.
+  async function makeAgain(client: number | null): Promise<void> {
+    if (stopped || idTaken) return;
+    idTaken = true;
+    try {
+      // What is on its way under another id may still be taken, and is never made twice.
+      await Promise.allSettled([...sending]);
+      const room = await deps.loadSince(NOTHING);
+      if (stopped) return;
+      // An id nobody wrote under here: refused for what this document holds of it beyond the room, which is left out;
+      // or told of a binding that is gone, which is nothing to this one.
+      const isOurs = client === null || own.has(client);
+      if (!isOurs && Y.getState(live.store, client) <= (changeEnds(room.update).get(client) ?? 0)) {
+        idTaken = false;
+        void catchUp();
+        return;
+      }
+      refusedOn = room.update;
+      debugLog(`${tag} change-made-again`, { tabId, ids: own.size });
+      deps.reopen();
+    } catch (error: unknown) {
+      // Asked again by the next refusal: what is written here stays unsent until then.
+      idTaken = false;
+      debugLog(`${tag} change-made-again failed`, { tabId, error: String(error) });
+    }
+  }
+
   async function catchUp(): Promise<void> {
-    if (stopped) return;
+    if (stopped || idTaken) return;
     if (catching) {
       catchAgain = true;
       return;
@@ -310,7 +411,7 @@ export async function openLiveTabRoom<Frame extends string>(
       if (stopped) return;
       Y.applyUpdate(live, since.update, ROOM_ORIGIN);
       roomHolds(since.update);
-      const missing = Y.encodeStateAsUpdate(live, since.stateVector);
+      const missing = Y.encodeStateAsUpdate(live, unsureFrom(since.stateVector));
       const stored = !deps.canEdit || isEmpty(missing) || (await send(missing, false));
       if (stored) {
         ledger = CopyLedger.caughtUp(ledger, generation);
@@ -334,7 +435,7 @@ export async function openLiveTabRoom<Frame extends string>(
 
   const onLocal = (update: Uint8Array, origin: unknown) => {
     if (origin === ROOM_ORIGIN || origin === COPY_ORIGIN || !deps.canEdit) return;
-    if (bus.isConnected()) void send(update, true);
+    if (bus.isConnected() && !idTaken) void send(update, true);
     else {
       ledger = CopyLedger.held(ledger);
       ledgerChanged();
@@ -342,6 +443,11 @@ export async function openLiveTabRoom<Frame extends string>(
     scheduleCopy();
   };
   live.on('update', onLocal);
+  const noteOwn = (transaction: Y.Transaction) => {
+    const end = transaction.afterState.get(live.clientID);
+    if (transaction.local && end !== undefined) own.set(live.clientID, end);
+  };
+  live.on('afterTransaction', noteOwn);
 
   if (onAnother && deps.canEdit) {
     debugLog(`${tag} local-copy on-another`, { tabId });
@@ -358,6 +464,7 @@ export async function openLiveTabRoom<Frame extends string>(
   // A copy left behind (a closed tab, a crash) merges now; what the room lacks of it goes with the catch-up.
   if (left) {
     Y.applyUpdate(live, left.update, COPY_ORIGIN);
+    for (const [client, end] of changeEnds(left.update)) own.set(client, end);
     const missing = Y.diffUpdate(left.update, base);
     debugLog(`${tag} merge-offline`, { tabId, bytes: left.update.byteLength });
     if (isEmpty(missing)) ledgerChanged();
@@ -383,6 +490,7 @@ export async function openLiveTabRoom<Frame extends string>(
     stopped = true;
     stopListening();
     live.off('update', onLocal);
+    live.off('afterTransaction', noteOwn);
     window.removeEventListener('pagehide', writeCopy);
     document.removeEventListener('visibilitychange', onHide);
   };
