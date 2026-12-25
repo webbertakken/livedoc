@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { type Dirent, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -30,21 +30,16 @@ const SKIP_DIRS = new Set([
 const ROLE_SWITCH = /(?<![[\w`-])role\s*(=\s*\{?\s*|:\s*)["'`]switch["'`]/;
 
 function sources(dir: string): string[] {
-  let names: string[];
+  let entries: Dirent[];
   try {
-    names = readdirSync(dir);
+    entries = readdirSync(dir, { withFileTypes: true });
   } catch {
     return [];
   }
-  return names.flatMap((name) => {
+  return entries.flatMap((entry) => {
+    const { name } = entry;
     const path = join(dir, name);
-    let isDir: boolean;
-    try {
-      isDir = statSync(path).isDirectory();
-    } catch {
-      return [];
-    }
-    if (isDir) return SKIP_DIRS.has(name) ? [] : sources(path);
+    if (entry.isDirectory()) return SKIP_DIRS.has(name) ? [] : sources(path);
     if (!/\.(tsx|ts|jsx|js)$/.test(name) || /\.(test|spec)\.[jt]sx?$/.test(name)) return [];
     if (name.endsWith('.d.ts')) return [];
     return [path];
@@ -68,10 +63,17 @@ function strayRoleSwitches(): string[] {
   return hits;
 }
 
+// It reads the source of every workspace, seconds of honest work on a busy machine.
+const WHOLE_REPO_READ_TIMEOUT_MS = 60_000;
+
 describe('one switch', () => {
-  it('writes role="switch" only in packages/ui/src/Switch.tsx', () => {
-    expect(strayRoleSwitches()).toEqual([]);
-  });
+  it(
+    'writes role="switch" only in packages/ui/src/Switch.tsx',
+    () => {
+      expect(strayRoleSwitches()).toEqual([]);
+    },
+    WHOLE_REPO_READ_TIMEOUT_MS,
+  );
 
   it('spots the role however it is written, but not a selector naming it', () => {
     for (const line of [
