@@ -1,7 +1,6 @@
 // Whether the server takes no changes from here for now (docs/specs/016-platform/written-rows.md "What a person
 // reads"): the api says so on a refused change, a room to the session that sent one. A module store, as `save-health.ts`:
 // what holds a change back, what sends it again and what says so all read it here.
-import { useSyncExternalStore } from 'react';
 import { debugLog } from '@/lib/debug-log';
 
 /** Changes are tried again at least this often, as a person may have signed in or a ceiling been raised. */
@@ -76,10 +75,6 @@ export function subscribeWritesPaused(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-
-/** writesPausedUntil, drawn again when it changes. */
-export const useWritesPausedUntil = (): number | null =>
-  useSyncExternalStore(subscribeWritesPaused, writesPausedUntil, () => null);
 
 /** The moment as this person's clock shows it, e.g. `01:00`. */
 export const pausedUntilTime = (until: number): string =>

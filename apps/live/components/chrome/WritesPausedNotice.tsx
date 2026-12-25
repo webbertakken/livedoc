@@ -6,7 +6,8 @@
 
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/ui/useToast';
-import { pausedUntilTime, useWritesPausedUntil } from '@/lib/writes-paused';
+import { useWritesPausedUntil } from '@/hooks/ui/useWritesPausedUntil';
+import { pausedUntilTime } from '@/lib/writes-paused';
 
 export const writesPausedMessage = (until: number): string =>
   `Saving is paused until ${pausedUntilTime(until)}: very many changes were made from here today. ` +

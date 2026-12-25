@@ -2,7 +2,8 @@
 
 import { useOnline } from '@/hooks/ui/useOnline';
 import { useSaveFailing } from '@/lib/save-health';
-import { pausedUntilTime, useWritesPausedUntil } from '@/lib/writes-paused';
+import { useWritesPausedUntil } from '@/hooks/ui/useWritesPausedUntil';
+import { pausedUntilTime } from '@/lib/writes-paused';
 import { TopCenterBanner, TopCenterRow } from './TopCenter';
 
 // The editor's offline banner (docs/specs/007-editor/load-recovery.md "Offline"), first in the

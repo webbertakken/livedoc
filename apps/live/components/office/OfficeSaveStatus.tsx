@@ -6,7 +6,8 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { HoverCard, useClickOutside, useEscape } from '@livedoc/ui';
 import { afterNextPaint } from '@/lib/after-next-paint';
-import { pausedUntilTime, useWritesPausedUntil } from '@/lib/writes-paused';
+import { useWritesPausedUntil } from '@/hooks/ui/useWritesPausedUntil';
+import { pausedUntilTime } from '@/lib/writes-paused';
 import { OfficeSaveIcons } from './office-icons';
 import {
   isUnsettled,
