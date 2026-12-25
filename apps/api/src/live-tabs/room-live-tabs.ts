@@ -21,6 +21,7 @@ import type { LiveTabCaps, LiveTabKind, LiveTabLimit, LiveTabOpening } from './l
 import {
   changesNothing,
   GatheredUpdates,
+  type LiveTabPlace,
   ROOM_GATHERS_BYTES,
   ROOM_GATHERS_MS,
 } from './gathered-updates';
@@ -455,7 +456,7 @@ export class RoomLiveTabs {
       const { documentId, tabId } = place;
       const started = Date.now();
       try {
-        const log = await this.append(env, tabId, update);
+        const log = await this.append(env, place, update);
         for (const tell of confirm) tell();
         console.info(
           `${this.kind.tag} persisted document=${documentId} tab=${tabId} gathered=${confirm.length} bytes=${update.byteLength} ${log} ms=${Date.now() - started}`,
@@ -472,16 +473,22 @@ export class RoomLiveTabs {
   }
 
   // One row of the log, or folded into the chunks when no row could hold it or the log has grown enough.
-  private async append(env: DocumentEnv, tabId: string, update: Uint8Array): Promise<string> {
+  private async append(
+    env: DocumentEnv,
+    { documentId, tabId }: LiveTabPlace,
+    update: Uint8Array,
+  ): Promise<string> {
     const { kind } = this;
     if (update.byteLength > kind.sizes.chunkBytes) {
       await compactLiveTab(env, kind, tabId, update);
       return 'folded=true';
     }
     const log = await appendLiveTabUpdate(env, kind, tabId, update);
-    const said = `log=${log.bytes} updates=${log.updates}`;
-    if (!compactionDue(kind, log)) return said;
-    return `${said} chunks=${await compactLiveTab(env, kind, tabId)}`;
+    if (compactionDue(kind, log)) {
+      const chunks = await compactLiveTab(env, kind, tabId);
+      console.info(`${kind.tag} compacted document=${documentId} tab=${tabId} chunks=${chunks}`);
+    }
+    return `log=${log.bytes} updates=${log.updates}`;
   }
 
   /**
@@ -554,7 +561,7 @@ export class RoomLiveTabs {
     const place = { documentId, tabId };
     await this.hooks.viewers?.ready(place);
     await this.hooks.notices?.ready(place);
-    const log = await this.append(env, tabId, update);
+    const log = await this.append(env, place, update);
     await indexPlacedImages(env, kind, tabId, update);
     const encoded = base64OfBytes(update);
     const op =
