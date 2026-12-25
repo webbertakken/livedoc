@@ -11,6 +11,7 @@ export {
   type LiveThread,
 } from './comment-threads';
 export { ownComment, ownThreadChange, ownThreadStart } from './comment-thread-owners';
+export { ThreadPlaces } from './thread-places';
 export { deleteRange, VersionSnapshots, type DeleteSet } from './versions/version-snapshots';
 export { STACK_ITEM_FIELDS, UndoSteps, type UndoStep } from './versions/undo-step';
 export { CopiedThreads, type CopiedReviewChoice } from './copied-threads';
