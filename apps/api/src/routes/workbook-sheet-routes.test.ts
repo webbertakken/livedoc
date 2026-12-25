@@ -548,6 +548,7 @@ describe('saving the settings', () => {
 
   // plan-links.md "The `CARD` functions": Cards From rides in the settings, kept by a read and sent live.
   it('saves the cards’ document with them, and refuses one that is no document id', async () => {
+    await kit.call({ path: '', body: kit.document('plan1', false) });
     const res = await save({ ...changed, cardsDocument: 'plan1' });
     expect((await res.json<WorkbookSettingsResponse>()).workbook.settings.cardsDocument).toBe(
       'plan1',

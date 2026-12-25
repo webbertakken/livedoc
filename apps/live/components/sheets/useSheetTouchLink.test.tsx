@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSheetTouchLink } from './useSheetTouchLink';
 
 const { openHyperlink } = vi.hoisted(() => ({ openHyperlink: vi.fn() }));
-vi.mock('@/lib/open-hyperlink', () => ({ openHyperlink }));
+vi.mock('@/hooks/sheets/useOpenHyperlink', () => ({ useOpenHyperlink: () => openHyperlink }));
 
 const keys = (over: Partial<Record<'ctrlKey' | 'metaKey' | 'shiftKey', boolean>> = {}) => ({
   ctrlKey: false,
@@ -14,7 +14,7 @@ const keys = (over: Partial<Record<'ctrlKey' | 'metaKey' | 'shiftKey', boolean>>
   shiftKey: false,
   ...over,
 });
-const LINK = 'https://docs.nu';
+const LINK = { k: 'web' as const, href: 'https://docs.nu' };
 
 beforeEach(() => openHyperlink.mockReset());
 

@@ -29,6 +29,8 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
   It offers the Font menu's families, Customise's list, the theme's own first when it is none of them. Another family
   saves the theme customised with it, named **Custom**, as Customise's Font does; choosing the theme's own again
   keeps the theme as it was (default, D577).
+- **Cards From** names only a document whoever saves it may open
+  ([Plan's links](plan-links.md#the-card-functions)).
 - **Cards From** offers **None** and the Editor's own documents that are neither spreadsheets nor text documents,
   newest first; a document named by someone else that is not theirs shows as **Another Document** and stays chosen
   until changed (D512).

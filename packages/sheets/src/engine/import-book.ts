@@ -20,8 +20,15 @@ function familyOf(request: ImportRequest): ImportFamily {
 }
 
 /** What a formula reads of an import: its answer, `pending` until it arrives, `blocked` until access is allowed,
- * `offline` while the spreadsheet is saved only in this browser. */
-export type ImportRead = ImportAnswer | 'pending' | 'blocked' | 'offline';
+ * `offline` while the spreadsheet is saved only in this browser, `elsewhere` when only what the reader read of another
+ * document leads to it (imports.md "What the web is asked"). */
+export type ImportRead = ImportAnswer | 'pending' | 'blocked' | 'offline' | 'elsewhere';
+
+/** Whether a picture may be fetched, or why not, as ImportRead says it. */
+export type ImageAccess = ImportAccess | 'elsewhere';
+
+/** What everyone who opens the spreadsheet asks of the web alike (shared-reading.ts). */
+export type SharedAsks = { asks(key: string): boolean; shows(url: string): boolean };
 
 // The key the cells that only ask for access are noted under: never an import's (those are JSON arrays).
 const ACCESS_KEY = 'access';
@@ -39,20 +46,52 @@ export class ImportBook {
   // Cells typed again since they last read an import: their next read asks afresh.
   private readonly retypedCells = new Set<CellNo>();
   private asks: ImportAsk[] = [];
+  // The web imports answered `elsewhere`, by key: asked by everyone after all, their readers read again.
+  private readonly refused = new Set<string>();
+  // The pictures each cell shows, by its number.
+  private readonly pictures = new Map<CellNo, string[]>();
 
   constructor(access: ImportAccess, fetchesWeb = true) {
     this.access = access;
     this.fetchesWeb = fetchesWeb;
   }
 
-  /** An import as `reader` reads it, the read noted; a first read asks the page for it. */
-  read(request: ImportRequest, reader: CellNo): ImportRead | null {
+  /** Whether the web is fetched here, now. */
+  fetches(): boolean {
+    return this.fetchesWeb && this.access === 'allowed';
+  }
+
+  /** A book of the same access holding the web's answers and asks so far, so the shared reading asks nothing twice. */
+  forSharedReading(): ImportBook {
+    const book = new ImportBook(this.access, this.fetchesWeb);
+    for (const [key, request] of this.requests) {
+      if (familyOf(request) !== 'web') continue;
+      const answer = this.answers.get(key);
+      if (answer) book.answers.set(key, answer);
+      if (this.asked.has(key)) book.asked.add(key);
+      if (answer || this.asked.has(key)) book.requests.set(key, request);
+    }
+    return book;
+  }
+
+  /** An import as `reader` reads it, the read noted; a first read asks the page for it. A web import is asked by the
+   * shared reading alone once there is one: here it is only read. */
+  read(request: ImportRequest, reader: CellNo, shared: SharedAsks | null): ImportRead | null {
     if (!this.fetchesWeb && request.kind !== 'range') return null;
     const key = importKey(request);
     this.note(key, reader);
-    this.requests.set(key, request);
     if (this.access === 'offline') return 'offline';
     if (this.access === 'blocked' && request.kind !== 'range') return 'blocked';
+    if (shared && request.kind !== 'range') {
+      this.retypedCells.delete(reader);
+      if (!shared.asks(key)) {
+        this.refused.add(key);
+        return 'elsewhere';
+      }
+      this.requests.set(key, request);
+      return this.answers.get(key) ?? 'pending';
+    }
+    this.requests.set(key, request);
     const answer = this.answers.get(key);
     if (this.retypedCells.delete(reader)) this.ask(key, true);
     if (answer) return answer;
@@ -60,11 +99,57 @@ export class ImportBook {
     return 'pending';
   }
 
-  /** Whether `reader` may fetch, the read noted so allowing works it out again; nothing is asked (IMAGE's page fetches). */
-  accessFor(reader: CellNo): ImportAccess | null {
+  /** Whether `reader` may show the picture at `url`, the read noted so allowing works it out again; nothing is asked
+   * (IMAGE's page fetches). */
+  imageAccess(url: string, reader: CellNo, shared: SharedAsks | null): ImageAccess | null {
     if (!this.fetchesWeb) return null;
     this.note(ACCESS_KEY, reader);
-    return this.access;
+    if (this.access !== 'allowed') return this.access;
+    if (shared) return shared.shows(url) ? 'allowed' : 'elsewhere';
+    const held = this.pictures.get(reader);
+    if (held) held.push(url);
+    else this.pictures.set(reader, [url]);
+    return 'allowed';
+  }
+
+  /** Whether an import is asked, or was since the last refresh. */
+  has(key: string): boolean {
+    return this.requests.has(key);
+  }
+
+  /** The pictures the cells show, each once, at most `max`. */
+  shownPictures(max: number): ReadonlySet<string> {
+    const out = new Set<string>();
+    for (const urls of this.pictures.values())
+      for (const url of urls) {
+        if (out.size >= max) return out;
+        out.add(url);
+      }
+    return out;
+  }
+
+  /** The cells to read again as what everyone asks changed: those refused an import it now asks for, and, where the
+   * pictures it shows changed too, those showing one. */
+  sharedChanged(shared: SharedAsks, pictures: boolean): CellNo[] {
+    const out: CellNo[] = pictures ? [...(this.readers.get(ACCESS_KEY) ?? [])] : [];
+    for (const key of this.refused)
+      if (shared.asks(key)) {
+        this.refused.delete(key);
+        out.push(...(this.readers.get(key) ?? []));
+      }
+    return out;
+  }
+
+  /** The web's answers everyone's reading no longer asks for are let go; the cells that read one. */
+  keepShared(shared: SharedAsks): CellNo[] {
+    const out: CellNo[] = [];
+    for (const [key, request] of [...this.requests]) {
+      if (familyOf(request) !== 'web' || shared.asks(key)) continue;
+      this.requests.delete(key);
+      this.answers.delete(key);
+      out.push(...(this.readers.get(key) ?? []));
+    }
+    return out;
   }
 
   private note(key: string, reader: CellNo): void {
@@ -84,6 +169,7 @@ export class ImportBook {
 
   /** A formula is worked out afresh: what it read before is no longer its. */
   dropReader(no: CellNo): void {
+    this.pictures.delete(no);
     const keys = this.keysOf.get(no);
     if (!keys) return;
     for (const key of keys) this.readers.get(key)?.delete(no);
@@ -141,6 +227,8 @@ export class ImportBook {
     this.readers.clear();
     this.keysOf.clear();
     this.retypedCells.clear();
+    this.refused.clear();
+    this.pictures.clear();
   }
 
   /** What to ask of the page since the last call. */

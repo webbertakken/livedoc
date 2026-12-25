@@ -3,7 +3,7 @@
 // the volatile ones. Long chains of references never overflow the stack: past a depth the deep cell is worked
 // out first, from the top, and the read is tried again. Cells are held by number (cell-numbers.ts), their values and
 // dependencies in typed columns (cell-values.ts, dependencies.ts).
-import type { CardSource } from '../cards';
+import { readsAsReader, unavailableCards, type CardSource } from '../cards';
 import { cachedScalar } from '../formula/left-out-functions';
 import { STANDARD_THEME, type SpreadsheetTheme } from '../themes/spreadsheet-theme';
 import { workbookClock, type ArrayDialect, type WorkbookOptions } from './workbook-options';
@@ -20,6 +20,7 @@ import {
   type ImportAsk,
 } from '../imports/import-request';
 import { ImportBook, type ImportFamily } from './import-book';
+import { SharedReading } from './shared-reading';
 import { callsOf, type Node } from '../formula/ast';
 import {
   compileNamedFunctions,
@@ -28,7 +29,7 @@ import {
 } from '../named-functions';
 import type { FormulaMeaning } from '../formula/meaning';
 import { safeHyperlink } from '../hyperlink';
-import { cellLinkTarget, type CellLinkTarget } from '../cell-link';
+import { cellLinkTarget, type CellLinkTarget, type WebLink } from '../cell-link';
 import type { Sparkline } from '../sparkline/sparkline-read';
 import { SparklineMemo } from './sparkline-memo';
 import type { CellImage } from '../images/cell-image';
@@ -114,6 +115,11 @@ class Deep extends Error {
   }
 }
 
+// What a card or a range reads where other documents are withheld (shared-reading.ts): one error, never shown.
+const WITHHELD = 'Withheld from what everyone reads';
+const WITHHELD_CARDS = unavailableCards(WITHHELD);
+const WITHHELD_RANGE: ImportAnswer = { error: '#REF!', why: WITHHELD };
+
 const RANGE_IMPORT_NAMES: ReadonlySet<string> = new Set(['IMPORTRANGE']);
 
 export class Workbook {
@@ -132,7 +138,13 @@ export class Workbook {
   private deps = new Dependencies();
   private readonly volatileCells = new Set<CellNo>();
   private readonly cardReaders = new Set<CellNo>();
-  private readonly importBook: ImportBook | null;
+  private importBook: ImportBook | null;
+  // Whether a formula has read another document with the reader's access, and what the web is asked from then on.
+  private elsewhere = false;
+  private readonly withoutElsewhere: boolean;
+  private shared: SharedReading | null = null;
+  // The formula cells that may fetch from the web; null until asked, and again as one of them changes.
+  private fetching: CellAt[] | null = null;
   // Formulas whose value read NOW, RAND, RANDARRAY or RANDBETWEEN, directly or through cells (imports.md "Errors"),
   // and whether the formula being worked out has so far.
   private readonly nowish = new Set<CellNo>();
@@ -198,6 +210,7 @@ export class Workbook {
     this.importBook = opts.imports
       ? new ImportBook(opts.imports.access, opts.imports.web ?? true)
       : null;
+    this.withoutElsewhere = opts.withoutElsewhere ?? false;
     this.nowFn = opts.now ?? workbookClock(opts.timeZone);
     this.randFn = opts.rand ?? Math.random;
     this.iteration = opts.iteration ?? ITERATION_OFF;
@@ -208,7 +221,12 @@ export class Workbook {
       arraysWhole: this.arrays === 'dynamic',
       now: this.nowFn,
       rand: this.randFn,
-      cards: () => this.cards,
+      cards: (reader) => {
+        if (this.withoutElsewhere) return WITHHELD_CARDS;
+        this.cardReaders.add(reader);
+        if (readsAsReader(this.cards)) this.elsewhere = true;
+        return this.cards;
+      },
       ctx: (s) => this.ctxFor(s),
       extent: (s) => this.extent(s),
       sheet: (s) => this.sheets.get(s),
@@ -244,9 +262,16 @@ export class Workbook {
         // TODAY moves once a day, so an import may read it (Google's exception).
         if (name !== 'TODAY') this.nowSeen = true;
       },
-      readsCards: (reader) => this.cardReaders.add(reader),
-      importOf: (reader, request) => this.importBook?.read(request, reader) ?? null,
-      importAccess: (reader) => this.importBook?.accessFor(reader) ?? null,
+      importOf: (reader, request) => {
+        const range = request.kind === 'range';
+        if (range && this.withoutElsewhere) return WITHHELD_RANGE;
+        const read = this.importBook?.read(request, reader, range ? null : this.sharedReading());
+        // A range answered, refused or not, is the reader's own to know.
+        if (range && read && typeof read === 'object') this.elsewhere = true;
+        return read ?? null;
+      },
+      imageAccess: (reader, url) =>
+        this.importBook?.imageAccess(url, reader, this.sharedReading()) ?? null,
       watchNow: (run) => {
         const outer = this.nowSeen;
         this.nowSeen = false;
@@ -294,6 +319,7 @@ export class Workbook {
     const before = this.sheets.get(sheet.id);
     this.sheets.set(sheet.id, sheet);
     this.version++;
+    this.shared?.wb.updateSheet(sheet, keys);
     if (!before || !keys || before.layout !== sheet.layout || before.title !== sheet.title) {
       this.restart(before);
       return;
@@ -337,6 +363,7 @@ export class Workbook {
   removeSheet(id: string): void {
     if (!this.sheets.delete(id)) return;
     this.version++;
+    this.shared?.wb.removeSheet(id);
     this.restart();
   }
 
@@ -354,6 +381,7 @@ export class Workbook {
     this.sheets.clear();
     for (const id of order) this.sheets.set(id, held.get(id)!);
     this.version++;
+    this.shared?.wb.orderSheets(ids);
     this.restart();
   }
 
@@ -367,27 +395,109 @@ export class Workbook {
 
   /** An import's answer arrived from the page: the cells reading it are worked out again when it changed. */
   landImport(key: string, answer: ImportAnswer): void {
+    this.shared?.land(key, answer);
     this.forgetImportReaders(this.importBook?.land(key, answer) ?? []);
   }
 
   /** Access to the web allowed for the spreadsheet: every import is read again. */
   allowImports(): void {
+    this.shared?.wb.allowImports();
     this.forgetImportReaders(this.importBook?.allow() ?? []);
   }
 
   /** The spreadsheet was synced to LiveDoc: its imports wait for Allow Access (or fetch, already allowed). */
   onlineImports(allowed: boolean): void {
+    this.shared?.wb.onlineImports(allowed);
     this.forgetImportReaders(this.importBook?.online(allowed) ?? []);
   }
 
   /** A family's time is up (the web's hour, IMPORTRANGE's minute): its imports still read are asked again. */
   refreshImports(family: ImportFamily): void {
-    this.importBook?.refresh(family);
+    const shared = family === 'web' ? this.sharedAsker() : null;
+    if (!shared) {
+      this.importBook?.refresh(family);
+      return;
+    }
+    shared.refresh(family);
+    this.forgetImportReaders(this.importBook!.keepShared(shared));
   }
 
   /** The imports to ask of the page since the last call. */
   takeImportAsks(): ImportAsk[] {
-    return this.importBook?.takeAsks() ?? [];
+    const own = this.importBook?.takeAsks() ?? [];
+    const shared = this.sharedAsker();
+    if (!shared) return own;
+    const change = shared.takeChange();
+    if (change) this.forgetImportReaders(this.importBook!.sharedChanged(shared, change.pictures));
+    return [...own, ...shared.takeAsks()];
+  }
+
+  /** Whether a formula has read another document with the reader's access: a card of the cards' document, or a range. */
+  readElsewhere(): boolean {
+    return this.elsewhere;
+  }
+
+  /** Every picture of the web to fetch, shown or not, once a formula read another document; null while none did, each
+   * picture then fetched as its cell is drawn (imports.md "What the web is asked"). */
+  webImages(): readonly string[] | null {
+    if (!this.elsewhere) return null;
+    return this.sharedAsker()?.shown() ?? [];
+  }
+
+  // The shared reading as the asker of the web: made whether or not a formula reads it here, since what the reader read
+  // may decide that, but not for a workbook no cell of which fetches.
+  private sharedAsker(): SharedReading | null {
+    return this.shared || this.usesImports() ? this.sharedReading() : null;
+  }
+
+  // What the web is asked once a formula has read another document (shared-reading.ts), which every web import and
+  // picture read here is held to. Null while nothing did, or nothing here fetches.
+  private sharedReading(): SharedReading | null {
+    const book = this.importBook;
+    if (!this.elsewhere || !book?.fetches()) return null;
+    if (this.shared) return this.shared;
+    const wb = new Workbook({
+      sheets: this.sheetList(),
+      locale: this.locale,
+      meaning: this.meaning,
+      ...(this.timeZone ? { timeZone: this.timeZone } : {}),
+      limits: this.limits,
+      arrays: this.arrays,
+      iteration: this.iteration,
+      functions: this.functions,
+      now: this.nowFn,
+      rand: this.randFn,
+      withoutElsewhere: true,
+    });
+    const web = book.forSharedReading();
+    wb.importBook = web;
+    this.shared = new SharedReading(wb, {
+      workOut: () => wb.workOutFetching(),
+      asks: (key) => web.has(key),
+      pictures: (max) => web.shownPictures(max),
+    });
+    console.debug('[sheets engine] shared reading made');
+    return this.shared;
+  }
+
+  // Works out every formula that may fetch, wherever it is.
+  private workOutFetching(): void {
+    if (!this.fetching) {
+      const names = this.namedCalling(FETCHING_FUNCTION_NAMES);
+      this.calledNames();
+      this.fetching = [];
+      for (const [at, called] of this.called!.byCell) {
+        if (!called.some((name) => names.has(name))) continue;
+        const bar = at.indexOf('|');
+        const colon = at.indexOf(':', bar);
+        const sheetId = at.slice(0, bar);
+        const ix = layoutIndex(this.sheets.get(sheetId)!.layout);
+        const r = ix.rowPos.get(at.slice(bar + 1, colon));
+        const c = ix.colPos.get(at.slice(colon + 1));
+        if (r !== undefined && c !== undefined) this.fetching.push({ sheetId, r, c });
+      }
+    }
+    for (const at of this.fetching) this.value(at.sheetId, at.r, at.c);
   }
 
   private forgetImportReaders(nos: CellNo[]): void {
@@ -405,6 +515,7 @@ export class Workbook {
   setIteration(iteration: Iteration): void {
     if (sameIteration(this.iteration, iteration)) return;
     this.iteration = iteration;
+    this.shared?.wb.setIteration(iteration);
     this.version++;
     this.restart();
   }
@@ -418,6 +529,7 @@ export class Workbook {
   setFunctions(functions: readonly NamedFunction[]): void {
     if (functions === this.functions) return;
     this.useFunctions(functions);
+    this.shared?.wb.setFunctions(functions);
     this.version++;
     this.restart();
   }
@@ -429,6 +541,7 @@ export class Workbook {
 
   // TODAY and NOW move on: forget every volatile cell.
   tick(): void {
+    this.shared?.wb.tick();
     if (this.volatileCells.size === 0) return;
     this.version++;
     this.invalidate([...this.volatileCells]);
@@ -554,26 +667,36 @@ export class Workbook {
   linkTargetOf(sheetId: string, r: number, c: number): CellLinkTarget | null {
     const own = this.cellLinkOf(sheetId, r, c);
     if (own !== null) return cellLinkTarget(own);
-    const href = this.formulaHyperlinkOf(sheetId, r, c);
-    return href ? { k: 'web', href } : null;
+    return this.formulaHyperlinkOf(sheetId, r, c);
   }
 
   // Where a cell's web or email link goes: its own when it is one (D638), else its HYPERLINK's (formulas.md "Text").
   // Null for a link within the workbook (linkTargetOf) and for any other cell.
-  hyperlinkOf(sheetId: string, r: number, c: number): string | null {
+  webLinkOf(sheetId: string, r: number, c: number): WebLink | null {
     const target = this.linkTargetOf(sheetId, r, c);
-    return target?.k === 'web' ? target.href : null;
+    return target?.k === 'web' ? target : null;
+  }
+
+  /** That link's address, to show or find; webLinkOf opens it. */
+  hyperlinkOf(sheetId: string, r: number, c: number): string | null {
+    return this.webLinkOf(sheetId, r, c)?.href ?? null;
   }
 
   // Where a cell's HYPERLINK goes (docs/specs/029-sheets/formulas.md "Text"): the url argument of a formula that is a
   // HYPERLINK call at its top, worked out in the cell as evaluateAt works a rule out (no value kept, no dependency),
   // and kept only when safeHyperlink allows it. Null for any other cell, so the value stays the label everywhere.
-  private formulaHyperlinkOf(sheetId: string, r: number, c: number): string | null {
+  // Marked as worked out when it is not typed as it stands and a formula here read another document, whose words it may
+  // carry (imports.md "What the web is asked").
+  private formulaHyperlinkOf(sheetId: string, r: number, c: number): WebLink | null {
     const input = this.inputAt(sheetId, r, c);
     if (!input || !('f' in input)) return null;
     const ast = storedAst(input.f);
     if (ast?.k !== 'call' || ast.name.toUpperCase() !== 'HYPERLINK' || !ast.args[0]) return null;
-    return safeHyperlink(this.evaluateNodeAt(sheetId, r, c, ast.args[0], input.f.r));
+    const href = safeHyperlink(this.evaluateNodeAt(sheetId, r, c, ast.args[0], input.f.r));
+    if (!href) return null;
+    return ast.args[0].k !== 'str' && this.readElsewhere()
+      ? { k: 'web', href, workedOut: true }
+      : { k: 'web', href };
   }
 
   private readonly sparklines = new SparklineMemo();
@@ -966,13 +1089,15 @@ export class Workbook {
   // One cell's calls taken out of the counts, and its new ones put in.
   private recountCalls(called: NonNullable<Workbook['called']>, sheet: Sheet, key: string): void {
     const at = `${sheet.id}|${key}`;
-    for (const name of called.byCell.get(at) ?? []) {
+    const before = called.byCell.get(at);
+    for (const name of before ?? []) {
       const left = called.counts.get(name)! - 1;
       if (left === 0) called.counts.delete(name);
       else called.counts.set(name, left);
     }
     called.byCell.delete(at);
     this.tallyCalls(called, at, sheet.cells.get(key));
+    if (before || called.byCell.has(at)) this.fetching = null;
   }
 
   private tallyCalls(
@@ -1421,6 +1546,7 @@ export class Workbook {
   protected resetAll(): void {
     if (this.forgotten) this.forgotten = null;
     this.called = null;
+    this.fetching = null;
     this.changes = [];
     this.changesFrom = this.version;
     this.nos = new CellNumbers();

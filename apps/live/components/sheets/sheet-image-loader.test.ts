@@ -76,6 +76,20 @@ describe('SheetImageLoader', () => {
     expect(loader.state('u0')).toEqual({ status: 'loading' });
   });
 
+  // imports.md "What the web is asked": which pictures are drawn tells what the reader read.
+  it('fetches every picture named whether or not a cell draws it, once, and keeps each', async () => {
+    const { loader, fetch, settle, revoke } = setup();
+    loader.keep(['https://a/1', 'https://a/2']);
+    loader.keep(['https://a/1', 'https://a/2']);
+    expect(fetch.mock.calls.flat()).toEqual(['https://a/1', 'https://a/2']);
+    await settle('https://a/1', new Blob(['x']));
+    await settle('https://a/2', null);
+    for (let i = 0; i < SHEET_IMAGES_KEPT + 5; i++) loader.want(`https://b/${i}`);
+    loader.want('https://a/1');
+    expect(revoke).not.toHaveBeenCalled();
+    expect(fetch.mock.calls.flat().filter((url) => url.startsWith('https://a/'))).toHaveLength(2);
+  });
+
   it('lets every picture go when the spreadsheet closes, and keeps nothing arriving after', async () => {
     const { loader, revoke, settle } = setup();
     loader.want('a');

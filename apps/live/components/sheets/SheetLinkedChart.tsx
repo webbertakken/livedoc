@@ -37,7 +37,12 @@ function LiveChart({ element, bridge, children }: Props & { bridge: SheetsBridge
   const tables = useMemo(() => {
     const wb = store.workbook(tabId);
     const kept = sheetChartTable(wb, source, AGENT_LOCALE);
-    return { kept, shown: locale === AGENT_LOCALE ? kept : sheetChartTable(wb, source, locale) };
+    return {
+      kept,
+      shown: locale === AGENT_LOCALE ? kept : sheetChartTable(wb, source, locale),
+      // What the range gives may be another document's, read with this person's access: theirs to see, not to share.
+      readersOwn: wb.readElsewhere(),
+    };
   }, [store, tabId, source, locale, version]); // oxlint-disable-line react/exhaustive-deps
   // The fields those tables give this chart: its type (a Scatter takes a numbered read's first column as its x) and
   // its slices' or series' colours (by position) decide them.
@@ -56,9 +61,9 @@ function LiveChart({ element, bridge, children }: Props & { bridge: SheetsBridge
   );
   const id = element.id;
   useEffect(() => {
-    if (!stale || !bridge.canEdit || !kept) return;
+    if (!stale || !bridge.canEdit || !kept || tables.readersOwn) return;
     bridge.tickElements((els) => els.map((el) => (el.id === id ? { ...el, ...kept } : el)));
-  }, [stale, kept, id, bridge]);
+  }, [stale, kept, id, bridge, tables.readersOwn]);
   return <>{children(shown ? { ...element, ...shown } : element)}</>;
 }
 

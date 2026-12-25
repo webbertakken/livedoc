@@ -16,7 +16,7 @@ import {
   LinkMenuIcon,
   PasteMenuIcon,
 } from '@/components/palette/context-menu-icons';
-import { openHyperlink } from '@/lib/open-hyperlink';
+import { useOpenHyperlink } from '@/hooks/sheets/useOpenHyperlink';
 import { MenuFlyoutSection } from '@/components/primitives/MenuFlyoutSection';
 import { MenuActionRow, MenuGroupSeparator, MenuHeader } from '@/components/primitives/PortalMenu';
 import { MenuToolButton, MenuToolbar } from '@/components/primitives/MenuTiles';
@@ -75,14 +75,13 @@ export function SheetCellMenu({
   const range = c.selection.ranges[c.selection.ranges.length - 1]!;
   const words = cellMenuLabels(range);
   const { active } = c.selection;
-  const link = readWorkbook(c.version, () =>
-    c.workbook.hyperlinkOf(c.sheet.id, active.r, active.c),
-  );
+  const link = readWorkbook(c.version, () => c.workbook.webLinkOf(c.sheet.id, active.r, active.c));
   const flyout = (id: Flyout) => ({
     open: open === id,
     onToggle: () => setOpen((s) => (s === id ? null : id)),
   });
   // Every verb runs, then the menu gets out of the way, as the element menu's do.
+  const openHyperlink = useOpenHyperlink();
   const act = (fn: () => void) => () => {
     fn();
     onClose();

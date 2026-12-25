@@ -33,6 +33,8 @@ export type WorkbookOptions = {
   trackForgotten?: boolean;
   // An editor's engine fetches imports (imports.md), access allowed or not; absent, imports read their refusal.
   imports?: { access: ImportAccess; web?: false };
+  // Every other document withheld: its cards and ranges read one error, whoever reads (shared-reading.ts).
+  withoutElsewhere?: true;
 };
 
 /** `google`: implicit intersection outside an array context; `dynamic`: every formula an array context (Plan Sheets). */

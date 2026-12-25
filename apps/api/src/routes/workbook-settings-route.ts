@@ -7,6 +7,7 @@ import { WorkbookRecord, type WorkbookSettings } from '@livedoc/sheets';
 import { readWorkbook, saveWorkbookSettings } from '../db/workbook';
 import { forbidden, json } from '../responses';
 import { relayWorkbook } from '../room-client';
+import { mayNameCardsDocument } from './cards-document-gate';
 import { readBody, type DocumentRouteContext } from './context';
 import { sheetCaller, workbookRefused } from './sheet-route-kit';
 
@@ -39,6 +40,13 @@ export async function saveSettings(
   if (!record) return workbookRefused('workbook_not_found', 404);
   const settings = readSettingsBody(await readBody(ctx));
   if (!settings) return workbookRefused('settings_invalid', 400);
+  const cards = settings.cardsDocument;
+  if (
+    cards !== undefined &&
+    cards !== record.settings.cardsDocument &&
+    !(await mayNameCardsDocument(ctx, cards))
+  )
+    return workbookRefused('cards_document_refused', 403);
   const rev = await saveWorkbookSettings(
     ctx.env,
     documentId,

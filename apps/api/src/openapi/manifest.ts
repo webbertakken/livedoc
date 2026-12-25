@@ -1541,7 +1541,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Spreadsheets',
     summary:
-      "Save a spreadsheet's settings whole: locale, time zone, recalculation and iterative calculation. Sent live to everyone on it. 400 settings_invalid; 404 workbook_not_found when the document is no spreadsheet. Edit access; never on a tab-scoped link.",
+      "Save a spreadsheet's settings whole: locale, time zone, recalculation and iterative calculation. Sent live to everyone on it. 400 settings_invalid; 403 cards_document_refused when they name another cards' document the caller may not open; 404 workbook_not_found when the document is no spreadsheet. Edit access; never on a tab-scoped link.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: 'WorkbookSettingsRequest',

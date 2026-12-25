@@ -14,6 +14,7 @@ import { purgeOwed, purgeRooms } from '../room-purge-client';
 import { readSeedItems } from './item-routes';
 import { readSeedSheets } from './sheet-routes';
 import { readSeedWorkbook } from './workbook-seed';
+import { settingsToMake } from './cards-document-gate';
 import {
   catalogueWithBoardTypes,
   legacyCatalogue,
@@ -355,7 +356,11 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
           sheets: seedSheetCreates,
           textDocuments: textDocumentSeeds,
           pdfDocuments: pdfSeeds,
-          workbook: seedWorkbook,
+          // The cards' document it names only when its maker may open it; a re-commit keeps the workbook it has.
+          workbook: seedWorkbook && {
+            ...seedWorkbook,
+            settings: await settingsToMake(ctx, seedWorkbook.settings),
+          },
         });
       } catch (error) {
         await discard('room_unavailable');

@@ -20,6 +20,7 @@ import { lucideGlyph } from '@livedoc/ui';
 import { OfficeLinkCard } from '@/components/office/OfficeLinkCard';
 import { OfficeLinkEditor, type OfficeLinkGroup } from '@/components/office/OfficeLinkEditor';
 import type { SheetController } from '@/components/sheets/sheet-controller';
+import { useOpenHyperlink } from '@/hooks/sheets/useOpenHyperlink';
 import {
   followCellLink,
   type FollowSheetLink,
@@ -163,12 +164,13 @@ export function useSpreadsheetLinks(
     c.focusGrid();
   }, [c, sheetId]);
 
+  const openWeb = useOpenHyperlink();
   const follow = useCallback(
     (to: CellLinkTarget) => {
-      const opened = followCellLink(to, followSheet);
+      const opened = followCellLink(to, followSheet, openWeb);
       debugLog(`[sheets] link opened sheet=${sheetId} kind=${to.k} opened=${opened}`);
     },
-    [followSheet, sheetId],
+    [followSheet, openWeb, sheetId],
   );
 
   // A link as an address to copy: a web one as it is, a sheet of the workbook as the address opening it there.

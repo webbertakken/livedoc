@@ -22,6 +22,7 @@ import {
   type GridRange,
   type NumberFormatKind,
   type PasteSpecialMode,
+  type WebLink,
 } from '@livedoc/sheets';
 import type { OfficeAction, OfficeActions } from '@/lib/office/office-catalogue';
 import type { OfficeColours } from '@/components/office/OfficeColourControl';
@@ -70,7 +71,7 @@ export type GridMenuActions = {
   // from..to, the active cell's link opened.
   hide: (axis: Axis) => void;
   resize: (axis: Axis, from: number, to: number) => void;
-  openLink: (url: string) => void;
+  openLink: (link: WebLink) => void;
   // Format › Number › Custom Number Format's dialog (formatting.md "Number formats").
   openCustomFormat: () => void;
   // Format › Number › Custom Currency's dialog.
@@ -110,7 +111,7 @@ export type GridMenuPort = {
   filterNote?: string | null;
   outline: Record<Axis, GridMenuOutline>;
   // The active cell's link (a HYPERLINK), or null.
-  link: string | null;
+  link: WebLink | null;
   // The Number menu's recently used codes, ranked (formatting.md "Number formats", D194).
   recentCodes: readonly string[];
   // Whether the selection holds a merge (formatting.md "Merges").

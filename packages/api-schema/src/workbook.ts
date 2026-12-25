@@ -103,6 +103,8 @@ export const WORKBOOK_ERRORS = [
   'workbook_not_found',
   // A settings body that is not the workbook's settings.
   'settings_invalid',
+  // The settings name a cards' document the Editor may not open (plan-links.md "Who names the cards' document").
+  'cards_document_refused',
   // A file or a conversion asked in a format that is none (files-and-print.md).
   'file_type_unknown',
   // A conversion to the standard the workbook is already in (files-and-print.md "Converting").

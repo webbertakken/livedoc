@@ -136,6 +136,13 @@ C6 (ruled 2026-11-18: functions only):
   seconds while the spreadsheet is open and its page shown (D509); until the first answer the cells show
   **Loading…**. A reader who may not open the cards' document, or one since deleted, reads `#REF!` ("You don't have
   access to the cards' document"), never its cards.
+- **Who names the cards' document**: an Editor, and only one they may open themselves, whole.
+  The api judges it wherever settings come in, by the caller's own identity, never the spreadsheet's share link:
+  - Saving the settings with another document: refused, `403 cards_document_refused`, the same for one not there.
+  - A spreadsheet made (typed, from a file, by an agent, synced from this browser) or copied is made naming none, so
+    its card functions read "Choose the cards' document in Settings" (default, D825).
+  - A version restored: the version's comes back only for a restorer who may open it, else the one named now stays.
+  - One already named stays for the readers it works for, whoever saves the other settings; it is not judged again.
 - Outside the editor (exports, images, agents), they read the cards' document with the asker's own access:
   - **Another spreadsheet's `IMPORTRANGE`** reads them with its reader's own access, in the source's room; an answer
     reading cards is never kept, since the cards change without the source's version.
@@ -214,6 +221,8 @@ As each link's own spec says; reading across documents never widens anyone's acc
   lives in one place. A new chart over a range keeps only its range and type, so it looks as a new chart of that type
   in the spreadsheet would. Its Charts lists the charts the link carries (those reading only the first 2,000 rows
   and 200 columns, D507).
+- **D825** A cards' document its maker may not open, in a spreadsheet made or copied: left out and logged rather than
+  the whole refused, so no file, copy or sync is lost to one setting (default).
 - **D509** A spreadsheet asks the cards' document for its cards every 10 seconds while its page is shown, as a
   dashboard asks a linked sheet (D505): a page holds no socket to another document's room. An answer naming the same
   items' version, card types' version and column names as the last changes nothing, so no card function recalculates.

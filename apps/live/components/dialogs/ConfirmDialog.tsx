@@ -56,7 +56,7 @@ export function ConfirmDialog({
         >
           {title}
         </h2>
-        <p className="mt-2 whitespace-pre-line text-body text-slate-600 dark:text-slate-300">
+        <p className="mt-2 max-h-[50vh] overflow-y-auto whitespace-pre-line [overflow-wrap:anywhere] text-body text-slate-600 dark:text-slate-300">
           {message}
         </p>
       </div>
