@@ -302,7 +302,7 @@ async function renderTabBodyToSvg(
   if (tabKindOf(parsed) === 'text-document') {
     const state = await readLiveTabState(env, TEXT_DOCUMENT_LIVE_TAB, body.id);
     const document = TextDocumentState.document(
-      TextDocumentState.load([state]),
+      TextDocumentState.loadStanding([state]),
       textDocumentFormatOf(parsed),
     );
     const page = writeOnServer(body.id, () => textDocumentPageSvg(document));

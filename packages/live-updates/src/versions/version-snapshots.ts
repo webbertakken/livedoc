@@ -3,6 +3,7 @@
 // the deletions it adds over the version before it, so a version reads whole as its state vector with the union of its
 // own and every earlier kept version's deletions.
 import * as Y from 'yjs';
+import { deletionsOfUpdate } from '../without-deleted-content';
 
 /** A Yjs delete set (Yjs exports its maker, not its type). */
 export type DeleteSet = ReturnType<typeof Y.createDeleteSet>;
@@ -89,7 +90,7 @@ export const VersionSnapshots = {
   /** A state's own state vector and every deletion it holds, encoded as a version keeps them. */
   stateOf: (state: Uint8Array): { stateVector: Uint8Array; deletions: Uint8Array } => ({
     stateVector: Y.encodeStateVectorFromUpdate(state),
-    deletions: VersionSnapshots.encodeDeletions(Y.decodeUpdate(state).ds),
+    deletions: VersionSnapshots.encodeDeletions(deletionsOfUpdate(state)),
   }),
   /** The deletions of 'state' no kept version holds yet, encoded. */
   addedBytes: (stateDeletions: Uint8Array, earlier: readonly Uint8Array[]): Uint8Array =>

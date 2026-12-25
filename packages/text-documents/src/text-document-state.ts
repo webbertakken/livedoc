@@ -2,6 +2,7 @@
 // Yjs document whose root XML fragment `body` holds the first document tab's body as ProseMirror nodes (y-prosemirror's
 // layout: a `paragraph` element holding text). The room, the editor, the api and agents read and write it here.
 import * as Y from 'yjs';
+import { withoutDeletedContent, type DeleteSet } from '@livedoc/live-updates';
 import { convertLive } from './live/live-convert';
 import type { ConversionLoss } from './convert';
 import { conversionRecordOf, type ImportRecord, type TextDocumentReport } from './report-record';
@@ -118,6 +119,15 @@ export const TextDocumentState = {
     for (const update of updates) Y.applyUpdate(doc, update);
     return doc;
   },
+  /**
+   * The updates as one update holding none of the deleted content, built without a document (live-editing-and-storage.md
+   * "What the room loads"). `drop`: the deletions whose content goes (default: all of them).
+   */
+  standing: (updates: readonly Uint8Array[], drop?: DeleteSet): Uint8Array =>
+    withoutDeletedContent(Y.mergeUpdates([...updates]), drop),
+  /** `load` for the room and the api, which draw no versions: their memory follows what the document holds. */
+  loadStanding: (updates: readonly Uint8Array[], drop?: DeleteSet): Y.Doc =>
+    TextDocumentState.load([TextDocumentState.standing(updates, drop)]),
   /** The seed and the updates as one update, without a live document. */
   merge: (updates: readonly Uint8Array[]): Uint8Array => Y.mergeUpdates([SEED, ...updates]),
   /** Whether the bytes decode as a Yjs update; a frame that does not is refused before anything stores it. */

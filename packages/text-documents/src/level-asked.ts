@@ -56,7 +56,7 @@ export function textDocumentLevelAsked(
   update: Uint8Array,
   adderKey: string | null,
 ): TextDocumentLevelAsked {
-  const doc = TextDocumentState.load(stored);
+  const doc = TextDocumentState.loadStanding(stored);
   const before = new Map(LiveThreads.read(doc).map((t) => [t.id, t]));
   const bodies = new Set(liveTabIds(doc).map(tabFragmentName)).add(BODY_FRAGMENT);
   const touched = touchedRoots(doc, update);
@@ -103,7 +103,7 @@ function ownSuggestions(
   roots: readonly string[],
   adderKey: string,
 ): boolean {
-  const before = TextDocumentState.load(stored);
+  const before = TextDocumentState.loadStanding(stored);
   const known = new Set(liveStoryIds(before).map((id) => `${STORY_PREFIX}${id}`));
   for (const root of roots) {
     const now = after.getXmlFragment(root);
@@ -195,7 +195,7 @@ function ownMedia(
   bodies: ReadonlySet<string>,
   adderKey: string,
 ): boolean {
-  const replay = TextDocumentState.load(stored);
+  const replay = TextDocumentState.loadStanding(stored);
   const media = replay.getMap<unknown>(MEDIA_MAP);
   const held = new Set(media.keys());
   const written = new Set<string>();

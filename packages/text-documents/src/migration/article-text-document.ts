@@ -347,5 +347,7 @@ export function liveWritingDigest(
   updates: readonly Uint8Array[],
   format: TextDocumentFormat,
 ): ArticleWritingDigest {
-  return textDocumentWritingDigest(readLiveDocument(TextDocumentState.load(updates), format));
+  return textDocumentWritingDigest(
+    readLiveDocument(TextDocumentState.loadStanding(updates), format),
+  );
 }

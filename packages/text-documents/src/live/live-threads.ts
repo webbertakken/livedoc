@@ -116,11 +116,13 @@ export const LiveThreads = {
   anchor: (doc: Y.Doc, thread: TextDocumentThread): TextDocumentThreadAnchor | null => {
     const start = resolveAt(doc, thread.start);
     const end = resolveAt(doc, thread.end);
-    if (!start || !end) return null;
+    if (!start) return null;
+    // An end inside a deleted paragraph resolves nowhere once its content is dropped ("What the room loads").
     return {
       start,
-      end,
-      deleted: thread.quote !== '' && start.type === end.type && start.index >= end.index,
+      end: end ?? start,
+      deleted:
+        end !== null && thread.quote !== '' && start.type === end.type && start.index >= end.index,
     };
   },
 
