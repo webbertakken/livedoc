@@ -119,6 +119,12 @@ A gesture's cost scales with what it changes and what is on screen, never with t
   not the board. A per-frame pass is never quadratic in the board. A question about a rect wider
   than the board's occupied cells (a long arrow's) asks those cells instead, so its cost never grows
   with how far apart two points are.
+- **A drawing grows in step with its tab.** An export, a snapshot or a thumbnail of four times the
+  content is about four times as large and takes about four times the work, never sixteen. What an
+  arrow or a label asks about the rest of the tab, it asks a tree of boxes (`rect-tree.ts`), whose
+  answer costs what it meets however the boxes lie, and what is written for an arrow is only what
+  its line meets. Lines across the whole of a larger board are longer and pass more boxes, and that
+  much more they write.
 - **Whole-board passes stay linear and run once.** What deliberately looks across the whole board
   (alignment and distribution snapping, the endpoint spread, the arrow label pass) makes one
   linear pass per frame at most, shared by everything that reads it. The endpoint spread works out
