@@ -2060,7 +2060,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone filtered an Explorer list by tab kind (Event Storming boards).',
   'Explorer|Selected|Template':
     'Someone filtered an Explorer list by the template family documents were made from (Retrospective, Kanban).',
-  'Explorer|Selected|MadeBy': 'Someone filtered an Explorer list to the documents an AI made.',
+  'Explorer|Selected|MadeBy':
+    'Someone filtered an Explorer list by whose hand made the documents (You or Generated).',
   'Explorer|Selected|Edited':
     'Someone filtered an Explorer list by when documents were last edited.',
   'Explorer|Selected|People':
@@ -2069,6 +2070,30 @@ export const EXACT: Readonly<Record<string, string>> = {
     "Someone pressed Ctrl F (Cmd F) on an Explorer page, which put the caret in the Explorer's search.",
   'Explorer|Opened|PanelFind':
     "Someone pressed Ctrl F (Cmd F) in the editor's Explorer panel, which opened a find field over the open folder.",
+  'Explorer|Opened|Peek':
+    'Someone opened a large picture of a document over an Explorer list, without leaving the list.',
+  'Explorer|Selected|Design.Classic': 'Someone went back to the Classic design of the Explorer.',
+  'Explorer|Selected|Design.Daybook':
+    'Someone chose the Daybook design of the Explorer, which lists documents by day.',
+  'Explorer|Selected|Design.Columns':
+    'Someone chose the Columns design of the Explorer, which shows folders, documents and a preview side by side.',
+  'Explorer|Selected|Design.Index':
+    'Someone chose the Index design of the Explorer, a search field over one table.',
+  'Explorer|Selected|Design.Lightbox':
+    'Someone chose the Lightbox design of the Explorer, a wall of document pictures.',
+  'Explorer|Selected|Origin.All': 'Someone set an Explorer list back to documents by everyone.',
+  'Explorer|Selected|Origin.ByYou':
+    'Someone narrowed an Explorer list to the documents they made by hand.',
+  'Explorer|Selected|Origin.Generated':
+    'Someone narrowed an Explorer list to the documents a tool made for them.',
+  'Explorer|Selected|Origin.Others':
+    'Someone narrowed an Explorer list to the documents other people own.',
+  'Explorer|Selected|RibbonWeek':
+    "Someone pressed a week on the Daybook's year ribbon to go to the documents of that time.",
+  'Explorer|Changed|WallSize':
+    "Someone made the pictures on the Lightbox's wall larger or smaller.",
+  'Explorer|Used|DropShelf':
+    'Someone picked up a document in an Explorer design with no folders on screen, which raised the shelf to drop it on.',
   'Explorer|Created|Tag':
     'Someone made a tag, a coloured label for grouping their documents, from the tag picker or the Tags page.',
   'Explorer|Added|Tag': 'Someone put one of their tags on a document.',
