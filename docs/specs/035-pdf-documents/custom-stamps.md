@@ -209,14 +209,14 @@ are the matrix's "Stamps" ([Parity matrix](parity-matrix.md#stamps)).
 - `[custom-stamps] created id=<id> bytes=<n>`, `[custom-stamps] refused reason=<refusal> owner=<id>`,
   `[custom-stamps] deleted id=<id>`, `[custom-stamps] picture-missing id=<id> key=<8>` in the api; `[pdf] pictures-missing count=<n> unfit=<n>` in the engine (a bake
   refused `pictures-unavailable`: a picture its marks name not handed in, or not the type it says); `[pdf] custom-stamp-made dynamic=<bool> from=<picture|svg|pdf> bytes=<n>
-  scaled=<bool>`, `[pdf] custom-stamp-failed reason=<unreadable|too_large|too_many|files_full|failed|list>`, `[pdf] custom-stamp-placed held=<bool>`
+scaled=<bool>`, `[pdf] custom-stamp-failed reason=<unreadable|too_large|too_many|files_full|failed|list>`, `[pdf] custom-stamp-placed held=<bool>`
   (false: its picture could not be sent, nothing placed), `[pdf] custom-stamps-read count=<n>`,
   `[pdf] custom-stamp-keep-skipped` (this browser would not keep a made stamp's bytes), `[pdf] stamp-picture-failed
-  key=<8>` (a picture the page or the grid could not read), `[pdf] picture-read-failed key=<8>` (one a bake could not
+key=<8>` (a picture the page or the grid could not read), `[pdf] picture-read-failed key=<8>` (one a bake could not
   read) in the browser.
 - Managing them: `Pdf · Changed · CustomStamp.<Renamed|Moved|CategoryRenamed>`, `Pdf · Deleted ·
-  CustomStamp.<Stamp|Category>`, `UI · Opened · PdfDocumentManageStampsDialog`; `[custom-stamps] category-renamed
-  count=<n>`, `[custom-stamps] category-deleted count=<n>` in the api; `[pdf] custom-stamp-changed what=<name|category|category-name>`,
+CustomStamp.<Stamp|Category>`, `UI · Opened · PdfDocumentManageStampsDialog`; `[custom-stamps] category-renamed
+count=<n>`, `[custom-stamps] category-deleted count=<n>` in the api; `[pdf] custom-stamp-changed what=<name|category|category-name>`,
   `[pdf] custom-stamp-deleted what=<stamp|category> count=<n>`, `[pdf] custom-stamp-change-failed what=<…> reason=<code>`
   in the browser.
 

@@ -118,7 +118,7 @@ A picture is an inline of a paragraph, beside runs, fields and notes
   takes from its line, as LibreOffice reads it. A `scale`, `skewX`, `skewY` or `matrix` step keeps it. OOXML's `rot`
   is read as it is; a flip (`flipH`, `flipV`) keeps it.
 - **Rotation written** as LibreOffice and Word write a turned picture in line: ODF `translate (-w/2 -h/2) rotate (θ)
-  translate (w/2 h/2)` on the frame, θ the counter-clockwise radians; OOXML `rot` on `a:xfrm`, with `wp:effectExtent`
+translate (w/2 h/2)` on the frame, θ the counter-clockwise radians; OOXML `rot` on `a:xfrm`, with `wp:effectExtent`
   holding how far the turned picture's bounds reach past its extent on each side, so its line makes room for them.
 - **Recolour and adjustments read** as LibreOffice reads them, one to one: `bright` 20000 is `draw:luminance` 20%.
   ODF's colour modes `mono` and `watermark`, OOXML's `a:biLevel`, a duotone whose colour is a scheme or preset colour

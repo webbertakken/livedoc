@@ -3,17 +3,26 @@
 // uses copied from the file's blob, shared by every page replaced from the same page; or the picture as an image, one
 // a picture. Its resources are those alone, its annotations stay as they are, and its place in the structure goes. Run
 // on the file the engine shows and on the file a bake writes alike, by page name, so both write the same.
-import { PdfArray, PdfDict, PdfName, PdfNumber, PdfRef, PdfStream, type PDF, type PdfObject } from "@libpdf/core";
-import { ContentFit, type Shown } from "../content-fit";
-import { StampPictureBytes } from "../custom-stamp";
-import type { PageMatrix } from "../engine-contract";
-import type { Box } from "../mark";
-import type { PageContent } from "../page-content";
-import type { PageName } from "../page-name";
-import type { PageTurn } from "../page-reading";
-import { copierFor, plainOf, type Copier } from "./combine-pdfs";
-import { embedPicture } from "./embed-picture";
-import { inherited } from "./inherited";
+import {
+  PdfArray,
+  PdfDict,
+  PdfName,
+  PdfNumber,
+  PdfRef,
+  PdfStream,
+  type PDF,
+  type PdfObject,
+} from '@libpdf/core';
+import { ContentFit, type Shown } from '../content-fit';
+import { StampPictureBytes } from '../custom-stamp';
+import type { PageMatrix } from '../engine-contract';
+import type { Box } from '../mark';
+import type { PageContent } from '../page-content';
+import type { PageName } from '../page-name';
+import type { PageTurn } from '../page-reading';
+import { copierFor, plainOf, type Copier } from './combine-pdfs';
+import { embedPicture } from './embed-picture';
+import { inherited } from './inherited';
 
 /** What writing the replaced pages did, counted for its fingerprint. */
 export type PagesReplaced = {
@@ -26,7 +35,7 @@ export type PagesReplaced = {
 };
 
 /** The name the new content is drawn by, in the page's own resources. */
-const DRAWN = "LdR";
+const DRAWN = 'LdR';
 
 /** A drawable: its object, and the matrix that fits it to a page's box as shown. */
 type Drawable = { readonly ref: PdfRef; readonly fit: (target: Shown) => PageMatrix };
@@ -43,14 +52,19 @@ function boxOf(pdf: PDF, value: PdfObject | undefined): Box | null {
     return number instanceof PdfNumber ? number.value : NaN;
   });
   if (!n.every(Number.isFinite)) return null;
-  return [Math.min(n[0]!, n[2]!), Math.min(n[1]!, n[3]!), Math.max(n[0]!, n[2]!), Math.max(n[1]!, n[3]!)];
+  return [
+    Math.min(n[0]!, n[2]!),
+    Math.min(n[1]!, n[3]!),
+    Math.max(n[0]!, n[2]!),
+    Math.max(n[1]!, n[3]!),
+  ];
 }
 
 /** A page as it is shown: its crop box cut to its sheet, and its turn, each inherited or not. */
 function shownOf(pdf: PDF, page: PdfDict): Shown | null {
-  const media = boxOf(pdf, inherited(pdf, page, "MediaBox"));
+  const media = boxOf(pdf, inherited(pdf, page, 'MediaBox'));
   if (!media) return null;
-  const crop = boxOf(pdf, inherited(pdf, page, "CropBox")) ?? media;
+  const crop = boxOf(pdf, inherited(pdf, page, 'CropBox')) ?? media;
   const box: Box = [
     Math.max(crop[0], media[0]),
     Math.max(crop[1], media[1]),
@@ -58,7 +72,7 @@ function shownOf(pdf: PDF, page: PdfDict): Shown | null {
     Math.min(crop[3], media[3]),
   ];
   if (box[2] <= box[0] || box[3] <= box[1]) return null;
-  const rotate = direct(pdf, inherited(pdf, page, "Rotate"));
+  const rotate = direct(pdf, inherited(pdf, page, 'Rotate'));
   const quarter = rotate instanceof PdfNumber ? ((Math.round(rotate.value / 90) % 4) + 4) % 4 : 0;
   return { box, turn: (quarter * 90) as PageTurn };
 }
@@ -70,17 +84,19 @@ function shownOf(pdf: PDF, page: PdfDict): Shown | null {
 function formOf(plain: PDF, page: PdfDict, pdf: PDF, copier: Copier): Drawable | null {
   const shown = shownOf(plain, page);
   if (!shown) return null;
-  const contents = direct(plain, page.get("Contents"));
-  const streams = (contents instanceof PdfArray ? contents.toArray() : [contents]).flatMap((part) => {
-    const stream = direct(plain, part);
-    return stream instanceof PdfStream ? [stream] : [];
-  });
+  const contents = direct(plain, page.get('Contents'));
+  const streams = (contents instanceof PdfArray ? contents.toArray() : [contents]).flatMap(
+    (part) => {
+      const stream = direct(plain, part);
+      return stream instanceof PdfStream ? [stream] : [];
+    },
+  );
   const form = new PdfDict();
   let data: Uint8Array;
   if (streams.length === 1) {
     // One stream: its bytes as they are, with how they are packed.
     data = streams[0]!.data;
-    for (const key of ["Filter", "DecodeParms"]) {
+    for (const key of ['Filter', 'DecodeParms']) {
       const value = streams[0]!.get(key);
       if (value !== undefined) form.set(key, copier.copyValue(value));
     }
@@ -95,31 +111,35 @@ function formOf(plain: PDF, page: PdfDict, pdf: PDF, copier: Copier): Drawable |
       at += part.length + 1;
     }
   }
-  form.set("Type", PdfName.of("XObject"));
-  form.set("Subtype", PdfName.of("Form"));
-  form.set("BBox", new PdfArray(shown.box.map((n) => PdfNumber.of(n))));
-  const resources = inherited(plain, page, "Resources");
-  form.set("Resources", resources === undefined ? new PdfDict() : copier.copyValue(resources));
-  const group = page.get("Group");
-  if (group !== undefined) form.set("Group", copier.copyValue(group));
+  form.set('Type', PdfName.of('XObject'));
+  form.set('Subtype', PdfName.of('Form'));
+  form.set('BBox', new PdfArray(shown.box.map((n) => PdfNumber.of(n))));
+  const resources = inherited(plain, page, 'Resources');
+  form.set('Resources', resources === undefined ? new PdfDict() : copier.copyValue(resources));
+  const group = page.get('Group');
+  if (group !== undefined) form.set('Group', copier.copyValue(group));
   const ref = pdf.register(new PdfStream(form, data));
   return { ref, fit: (target) => ContentFit.matrix(shown, target) };
 }
 
 /** A matrix as `cm` takes it: each number short, the same in every reader. */
-const operands = (matrix: PageMatrix): string => matrix.map((n) => Number(n.toFixed(6)).toString()).join(" ");
+const operands = (matrix: PageMatrix): string =>
+  matrix.map((n) => Number(n.toFixed(6)).toString()).join(' ');
 
 /** The page's content made the drawable, fitted to `target`; its old resources and structure let go. */
 function drawOnto(pdf: PDF, page: PdfDict, drawable: Drawable, target: Shown): void {
   const drawing = `q ${operands(drawable.fit(target))} cm /${DRAWN} Do Q\n`;
-  page.set("Contents", pdf.register(new PdfStream(new PdfDict(), new TextEncoder().encode(drawing))));
+  page.set(
+    'Contents',
+    pdf.register(new PdfStream(new PdfDict(), new TextEncoder().encode(drawing))),
+  );
   const xObjects = new PdfDict();
   xObjects.set(DRAWN, drawable.ref);
   const resources = new PdfDict();
-  resources.set("XObject", xObjects);
-  page.set("Resources", resources);
-  page.delete("StructParents");
-  page.delete("Thumb");
+  resources.set('XObject', xObjects);
+  page.set('Resources', resources);
+  page.delete('StructParents');
+  page.delete('Thumb');
 }
 
 /**
@@ -132,14 +152,17 @@ export async function replacePages(
   replaced: ReadonlyMap<PageName, PageContent>,
   files: ReadonlyMap<string, Uint8Array>,
 ): Promise<PagesReplaced> {
-  const named = [...replaced].filter(([name]) => refs.has(name)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const named = [...replaced]
+    .filter(([name]) => refs.has(name))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   // Each page of a file, and each picture, made drawable once.
   const drawables = new Map<string, Drawable | null>();
   const filesDrawn = new Set<string>();
   const picturesDrawn = new Set<string>();
   const byFile = new Map<string, Set<number>>();
   for (const [, content] of named)
-    if ("file" in content) byFile.set(content.file, (byFile.get(content.file) ?? new Set()).add(content.index));
+    if ('file' in content)
+      byFile.set(content.file, (byFile.get(content.file) ?? new Set()).add(content.index));
   for (const [file, indexes] of byFile) {
     const bytes = files.get(file);
     const pages = [...indexes].sort((a, b) => a - b);
@@ -156,7 +179,7 @@ export async function replacePages(
   let lost = 0;
   for (const [name, content] of named) {
     let drawable: Drawable | null | undefined;
-    if ("file" in content) drawable = drawables.get(`${content.file} ${content.index}`);
+    if ('file' in content) drawable = drawables.get(`${content.file} ${content.index}`);
     else {
       const { picture } = content;
       if (!drawables.has(picture.key)) {
@@ -176,7 +199,7 @@ export async function replacePages(
       continue;
     }
     drawOnto(pdf, page, drawable, content);
-    if ("file" in content) filesDrawn.add(content.file);
+    if ('file' in content) filesDrawn.add(content.file);
     else picturesDrawn.add(content.picture.key);
     count += 1;
   }

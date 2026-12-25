@@ -4,9 +4,9 @@
 // drawn, and are written anew without what else they held: JFIF's density, the colour profile, Adobe's colour
 // transform. Which way up a camera noted that it lies goes too: whoever can draw turns the pixels first
 // (`jpegOrientation`), so a stored picture stands as it is seen in every file it goes on in.
-import { asciiBytes, joined, tag, u16be, u16beBytes } from "../image-bytes";
-import { orientationOf, UPRIGHT } from "./exif-orientation";
-import { colourProfileOnly } from "./icc-profile";
+import { asciiBytes, joined, tag, u16be, u16beBytes } from '../image-bytes';
+import { orientationOf, UPRIGHT } from './exif-orientation';
+import { colourProfileOnly } from './icc-profile';
 
 const SOI = 0xd8;
 const EOI = 0xd9;
@@ -26,8 +26,8 @@ const isRestart = (code: number): boolean => code >= 0xd0 && code <= 0xd7;
 /** The first code that names a segment; what lies below it is no marker of a picture. */
 const FIRST_SEGMENT = 0xc0;
 
-const EXIF = "Exif\0\0";
-const ICC = "ICC_PROFILE\0";
+const EXIF = 'Exif\0\0';
+const ICC = 'ICC_PROFILE\0';
 /** The profile's name, its part's number and how many there are. */
 const ICC_HEAD_BYTES = ICC.length + 2;
 /** The most a segment holds besides its two bytes of length. */
@@ -63,10 +63,10 @@ type Found = {
 };
 
 function keepSaid(found: Found, marker: number, data: Uint8Array): void {
-  if (marker === APP0 && tag(data, 0, "JFIF\0") && data.length >= 12) found.jfif ??= data;
+  if (marker === APP0 && tag(data, 0, 'JFIF\0') && data.length >= 12) found.jfif ??= data;
   else if (marker === APP1 && tag(data, 0, EXIF)) found.exif ??= data.subarray(EXIF.length);
   else if (marker === APP2 && tag(data, 0, ICC)) found.profile.push(data);
-  else if (marker === APP14 && tag(data, 0, "Adobe") && data.length >= 12) found.adobe ??= data;
+  else if (marker === APP14 && tag(data, 0, 'Adobe') && data.length >= 12) found.adobe ??= data;
 }
 
 /** The picture's parts up to its end; null where what stands before its first scan cannot be read. */
@@ -103,14 +103,19 @@ function readPicture(bytes: Uint8Array): Found | null {
 /** The colour profile's parts put together, stripped, and cut into segments again; none where a part is missing. */
 function profileSegments(parts: readonly Uint8Array[]): Uint8Array[] {
   const ordered = [...parts].sort((a, b) => a[ICC.length]! - b[ICC.length]!);
-  const whole = ordered.every((part, n) => part[ICC.length] === n + 1 && part[ICC.length + 1] === parts.length);
+  const whole = ordered.every(
+    (part, n) => part[ICC.length] === n + 1 && part[ICC.length + 1] === parts.length,
+  );
   if (!whole) return [];
   const profile = colourProfileOnly(joined(ordered.map((part) => part.subarray(ICC_HEAD_BYTES))));
   if (!profile) return [];
   const most = SEGMENT_BYTES - ICC_HEAD_BYTES;
   const count = Math.ceil(profile.length / most);
   return Array.from({ length: count }, (_, n) =>
-    segment(APP2, joined([asciiBytes(ICC), [n + 1, count], profile.subarray(n * most, (n + 1) * most)])),
+    segment(
+      APP2,
+      joined([asciiBytes(ICC), [n + 1, count], profile.subarray(n * most, (n + 1) * most)]),
+    ),
   );
 }
 

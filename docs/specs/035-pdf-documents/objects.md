@@ -512,7 +512,7 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
 ## Telemetry and observability
 
 - `Pdf · Added · <Picture|Shape|Link>`, `Pdf · Changed · Object.<Moved|Resized|Rotated|Flipped|Cropped|Restyled|
-  Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
+Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
   `Pdf · Exported · Picture`. Never an address or a description.
 - A link is counted by where it goes `(default)`: `Pdf · Added · Link.<Page|Address|Document>`, and
   `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed,
@@ -530,7 +530,7 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|colours|readback>`, `[pdf] picture-added bytes=<n>
-  type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
+type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
   `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
   `[pdf] link-address-refused reason=<scheme|length|place>`, `[pdf] link-added page=<n> to=<page|place|address|document>`,

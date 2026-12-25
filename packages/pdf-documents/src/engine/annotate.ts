@@ -17,7 +17,7 @@ import {
   type PDFPage,
   type PDFTextMarkupAnnotation,
   type TextMarkupAnnotationOptions,
-} from "@libpdf/core";
+} from '@libpdf/core';
 import {
   Mark,
   type AreaMark,
@@ -36,17 +36,17 @@ import {
   type TextAlign,
   type TextMarkKind,
   type TypedMark,
-} from "../mark";
-import { MarkDrawing } from "../mark-drawing";
-import { NOTE_FILE_NAMES } from "../note-glyphs";
-import { MarkWords } from "../mark-words";
-import type { PageMatrix } from "../engine-contract";
-import { CustomStamp } from "../custom-stamp";
-import { Stamps } from "../stamps";
-import { StampLayout } from "../stamp-layout";
-import { MarkTurn } from "../mark-turn";
-import { PageView } from "../page-view";
-import { AREA_HIGHLIGHT_KEY, COMB_STYLE, LOCKED, PINNED_FILE_KEY } from "./annotation-entries";
+} from '../mark';
+import { MarkDrawing } from '../mark-drawing';
+import { NOTE_FILE_NAMES } from '../note-glyphs';
+import { MarkWords } from '../mark-words';
+import type { PageMatrix } from '../engine-contract';
+import { CustomStamp } from '../custom-stamp';
+import { Stamps } from '../stamps';
+import { StampLayout } from '../stamp-layout';
+import { MarkTurn } from '../mark-turn';
+import { PageView } from '../page-view';
+import { AREA_HIGHLIGHT_KEY, COMB_STYLE, LOCKED, PINNED_FILE_KEY } from './annotation-entries';
 import {
   APPEARANCE_BOLD_FONT,
   APPEARANCE_FONT,
@@ -57,11 +57,11 @@ import {
   num,
   type Appearance,
   type RunSetter,
-} from "./appearance";
-import { embedPicture } from "./embed-picture";
-import type { EmbeddedFaces } from "./embedded-faces";
-import { redactionDict } from "./redaction-annotation";
-import { appliedAppearance } from "./redaction-applied";
+} from './appearance';
+import { embedPicture } from './embed-picture';
+import type { EmbeddedFaces } from './embedded-faces';
+import { redactionDict } from './redaction-annotation';
+import { appliedAppearance } from './redaction-applied';
 
 /** How a bake writes words in the mark faces: its typesetter, and the faces it embeds (marks.md "In the file"). */
 export type MarkFaceWriting = { readonly setter: RunSetter; readonly faces: EmbeddedFaces };
@@ -77,7 +77,7 @@ export type MarkWriting = {
  * upright.
  */
 function rotateOf(dict: PdfDict, turn: number | undefined): void {
-  if (turn) dict.set("Rotate", PdfNumber.of(turn));
+  if (turn) dict.set('Rotate', PdfNumber.of(turn));
 }
 
 /** The annotation flag that prints it (marks.md "In the file": the print flag set). */
@@ -89,7 +89,10 @@ const ANNOTATE_TEXT = {
   underline: (page, look) => page.addUnderlineAnnotation(look),
   strikeout: (page, look) => page.addStrikeOutAnnotation(look),
   squiggly: (page, look) => page.addSquigglyAnnotation(look),
-} satisfies Record<TextMarkKind, (page: PDFPage, look: TextMarkupAnnotationOptions) => PDFTextMarkupAnnotation>;
+} satisfies Record<
+  TextMarkKind,
+  (page: PDFPage, look: TextMarkupAnnotationOptions) => PDFTextMarkupAnnotation
+>;
 
 // A stroke's flat x, y pairs as the writer's points.
 const pathOf = (stroke: Stroke) =>
@@ -107,9 +110,9 @@ const rectOf = ([left, bottom, right, top]: Box) => ({
 
 /** `dict`, an annotation written here, added to its page's list. */
 function listed(pdf: PDF, page: PDFPage, dict: PdfDict): PdfDict {
-  const list = page.dict.getArray("Annots");
+  const list = page.dict.getArray('Annots');
   if (list) list.push(pdf.register(dict));
-  else page.dict.set("Annots", PdfArray.of(pdf.register(dict)));
+  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
   return dict;
 }
 
@@ -136,7 +139,7 @@ const pictureDrawn = ([left, bottom, right, top]: Box): string =>
   `q ${right - left} 0 0 ${top - bottom} ${left} ${bottom} cm /${PICTURE} Do Q`;
 
 /** Each font an appearance names, as the standard's own face it is. */
-const FACES = { [APPEARANCE_FONT]: "Helvetica", [APPEARANCE_BOLD_FONT]: "Helvetica-Bold" } as const;
+const FACES = { [APPEARANCE_FONT]: 'Helvetica', [APPEARANCE_BOLD_FONT]: 'Helvetica-Bold' } as const;
 
 /** An appearance as the stream an annotation's `AP` names: its box, its graphics state, the fonts it sets words in. */
 export function streamOf(
@@ -147,14 +150,14 @@ export function streamOf(
   picture: AppearancePicture | null = null,
 ): PdfDict {
   const resources = new PdfDict();
-  if (picture) resources.set("XObject", PdfDict.of({ [PICTURE]: picture.ref }));
+  if (picture) resources.set('XObject', PdfDict.of({ [PICTURE]: picture.ref }));
   const standard = appearance.fonts.map((font): [string, PdfObject] => [
     font,
     PdfDict.of({
-      Type: PdfName.of("Font"),
-      Subtype: PdfName.of("Type1"),
+      Type: PdfName.of('Font'),
+      Subtype: PdfName.of('Type1'),
       BaseFont: PdfName.of(FACES[font]),
-      Encoding: PdfName.of("WinAnsiEncoding"),
+      Encoding: PdfName.of('WinAnsiEncoding'),
     }),
   ]);
   // An appearance names a mark face only where the bake gave it a typesetter (appearanceOf asks for one).
@@ -163,28 +166,30 @@ export function streamOf(
     writing!.faces.use(face, glyphs),
   ]);
   if (standard.length + faces.length > 0)
-    resources.set("Font", PdfDict.of(Object.fromEntries([...standard, ...faces])));
+    resources.set('Font', PdfDict.of(Object.fromEntries([...standard, ...faces])));
   if (appearance.opacity !== null || appearance.multiplies)
     resources.set(
-      "ExtGState",
+      'ExtGState',
       PdfDict.of({
         [APPEARANCE_STATE]: PdfDict.of({
-          Type: PdfName.of("ExtGState"),
+          Type: PdfName.of('ExtGState'),
           CA: PdfNumber.of(appearance.opacity ?? 1),
           ca: PdfNumber.of(appearance.opacity ?? 1),
-          ...(appearance.multiplies ? { BM: PdfName.of("Multiply") } : {}),
+          ...(appearance.multiplies ? { BM: PdfName.of('Multiply') } : {}),
         }),
       }),
     );
   const stream = PdfStream.fromDict(
     {
-      Type: PdfName.of("XObject"),
-      Subtype: PdfName.of("Form"),
+      Type: PdfName.of('XObject'),
+      Subtype: PdfName.of('Form'),
       BBox: boxArray(appearance.box),
       Resources: resources,
       ...(matrix ? { Matrix: new PdfArray(matrix.map((n) => PdfNumber.of(n))) } : {}),
     },
-    new TextEncoder().encode(picture ? `${pictureDrawn(picture.box)}\n${appearance.content}` : appearance.content),
+    new TextEncoder().encode(
+      picture ? `${pictureDrawn(picture.box)}\n${appearance.content}` : appearance.content,
+    ),
   );
   return PdfDict.of({ N: pdf.register(stream) });
 }
@@ -193,15 +198,20 @@ export function streamOf(
 function styleOf(annotation: PdfDict, mark: DrawingMark | LineMark | ShapeMark | PolyMark): void {
   if (mark.lineStyle)
     annotation.set(
-      "BS",
+      'BS',
       PdfDict.of({
         W: PdfNumber.of(mark.width),
-        S: PdfName.of("D"),
-        D: new PdfArray(MarkDrawing.pattern(mark.lineStyle, mark.width).map((n) => PdfNumber.of(n))),
+        S: PdfName.of('D'),
+        D: new PdfArray(
+          MarkDrawing.pattern(mark.lineStyle, mark.width).map((n) => PdfNumber.of(n)),
+        ),
       }),
     );
-  if ("fill" in mark && mark.fill)
-    annotation.set("IC", new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.fill!, at)))));
+  if ('fill' in mark && mark.fill)
+    annotation.set(
+      'IC',
+      new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.fill!, at)))),
+    );
 }
 
 /**
@@ -211,26 +221,32 @@ function styleOf(annotation: PdfDict, mark: DrawingMark | LineMark | ShapeMark |
  */
 function drawAppearance(pdf: PDF, annotation: PdfDict, mark: LineMark | ShapeMark): void {
   const appearance = appearanceOf(MarkDrawing.of(mark), mark);
-  if ("line" in mark) {
-    annotation.set("AP", streamOf(pdf, appearance));
-    annotation.set("Rect", boxArray(appearance.box));
+  if ('line' in mark) {
+    annotation.set('AP', streamOf(pdf, appearance));
+    annotation.set('Rect', boxArray(appearance.box));
     return;
   }
   // A Rectangle's and an Ellipse's `Rect` is the box grown by half the line: the readers that draw their own draw it
   // inside it.
-  annotation.set("AP", streamOf(pdf, appearance, null, MarkTurn.matrix({ rect: mark.rect, turn: mark.turn })));
+  annotation.set(
+    'AP',
+    streamOf(pdf, appearance, null, MarkTurn.matrix({ rect: mark.rect, turn: mark.turn })),
+  );
   if (!mark.turn) return;
   const half = mark.width / 2;
   const [left, bottom, right, top] = mark.rect;
   annotation.set(
-    "Rect",
+    'Rect',
     boxArray(MarkTurn.shownBox([left - half, bottom - half, right + half, top + half], mark.turn)),
   );
   rotateOf(annotation, mark.turn);
 }
 
 /** An alignment as the file's `Q` holds it: the standard has no justified, so that rides `DS` beside a 0. */
-const FILE_ALIGNS = { left: 0, centre: 1, right: 2, justified: 0 } as const satisfies Record<TextAlign, number>;
+const FILE_ALIGNS = { left: 0, centre: 1, right: 2, justified: 0 } as const satisfies Record<
+  TextAlign,
+  number
+>;
 
 /**
  * A Text's or a Callout's default style, `DS`: a chosen font's family, and Justified, which `Q` cannot hold; null
@@ -238,13 +254,13 @@ const FILE_ALIGNS = { left: 0, centre: 1, right: 2, justified: 0 } as const sati
  */
 function defaultStyleOf(mark: TypedMark): string | null {
   const { font, align } = mark;
-  const comb = mark.kind === "text" ? mark.comb : undefined;
+  const comb = mark.kind === 'text' ? mark.comb : undefined;
   const parts = [
     ...(font ? [`font-family:'${font}'`] : []),
-    ...(align === "justified" ? ["text-align:justify"] : []),
+    ...(align === 'justified' ? ['text-align:justify'] : []),
     ...(comb ? [`${COMB_STYLE}:${num(comb, 4)}pt`] : []),
   ];
-  return parts.length > 0 ? parts.join("; ") : null;
+  return parts.length > 0 ? parts.join('; ') : null;
 }
 
 /**
@@ -254,31 +270,36 @@ function defaultStyleOf(mark: TypedMark): string | null {
  * drawn upright in its own frame about its box's middle, its angle its `Rotate` and its appearance's `Matrix`, `Rect`
  * what it draws as it shows and a Callout's `RD` its box as it shows within that.
  */
-function annotateTyped(pdf: PDF, page: PDFPage, mark: TypedMark, writing: MarkFaceWriting | null): PdfDict {
+function annotateTyped(
+  pdf: PDF,
+  page: PDFPage,
+  mark: TypedMark,
+  writing: MarkFaceWriting | null,
+): PdfDict {
   const appearance = appearanceOf(MarkDrawing.of(mark), mark, MarkWords.of(mark), writing?.setter);
   const turned = MarkTurn.matrix(mark);
   const shown = turned ? boundsThrough(appearance.box, turned) : appearance.box;
   const dict = PdfDict.of({
-    Type: PdfName.of("Annot"),
-    Subtype: PdfName.of("FreeText"),
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of('FreeText'),
     Rect: boxArray(shown),
     Contents: PdfString.fromString(mark.words),
     DA: PdfString.fromString(defaultAppearanceOf(mark.size, mark.colour)),
     F: PdfNumber.of(PRINT),
-    BS: PdfDict.of({ W: PdfNumber.of(mark.kind === "callout" ? 1 : 0) }),
+    BS: PdfDict.of({ W: PdfNumber.of(mark.kind === 'callout' ? 1 : 0) }),
     AP: streamOf(pdf, appearance, writing, turned),
   });
   rotateOf(dict, mark.turn);
-  if (mark.align) dict.set("Q", PdfNumber.of(FILE_ALIGNS[mark.align]));
+  if (mark.align) dict.set('Q', PdfNumber.of(FILE_ALIGNS[mark.align]));
   const style = defaultStyleOf(mark);
-  if (style) dict.set("DS", PdfString.fromString(style));
-  if (mark.kind === "callout") {
+  if (style) dict.set('DS', PdfString.fromString(style));
+  if (mark.kind === 'callout') {
     const [left, bottom, right, top] = shown;
     const [boxLeft, boxBottom, boxRight, boxTop] = MarkTurn.shownBox(mark.rect, mark.turn);
-    dict.set("IT", PdfName.of("FreeTextCallout"));
-    dict.set("CL", new PdfArray(mark.callout.map((n) => PdfNumber.of(n))));
-    dict.set("LE", PdfName.of("OpenArrow"));
-    dict.set("RD", boxArray([boxLeft - left, boxBottom - bottom, right - boxRight, top - boxTop]));
+    dict.set('IT', PdfName.of('FreeTextCallout'));
+    dict.set('CL', new PdfArray(mark.callout.map((n) => PdfNumber.of(n))));
+    dict.set('LE', PdfName.of('OpenArrow'));
+    dict.set('RD', boxArray([boxLeft - left, boxBottom - bottom, right - boxRight, top - boxTop]));
   }
   return listed(pdf, page, dict);
 }
@@ -288,17 +309,25 @@ function annotateTyped(pdf: PDF, page: PDFPage, mark: TypedMark, writing: MarkFa
  * `Contents` its words a line each, its appearance LiveDoc's style, `Rect` that appearance's box. A turned one is drawn
  * upright, its turn the appearance's `Matrix` and its `Rotate`, `Rect` the box as it shows (marks.md "In the file").
  */
-function annotateStamp(pdf: PDF, page: PDFPage, mark: StampMark, writing: MarkFaceWriting | null): PdfDict {
+function annotateStamp(
+  pdf: PDF,
+  page: PDFPage,
+  mark: StampMark,
+  writing: MarkFaceWriting | null,
+): PdfDict {
   const appearance = appearanceOf(MarkDrawing.of(mark), mark, MarkWords.of(mark), writing?.setter);
   const shown = MarkTurn.shownBox(appearance.box, mark.turn);
   const dict = page.addStampAnnotation({
     rect: rectOf(shown),
     name: Stamps.of(mark.stamp)?.fileName ?? mark.stamp,
-    contents: mark.lines.join("\n"),
+    contents: mark.lines.join('\n'),
   }).dict;
-  dict.set("AP", streamOf(pdf, appearance, writing, MarkTurn.matrix({ rect: appearance.box, turn: mark.turn })));
+  dict.set(
+    'AP',
+    streamOf(pdf, appearance, writing, MarkTurn.matrix({ rect: appearance.box, turn: mark.turn })),
+  );
   rotateOf(dict, mark.turn);
-  dict.set("C", new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))));
+  dict.set('C', new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))));
   return dict;
 }
 
@@ -309,12 +338,15 @@ function annotateStamp(pdf: PDF, page: PDFPage, mark: StampMark, writing: MarkFa
 function annotateNote(pdf: PDF, page: PDFPage, mark: NoteMark): PdfDict {
   const dict = page.addTextAnnotation({
     rect: rectOf(mark.rect),
-    icon: NOTE_FILE_NAMES[mark.glyph ?? "comment"],
+    icon: NOTE_FILE_NAMES[mark.glyph ?? 'comment'],
   }).dict;
-  dict.set("AP", streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)));
-  dict.set("Rect", boxArray(Mark.shownBox(mark)));
+  dict.set(
+    'AP',
+    streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
+  );
+  dict.set('Rect', boxArray(Mark.shownBox(mark)));
   rotateOf(dict, mark.turn);
-  dict.set("C", new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))));
+  dict.set('C', new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))));
   return dict;
 }
 
@@ -337,7 +369,7 @@ function annotatePictureStamp(
   const dict = page.addStampAnnotation({
     rect: rectOf(Mark.shownBox(mark)),
     name: CustomStamp.fileName(mark.stamp),
-    contents: mark.lines.join("\n"),
+    contents: mark.lines.join('\n'),
   }).dict;
   const pictured = StampLayout.pictured({ ...mark, picture: mark.picture! });
   const words = MarkWords.pictured(mark);
@@ -347,7 +379,7 @@ function annotatePictureStamp(
     box: mark.rect,
   };
   dict.set(
-    "AP",
+    'AP',
     streamOf(pdf, appearance, writing, MarkTurn.matrix(mark), {
       ref: image.ref,
       box: pictured.picture,
@@ -358,11 +390,16 @@ function annotatePictureStamp(
 }
 
 /** The name a custom stamp's appearance gives its picture. */
-const PICTURE = "Im0";
+const PICTURE = 'Im0';
 
 /** A Drawing's `Ink`; a styled one drawn as the page shows it, its `Rect` its appearance's box, since a reader draws
  *  an `Ink` of its own solid. */
-function annotateDrawing(pdf: PDF, page: PDFPage, mark: DrawingMark, color: ReturnType<typeof rgb>): PdfDict {
+function annotateDrawing(
+  pdf: PDF,
+  page: PDFPage,
+  mark: DrawingMark,
+  color: ReturnType<typeof rgb>,
+): PdfDict {
   const annotation = page.addInkAnnotation({
     paths: mark.strokes.map(pathOf),
     color,
@@ -370,17 +407,22 @@ function annotateDrawing(pdf: PDF, page: PDFPage, mark: DrawingMark, color: Retu
   }).dict;
   if (!mark.lineStyle) return annotation;
   const appearance = appearanceOf(MarkDrawing.of(mark), mark);
-  annotation.set("AP", streamOf(pdf, appearance));
-  annotation.set("Rect", boxArray(appearance.box));
+  annotation.set('AP', streamOf(pdf, appearance));
+  annotation.set('Rect', boxArray(appearance.box));
   styleOf(annotation, mark);
   return annotation;
 }
 
 /** A Line's, an Arrow's, a Rectangle's or an Ellipse's annotation, drawn as the page shows it. */
-function annotateDragged(pdf: PDF, page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<typeof rgb>): PdfDict {
+function annotateDragged(
+  pdf: PDF,
+  page: PDFPage,
+  mark: LineMark | ShapeMark,
+  color: ReturnType<typeof rgb>,
+): PdfDict {
   const annotation = subtypeOf(page, mark, color).dict;
   // An Arrow is a Line with the standard's intent for one, so it reads back as an Arrow whatever its end.
-  if (mark.kind === "arrow") annotation.set("IT", PdfName.of("LineArrow"));
+  if (mark.kind === 'arrow') annotation.set('IT', PdfName.of('LineArrow'));
   drawAppearance(pdf, annotation, mark);
   styleOf(annotation, mark);
   return annotation;
@@ -393,8 +435,8 @@ function annotateDragged(pdf: PDF, page: PDFPage, mark: LineMark | ShapeMark, co
 function annotateArea(pdf: PDF, page: PDFPage, mark: AreaMark): PdfDict {
   const colour = [1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)));
   const dict = PdfDict.of({
-    Type: PdfName.of("Annot"),
-    Subtype: PdfName.of("Square"),
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of('Square'),
     Rect: boxArray(mark.rect),
     C: new PdfArray(colour),
     IC: new PdfArray(colour),
@@ -414,8 +456,8 @@ function annotateArea(pdf: PDF, page: PDFPage, mark: AreaMark): PdfDict {
 function annotatePoly(pdf: PDF, page: PDFPage, mark: PolyMark): PdfDict {
   const appearance = appearanceOf(MarkDrawing.of(mark), mark);
   const dict = PdfDict.of({
-    Type: PdfName.of("Annot"),
-    Subtype: PdfName.of(mark.kind === "polyline" ? "PolyLine" : "Polygon"),
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of(mark.kind === 'polyline' ? 'PolyLine' : 'Polygon'),
     Rect: boxArray(appearance.box),
     Vertices: new PdfArray(mark.corners.map((n) => PdfNumber.of(n))),
     C: new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))),
@@ -423,8 +465,9 @@ function annotatePoly(pdf: PDF, page: PDFPage, mark: PolyMark): PdfDict {
     BS: PdfDict.of({ W: PdfNumber.of(mark.width) }),
     AP: streamOf(pdf, appearance),
   });
-  if (mark.kind === "cloud") dict.set("BE", PdfDict.of({ S: PdfName.of("C"), I: PdfNumber.of(1) }));
-  if (mark.lineEnd) dict.set("LE", new PdfArray([PdfName.of("None"), PdfName.of(FILE_ENDS[mark.lineEnd])]));
+  if (mark.kind === 'cloud') dict.set('BE', PdfDict.of({ S: PdfName.of('C'), I: PdfNumber.of(1) }));
+  if (mark.lineEnd)
+    dict.set('LE', new PdfArray([PdfName.of('None'), PdfName.of(FILE_ENDS[mark.lineEnd])]));
   styleOf(dict, mark);
   return listed(pdf, page, dict);
 }
@@ -436,10 +479,10 @@ function annotatePoly(pdf: PDF, page: PDFPage, mark: PolyMark): PdfDict {
  */
 function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
   const dict = PdfDict.of({
-    Type: PdfName.of("Annot"),
-    Subtype: PdfName.of("Caret"),
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of('Caret'),
     Rect: boxArray(Mark.shownBox(mark)),
-    Sy: PdfName.of("None"),
+    Sy: PdfName.of('None'),
     C: new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))),
     F: PdfNumber.of(PRINT),
     AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
@@ -452,12 +495,17 @@ function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
  * A redaction mark's `Redact` (redaction-and-protection.md "A redaction mark"), its appearance its outline and its
  * `RO` its look when applied, where it draws any.
  */
-function annotateRedaction(pdf: PDF, page: PDFPage, mark: RedactionMark, writing: MarkFaceWriting | null): PdfDict {
+function annotateRedaction(
+  pdf: PDF,
+  page: PDFPage,
+  mark: RedactionMark,
+  writing: MarkFaceWriting | null,
+): PdfDict {
   const dict = redactionDict(mark);
-  dict.set("AP", streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)));
+  dict.set('AP', streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)));
   const applied = appliedAppearance(mark, writing?.setter ?? null);
-  const overlay = applied ? streamOf(pdf, applied, writing).get("N") : undefined;
-  if (overlay) dict.set("RO", overlay);
+  const overlay = applied ? streamOf(pdf, applied, writing).get('N') : undefined;
+  if (overlay) dict.set('RO', overlay);
   return listed(pdf, page, dict);
 }
 
@@ -471,21 +519,21 @@ function annotatePinned(pdf: PDF, page: PDFPage, mark: PinnedFileMark, bytes: Ui
   const { file } = mark;
   const embedded = PdfStream.fromDict(
     {
-      Type: PdfName.of("EmbeddedFile"),
+      Type: PdfName.of('EmbeddedFile'),
       ...(file.type ? { Subtype: PdfName.of(file.type) } : {}),
       Params: PdfDict.of({ Size: PdfNumber.of(bytes.byteLength) }),
     },
     bytes,
   );
   const dict = PdfDict.of({
-    Type: PdfName.of("Annot"),
-    Subtype: PdfName.of("FileAttachment"),
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of('FileAttachment'),
     Rect: boxArray(Mark.shownBox(mark)),
-    Name: PdfName.of("Paperclip"),
+    Name: PdfName.of('Paperclip'),
     C: new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))),
     F: PdfNumber.of(PRINT),
     FS: PdfDict.of({
-      Type: PdfName.of("Filespec"),
+      Type: PdfName.of('Filespec'),
       F: PdfString.fromString(file.name),
       UF: PdfString.fromString(file.name),
       EF: PdfDict.of({ F: pdf.register(embedded) }),
@@ -499,18 +547,18 @@ function annotatePinned(pdf: PDF, page: PDFPage, mark: PinnedFileMark, bytes: Ui
 
 /** Each line end as the standard's `LE` names it. */
 const FILE_ENDS = {
-  none: "None",
-  arrow: "ClosedArrow",
-  "open-arrow": "OpenArrow",
-  circle: "Circle",
-  square: "Square",
-  diamond: "Diamond",
-  bar: "Butt",
+  none: 'None',
+  arrow: 'ClosedArrow',
+  'open-arrow': 'OpenArrow',
+  circle: 'Circle',
+  square: 'Square',
+  diamond: 'Diamond',
+  bar: 'Butt',
 } as const satisfies Readonly<Record<LineEnd, string>>;
 
 /** The annotation as the standard's own subtype for its kind. */
 function subtypeOf(page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<typeof rgb>) {
-  if ("line" in mark) {
+  if ('line' in mark) {
     const [x1, y1, x2, y2] = mark.line;
     const end = mark.lineEnd ?? Mark.firstEnd(mark.kind);
     return page.addLineAnnotation({
@@ -518,7 +566,7 @@ function subtypeOf(page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<
       end: { x: x2, y: y2 },
       color,
       width: mark.width,
-      ...(end === "none" ? {} : { startStyle: "None", endStyle: FILE_ENDS[end] }),
+      ...(end === 'none' ? {} : { startStyle: 'None', endStyle: FILE_ENDS[end] }),
     });
   }
   const half = mark.width / 2;
@@ -528,7 +576,9 @@ function subtypeOf(page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<
     color,
     borderWidth: mark.width,
   };
-  return mark.kind === "rectangle" ? page.addSquareAnnotation(look) : page.addCircleAnnotation(look);
+  return mark.kind === 'rectangle'
+    ? page.addSquareAnnotation(look)
+    : page.addCircleAnnotation(look);
 }
 
 /**
@@ -541,7 +591,11 @@ export function annotate(
   mark: Mark,
   { writing, pictures }: MarkWriting = { writing: null, pictures: new Map() },
 ): PdfDict {
-  const color = rgb(channelOf(mark.colour, 1), channelOf(mark.colour, 3), channelOf(mark.colour, 5));
+  const color = rgb(
+    channelOf(mark.colour, 1),
+    channelOf(mark.colour, 3),
+    channelOf(mark.colour, 5),
+  );
   if (Mark.isText(mark))
     return ANNOTATE_TEXT[mark.kind](page, {
       quadPoints: mark.quads.map((quad) => [...quad]),
@@ -551,28 +605,29 @@ export function annotate(
     }).dict;
   const annotation = Mark.isTyped(mark)
     ? annotateTyped(pdf, page, mark, writing)
-    : mark.kind === "stamp"
+    : mark.kind === 'stamp'
       ? mark.picture
         ? annotatePictureStamp(pdf, page, mark, pictures.get(mark.picture.key)!, writing)
         : annotateStamp(pdf, page, mark, writing)
-      : mark.kind === "note"
+      : mark.kind === 'note'
         ? annotateNote(pdf, page, mark)
-        : mark.kind === "insert"
+        : mark.kind === 'insert'
           ? annotateInsert(pdf, page, mark)
-          : mark.kind === "pinned"
+          : mark.kind === 'pinned'
             ? annotatePinned(pdf, page, mark, pictures.get(mark.file.key)!)
-            : mark.kind === "redaction"
+            : mark.kind === 'redaction'
               ? annotateRedaction(pdf, page, mark, writing)
-              : mark.kind === "area"
+              : mark.kind === 'area'
                 ? annotateArea(pdf, page, mark)
-                : mark.kind === "drawing"
+                : mark.kind === 'drawing'
                   ? annotateDrawing(pdf, page, mark, color)
                   : Mark.isPoly(mark)
                     ? annotatePoly(pdf, page, mark)
                     : annotateDragged(pdf, page, mark, color);
   // marks.md "In the file": a locked mark carries the standard's Locked flag.
-  if (mark.locked) annotation.set("F", PdfNumber.of((annotation.getNumber("F")?.value ?? 0) | LOCKED));
-  annotation.set("T", PdfString.fromString(mark.author));
-  annotation.set("CA", PdfNumber.of(mark.opacity));
+  if (mark.locked)
+    annotation.set('F', PdfNumber.of((annotation.getNumber('F')?.value ?? 0) | LOCKED));
+  annotation.set('T', PdfString.fromString(mark.author));
+  annotation.set('CA', PdfNumber.of(mark.opacity));
   return annotation;
 }

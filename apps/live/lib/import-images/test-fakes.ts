@@ -1,13 +1,19 @@
 // Test doubles for the pipeline's DOM seam (not shipped: imported by tests only).
 
-import { gif, gifFrame, jpegOfSize, pngOfSize, webpOfSize } from "@livedoc/api-schema/testing-photos";
-import type { DecodedImage, ImageCodec } from "./types";
+import {
+  gif,
+  gifFrame,
+  jpegOfSize,
+  pngOfSize,
+  webpOfSize,
+} from '@livedoc/api-schema/testing-photos';
+import type { DecodedImage, ImageCodec } from './types';
 
 const OF_SIZE: Record<string, (size: number) => Uint8Array<ArrayBuffer>> = {
-  "image/png": pngOfSize,
-  "image/jpeg": jpegOfSize,
-  "image/webp": webpOfSize,
-  "image/gif": () => gif(gifFrame),
+  'image/png': pngOfSize,
+  'image/jpeg': jpegOfSize,
+  'image/webp': webpOfSize,
+  'image/gif': () => gif(gifFrame),
 };
 
 // A blob of `size` bytes that holds a picture of that type (a GIF, its own few); of any other type, zeros.
@@ -40,8 +46,8 @@ export function fakeCodec(opts: FakeCodecOptions = {}) {
     },
     async encode(_image, width, height, type) {
       calls.encode.push({ type, width, height });
-      const encodable = opts.encodable ?? ["image/webp", "image/png", "image/jpeg"];
-      const outType = encodable.includes(type) ? type : "image/png";
+      const encodable = opts.encodable ?? ['image/webp', 'image/png', 'image/jpeg'];
+      const outType = encodable.includes(type) ? type : 'image/png';
       const size = opts.encodedSize ? opts.encodedSize(outType, width, height) : 1000;
       if (size === null) return null;
       return fakeImageBlob(outType, size);

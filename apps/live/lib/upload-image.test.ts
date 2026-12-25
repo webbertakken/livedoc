@@ -1,12 +1,12 @@
-import { jpegOfSize, phonePhoto, toldBy } from "@livedoc/api-schema/testing-photos";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { jpegOfSize, phonePhoto, toldBy } from '@livedoc/api-schema/testing-photos';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock the api-client boundary BEFORE importing the module under
 // test so the dynamic apiUploadImage import resolves to the spy.
 // The whole module is mocked because pulling in the real
 // api-client drags fetch + dedupe state we don't want in a pure
 // unit test.
-vi.mock("./api-client", () => ({
+vi.mock('./api-client', () => ({
   apiUploadImage: vi.fn(),
   // Stand-in for the real ApiError (lib/api/core.ts): same shape so
   // `e instanceof ApiError` + `e.code` in uploadImageFile work under
@@ -17,25 +17,30 @@ vi.mock("./api-client", () => ({
     readonly code: string | null;
     constructor(action: string, status: number, code: string | null) {
       super(`${action} failed: ${status}`);
-      this.name = "ApiError";
+      this.name = 'ApiError';
       this.status = status;
       this.code = code;
     }
   },
 }));
 
-vi.mock("./offline/offline-store", () => ({
-  isOfflineIdSync: (id: string) => id === "this-browser",
+vi.mock('./offline/offline-store', () => ({
+  isOfflineIdSync: (id: string) => id === 'this-browser',
 }));
 
 // The browser's FileReader, which Node has not.
-vi.mock("@/lib/blob-data-url", () => ({
+vi.mock('@/lib/blob-data-url', () => ({
   blobToDataUrl: async (blob: Blob) =>
-    `data:${blob.type};base64,${Buffer.from(await blob.arrayBuffer()).toString("base64")}`,
+    `data:${blob.type};base64,${Buffer.from(await blob.arrayBuffer()).toString('base64')}`,
 }));
 
-import { ApiError, apiUploadImage } from "./api-client";
-import { addImageFileForDocument, ImageUploadError, UPLOAD_MAX_BYTES, uploadImageFile } from "./upload-image";
+import { ApiError, apiUploadImage } from './api-client';
+import {
+  addImageFileForDocument,
+  ImageUploadError,
+  UPLOAD_MAX_BYTES,
+  uploadImageFile,
+} from './upload-image';
 
 const apiUploadImageMock = vi.mocked(apiUploadImage);
 
@@ -67,20 +72,20 @@ function stubBrowserGlobals(opts: { width: number; height: number }) {
   // arrow throws. A subclass carrying this test's dimensions is what the stub
   // always meant anyway.
   vi.stubGlobal(
-    "Image",
+    'Image',
     class StubImage extends FakeImage {
       override naturalWidth = opts.width;
       override naturalHeight = opts.height;
     },
   );
-  vi.stubGlobal("URL", {
+  vi.stubGlobal('URL', {
     ...URL,
-    createObjectURL: vi.fn(() => "blob:fake"),
+    createObjectURL: vi.fn(() => 'blob:fake'),
     revokeObjectURL: vi.fn(),
   });
 }
 
-function makeFile(bytes: number[], type: string, name = "pic.png"): File {
+function makeFile(bytes: number[], type: string, name = 'pic.png'): File {
   return new File([new Uint8Array(bytes).buffer], name, { type });
 }
 
@@ -93,47 +98,49 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("uploadImageFile, validation", () => {
-  it("rejects an unsupported MIME type with a security-flavoured message (SVG, plain text, etc.)", async () => {
-    const file = makeFile([0x3c, 0x73, 0x76, 0x67], "image/svg+xml", "evil.svg");
-    const err = await uploadImageFile("owner-a", file).catch((e: unknown) => e);
+describe('uploadImageFile, validation', () => {
+  it('rejects an unsupported MIME type with a security-flavoured message (SVG, plain text, etc.)', async () => {
+    const file = makeFile([0x3c, 0x73, 0x76, 0x67], 'image/svg+xml', 'evil.svg');
+    const err = await uploadImageFile('owner-a', file).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ImageUploadError);
-    expect((err as ImageUploadError).message).toContain("SVG is rejected for security");
+    expect((err as ImageUploadError).message).toContain('SVG is rejected for security');
     expect(apiUploadImageMock).not.toHaveBeenCalled();
   });
 
-  it("rejects a file exceeding UPLOAD_MAX_BYTES so the picker never POSTs an oversized body", async () => {
+  it('rejects a file exceeding UPLOAD_MAX_BYTES so the picker never POSTs an oversized body', async () => {
     // Forge a File whose `size` exceeds the cap without actually
     // allocating 10 MB of bytes. `Object.defineProperty` overrides
     // the read-only `size` getter that File's constructor sets.
-    const file = makeFile([1, 2, 3], "image/png");
-    Object.defineProperty(file, "size", { value: UPLOAD_MAX_BYTES + 1 });
-    const err = await uploadImageFile("owner-a", file).catch((e: unknown) => e);
+    const file = makeFile([1, 2, 3], 'image/png');
+    Object.defineProperty(file, 'size', { value: UPLOAD_MAX_BYTES + 1 });
+    const err = await uploadImageFile('owner-a', file).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ImageUploadError);
-    expect((err as ImageUploadError).message).toContain(`Limit is ${UPLOAD_MAX_BYTES / (1024 * 1024)} MB`);
+    expect((err as ImageUploadError).message).toContain(
+      `Limit is ${UPLOAD_MAX_BYTES / (1024 * 1024)} MB`,
+    );
     expect(apiUploadImageMock).not.toHaveBeenCalled();
   });
 
-  it("rejects an empty file (size === 0) before any hashing happens", async () => {
-    const file = makeFile([], "image/png");
-    Object.defineProperty(file, "size", { value: 0 });
-    const err = await uploadImageFile("owner-a", file).catch((e: unknown) => e);
+  it('rejects an empty file (size === 0) before any hashing happens', async () => {
+    const file = makeFile([], 'image/png');
+    Object.defineProperty(file, 'size', { value: 0 });
+    const err = await uploadImageFile('owner-a', file).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ImageUploadError);
-    expect((err as ImageUploadError).message).toBe("Empty file.");
+    expect((err as ImageUploadError).message).toBe('Empty file.');
     expect(apiUploadImageMock).not.toHaveBeenCalled();
   });
 });
 
-describe("uploadImageFile, happy path", () => {
-  it("hashes the bytes with SHA-256, reads dimensions, and forwards everything to apiUploadImage", async () => {
+describe('uploadImageFile, happy path', () => {
+  it('hashes the bytes with SHA-256, reads dimensions, and forwards everything to apiUploadImage', async () => {
     apiUploadImageMock.mockResolvedValueOnce({
       image: {
-        id: "img-1",
-        contentType: "image/png",
+        id: 'img-1',
+        contentType: 'image/png',
         byteSize: 8,
         width: 640,
         height: 480,
-        originalName: "pic.png",
+        originalName: 'pic.png',
         createdAt: 1,
       },
       deduped: false,
@@ -143,17 +150,17 @@ describe("uploadImageFile, happy path", () => {
     // assert the exact hex digest. crypto.subtle.digest is
     // available in Node 22+ via the same Web Crypto API the
     // browser exposes.
-    const file = makeFile([0, 1, 2, 3, 4, 5, 6, 7], "image/png");
-    const result = await uploadImageFile("owner-a", file);
+    const file = makeFile([0, 1, 2, 3, 4, 5, 6, 7], 'image/png');
+    const result = await uploadImageFile('owner-a', file);
 
-    expect(result.image.id).toBe("img-1");
+    expect(result.image.id).toBe('img-1');
     expect(apiUploadImageMock).toHaveBeenCalledTimes(1);
     const [ownerArg, fileArg] = apiUploadImageMock.mock.calls[0]!;
-    expect(ownerArg).toBe("owner-a");
-    expect(fileArg.contentType).toBe("image/png");
+    expect(ownerArg).toBe('owner-a');
+    expect(fileArg.contentType).toBe('image/png');
     expect(fileArg.width).toBe(640);
     expect(fileArg.height).toBe(480);
-    expect(fileArg.originalName).toBe("pic.png");
+    expect(fileArg.originalName).toBe('pic.png');
     // The hex digest must be a 64-char string of hex chars: the
     // exact hash isn't what matters here, the question is "did we
     // actually run bytes through crypto.subtle and forward the
@@ -164,58 +171,64 @@ describe("uploadImageFile, happy path", () => {
     expect(fileArg.bytes.byteLength).toBe(8);
   });
 
-  it("sends a photo that lies turned as it was drawn upright", async () => {
+  it('sends a photo that lies turned as it was drawn upright', async () => {
     const drawn = jpegOfSize(300);
-    vi.stubGlobal("createImageBitmap", async () => ({ width: 3024, height: 4032, close: () => {} }));
+    vi.stubGlobal('createImageBitmap', async () => ({
+      width: 3024,
+      height: 4032,
+      close: () => {},
+    }));
     vi.stubGlobal(
-      "OffscreenCanvas",
+      'OffscreenCanvas',
       class {
         getContext = () => ({ drawImage: () => {} });
-        convertToBlob = async () => new Blob([drawn], { type: "image/jpeg" });
+        convertToBlob = async () => new Blob([drawn], { type: 'image/jpeg' });
       },
     );
     apiUploadImageMock.mockResolvedValueOnce({ image: {} as never, deduped: false });
-    await uploadImageFile("owner-a", makeFile([...phonePhoto(6)], "image/jpeg", "beach.jpg"));
+    await uploadImageFile('owner-a', makeFile([...phonePhoto(6)], 'image/jpeg', 'beach.jpg'));
     const [, sent] = apiUploadImageMock.mock.calls[0]!;
     expect(new Uint8Array(sent.bytes)).toEqual(drawn);
-    expect(sent.originalName).toBe("beach.jpg");
+    expect(sent.originalName).toBe('beach.jpg');
   });
 
-  it("wraps a thrown apiUploadImage error in ImageUploadError so callers can render the message inline", async () => {
-    apiUploadImageMock.mockRejectedValue(new Error("upload image failed: 413"));
-    const file = makeFile([1, 2, 3, 4], "image/png");
-    const err = await uploadImageFile("owner-a", file).catch((e: unknown) => e);
+  it('wraps a thrown apiUploadImage error in ImageUploadError so callers can render the message inline', async () => {
+    apiUploadImageMock.mockRejectedValue(new Error('upload image failed: 413'));
+    const file = makeFile([1, 2, 3, 4], 'image/png');
+    const err = await uploadImageFile('owner-a', file).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ImageUploadError);
-    expect((err as ImageUploadError).message).toContain("413");
+    expect((err as ImageUploadError).message).toContain('413');
   });
 
-  it("maps a gallery_full ApiError token to the friendly cap message (the payoff of surfacing error codes)", async () => {
+  it('maps a gallery_full ApiError token to the friendly cap message (the payoff of surfacing error codes)', async () => {
     // The client-side gate can't see the per-owner gallery cap
     // (docs/specs/009-elements/images.md) — only the server knows. Now that ApiError carries the
     // worker's snake_case error token, uploadImageFile turns it into a
     // human message instead of a raw "failed: 403".
-    apiUploadImageMock.mockRejectedValue(new ApiError("upload image", 403, "gallery_full"));
-    const file = makeFile([1, 2, 3, 4], "image/png");
-    const err = await uploadImageFile("owner-a", file).catch((e: unknown) => e);
+    apiUploadImageMock.mockRejectedValue(new ApiError('upload image', 403, 'gallery_full'));
+    const file = makeFile([1, 2, 3, 4], 'image/png');
+    const err = await uploadImageFile('owner-a', file).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ImageUploadError);
-    expect((err as ImageUploadError).message).toContain("gallery is full");
-    expect((err as ImageUploadError).code).toBe("gallery_full");
+    expect((err as ImageUploadError).message).toContain('gallery is full');
+    expect((err as ImageUploadError).code).toBe('gallery_full');
   });
 
   // objects.md "Inserting": a text document keeps a picture's bytes where the server stores no images.
   it("names the server's refusal, so a caller can tell images_unavailable apart", async () => {
-    apiUploadImageMock.mockRejectedValue(new ApiError("upload image", 503, "images_unavailable"));
-    const err = await uploadImageFile("owner-a", makeFile([1, 2, 3, 4], "image/png")).catch((e: unknown) => e);
-    expect((err as ImageUploadError).code).toBe("images_unavailable");
+    apiUploadImageMock.mockRejectedValue(new ApiError('upload image', 503, 'images_unavailable'));
+    const err = await uploadImageFile('owner-a', makeFile([1, 2, 3, 4], 'image/png')).catch(
+      (e: unknown) => e,
+    );
+    expect((err as ImageUploadError).code).toBe('images_unavailable');
   });
 
-  it("returns null-dimension failure as a friendly ImageUploadError, not as a thrown raw error", async () => {
+  it('returns null-dimension failure as a friendly ImageUploadError, not as a thrown raw error', async () => {
     // Override the global Image to fire onerror instead of onload
     // so readImageDimensions resolves null.
     // A class for the same reason as the happy-path stub: `new Image()` needs
     // a constructor, which an arrow function is not.
     vi.stubGlobal(
-      "Image",
+      'Image',
       class FailingImage {
         onload: (() => void) | null = null;
         onerror: (() => void) | null = null;
@@ -224,20 +237,24 @@ describe("uploadImageFile, happy path", () => {
         }
       },
     );
-    const file = makeFile([1, 2, 3, 4], "image/png");
-    const err = await uploadImageFile("owner-a", file).catch((e: unknown) => e);
+    const file = makeFile([1, 2, 3, 4], 'image/png');
+    const err = await uploadImageFile('owner-a', file).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ImageUploadError);
-    expect((err as ImageUploadError).message).toBe("Could not read image dimensions.");
+    expect((err as ImageUploadError).message).toBe('Could not read image dimensions.');
     expect(apiUploadImageMock).not.toHaveBeenCalled();
   });
 });
 
-describe("a picture put into a document of This Browser", () => {
-  it("is embedded with its picture alone, and nothing is sent", async () => {
+describe('a picture put into a document of This Browser', () => {
+  it('is embedded with its picture alone, and nothing is sent', async () => {
     const photo = phonePhoto();
     expect(toldBy(photo)).not.toEqual([]);
-    const { image } = await addImageFileForDocument("owner-a", "this-browser", makeFile([...photo], "image/jpeg"));
-    const embedded = Uint8Array.from(atob(image.id.split(",")[1]!), (ch) => ch.charCodeAt(0));
+    const { image } = await addImageFileForDocument(
+      'owner-a',
+      'this-browser',
+      makeFile([...photo], 'image/jpeg'),
+    );
+    const embedded = Uint8Array.from(atob(image.id.split(',')[1]!), (ch) => ch.charCodeAt(0));
     expect(toldBy(embedded)).toEqual([]);
     expect(image.byteSize).toBe(embedded.length);
     expect(apiUploadImageMock).not.toHaveBeenCalled();

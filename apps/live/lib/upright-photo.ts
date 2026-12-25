@@ -1,8 +1,8 @@
 // A photo that only its camera's note turns upright, drawn upright as it comes in (docs/specs/009-elements/images.md
 // "What a stored picture holds"): a stored picture holds no such note, so its pixels have to stand as they are seen, on
 // the screen and in every file the picture goes on in.
-import { jpegOrientation } from "@livedoc/api-schema";
-import type { ImageCodec } from "./import-images/types";
+import { jpegOrientation } from '@livedoc/api-schema';
+import type { ImageCodec } from './import-images/types';
 
 const UPRIGHT = 1;
 /** (default) The most pixels one is drawn at: a phone's canvas takes no more (4,096 a side in Safari on iOS). */
@@ -24,11 +24,11 @@ export async function uprightPhoto(file: File, codec: ImageCodec): Promise<File>
       read,
       Math.floor(read.width * scale),
       Math.floor(read.height * scale),
-      "image/jpeg",
+      'image/jpeg',
       UPRIGHT_PHOTO_QUALITY,
     );
-    if (drawn) return new File([drawn], file.name, { type: "image/jpeg" });
-    console.warn("[images] upright.not-drawn", { width: read.width, height: read.height });
+    if (drawn) return new File([drawn], file.name, { type: 'image/jpeg' });
+    console.warn('[images] upright.not-drawn', { width: read.width, height: read.height });
     return file;
   } finally {
     read.close();

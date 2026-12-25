@@ -1,9 +1,9 @@
 // The browser's canvas as the import image pipeline's codec (docs/specs/020-import-export/import-image-pipeline.md): a
 // picture read, drawn at a size and written in a form. Proven end to end in the running editor.
 
-import { debugLog } from "@/lib/debug-log";
-import type { DecodedImage, ImageCodec } from "./types";
-import { createWebpEncoder, type WasmWebpEncode } from "./webp";
+import { debugLog } from '@/lib/debug-log';
+import type { DecodedImage, ImageCodec } from './types';
+import { createWebpEncoder, type WasmWebpEncode } from './webp';
 
 type Drawable = ImageBitmap | HTMLImageElement;
 type BrowserDecoded = DecodedImage & { source: Drawable };
@@ -48,24 +48,25 @@ function draw(
   width: number,
   height: number,
 ): { ctx: Canvas2D; toBlob: (type: string, quality: number) => Promise<Blob | null> } | null {
-  if (typeof OffscreenCanvas !== "undefined") {
+  if (typeof OffscreenCanvas !== 'undefined') {
     const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    ctx.imageSmoothingQuality = "high";
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(source, 0, 0, width, height);
     return { ctx, toBlob: (type, quality) => canvas.convertToBlob({ type, quality }) };
   }
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, 0, 0, width, height);
   return {
     ctx,
-    toBlob: (type, quality) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality)),
+    toBlob: (type, quality) =>
+      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality)),
   };
 }
 
@@ -82,7 +83,7 @@ const orNull = async <T>(run: () => Promise<T | null> | T | null): Promise<T | n
 // libwebp as WASM (@jsquash/webp, Apache-2.0; libwebp BSD-3-Clause), fetched
 // only when a canvas cannot encode WebP itself: its own chunk and .wasm asset.
 const webpEncoder = createWebpEncoder({
-  loadWasm: async () => (await import("@jsquash/webp/encode")).default as WasmWebpEncode,
+  loadWasm: async () => (await import('@jsquash/webp/encode')).default as WasmWebpEncode,
   log: (fingerprint, outcome, detail) => debugLog(fingerprint, outcome, detail),
 });
 
@@ -95,7 +96,7 @@ async function encode(
 ): Promise<Blob | null> {
   const drawn = await orNull(() => draw((image as BrowserDecoded).source, width, height));
   if (!drawn) return null;
-  if (type !== "image/webp") return orNull(() => drawn.toBlob(type, quality));
+  if (type !== 'image/webp') return orNull(() => drawn.toBlob(type, quality));
   return webpEncoder.encode({
     encodeNative: () => orNull(() => drawn.toBlob(type, quality)),
     readPixels: () => {
@@ -110,6 +111,6 @@ async function encode(
 }
 
 export const browserImageCodec: ImageCodec = {
-  decode: (blob, mimeType) => (mimeType === "image/svg+xml" ? decodeSvg(blob) : decodeRaster(blob)),
+  decode: (blob, mimeType) => (mimeType === 'image/svg+xml' ? decodeSvg(blob) : decodeRaster(blob)),
   encode,
 };

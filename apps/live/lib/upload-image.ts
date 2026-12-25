@@ -1,9 +1,9 @@
-import { sha256Hex, sniffImageType, strippedImage, type ImageSummary } from "@livedoc/api-schema";
-import type { ImageCredit } from "@livedoc/document";
-import { ApiError, apiUploadImage } from "./api-client";
-import { browserImageCodec } from "./import-images/browser-codec";
-import { isOfflineIdSync } from "./offline/offline-store";
-import { uprightPhoto } from "./upright-photo";
+import { sha256Hex, sniffImageType, strippedImage, type ImageSummary } from '@livedoc/api-schema';
+import type { ImageCredit } from '@livedoc/document';
+import { ApiError, apiUploadImage } from './api-client';
+import { browserImageCodec } from './import-images/browser-codec';
+import { isOfflineIdSync } from './offline/offline-store';
+import { uprightPhoto } from './upright-photo';
 import {
   ACCEPTED_IMAGE_TYPES,
   IMAGE_ACCEPT_ATTR,
@@ -11,8 +11,8 @@ import {
   MAX_IMAGE_BYTES,
   MAX_IMAGE_MB,
   type AcceptedImageType,
-} from "@livedoc/api-schema";
-import { blobToDataUrl } from "@/lib/blob-data-url";
+} from '@livedoc/api-schema';
+import { blobToDataUrl } from '@/lib/blob-data-url';
 
 // Map the api worker's upload error tokens (responses.ts / images.ts)
 // to messages safe to render inline in the picker. The client-side
@@ -20,10 +20,10 @@ import { blobToDataUrl } from "@/lib/blob-data-url";
 // fire on the races it can't see — most importantly `gallery_full`,
 // the per-owner cap that only the server knows about (docs/specs/009-elements/images.md).
 const UPLOAD_ERROR_MESSAGES: Record<string, string> = {
-  gallery_full: "Your image gallery is full. Delete some images and try again.",
+  gallery_full: 'Your image gallery is full. Delete some images and try again.',
   unsupported_type: `Unsupported file type. Use ${IMAGE_TYPES_LABEL}.`,
   file_too_large: `Too large. Limit is ${MAX_IMAGE_MB} MB.`,
-  images_unavailable: "Image uploads are not available on this server.",
+  images_unavailable: 'Image uploads are not available on this server.',
 };
 
 // Shared client-side file → /api/images upload flow. Called from
@@ -51,7 +51,7 @@ export type PickedImage = {
   originalName?: string;
   credit?: ImageCredit;
   // The picker's tab it came from, for whoever counts where pictures come from (a text document's telemetry).
-  source?: "upload" | "gallery" | "search";
+  source?: 'upload' | 'gallery' | 'search';
 };
 
 // Thrown for any user-facing validation / upload failure. The
@@ -65,7 +65,7 @@ export class ImageUploadError extends Error {
 
   constructor(message: string, code?: string) {
     super(message);
-    this.name = "ImageUploadError";
+    this.name = 'ImageUploadError';
     this.code = code;
   }
 }
@@ -74,13 +74,15 @@ export class ImageUploadError extends Error {
 // the upload and the offline-embed paths so they reject identically.
 function validateImageFile(file: File): void {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type as AcceptedImageType)) {
-    throw new ImageUploadError(`Unsupported file type. Use ${IMAGE_TYPES_LABEL} (SVG is rejected for security).`);
+    throw new ImageUploadError(
+      `Unsupported file type. Use ${IMAGE_TYPES_LABEL} (SVG is rejected for security).`,
+    );
   }
   if (file.size > MAX_IMAGE_BYTES) {
     throw new ImageUploadError(`Too large. Limit is ${MAX_IMAGE_MB} MB.`);
   }
   if (file.size === 0) {
-    throw new ImageUploadError("Empty file.");
+    throw new ImageUploadError('Empty file.');
   }
 }
 
@@ -98,7 +100,7 @@ export async function uploadImageFile(ownerId: string, chosen: File): Promise<Up
   const sha = await sha256Hex(bytes);
   const dims = await readImageDimensions(file);
   if (!dims) {
-    throw new ImageUploadError("Could not read image dimensions.");
+    throw new ImageUploadError('Could not read image dimensions.');
   }
   try {
     return await apiUploadImage(ownerId, {
@@ -113,7 +115,7 @@ export async function uploadImageFile(ownerId: string, chosen: File): Promise<Up
     const mapped = e instanceof ApiError && e.code ? UPLOAD_ERROR_MESSAGES[e.code] : undefined;
     const code = e instanceof ApiError ? (e.code ?? undefined) : undefined;
     if (mapped) throw new ImageUploadError(mapped, code);
-    const raw = e instanceof Error ? e.message : "Upload failed.";
+    const raw = e instanceof Error ? e.message : 'Upload failed.';
     throw new ImageUploadError(raw, code);
   }
 }
@@ -129,16 +131,16 @@ async function embedImageFile(chosen: File): Promise<UploadResult> {
   const file = await uprightPhoto(chosen, browserImageCodec);
   const dims = await readImageDimensions(file);
   if (!dims) {
-    throw new ImageUploadError("Could not read image dimensions.");
+    throw new ImageUploadError('Could not read image dimensions.');
   }
   // The picture alone, as the gallery keeps one (docs/specs/009-elements/images.md "What a stored picture holds"): the
   // document may be exported or synced later, and a photo's place would go along.
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffImageType(bytes);
   const picture = type && (await strippedImage(type, bytes));
-  if (!picture) throw new ImageUploadError("Could not read the file.");
+  if (!picture) throw new ImageUploadError('Could not read the file.');
   const dataUrl = await blobToDataUrl(new Blob([picture], { type })).catch(() => {
-    throw new ImageUploadError("Could not read the file.");
+    throw new ImageUploadError('Could not read the file.');
   });
   return {
     image: {

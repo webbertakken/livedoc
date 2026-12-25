@@ -3,12 +3,17 @@
 // state is written, and its entry names the image instead of holding the bytes. A media the gallery refuses keeps its
 // bytes, with its picture alone as the gallery would hold it (docs/specs/009-elements/images.md "What a stored picture
 // holds"), so the document still opens whole; each refusal is counted by its reason.
-import { FEATURE_OFF_ERROR, strippedImage } from "@livedoc/api-schema";
-import { pictureHeader } from "@livedoc/office-packages";
-import { Pictures, type HeldPictureMedia, type PictureMedia, type TextDocument } from "@livedoc/text-documents";
-import { servableImageIds } from "../db/image-grants";
-import { hasImageStore, storeGalleryImage } from "../gallery-store";
-import type { Env } from "../types";
+import { FEATURE_OFF_ERROR, strippedImage } from '@livedoc/api-schema';
+import { pictureHeader } from '@livedoc/office-packages';
+import {
+  Pictures,
+  type HeldPictureMedia,
+  type PictureMedia,
+  type TextDocument,
+} from '@livedoc/text-documents';
+import { servableImageIds } from '../db/image-grants';
+import { hasImageStore, storeGalleryImage } from '../gallery-store';
+import type { Env } from '../types';
 
 /** How many pictures are stored at once: a file's pictures land in a few round trips, never one at a time. */
 export const GALLERY_IMPORT_CONCURRENCY = 4;
@@ -22,7 +27,11 @@ export type GalleryImport = {
 };
 
 /** The document with each held media stored in the owner's gallery, and what was kept and why. */
-export async function mediaIntoGallery(env: Env, ownerId: string, document: TextDocument): Promise<GalleryImport> {
+export async function mediaIntoGallery(
+  env: Env,
+  ownerId: string,
+  document: TextDocument,
+): Promise<GalleryImport> {
   const held = Pictures.heldMedia(document).filter(([, m]) => Pictures.holdsBytes(m));
   if (held.length === 0) return { document, gallery: 0, kept: {} };
   const kept: Record<string, number> = {};
@@ -40,7 +49,7 @@ export async function mediaIntoGallery(env: Env, ownerId: string, document: Text
         if (!Pictures.holdsBytes(m)) return;
         if (!stores) return keep(key, m, FEATURE_OFF_ERROR.images);
         const header = pictureHeader(m.bytes);
-        if (!header) return keep(key, m, "unsupported_type");
+        if (!header) return keep(key, m, 'unsupported_type');
         const stored = await storeGalleryImage(env, ownerId, {
           bytes: m.bytes.slice().buffer,
           contentType: m.mediaType,
@@ -50,7 +59,7 @@ export async function mediaIntoGallery(env: Env, ownerId: string, document: Text
         }).catch((error: unknown) => {
           // The store failing outright (D1 or R2 down) keeps the bytes, as a refusal would: the file still opens.
           console.error(`[text-document] media-store-failed key=${key} error=${String(error)}`);
-          return { ok: false as const, error: "store_failed" as const };
+          return { ok: false as const, error: 'store_failed' as const };
         });
         if (!stored.ok) return keep(key, m, stored.error);
         media[key] = {

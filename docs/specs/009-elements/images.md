@@ -9,7 +9,7 @@ An element kind alongside `ShapeElement` / `TextElement` / `StickyElement` / `Ar
 ```ts
 type ImageElement = {
   id: ElementId;
-  type: "image";
+  type: 'image';
   x: number;
   y: number;
   width: number;
@@ -143,7 +143,7 @@ through `POST /api/images`, so the gallery's own checks, caps, stripping and ded
 `GET /api/images/by-url?url=<address>` answers the picture's bytes, or a refusal `{ error }`:
 
 - **Where**: only where the deployment sets `IMAGES_BY_URL = "on"` (the hosted profile does); elsewhere `404
-  not_enabled`, as a spreadsheet's imports are off until `SHEET_IMPORTS` (a self-hosted api may sit on a private
+not_enabled`, as a spreadsheet's imports are off until `SHEET_IMPORTS` (a self-hosted api may sit on a private
   network the checks alone guard).
 - **Who**: an owner (a signed-in person or a guest), as `POST /api/images`; an API token or a workbench session is
   refused `403 forbidden` (D661): By URL is a person's menu item. Without the `IMAGES` bucket it answers
@@ -166,12 +166,12 @@ through `POST /api/images`, so the gallery's own checks, caps, stripping and ded
 - **Sent**: no cookie, no credential and no referrer of the caller; `User-Agent: livedoc-image/1.0 (+https://docs.nu)`
   and `Accept` naming the four types (D665).
 - **Rate**: 30 fetches a minute per owner (`IMAGE_URL_RATE_LIMITER`, keyed `image-url:<owner>`) (D666): `429
-  rate_limited`. A deployment without the binding has no limit, as every limiter.
+rate_limited`. A deployment without the binding has no limit, as every limiter.
 - **Answered** as `rasterImage` answers a picture: its type, `nosniff`, a policy that runs and loads nothing, and
   `Cache-Control: no-store`; with `X-Image-Original-Name` the address's last path segment, decoded, at most 255
   characters, else `image`.
 - **Logged**: `[image-url] refused { reason, host, owner }` for every refusal and failure, `[image-url] fetched { host,
-  type, bytes, ms, hops }` for each picture; never the whole address, which may carry a token in its query.
+type, bytes, ms, hops }` for each picture; never the whole address, which may carry a token in its query.
 - **Its limit**: the name is resolved again by the Worker's own fetch, so a host that answers differently in between
   (DNS rebinding) passes the check alone. A Cloudflare Worker reaches no private network, which is the guard behind it;
   a self-hosted api on a private network relies on the check alone ([Self-hosting](../../operations/self-hosting.md)).
@@ -361,7 +361,7 @@ An assistant places the user's own pictures through the MCP and the CLI; it neve
   that takes elements (`create_document`, `add_tab`, `update_document`, a changeset). Before writing, the MCP checks
   every `imageId` the elements carry against the caller's gallery, in one gallery read for the whole call, and
   refuses one that is not there, naming the element and `list_images` (`imageId "…" on element "hero" is not in
-  your image gallery: list_images lists the pictures you can place`). That keeps the [placement
+your image gallery: list_images lists the pictures you can place`). That keeps the [placement
   grant](#placement-grants) rule honest: an id read from someone else's document would only draw a placeholder for
   everyone, so it is refused where it was typed rather than discovered later as a dashed box.
 - **A placeholder on purpose.** An `image` element without `imageId` is the empty "pick an image" placeholder, which
