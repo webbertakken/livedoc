@@ -2,12 +2,14 @@
 // docs/specs/013-workspace/content-search.md): the index rows a room's drain writes, and the
 // access-filtered read. The only module naming `content_search` outside the migration.
 //
-// Matching: each query word of 3 characters or more matches by its trigrams, OR-ed into one FTS5 query over the
-// trigram index (accents folded by the tokenizer); a tab is kept when, for every such word, at least half of its
+// Matching: each query word of 3 characters or more matches by its trigrams, in the reader's own tabs one by one
+// (own-words-search.ts) or, for a large library, OR-ed into one FTS5 query over the trigram index everybody shares
+// (accents folded by the tokenizer); a tab is kept when, for every such word, at least half of its
 // trigrams occur in the tab's folded text, and every shorter word starts one of its words. Ranked by bm25.
 
 import { foldSearchText, searchQueryWords } from '@livedoc/explorer-lens';
 import { VISIBLE_DOCUMENTS_CTES } from './document-visibility';
+import { searchOwnWords, type SearchRow } from './own-words-search';
 import type { Env } from '../types';
 
 /** The cut on one tab's search text, in UTF-16 units (spec: 32,768 characters). */
@@ -20,6 +22,8 @@ export const SEARCH_TRIGRAMS_MAX = 32;
 export const SEARCH_MIN_TRIGRAM_SHARE = 0.5;
 /** The most documents one search answers. */
 export const SEARCH_RESULTS_MAX = 50;
+/** The most tabs a reader may open for a search to read them one by one, instead of the index everybody shares. */
+export const SEARCH_OWN_TABS_MAX = 500;
 /** FTS candidates ranked by bm25 before the share filter. */
 export const SEARCH_CANDIDATES = 500;
 /** The longest snippet line answered. */
@@ -189,9 +193,7 @@ export function matchAround(
   return page > 0 ? { snippet, page } : { snippet };
 }
 
-type Row = { document_id: string; tab_id: string; tab_name: string; snip: string };
-
-function toMatch(row: Row, query: ContentQuery): ContentMatch {
+function toMatch(row: SearchRow, query: ContentQuery): ContentMatch {
   const items = row.tab_id === ITEMS_SEARCH_KEY;
   const { snippet, page } = matchAround(row.snip, query);
   return {
@@ -250,39 +252,60 @@ SELECT document_id, tab_id, tab_name, snip FROM rows WHERE n = 1
  ORDER BY saved_at DESC
  LIMIT ${SEARCH_RESULTS_MAX}`;
 
+async function searchSharedIndex(
+  env: Pick<Env, 'DB'>,
+  owner: string,
+  query: ContentQuery,
+  now: number,
+): Promise<SearchRow[]> {
+  const { results } = await env.DB.prepare(TRIGRAM_SEARCH)
+    .bind(
+      owner,
+      now,
+      query.trigrams.map((t) => `"${t}"`).join(' OR '),
+      JSON.stringify(query.short),
+      JSON.stringify(query.long.map((w) => w.trigrams)),
+      JSON.stringify(query.trigrams),
+    )
+    .all<SearchRow>();
+  return results;
+}
+
+async function searchShortWords(
+  env: Pick<Env, 'DB'>,
+  owner: string,
+  query: ContentQuery,
+  now: number,
+): Promise<SearchRow[]> {
+  const { results } = await env.DB.prepare(SHORT_SEARCH)
+    .bind(owner, now, null, JSON.stringify(query.short))
+    .all<SearchRow>();
+  return results;
+}
+
 /** The documents `owner` may open whose content matches `q`, best first; one match per document. */
 export async function searchContent(
   env: Pick<Env, 'DB'>,
   owner: string,
   q: string,
   now: number,
+  ownTabsMax: number = SEARCH_OWN_TABS_MAX,
 ): Promise<ContentMatch[]> {
   const query = compileContentQuery(q);
   if (query.long.length === 0 && query.short.length === 0) return [];
   const started = Date.now();
-  const shortJson = JSON.stringify(query.short);
-  let matches: ContentMatch[];
-  if (query.long.length > 0) {
-    const match = query.trigrams.map((t) => `"${t}"`).join(' OR ');
-    const { results } = await env.DB.prepare(TRIGRAM_SEARCH)
-      .bind(
-        owner,
-        now,
-        match,
-        shortJson,
-        JSON.stringify(query.long.map((w) => w.trigrams)),
-        JSON.stringify(query.trigrams),
-      )
-      .all<Row>();
-    matches = results.map((r) => toMatch(r, query));
-  } else {
-    const { results } = await env.DB.prepare(SHORT_SEARCH)
-      .bind(owner, now, null, shortJson)
-      .all<Row>();
-    matches = results.map((r) => toMatch(r, query));
-  }
+  const terms = { ...query, words: query.long.map((w) => w.trigrams) };
+  const own =
+    query.long.length > 0
+      ? await searchOwnWords(env, owner, terms, now, {
+          tabsMax: ownTabsMax,
+          minShare: SEARCH_MIN_TRIGRAM_SHARE,
+          resultsMax: SEARCH_RESULTS_MAX,
+        })
+      : await searchShortWords(env, owner, query, now);
+  const rows = own ?? (await searchSharedIndex(env, owner, query, now));
   console.log(
-    `[content-search] query words=${query.long.length + query.short.length} trigrams=${query.trigrams.length} matches=${matches.length} ms=${Date.now() - started}`,
+    `[content-search] query words=${query.long.length + query.short.length} trigrams=${query.trigrams.length} index=${own === null} matches=${rows.length} ms=${Date.now() - started}`,
   );
-  return matches;
+  return rows.map((row) => toMatch(row, query));
 }

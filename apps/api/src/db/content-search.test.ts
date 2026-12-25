@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sqliteD1 } from '../test-sqlite-d1';
 import {
   ITEMS_SEARCH_KEY,
+  SEARCH_OWN_TABS_MAX,
   SEARCH_TEXT_MAX_CHARS,
   SEARCH_TRIGRAMS_MAX,
   capSearchText,
@@ -14,7 +15,14 @@ import {
 
 const NOW = 1_000_000;
 
-function setup() {
+// How many of a reader's tabs are read one by one: all of them, or none, so each test holds for both ways.
+type Way = { name: string; ownTabsMax: number };
+const WAYS: Way[] = [
+  { name: "the reader's own tabs", ownTabsMax: SEARCH_OWN_TABS_MAX },
+  { name: 'the shared index', ownTabsMax: -1 },
+];
+
+function setup({ ownTabsMax }: Way = WAYS[0]!) {
   const { env, sql } = sqliteD1();
   const doc = (id: string, owner: string, extra = '') =>
     sql.exec(`INSERT INTO documents (id, owner_id, name, saved_at, created_at${extra ? ', ' + extra.split('=')[0] : ''})
@@ -38,7 +46,7 @@ function setup() {
   const index = async (documentId: string, tabId: string, text: string | null, tabName = tabId) => {
     for (const s of contentSearchStatements(env, documentId, tabId, tabName, text)) await s.run();
   };
-  const search = (q: string, owner = 'me') => searchContent(env, owner, q, NOW);
+  const search = (q: string, owner = 'me') => searchContent(env, owner, q, NOW, ownTabsMax);
   return { env, sql, index, search };
 }
 
@@ -63,16 +71,16 @@ describe('compileContentQuery', () => {
   });
 });
 
-describe('searchContent', () => {
+describe.each(WAYS)('searchContent by $name', (way) => {
   it('finds a substring, folding case and accents', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'tab-1', 'Notes from the Café retrospective');
     expect(ids(await search('cafe'))).toEqual(['mine']);
     expect(ids(await search('RETRO'))).toEqual(['mine']);
   });
 
   it('forgives a typo, and ranks the exact word first', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'tab-1', 'the retrospective notes');
     await index('mine-2', 'tab-1', 'the retrospectve notes');
     const found = await search('retrospective');
@@ -80,7 +88,7 @@ describe('searchContent', () => {
   });
 
   it('needs every word in one tab', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'tab-1', 'kanban board');
     await index('mine', 'tab-2', 'sprint planning');
     expect(await search('kanban sprint')).toEqual([]);
@@ -88,13 +96,13 @@ describe('searchContent', () => {
   });
 
   it('drops a document that shares only stray trigrams', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'tab-1', 'retail banana');
     expect(await search('retrospective')).toEqual([]);
   });
 
   it('matches short words by word start, alone or with long words', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'tab-1', 'Q3 plan for the launch');
     await index('mine-2', 'tab-1', 'unq3 launch');
     expect(ids(await search('q3'))).toEqual(['mine']);
@@ -102,14 +110,14 @@ describe('searchContent', () => {
   });
 
   it('answers only documents the reader may open', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     for (const d of ['mine', 'theirs', 'trashed', 'team-doc', 'shared'])
       await index(d, 'tab-1', 'zebra stripes');
     expect(ids(await search('zebra')).sort()).toEqual(['mine', 'shared', 'team-doc']);
   });
 
   it('keeps a tab-scoped reader to their tab, and never their cards', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('scoped', 'tab-a', 'giraffe in tab a');
     await index('scoped', 'tab-b', 'okapi in tab b');
     await index('scoped', ITEMS_SEARCH_KEY, 'okapi card', '');
@@ -118,7 +126,7 @@ describe('searchContent', () => {
   });
 
   it('answers one match per document, naming the tab, and none for cards', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'tab-1', 'walrus', 'First');
     await index('mine', 'tab-2', 'walrus walrus', 'Second');
     await index('mine-2', ITEMS_SEARCH_KEY, 'walrus card', '');
@@ -132,7 +140,7 @@ describe('searchContent', () => {
   });
 
   it('marks the match in the snippet', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'tab-1', 'Some text about pelicans and more');
     const [m] = await search('pelican');
     const { text, marks } = m!.snippet;
@@ -142,7 +150,7 @@ describe('searchContent', () => {
 
   // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": a match in a PDF names its page.
   it('names the page a match in a PDF is on, its page breaks shown as spaces', async () => {
-    const { index, search } = setup();
+    const { index, search } = setup(way);
     await index('mine', 'pdf', '\fFirst page\fSecond page about pelicans\fThird');
     await index('mine-2', 'tab-1', 'pelicans on a canvas');
     const found = await search('pelican');
@@ -152,7 +160,7 @@ describe('searchContent', () => {
   });
 
   it('forgets a tab whose text goes, and a purged document', async () => {
-    const { sql, index, search } = setup();
+    const { sql, index, search } = setup(way);
     await index('mine', 'tab-1', 'narwhal');
     await index('mine', 'tab-1', null);
     expect(await search('narwhal')).toEqual([]);
@@ -169,7 +177,7 @@ describe('searchContent', () => {
   });
 
   it('writes nothing for a document that is gone', async () => {
-    const { sql, index } = setup();
+    const { sql, index } = setup(way);
     await index('nowhere', 'tab-1', 'ghost');
     expect(sql.prepare('SELECT count(*) AS n FROM content_search').get()).toEqual({ n: 0 });
   });
