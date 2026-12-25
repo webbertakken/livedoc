@@ -108,6 +108,7 @@ import { isSharePreviewPath } from './routes/share-preview';
 import { handleTeams } from './routes/teams';
 import { handleShared } from './routes/shared';
 import { handleTelemetry } from './routes/telemetry';
+import { renewTelemetrySummary } from './telemetry-summary/stored-summary';
 import { handleTrash } from './routes/trash';
 import { retryRoomPurges, roomCallBudget } from './room-purge-client';
 import { handleDrive } from './routes/drive';
@@ -708,6 +709,12 @@ const worker = {
       ctx.waitUntil(
         sweepContentMoves(env, Date.now()).catch((err: unknown) =>
           console.error('[content-move] sweep failed', err),
+        ),
+      );
+      // docs/specs/017-telemetry/telemetry.md "The stored summary": every five minutes, the public summary anew.
+      ctx.waitUntil(
+        renewTelemetrySummary(env, event.scheduledTime).catch((err: unknown) =>
+          console.error('[telemetry] summary renewal failed', err),
         ),
       );
       // docs/specs/029-sheets/migration.md "How it runs": while SHEETS_MIGRATION is `dry`, documents are planned.

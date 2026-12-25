@@ -60,7 +60,7 @@ The dashboard surfaces three fixed windows that top out at **30 days** (Last 30 
 ## API
 
 - **`POST /api/events`** — ingest. Body `{ events: TelemetryEvent[] }` (batched). Validates each against the schema; inserts the valid ones with a server-stamped `ts`. Returns 204. **Deliberately exempt from the document write-rate-limiter** so a busy editor session's telemetry can never eat into / block a user's real document saves; client-side batching keeps request volume low. Anonymous (no auth required); no body field is stored beyond the three enums + ts. When telemetry is disabled, no-ops with 204.
-- **`GET /api/telemetry/summary`** — the dashboard's only data source. Returns grouped counts for three **fixed** windows so the queries stay simple and the response is cacheable: **Today** (since UTC midnight), **Last 7 days** (from UTC midnight six days back: today plus the six whole days before it), **Last 30 days** (from UTC midnight 29 days back). No custom ranges. The windows are whole UTC calendar days ending today, the **same days** the dashboard highlights on the 30-day trend line, so a card's count always equals the sum of its highlighted span. They used to be rolling (`now - 7d`, `now - 30d`), which counted a partial extra day the highlighted span didn't show. The spans live in one place, `TELEMETRY_WINDOW_DAYS` in `@livedoc/api-schema`, read by both the worker and the dashboard, and the worker computes all three windows **and** the daily series from a single per-day grouped query (`routes/telemetry.ts` `buildTelemetrySummary`, boundary-tested in `telemetry.test.ts`). Shape:
+- **`GET /api/telemetry/summary`** — the dashboard's only data source. Returns grouped counts for three **fixed** windows so one stored answer serves everybody: **Today** (since UTC midnight), **Last 7 days** (from UTC midnight six days back: today plus the six whole days before it), **Last 30 days** (from UTC midnight 29 days back). No custom ranges. The windows are whole UTC calendar days ending today, the **same days** the dashboard highlights on the 30-day trend line, so a card's count always equals the sum of its highlighted span. They used to be rolling (`now - 7d`, `now - 30d`), which counted a partial extra day the highlighted span didn't show. The spans live in one place, `TELEMETRY_WINDOW_DAYS` in `@livedoc/api-schema`, read by both the worker and the dashboard, and the worker computes all three windows **and** the daily series from a single per-day grouped query (`telemetry-summary/build-summary.ts` `buildTelemetrySummary`, boundary-tested in `build-summary.test.ts`). Shape:
   ```ts
   {
     enabled: boolean;
@@ -98,7 +98,24 @@ The dashboard surfaces three fixed windows that top out at **30 days** (Last 30 
   string for a null `type`). It drives the Search view's metric trend line so a
   single event can be charted over time, not just a whole category. Same
   zero-filled indexing as `days`/`totals`/`byCategory`.
-  Cached at the edge (Cache API, a few minutes) so a public traffic spike never hammers D1. When disabled, returns `{ enabled: false }`. The dashboard shows that as **Telemetry isn’t enabled here**, never as a failed request. The cache is bypassed when the worker is serving from a localhost hostname (parallel to the same-origin escape hatch), so a developer iterating on the feature sees fresh counts immediately instead of waiting out a 5-minute TTL per emit.
+  A request reads the stored summary and never counts events ("The stored summary" below). When disabled, returns `{ enabled: false }`. The dashboard shows that as **Telemetry isn’t enabled here**, never as a failed request. On a localhost hostname the worker counts at once instead, since no schedule runs there and a developer wants to see each emit.
+
+### The stored summary
+
+The summary is open to anybody, and the database answers one query at a time.
+So what the summary costs follows the clock, never how often or in which words it is asked.
+
+- The scheduled run counts the events and stores the whole answer, one row in `telemetry_summary`, every five minutes.
+- A request reads that row through the edge cache, which keeps it for a minute, as a browser does.
+- The cache key is the summary's own path: no parameter changes the answer, so none is part of the key.
+- While none is stored, the answer is `503` `summary_not_ready` with `Retry-After`: a request never counts in its place.
+- A renewal that fails logs `[telemetry] summary renewal failed`, and the last stored summary stands.
+- The summary names at most `SUMMARY_EVENTS_MAX` events, the most counted ones.
+- Its totals count every event, named or not.
+
+A stored answer is chosen over sums by day that a request still adds up.
+Sums make each count smaller, but whoever asks still sets how many counts there are.
+With a stored answer the number of stored events only decides how long the scheduled run takes.
 
 ## On/off env var
 
