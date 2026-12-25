@@ -1,16 +1,17 @@
 // The keys of a column browser (docs/specs/013-workspace/explorer-designs.md "Columns"): up and down in a column, right
 // into what the row opens, left to the row that opened the column, a letter to the next name that starts with it.
 import type { KeyboardEvent } from 'react';
+import { documentLink } from '../../entry-selection';
 
 export const ROW = '[data-column-row]';
 const COLUMN = '[data-column]';
 
 /** The part of a row that takes the focus: a folder's button, a document's link. */
 const focusRow = (row: Element | null | undefined): boolean => {
-  const target = row?.querySelector<HTMLElement>('[data-row-focus], a[href^="/document/"]');
+  const target = row && (row.querySelector<HTMLElement>('[data-row-focus]') ?? documentLink(row));
   if (!target) return false;
   target.focus();
-  row!.scrollIntoView({ block: 'nearest' });
+  row.scrollIntoView({ block: 'nearest' });
   return true;
 };
 

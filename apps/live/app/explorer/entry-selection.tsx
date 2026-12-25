@@ -25,8 +25,12 @@ export type EntrySelection = {
 // Controls inside a row that act on their own: a click on one is no click on the selection area.
 const OWN_CONTROLS = 'a, button, input, select, textarea, [role="menu"], [role="menuitem"]';
 
-/** The document's own link in an entry: what Space, and focus moved by Shift+arrows, land on. */
-const documentLink = (entry: Element) => entry.querySelector<HTMLElement>('a[href^="/document/"]');
+/**
+ * The document's own link in an entry, its name: what every move of the focus lands on. Its picture may be a link
+ * before it, for the pointer alone and hidden from assistive technology, which never takes the focus.
+ */
+export const documentLink = (entry: Element) =>
+  entry.querySelector<HTMLElement>('a[href^="/document/"]:not([aria-hidden="true"])');
 
 /**
  * The entry a Shift+arrow moves to from `from`: the next or previous one in list order for a row, or by the

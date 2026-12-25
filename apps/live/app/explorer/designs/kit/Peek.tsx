@@ -16,24 +16,18 @@ import type { PaneDocument } from '../../views';
 import { useDesignData } from './DesignData';
 import { BAR_BUTTON } from './DesignMenu';
 import { DocumentPicture } from './entry';
+import { entryOf, focusEntry } from './entry-focus';
 import { DocumentMarks } from './Marks';
 import { closePeek, openPeek, usePeeked } from './peek-store';
 import { usePlaceOf } from './places';
 import { changedLine } from './facts';
 
-const entryOf = (id: string) => document.querySelector(`[${ENTRY_ATTRIBUTE}="${CSS.escape(id)}"]`);
 const STEP: Readonly<Record<string, string>> = {
   ArrowRight: 'ArrowRight',
   ArrowLeft: 'ArrowLeft',
   ArrowDown: 'ArrowDown',
   ArrowUp: 'ArrowUp',
 };
-
-function focusEntry(id: string): void {
-  requestAnimationFrame(() =>
-    entryOf(id)?.querySelector<HTMLElement>('a[href^="/document/"]')?.focus(),
-  );
-}
 
 export function Peek() {
   const id = usePeeked();
@@ -50,7 +44,8 @@ function PeekDialog({ document: doc }: { document: PaneDocument }) {
   const { activityOf } = useDesignData();
   const close = useCallback(() => {
     closePeek();
-    focusEntry(doc.id);
+    // Once the dialog has let go of the focus: the document it closed on, which the arrows may have moved to.
+    requestAnimationFrame(() => focusEntry(doc.id));
   }, [doc.id]);
   const step = (key: string) => {
     const from = entryOf(doc.id);

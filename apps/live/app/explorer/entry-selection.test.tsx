@@ -33,6 +33,8 @@ function Entry({ id, selection }: { id: string; selection?: EntrySelection }) {
       data-testid={`row-${id}`}
     >
       <SelectionCheckbox name={`Doc ${id}`} selection={selection} />
+      {/* Its picture, a link for the pointer alone, stands before its name, as on a card. */}
+      <a href={`/document/${id}`} aria-hidden="true" tabIndex={-1} />
       <a href={`/document/${id}`}>Doc {id}</a>
       <button type="button">Menu {id}</button>
       <span data-testid={`area-${id}`}>area</span>

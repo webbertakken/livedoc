@@ -9,7 +9,7 @@ import { useFileDrop } from './file-drop/FileDropContext';
 import { THIS_BROWSER_PLACE_KEY } from './file-drop/file-drop-words';
 import { debugLog } from '@/lib/debug-log';
 import { ENTRY_ATTRIBUTE, useExplorerSelection } from './useExplorerSelection';
-import type { EntrySelection } from './entry-selection';
+import { documentLink, type EntrySelection } from './entry-selection';
 import type { PaneDocument } from './views';
 
 export function usePaneSelection(
@@ -56,12 +56,8 @@ export function usePaneSelection(
   const clearSelection = useCallback(() => {
     const first = selection.ids[0];
     selection.clear();
-    if (first)
-      document
-        .querySelector<HTMLElement>(
-          `[${ENTRY_ATTRIBUTE}="${CSS.escape(first)}"] a[href^="/document/"]`,
-        )
-        ?.focus();
+    const entry = first && document.querySelector(`[${ENTRY_ATTRIBUTE}="${CSS.escape(first)}"]`);
+    if (entry) documentLink(entry)?.focus();
   }, [selection]);
   // Each batch once, by its sequence number, and only where it landed. A batch kept in This Browser, landing while
   // the place it was dropped on is in view, takes the Explorer there, whose pane then selects it.

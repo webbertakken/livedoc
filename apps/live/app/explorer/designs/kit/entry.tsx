@@ -17,24 +17,15 @@ import {
   documentEntryAttributes,
   hrefForDocument,
 } from '../../document-row-shared';
-import { entrySelectionHandlers, entryToward } from '../../entry-selection';
+import { entrySelectionHandlers } from '../../entry-selection';
 import type { DocumentEntryProps } from '../../explorer-view-props';
 import { HighlightedTitle } from '../../lens/TitleHighlight';
-import { ENTRY_ATTRIBUTE } from '../../useExplorerSelection';
 import type { PaneDocument } from '../../views';
+import { focusToward } from './entry-focus';
 import { openPeek } from './peek-store';
 
 const LINK = 'a[href^="/document/"]';
 const PLAIN_ARROWS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight']);
-
-/** Moves the focus from one entry to the next one a plain arrow points at; true when there was one. */
-export function focusToward(from: Element, key: string): boolean {
-  const link = entryToward(from, key)?.querySelector<HTMLElement>(LINK);
-  if (!link) return false;
-  link.focus();
-  link.closest(`[${ENTRY_ATTRIBUTE}]`)?.scrollIntoView({ block: 'nearest' });
-  return true;
-}
 
 /** The entry's own keys, then the selection's: arrows move, Space peeks, X selects, F2 renames, Delete bins. */
 function entryKeys(
