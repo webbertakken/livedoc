@@ -333,6 +333,7 @@ describe('POST room-ticket', () => {
       workbenchPairing: 'pair-1',
       adderKey: null,
       owner: true,
+      payer: null,
     });
   });
 
@@ -354,6 +355,7 @@ describe('POST room-ticket', () => {
       workbenchPairing: null,
       adderKey: adderKey,
       owner: true,
+      payer: null,
     });
   });
 
@@ -373,6 +375,7 @@ describe('POST room-ticket', () => {
       workbenchPairing: null,
       adderKey: null,
       owner: false,
+      payer: null,
     });
   });
 
@@ -491,6 +494,7 @@ describe('WebSocket upgrade: tab scope', () => {
       workbenchPairing: null,
       adderKey: await adderKeyFor('d1', 'visitor'),
       owner: false,
+      payer: null,
     });
   });
 });

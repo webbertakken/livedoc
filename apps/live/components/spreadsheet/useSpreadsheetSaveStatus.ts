@@ -6,6 +6,7 @@
 import { useMemo } from 'react';
 import type { OfficeSaveStatusSource } from '@/components/office/office-save-status';
 import { sheetStoreOf } from '@/components/sheets/sheet-store-client';
+import { subscribeWritesPaused } from '@/lib/writes-paused';
 import type { SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
 
 export function useSpreadsheetSaveStatus(
@@ -19,7 +20,14 @@ export function useSpreadsheetSaveStatus(
     if (!store || !canEdit) return null;
     return {
       get: () => (local ? (store.unsent() > 0 ? 'saving' : 'this-browser') : store.saveStatus()),
-      subscribe: store.subscribe,
+      subscribe: (listener) => {
+        const stopStore = store.subscribe(listener);
+        const stopPaused = subscribeWritesPaused(listener);
+        return () => {
+          stopStore();
+          stopPaused();
+        };
+      },
     };
   }, [store, canEdit, local]);
 }

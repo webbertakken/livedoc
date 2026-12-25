@@ -47,6 +47,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
       null,
       null,
       0,
+      null,
     ]);
   });
 
@@ -72,6 +73,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
       null,
       null,
       0,
+      null,
     ]);
   });
 
@@ -81,14 +83,21 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
     const db = fakeD1();
     await createWsTicket(db.env, 'diag-1', { ...EDIT, account: true, personTag: 'tag1' });
     expect(db.one('INSERT INTO ws_tickets').sql).toContain('person_tag');
-    expect(db.one('INSERT INTO ws_tickets').bindings.slice(6)).toEqual([1, 'tag1', null, null, 0]);
+    expect(db.one('INSERT INTO ws_tickets').bindings.slice(6)).toEqual([
+      1,
+      'tag1',
+      null,
+      null,
+      0,
+      null,
+    ]);
   });
 
   // docs/specs/013-workspace/workbench-embeds.md: a workbench session's ticket carries its pairing to the room.
   it('writes and returns the workbench pairing', async () => {
     const db = fakeD1();
     await createWsTicket(db.env, 'diag-1', { ...EDIT, account: true, workbenchPairing: 'pair-1' });
-    expect(db.one('INSERT INTO ws_tickets').bindings.at(-3)).toBe('pair-1');
+    expect(db.one('INSERT INTO ws_tickets').bindings.at(-4)).toBe('pair-1');
     const read = fakeD1(() => ({ first: { role: 'edit', workbench_pairing: 'pair-1' } }));
     expect((await consumeWsTicket(read.env, 't', 'diag-1', 5))?.workbenchPairing).toBe('pair-1');
   });
@@ -99,11 +108,20 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
     const db = fakeD1();
     await createWsTicket(db.env, 'diag-1', { ...EDIT, owner: true });
     expect(db.one('INSERT INTO ws_tickets').sql).toContain('owner');
-    expect(db.one('INSERT INTO ws_tickets').bindings.at(-1)).toBe(1);
+    expect(db.one('INSERT INTO ws_tickets').bindings.at(-2)).toBe(1);
     const read = fakeD1(() => ({ first: { role: 'edit', owner: 1 } }));
     expect((await consumeWsTicket(read.env, 't', 'diag-1', 5))?.owner).toBe(true);
     const other = fakeD1(() => ({ first: { role: 'edit', owner: 0 } }));
     expect((await consumeWsTicket(other.env, 't', 'diag-1', 5))?.owner).toBe(false);
+  });
+
+  // docs/specs/016-platform/written-rows.md "Who pays": the room charges the session's changes to whoever minted.
+  it('writes and returns who pays', async () => {
+    const db = fakeD1();
+    await createWsTicket(db.env, 'diag-1', { ...EDIT, payer: 'account:abc' });
+    expect(db.one('INSERT INTO ws_tickets').bindings.at(-1)).toBe('account:abc');
+    const read = fakeD1(() => ({ first: { role: 'edit', payer: 'account:abc' } }));
+    expect((await consumeWsTicket(read.env, 't', 'diag-1', 5))?.payer).toBe('account:abc');
   });
 
   it('mints an unguessable ticket, never a value the caller supplied', async () => {
@@ -143,6 +161,7 @@ describe('consumeWsTicket (docs/specs/007-editor/live-app.md room auth)', () => 
       workbenchPairing: null,
       adderKey: null,
       owner: false,
+      payer: null,
     });
   });
 
@@ -157,6 +176,7 @@ describe('consumeWsTicket (docs/specs/007-editor/live-app.md room auth)', () => 
       workbenchPairing: null,
       adderKey: null,
       owner: false,
+      payer: null,
     });
   });
 

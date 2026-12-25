@@ -3,6 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import type { connectRoom } from '@/lib/api-client';
+import { isSaveFailing } from '@/lib/save-health';
+import { noteWritesPaused, noteWritesTaken, PAUSE_RETRY_MAX_MS } from '@/lib/writes-paused';
 
 type Room = ReturnType<typeof connectRoom>;
 
@@ -189,6 +191,31 @@ describe('useAutosave after a failed save', () => {
       vi.advanceTimersByTime(600);
     });
     expect(apiSaveTab).toHaveBeenCalledTimes(2);
+  });
+
+  // docs/specs/016-platform/written-rows.md "What a person reads": kept in the page, and sent later.
+  it('holds every edit while the server takes no changes, then saves the last', async () => {
+    apiSaveTab.mockImplementationOnce(() => {
+      noteWritesPaused(Date.now() + PAUSE_RETRY_MAX_MS, () => 0);
+      return Promise.reject(new Error('writes_paused'));
+    });
+    const { useSubject } = setup();
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('one')] },
+    });
+    await act(async () => void vi.advanceTimersByTime(600));
+    expect(apiSaveTab).toHaveBeenCalledTimes(1);
+    expect(isSaveFailing()).toBe(true);
+
+    rerender({ tabs: [tab('two')] });
+    await act(async () => void vi.advanceTimersByTime(PAUSE_RETRY_MAX_MS - 2_000));
+    expect(apiSaveTab).toHaveBeenCalledTimes(1);
+
+    await act(async () => void vi.advanceTimersByTime(4_000));
+    await act(async () => void vi.advanceTimersByTime(600));
+    expect(apiSaveTab).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(apiSaveTab.mock.calls[1])).toContain('two');
+    noteWritesTaken();
   });
 
   // docs/specs/007-editor/load-recovery.md "Offline": reconnecting saves at once.

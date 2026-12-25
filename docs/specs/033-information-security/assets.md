@@ -27,6 +27,7 @@ Labels are not stamped on data; the class follows from the store it lives in, as
 | Cloudflare request logs                       | Request metadata kept by the host                                                                                               | Internal     | Not restored                           |
 | Workers Logs (api, mcp, router, live)         | The workers' own log lines, each with its request's path, no query; 3 to 7 days ([Worker logs](../016-platform/worker-logs.md)) | Internal     | Not restored; they expire              |
 | Workers Issues (api, mcp, router, live)       | A failing request's error, URL, status, some headers; 7 days ([Worker issues](../016-platform/worker-issues.md))                | Internal     | Not restored; they expire              |
+| Durable Object `WrittenRowsLedger`            | Rows written today by each payer, under a salted hash ([Written rows](../016-platform/written-rows.md))                         | Internal     | None needed; it counts again           |
 | Durable Object `WorkerIssuesLedger`           | Worker issue deliveries already handled (7 days), cards waiting to be filed ([Worker issues](../016-platform/worker-issues.md)) | Internal     | None needed; Cloudflare redelivers     |
 
 ## Secrets

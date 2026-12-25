@@ -6,6 +6,7 @@
 // Read-only. Hybrid identity like the rest of the api: guests get their own Home, keyed to their
 // guest id. Opens are recorded on the tab read, not here (routes/document-subresource-routes.ts).
 
+import { isCallerLimited } from '../caller-limit';
 import {
   HOME_RECENT_ACTIVITY_ACTION_MAX,
   HOME_RECENT_ACTIVITY_DAYS,
@@ -35,7 +36,7 @@ export async function handleHome(ctx: RouteContext): Promise<Response> {
   if (!personId) return missingAuth();
   if (request.method !== 'GET' || segments.length !== 2) return notFound();
 
-  if (env.HOME_RATE_LIMITER && !(await env.HOME_RATE_LIMITER.limit({ key: personId })).success) {
+  if (await isCallerLimited(ctx, env.HOME_RATE_LIMITER, { name: 'home', id: personId })) {
     console.warn('home: rate-limited');
     return rateLimited();
   }

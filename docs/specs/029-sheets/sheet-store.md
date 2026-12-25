@@ -232,7 +232,8 @@ sent and not yet answered, or waiting to be sent again. Leaving the page never l
   browser's own question first (`beforeunload`).
 - **Save status**: a spreadsheet's title row shows the office shell's save status to whoever may edit it
   ([The title row](../034-text-documents/editing-surface.md#the-title-row)): **Saving** while a write is unsent,
-  **Saved** once none is, **Offline** while a write waits on no connection, **Failed** while a write waits on the
+  **Saved** once none is, **Offline** while a write waits on no connection, **Paused** while the server takes none for now
+  ([Written rows](../016-platform/written-rows.md#what-a-person-reads)), **Failed** while a write waits on the
   server (a timeout, a rate limit, a server error), and **This Browser** for a spreadsheet saved only here (default,
   D579). A Plan document's Sheet elements keep their writes the same way and show no status of their own.
 

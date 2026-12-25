@@ -1,5 +1,6 @@
 // One session's state in the room (docs/specs/015-api/api.md, Realtime model): what the room pins on each
 // socket's serialized attachment at the upgrade, read from the headers only the api worker can set.
+import { SESSION_PAYER_HEADER } from './written-rows/payer';
 import { isAccessLevel, KEY_ID_MAX, type AccessLevel } from '@livedoc/api-schema';
 import { ADDER_KEY_LENGTH } from '@livedoc/document';
 import type { ParticipantPresence } from './types';
@@ -76,6 +77,9 @@ export type SessionAttachment = {
   //     row. The room is named after it, so every session carries the same value.
   adderKey?: string | null;
   documentId?: string | null;
+  //   - `payer`: who pays for the rows this session's changes write, from X-Verified-Payer
+  //     (docs/specs/016-platform/written-rows.md "Who pays").
+  payer?: string | null;
 };
 
 // A person tag is a SHA-256 hex digest; the clamp keeps a forged header from bloating the attachment.
@@ -84,6 +88,8 @@ const MAX_PERSON_TAG_LEN = 64;
 const MAX_PAIRING_ID_LEN = 36;
 // A document id is a key id (isKeyId, at most KEY_ID_MAX); the clamp keeps a forged header from bloating the attachment.
 const MAX_DOCUMENT_ID_LEN = KEY_ID_MAX;
+// The longest group's name, a colon and a 32-hex digest.
+const MAX_PAYER_LEN = 48;
 // A network tag is a 32-hex digest; the clamp keeps a forged header from bloating the attachment.
 const MAX_NETWORK_TAG_LEN = 32;
 
@@ -100,6 +106,7 @@ type VerifiedSession = {
   workbenchPairing: string | null;
   adderKey: string | null;
   documentId: string | null;
+  payer?: string | null;
 };
 
 /**
@@ -122,6 +129,7 @@ export function verifiedSessionOf(request: Request): VerifiedSession {
     workbenchPairing: header('X-Verified-Workbench-Pairing'),
     adderKey: header('X-Verified-Adder'),
     documentId: header('X-Verified-Document'),
+    payer: header(SESSION_PAYER_HEADER),
   };
 }
 
@@ -150,6 +158,7 @@ export function newSessionAttachment(v: VerifiedSession, presenceId: string): Se
     workbenchPairing: v.workbenchPairing?.slice(0, MAX_PAIRING_ID_LEN) ?? null,
     adderKey: v.adderKey?.slice(0, ADDER_KEY_LENGTH) ?? null,
     documentId: v.documentId?.slice(0, MAX_DOCUMENT_ID_LEN) ?? null,
+    payer: v.payer?.slice(0, MAX_PAYER_LEN) ?? null,
   };
 }
 

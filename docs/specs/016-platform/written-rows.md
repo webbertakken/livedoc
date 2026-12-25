@@ -1,0 +1,153 @@
+# Written rows
+
+Cloudflare asks one dollar for every million rows written, in D1 and in a room's SQLite alike.
+An index, a key-value `put` and a `setAlarm` each count as a row.
+Every row docs.nu writes is charged to somebody, and everybody has a ceiling for the day.
+The numbers live in `apps/api/src/written-rows/ceilings.ts`.
+
+## Vocabulary
+
+- **Written rows**: what the database itself says it wrote, indexes included.
+- **Payer**: whom a row is charged to.
+- **Group**: which ceilings a payer falls under: `guest`, `new-account`, `account`, `operator` or `house`.
+- **Ceiling**: the most rows a payer or a group may write in one UTC day.
+- **Mark**: a number of rows of all of docs.nu in a day, past which a group writes no more.
+- **Paused**: what a payer is once a ceiling or mark refused it, until the next UTC midnight.
+
+## Who pays
+
+- A guest pays by network (`clientNetwork`: an IPv4 `/24`, an IPv6 `/56`), whatever guest ids it holds.
+- A person signed in, an API token and a workbench session pay by the account.
+- An account younger than 7 days is a `new-account`.
+- The owner of the Bug Tracker (`BUG_REPORT_DOCUMENT_ID`) is the `operator`, whom no ceiling stops.
+- The scheduled jobs and the webhooks are the `house`, whom no ceiling stops.
+- Whoever sends the change pays, never the document's owner.
+- A room's after-work (its outbox, its notices) is charged to whoever wrote in it last.
+- A payer is named by a salted hash, so no address or account id is stored for counting.
+
+## Ceilings
+
+| What                            | Rows a day | Dollars |
+| ------------------------------- | ---------- | ------- |
+| One guest network               | 3 million  | 3       |
+| One account                     | 5 million  | 5       |
+| All guests together             | 10 million | 10      |
+| All new accounts together       | 10 million | 10      |
+| Mark: guests stop               | 15 million | 15      |
+| Mark: new accounts stop         | 25 million | 25      |
+| Mark: every other account stops | 40 million | 40      |
+
+- A ceiling is met when a change would pass it, so a payer stays at or under it.
+- The marks are of everything docs.nu writes in a day, the operator's and the house's rows included.
+- The most a day costs is 40 dollars, and beside it what the operator writes himself, the house's own work, the grace
+  below and the changes already under way as a mark is met.
+- Rows are what this bounds; requests, reads and stored bytes are priced apart.
+
+### Why these numbers
+
+- A normal day of all of docs.nu writes some 50,000 rows, its busiest of a month 513,000 in one room.
+- A person who types without a pause for an hour writes at most 120,000 rows.
+- The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 250,000 rows as it is imported.
+- A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 1 million.
+- A spreadsheet of more than a million cells is imported over several days; what is left goes in the next day.
+
+## Counting
+
+- The measure is the database's own: `rows_written` in D1's answers and `rowsWritten` of a room's statements.
+- Each key-value `put` and `delete` of a room, and each alarm set or taken away, counts as one row.
+- D1 is counted in the one binding every module writes through (`apps/api/src/written-rows/metered-d1.ts`).
+- A room is counted in the one storage it works with (`meteredStorage` in `apps/api/src/written-rows/room-rows.ts`).
+- Who pays travels with the work itself (`AsyncLocalStorage`), through every await, queue and timer it starts.
+- A route, a table or a statement that comes later is therefore counted as it is written.
+- The worker names the payer in every call to a room, and a room in its calls to other rooms.
+- A session, or a call to a room, that names no payer is charged to one shared guest.
+
+### Weighing
+
+- A change is weighed before it runs and holds that many rows of its payer's.
+- It gets all of them or is refused whole, so two changes never share the last rows.
+- Its weight is 50 rows and 5 for each object in its JSON; a short body is weighed by its length.
+- A copy of a document is weighed by what it copies, since it is asked for in a few bytes.
+- What was held and not written is given back as soon as the change and its background work have ended.
+
+### In a room
+
+- A room holds 1,000 rows in advance for each payer, so a frame is judged without waiting.
+- It asks for more once they run out, and tells the counter the difference after 5 quiet seconds.
+- 200 rows or more beyond what it holds are told at once.
+- With 10,000 rows not yet counted, the next change in that room waits until they are.
+- A paused session's changes are not stored or relayed; the room answers each with `writes-paused` and the moment.
+- Its pointer, selection and presence still reach the others.
+
+### The counter
+
+- `WrittenRowsLedger` is a Durable Object for each payer, and one more, `everyone`, for the groups and the marks.
+- One writer each, so two requests at the same moment are answered one after the other.
+- A payer's counter takes rows from everyone's in lots of 2,000 and gives back what is left after 10 quiet seconds.
+- It keeps its count in memory and stores a number 5,000 ahead of it, so 5,000 rows are counted for one written.
+- One that loses its memory goes on from the stored number, which is never too low.
+
+Two designs were weighed:
+
+| Design                            | A change costs                                        | Verdict                                        |
+| --------------------------------- | ----------------------------------------------------- | ---------------------------------------------- |
+| A table in D1, as the emails' own | 2 more writes of 3 rows in the one database, and wait | Fits rare things; here it is a bill of its own |
+| A counter object for each payer   | 2 small calls, and a row for every 5,000 counted      | Taken                                          |
+
+- Cloudflare's rate limiter counts each location by itself, forgets after a minute and knows no weight.
+
+### When the counter cannot be asked
+
+- Guests and new accounts wait 30 seconds and try again: an outage must not open what the ceilings close.
+- Older accounts and the operator go on uncounted, logged as `[written-rows] ledger.unreached`.
+- A host without the `WRITTEN_ROWS_LEDGER` binding counts nothing and stops nobody.
+
+## What goes on
+
+- Every read, and so opening, searching and exporting.
+- Every `DELETE`.
+- Signing in, room tickets, reports, declining an invite and signing a PDF, all named in
+  `apps/api/src/written-rows/going-on.ts`.
+- These have a grace of 200,000 rows a payer and 1 million a group beyond the ceilings, and stop at its end.
+- A read past the grace is still answered; its own bookkeeping (an open, a visit) is left out.
+- The visit counter is left out from the ceiling on, and never answered with an error.
+- A route named nowhere stops with the rest.
+
+## What a person reads
+
+- The api answers `429 writes_paused` with `message`, `until`, `Retry-After` and `X-Livedoc-Writes-Paused-Until`.
+- The editor says once, wherever it happens, that saving is paused, why, until when, and what still works.
+- The canvas's banner and an office document's save status go on saying it.
+- The page keeps every change and sends it when changes are taken again; a text document's and a PDF's also in the
+  browser's local copy, so they outlive the page.
+- It tries again every 5 minutes, and within a minute after the pause ends, each page at a moment of its own.
+- A pause of under 2 minutes is not said; the save shows as one that is tried again.
+
+## Webber hears of it
+
+- The operator gets an email the moment a ceiling or mark is met, once a day for each of them.
+- The first comes earlier: when all of docs.nu passes 5 million rows in a day, before anybody is stopped.
+- It goes the way of a worker issue's email ([Worker issues](worker-issues.md#the-email)), to the Bug Tracker's owner.
+- One that did not go is tried again at the next refusal, 5 minutes later at the earliest.
+- `[written-rows] ceiling-met` is logged as an error, so Workers Issues reports it too.
+- Minis.gg watches the cost of the whole Cloudflare account besides, once a night.
+
+## The last line
+
+- Cloudflare can stop Durable Objects at an amount for the billing period, for the whole account.
+- It comes late, does not cover D1, and stops every Durable Object of the account, those of Minis.gg too.
+- So it is the last line behind these ceilings, never the first: reached, both products are down.
+- Its amount is 50 dollars a month, with an email alert at 5 `(default)`.
+- A normal month of the whole account stays within what the plan includes, but for some 0.25 dollars of requests.
+- The operator sets it in Cloudflare's billing page; nothing here reads it.
+
+## Limits by the minute
+
+- Every limit that goes by a guest's id has one for his network beside it, as new ids cost nothing
+  (`apps/api/src/caller-limit.ts`).
+- A network may make 3,000 changes, and as many reads of a kind, in a minute; 120 where the worker fetches elsewhere.
+
+## Share roles
+
+- An Editor's and a Participant's changes are charged to them and paused with them, whoever owns the document.
+- A Viewer changes nothing and is never paused; the others in a room go on while one of them is paused.

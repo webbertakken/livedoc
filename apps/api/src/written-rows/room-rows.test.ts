@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RowLedger } from './ledger-client';
+import { Payer } from './payer';
+import { meteredStorage, ROOM_HOLDS_ROWS, ROOM_SETTLES_MS, RoomRows } from './room-rows';
+import { reserveRows, WritesPausedError } from './tally';
+
+// docs/specs/016-platform/written-rows.md "In a room".
+
+const GUEST: Payer = { group: 'guest', key: 'g' };
+const ANN: Payer = { group: 'account', key: 'ann' };
+const NOW = Date.UTC(2026, 11, 24);
+
+beforeEach(() => vi.useFakeTimers({ now: NOW }));
+afterEach(() => vi.useRealTimers());
+
+function room({ until = null as number | null, hears = true } = {}) {
+  const used = new Map<string, number>();
+  const add = (payer: Payer, rows: number) =>
+    used.set(payer.key, (used.get(payer.key) ?? 0) + rows);
+  const state = { until, hears };
+  const ledger = {
+    take: vi.fn(async (payer: Payer, rows: number) => {
+      if (state.until !== null) return { ok: false as const, until: state.until };
+      add(payer, rows);
+      return { ok: true as const };
+    }),
+    settle: vi.fn(async (payer: Payer, rows: number) => {
+      if (state.hears) add(payer, rows);
+      return state.hears;
+    }),
+  } satisfies RowLedger;
+  const kept = new Map<string, unknown>();
+  const kv = {
+    get: (key: string) => kept.get(key),
+    put: (key: string, value: unknown) => void kept.set(key, value),
+  };
+  const storage = { kv } as unknown as Pick<DurableObjectStorage, 'kv'>;
+  return {
+    rows: new RoomRows(ledger, storage),
+    wake: () => new RoomRows(ledger, storage),
+    ledger,
+    used,
+    state,
+    kept,
+  };
+}
+
+describe("a room's written rows", () => {
+  it('are told once the room is quiet, for each who wrote', async () => {
+    const { rows, used, ledger } = room();
+    rows.run(GUEST, () => rows.add(3));
+    rows.run(ANN, () => rows.add(5));
+    rows.run(GUEST, () => rows.add(4));
+    expect(ledger.settle).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+
+    expect(Object.fromEntries(used)).toEqual({ g: 7, ann: 5 });
+    expect(ledger.settle).toHaveBeenCalledTimes(2);
+  });
+
+  it('are told at once when they are many', async () => {
+    const { rows, used } = room();
+    rows.run(GUEST, () => {
+      rows.add(4_000);
+      rows.add(1_000);
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(used.get('g')).toBe(5_000);
+  });
+
+  it('are asked for in advance and given back', async () => {
+    const { rows, used } = room();
+    expect(rows.pausedUntil(GUEST)).toBeNull();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(used.get('g')).toBe(ROOM_HOLDS_ROWS);
+    rows.run(GUEST, () => rows.add(30));
+
+    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+
+    expect(used.get('g')).toBe(30);
+  });
+
+  it('stop for one who is paused, until he may again, and for nobody else', async () => {
+    const { rows, state } = room({ until: NOW + 60_000 });
+    rows.pausedUntil(GUEST);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rows.pausedUntil(GUEST)).toBe(NOW + 60_000);
+    state.until = null;
+    expect(rows.pausedUntil(ANN)).toBeNull();
+    vi.setSystemTime(NOW + 60_001);
+    expect(rows.pausedUntil(GUEST)).toBeNull();
+  });
+
+  it('are kept and told again when the counter did not hear them', async () => {
+    const { rows, used, state } = room({ hears: false });
+    rows.run(GUEST, () => rows.add(30));
+    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+    expect(used.get('g')).toBeUndefined();
+    state.hears = true;
+    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+    expect(used.get('g')).toBe(30);
+  });
+
+  it('make the next large step wait until they are counted, and refuse it past the ceiling', async () => {
+    const { rows, state } = room();
+    rows.run(GUEST, () => rows.add(1_000_000));
+    await rows.run(GUEST, async () => {
+      expect(rows.owesMuch).toBe(true);
+      await rows.ready();
+    });
+    state.until = NOW + 60_000;
+    rows.run(GUEST, () => rows.add(1_000_000));
+    await expect(rows.run(GUEST, () => rows.ready())).rejects.toBeInstanceOf(WritesPausedError);
+  });
+
+  it('never hold up work that has begun to write', () => {
+    const { rows } = room();
+    rows.run(GUEST, () => {
+      rows.add(1_000_000);
+      expect(rows.owesMuch).toBe(false);
+    });
+  });
+
+  it('are reserved for a step its request does not show', async () => {
+    const { rows, ledger, state } = room();
+    await rows.run(GUEST, () => reserveRows(50_000));
+    expect(ledger.take).toHaveBeenCalledWith(GUEST, 50_000 + ROOM_HOLDS_ROWS, false);
+    await vi.advanceTimersByTimeAsync(ROOM_SETTLES_MS);
+    state.until = NOW + 60_000;
+    await expect(rows.run(GUEST, () => reserveRows(50_000))).rejects.toThrow('writes_paused');
+  });
+
+  it('of the after-work are for whoever wrote last, also after the room slept', async () => {
+    const { rows, wake, used } = room();
+    rows.run(ANN, () => rows.add(1));
+    rows.rememberPayer();
+    await rows.settle();
+
+    const woken = wake();
+    woken.runAfterWork(() => woken.add(9));
+    await woken.settle();
+
+    expect(used.get('ann')).toBe(10);
+  });
+});
+
+describe("a room's storage with its rows counted", () => {
+  it('counts statements, entries and alarms, and not what is read', async () => {
+    const calls: string[] = [];
+    const noted =
+      <T>(name: string, answer: T) =>
+      (..._args: unknown[]): T => {
+        calls.push(name);
+        return answer;
+      };
+    const storage = {
+      put: noted('put', Promise.resolve()),
+      get: noted('get', Promise.resolve(1)),
+      delete: noted('delete', Promise.resolve(true)),
+      setAlarm: noted('setAlarm', Promise.resolve()),
+      deleteAlarm: noted('deleteAlarm', Promise.resolve()),
+      kv: {
+        put: noted('kv.put', undefined),
+        get: noted('kv.get', 2),
+        delete: noted('kv.delete', true),
+      },
+      sql: {
+        exec: (query: string) => ({ rowsWritten: query.startsWith('INSERT') ? 7 : 0 }),
+        databaseSize: 9,
+      },
+    } as unknown as DurableObjectStorage;
+    let written = 0;
+    const metered = meteredStorage(storage, (rows) => void (written += rows));
+
+    await metered.get('a');
+    metered.kv.get('a');
+    metered.sql.exec('SELECT 1');
+    expect(written).toBe(0);
+    await metered.put('a', 1);
+    await metered.put({ a: 1, b: 2 });
+    await metered.delete(['a', 'b']);
+    await metered.setAlarm(1);
+    await metered.deleteAlarm();
+    metered.kv.put('a', 1);
+    metered.kv.delete('a');
+    metered.sql.exec('INSERT');
+
+    expect(written).toBe(1 + 2 + 2 + 1 + 1 + 1 + 1 + 7);
+    expect(metered.sql.databaseSize).toBe(9);
+    expect(calls).toHaveLength(9);
+  });
+});

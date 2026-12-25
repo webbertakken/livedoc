@@ -1,0 +1,250 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHEET_CELLS_MAX, SHEET_WRITE_CELLS_MAX } from '@livedoc/sheets';
+import { WRITES_PAUSED_UNTIL_HEADER } from '@livedoc/api-schema';
+import { base64OfBytes, TextDocumentState } from '@livedoc/text-documents';
+import { PAYER_ROWS_PER_DAY } from './ceilings';
+import { guestPayer, Payer } from './payer';
+import { docsNu, planWithSheet, SHEET, type Caller } from './test-visitors';
+
+// docs/specs/016-platform/written-rows.md "Ceilings", on the real worker, its real rooms and its real counters.
+
+const IP = '203.0.113.7';
+
+beforeEach(() => {
+  for (const level of ['info', 'warn', 'log', 'error'] as const)
+    vi.spyOn(console, level).mockImplementation(() => {});
+});
+afterEach(() => void vi.restoreAllMocks());
+
+const cellsOf = (site: ReturnType<typeof docsNu>, id: string): number =>
+  Number(site.net.room(id).sql.prepare('SELECT COUNT(*) AS n FROM sheet_cells').get()!.n);
+
+/** The network at `ip` has written so much today that `left` rows remain. */
+async function leave(site: ReturnType<typeof docsNu>, ip: string, left: number): Promise<string> {
+  const request = new Request('https://docs.test', { headers: { 'CF-Connecting-IP': ip } });
+  const payer = Payer.write(await guestPayer(site.net.env, request));
+  await site.settle();
+  const ledger = site.net.rows.of(payer);
+  ledger.settle(payer, PAYER_ROWS_PER_DAY.guest - left - ledger.usedToday());
+  await site.net.rows.settled();
+  return payer;
+}
+
+const write = (site: ReturnType<typeof docsNu>, who: Caller, id: string, body: unknown) =>
+  site.call(who, 'POST', `/documents/${id}/sheets/${SHEET}/writes`, body);
+
+describe('what one network writes in a day', () => {
+  it('counts every row of a spreadsheet write', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const { cells } = await planWithSheet(site, who, 'plan');
+    const payer = await leave(site, IP, 1_000_000);
+    const before = site.net.rows.used(payer);
+
+    expect((await write(site, who, 'plan', cells(1_000, 1))).status).toBe(200);
+    await site.settle();
+
+    // Each cell and its place in the room's outbox, and nothing of what was reserved before it ran.
+    expect(site.net.rows.used(payer) - before).toBeGreaterThanOrEqual(3_000);
+    expect(site.net.rows.used(payer) - before).toBeLessThan(3_200);
+  });
+
+  it('refuses a write past the ceiling, whole, and says until when', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const { cells } = await planWithSheet(site, who, 'plan');
+    await leave(site, IP, 3_000);
+
+    const refused = await write(site, who, 'plan', cells(1_000, 1));
+
+    expect(refused.status).toBe(429);
+    expect(refused.body.error).toBe('writes_paused');
+    const until = Number(refused.headers.get(WRITES_PAUSED_UNTIL_HEADER));
+    expect(new Date(until).toISOString()).toMatch(/T00:00:00.000Z$/);
+    expect(until).toBeGreaterThan(Date.now());
+    expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0);
+    expect(cellsOf(site, 'plan')).toBe(0);
+  });
+
+  it('is one ceiling for twenty guest ids', async () => {
+    const site = docsNu();
+    const guests = await Promise.all(Array.from({ length: 20 }, () => site.guest(IP)));
+    expect(new Set(guests.map((g) => g.headers['X-Owner-Id'])).size).toBe(20);
+    const plans = await Promise.all(guests.map((who, i) => planWithSheet(site, who, `plan-${i}`)));
+    // Room for a few writes of a thousand cells, each held at ten rows a cell before it runs and writing three.
+    await leave(site, IP, 20_000);
+
+    const statuses: number[] = [];
+    for (const [i, who] of guests.entries())
+      statuses.push((await write(site, who, `plan-${i}`, plans[i]!.cells(1_000, 1))).status);
+
+    const stored = statuses.filter((status) => status === 200).length;
+    expect(stored).toBeGreaterThanOrEqual(3);
+    expect(stored).toBeLessThan(8);
+    expect(statuses.slice(8).every((status) => status === 429)).toBe(true);
+    // Another network has a ceiling of its own.
+    const elsewhere = await site.guest('198.51.100.9');
+    const { cells } = await planWithSheet(site, elsewhere, 'elsewhere');
+    expect((await write(site, elsewhere, 'elsewhere', cells(1_000, 1))).status).toBe(200);
+  });
+
+  it('gives the last rows to one of two requests at the same moment', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const [one, two] = [
+      await planWithSheet(site, who, 'one'),
+      await planWithSheet(site, who, 'two'),
+    ];
+    await leave(site, IP, 11_000);
+
+    const answers = await Promise.all([
+      write(site, who, 'one', one.cells(1_000, 1)),
+      write(site, who, 'two', two.cells(1_000, 1)),
+    ]);
+
+    expect(answers.map((a) => a.status).sort()).toEqual([200, 429]);
+    expect(cellsOf(site, 'one') + cellsOf(site, 'two')).toBe(1_000);
+  });
+
+  it('weighs a copy by what it copies, not by its few bytes', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const { cells } = await planWithSheet(site, who, 'plan');
+    await write(site, who, 'plan', cells(1_000, 1));
+    await leave(site, IP, 6_000);
+
+    const copies = await Promise.all(
+      Array.from({ length: 4 }, () => site.call(who, 'POST', '/documents/plan/copy', {})),
+    );
+
+    expect(copies.filter((copy) => copy.status < 300)).toHaveLength(1);
+    expect(copies.filter((copy) => copy.body.error === 'writes_paused')).toHaveLength(3);
+  });
+
+  it('still opens, reads and deletes', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const { cells } = await planWithSheet(site, who, 'plan');
+    await write(site, who, 'plan', cells(10, 7));
+    await leave(site, IP, 0);
+
+    expect((await write(site, who, 'plan', cells(10, 8))).status).toBe(429);
+    expect((await site.call(who, 'POST', '/documents', { id: 'n', name: 'N' })).status).toBe(429);
+    expect((await site.call(who, 'GET', '/documents/plan')).status).toBe(200);
+    expect((await site.call(who, 'GET', '/documents/plan/sheets')).status).toBe(200);
+    expect((await site.call(who, 'POST', '/documents/plan/room-ticket')).status).toBe(200);
+    expect((await site.call(who, 'DELETE', '/documents/plan')).status).toBeLessThan(300);
+  });
+
+  it('is far above the largest sheet a person imports', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const { cells } = await planWithSheet(site, who, 'plan');
+    const parts = SHEET_CELLS_MAX / SHEET_WRITE_CELLS_MAX;
+    const whole = (cells(SHEET_CELLS_MAX, 1) as { write: { cells: unknown[] } }).write.cells;
+
+    for (let part = 0; part < parts; part++) {
+      const some = whole.slice(part * SHEET_WRITE_CELLS_MAX, (part + 1) * SHEET_WRITE_CELLS_MAX);
+      const answer = await write(site, who, 'plan', { write: { kind: 'cells', cells: some } });
+      expect(answer.status).toBe(200);
+    }
+
+    expect(cellsOf(site, 'plan')).toBe(SHEET_CELLS_MAX);
+    await site.settle();
+    const [payer] = site.net.rows.payers();
+    // Cloudflare counts the index entries too: at most twice this.
+    expect(site.net.rows.used(payer!) * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 4);
+  });
+});
+
+describe('what one open document writes', () => {
+  /** A guest in the room of a text document, as the upgrade admits him. */
+  async function seated(site: ReturnType<typeof docsNu>) {
+    const who = await site.guest(IP);
+    const tabs = [{ id: 't', name: 'T', orderIndex: 0, kind: 'text-document', elements: [] }];
+    await site.call(who, 'POST', '/documents', { id: 'text', name: 'Text', tabs });
+    const payer = await leave(site, IP, 1_000_000);
+    const { room, sql } = site.net.room('text');
+    let attachment: unknown = null;
+    const heard: Record<string, unknown>[] = [];
+    const ws = {
+      send: (frame: string) => void heard.push(JSON.parse(frame) as Record<string, unknown>),
+      close: () => {},
+      serializeAttachment: (value: unknown) => void (attachment = structuredClone(value)),
+      deserializeAttachment: () => attachment,
+    } as unknown as WebSocket;
+    const none = null;
+    room.acceptSession(
+      ws,
+      'edit',
+      true,
+      none,
+      none,
+      false,
+      none,
+      none,
+      none,
+      'k',
+      'text',
+      false,
+      payer,
+    );
+    const say = (frame: unknown) => room.webSocketMessage(ws, JSON.stringify(frame));
+    say({ kind: 'hello', participant: { id: 'me', name: 'Me', color: '#123456' } });
+    await site.settle();
+    const empty = TextDocumentState.encode(TextDocumentState.load([]));
+    const update = base64OfBytes(
+      TextDocumentState.since(empty, TextDocumentState.stateVectorOf(empty)),
+    );
+    const stored = () =>
+      Number(sql.prepare('SELECT COUNT(*) AS n FROM text_document_updates').get()!.n);
+    return {
+      payer,
+      heard,
+      stored,
+      room,
+      type: async (times: number) => {
+        for (let i = 0; i < times; i++)
+          say({ kind: 'op', op: { kind: 'text-document', tabId: 't', update } });
+        await vi.waitFor(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          await room.settledWrites();
+        });
+      },
+    };
+  }
+
+  it('counts its frames to whoever sent them', async () => {
+    const site = docsNu();
+    const { payer, type } = await seated(site);
+    const before = site.net.rows.used(payer);
+
+    await type(20);
+    await site.settle();
+
+    expect(site.net.rows.used(payer) - before).toBeGreaterThan(20);
+  });
+
+  it('stores nothing past the ceiling, says until when, and goes on after', async () => {
+    const site = docsNu();
+    const { type, heard, stored, room } = await seated(site);
+    await type(1);
+    await site.settle();
+    const kept = stored();
+    await leave(site, IP, 0);
+    // The first frame finds nothing held and asks; the ones after it are answered.
+    await type(1);
+    const afterAsking = stored();
+    expect(afterAsking - kept).toBeLessThanOrEqual(1);
+
+    await type(50);
+
+    expect(stored()).toBe(afterAsking);
+    const told = heard.find((frame) => frame.kind === 'writes-paused');
+    expect(Number(told?.until)).toBeGreaterThan(Date.now());
+    vi.spyOn(Date, 'now').mockReturnValue(Number(told!.until) + 1);
+    await type(1);
+    expect(stored()).toBe(afterAsking + 1);
+    await room.rows.settle();
+  });
+});

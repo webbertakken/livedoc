@@ -4,6 +4,7 @@
 // caller-given address is: http or https to a public host on its default port, a redirect only to the same host, the
 // time and size bounded, at most PDF_TIME_STAMP_RATE a minute per owner. With no time stamp authority named it is not
 // there. It logs no bytes, certificates or addresses beyond the host.
+import { isCallerLimited } from '../caller-limit';
 import {
   PDF_REVOCATION_CERTIFICATE_MAX_BYTES,
   PDF_REVOCATION_MAX_REDIRECTS,
@@ -79,7 +80,7 @@ export async function relayRevocation(ctx: RouteContext): Promise<Response> {
   // A person signing: never an API token's or a workbench session's.
   if (ctx.token || ctx.workbench) return refuse('forbidden');
   const limiter = env.PDF_TIME_STAMP_RATE_LIMITER;
-  if (limiter && !(await limiter.limit({ key: `revocation:${owner}` })).success)
+  if (await isCallerLimited(ctx, limiter, { name: 'revocation', id: owner, fetches: true }))
     return refuse('rate_limited');
   const type = (request.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (type !== 'application/json') return refuse('not_a_request', 'type');

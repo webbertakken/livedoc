@@ -2,6 +2,7 @@
 // /api/pdf/time-stamp hands a page's RFC 3161 query to the authority the host names, and its reply back as it came.
 // Most authorities answer no browser, so the api asks for it; it asks that address alone, follows no redirect, and
 // logs no bytes. With no authority named it is not there.
+import { isCallerLimited } from '../caller-limit';
 import {
   PDF_TIME_STAMP_QUERY_MAX_BYTES,
   PDF_TIME_STAMP_REPLY_MAX_BYTES,
@@ -82,7 +83,7 @@ export async function relayTimeStamp(ctx: RouteContext): Promise<Response> {
   // A person signing: never an API token's or a workbench session's.
   if (ctx.token || ctx.workbench) return refuse('forbidden');
   const limiter = env.PDF_TIME_STAMP_RATE_LIMITER;
-  if (limiter && !(await limiter.limit({ key: `time-stamp:${owner}` })).success)
+  if (await isCallerLimited(ctx, limiter, { name: 'time-stamp', id: owner, fetches: true }))
     return refuse('rate_limited');
   if (typeOf(request.headers) !== TIME_STAMP_QUERY_TYPE) return refuse('not_a_query', 'type');
   const query = await bytesUpTo(request.body, PDF_TIME_STAMP_QUERY_MAX_BYTES);
