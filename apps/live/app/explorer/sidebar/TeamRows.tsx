@@ -9,8 +9,7 @@ import { useExplorerDropTarget } from '../useExplorerDropTarget';
 import { trackSidebar } from './sidebar-telemetry';
 import { SidebarRow } from './SidebarRow';
 import { TeamFolderSubtree, type TeamFolderNode } from './TeamFolderSubtree';
-import { teamFolderPath } from '../routes';
-import { assignAppLocation } from '@/lib/app-location';
+import { useOpenTeamFolder } from '../designs/useOpenTeamFolder';
 
 // One root-level row per team (docs/specs/013-workspace/teams.md), expanding to the
 // team's folder tree (docs/specs/013-workspace/team-shared-documents.md), built from the
@@ -50,9 +49,8 @@ function TeamRow({
     { teamId: t.id, folderId: null },
     { onLongHover: rootFolders.length > 0 ? () => toggleExpand(t.id) : undefined },
   );
-  // A team folder opens the team page AT that folder: a full load, since
-  // the team page reads the &folder param at mount.
-  const openTeamFolder = (folderId: string) => assignAppLocation(teamFolderPath(t.id, folderId));
+  const openFolder = useOpenTeamFolder();
+  const openTeamFolder = (folderId: string) => openFolder(t.id, folderId);
   return (
     <SidebarRow
       icon={<TeamIcon />}

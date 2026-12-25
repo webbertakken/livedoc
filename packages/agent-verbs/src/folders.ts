@@ -88,7 +88,7 @@ export function folderLines(all: readonly FolderChoice[], list: readonly FolderC
 }
 
 // The one folder a reference names, or the refusal (exit 3) with the nearest candidates or the several it matched.
-/** The word that names the top of My documents wherever a folder is asked for (CLI, "The top of My documents"). */
+/** The word that names the top of Documents wherever a folder is asked for (CLI, "The top of Documents"). */
 export const ROOT_FOLDER = 'root';
 
 export function resolveFolderRef(

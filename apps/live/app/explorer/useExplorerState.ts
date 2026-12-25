@@ -3,7 +3,7 @@
 import { use, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { browser } from 'react-dom';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useAppNavigation } from '@/hooks/navigation/useAppNavigation';
+import { useExplorerRouter } from './designs/useExplorerRouter';
 import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstrap';
 import { usePublishPicture } from '@/hooks/persistence/usePublishedPicture';
 import {
@@ -64,7 +64,7 @@ import { rememberExplorerPlace } from '@/lib/explorer-return';
 
 export function useExplorerState() {
   // Full page loads once a newer build is live (docs/specs/016-platform/stale-builds.md).
-  const router = useAppNavigation();
+  const router = useExplorerRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // What the tree highlights + the right pane shows, derived from the
@@ -208,7 +208,7 @@ export function useExplorerState() {
       setSettingsOpen(true);
     }
   }
-  // Which sidebar rows are open: folders, teams, My Documents and Library
+  // Which sidebar rows are open: folders, teams, Documents and Library
   // (docs/specs/013-workspace/explorer-structure.md#expansion).
   const { expanded, expand, toggleExpand } = useSidebarExpansion(selected);
   // Team libraries swept lazily (docs/specs/013-workspace/team-shared-documents.md) for the four consumers: the
@@ -357,7 +357,7 @@ export function useExplorerState() {
     const created = await hookCreateFolder({ parentId });
     if (created) {
       setRenamingFolderId(created.id);
-      // Reveal the new row so its rename field shows: its parent, or My Documents for a root folder.
+      // Reveal the new row so its rename field shows: its parent, or Documents for a root folder.
       expand(parentId ?? MY_DOCUMENTS_EXPAND_KEY);
     }
   };
@@ -489,6 +489,7 @@ export function useExplorerState() {
   const shownLens = useDeferredValue(lens.parsed.lens);
   const {
     documentsByFolder,
+    everything,
     offlineDocuments,
     paneContent,
     lensResult,
@@ -578,7 +579,7 @@ export function useExplorerState() {
     teams,
     teamFolders,
     teamDocuments,
-    // My Documents' own menu: "Use as Default for" only.
+    // Documents' own menu: "Use as Default for" only.
     rootDefaults: defaultFolders.forRoot,
     invites,
     tokens,
@@ -589,6 +590,7 @@ export function useExplorerState() {
     childrenByParent,
     rootFolders,
     documentsByFolder,
+    everything,
     offlineDocuments,
     paneContent,
     // The lens and what it did to the current view (docs/specs/013-workspace/explorer-filters.md).
@@ -665,7 +667,7 @@ export function useExplorerState() {
       refreshTeamLibraries();
     },
     // A team page changed a library (docs/specs/013-workspace/team-shared-documents.md): its own team's, or, from its
-    // move picker, My Documents' folders or another team's. The sidebar, the search panel and every move picker read
+    // move picker, Documents' folders or another team's. The sidebar, the search panel and every move picker read
     // the Explorer's lists, which never heard of it until a reload.
     refreshAfterTeamPage: (teamId: string | null) => {
       if (teamId) refreshTeamLibraries();

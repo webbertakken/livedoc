@@ -14,7 +14,7 @@ test('downloading a PDF nobody changed hands back the very file that arrived', a
   test.setTimeout(120_000);
   const arrived = await textPdf(3);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Quarterly figures.pdf', arrived);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

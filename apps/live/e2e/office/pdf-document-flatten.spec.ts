@@ -47,7 +47,7 @@ test('PDF, flattened downloads a copy with no marks or fields left, the document
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Application form.pdf', fillablePdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
@@ -101,7 +101,7 @@ test('Tools > Flatten writes marks into the stored file, keeping their threads o
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
@@ -155,7 +155,7 @@ test('Tools > Flatten writes the fields of the page chosen, leaving nothing to f
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Application form.pdf', fillablePdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -191,7 +191,7 @@ test('Tools > Flatten in This Browser replaces the file kept here, for every bro
   await page.setViewportSize({ width: 1400, height: 900 });
   const stored = await textPdf(2);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Notes.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
@@ -270,7 +270,7 @@ test('PDF, flattened merges the layers as shown for this person', async ({ page,
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Layered.pdf', layeredDrawingPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

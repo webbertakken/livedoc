@@ -11,6 +11,7 @@ import {
   startBlankDocument,
   test,
   paletteTile,
+  withDocumentsOpen,
 } from './fixtures';
 
 // Menus by keyboard alone (docs/specs/004-interface-design/menus.md): a command menu is a `menu` of
@@ -69,6 +70,7 @@ test.describe('menus by keyboard', () => {
     baseURL,
   }) => {
     await guestWithFolder(page, baseURL!, 'Retros');
+    await withDocumentsOpen(page);
     await page.goto('/explorer/all');
     const nav = page.getByRole('navigation', { name: 'Explorer' }).first();
     const row = nav.getByRole('treeitem', { name: 'Retros' });
@@ -230,6 +232,7 @@ test.describe('menus by keyboard', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await guestWithFolder(page, baseURL!, 'Retros');
+    await withDocumentsOpen(page);
     await page.goto('/explorer/all');
     const trigger = page.getByRole('button', { name: 'Menu for folder Retros' });
     await expect(trigger).toBeVisible({ timeout: 30_000 });

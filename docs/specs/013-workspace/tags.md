@@ -31,7 +31,7 @@ anything.
 
 ## Which documents take tags
 
-The reader's own documents (My Documents, This Browser) and their teams' documents. A document **shared with you**
+The reader's own documents (Documents, This Browser) and their teams' documents. A document **shared with you**
 takes none: it lives in the sharer's library, its menu offers Open and Dismiss only, the same rule as Favourites.
 
 ## Putting tags on a document
@@ -72,7 +72,7 @@ A small panel (an anchored popover named "Tags for <document>") that stays open 
   Pressing a chip opens that tag's page; it never opens the document. On a phone a list row shows the dots below
   instead, so the name keeps its room; cards keep their chips. When a row is squeezed its name truncates first and
   the chips then truncate their names too, each down to its dot and a few letters, so they never run over the badges
-  beside them (This Browser, Made by AI, the folder).
+  beside them (This Browser, Generated, the folder).
 - **In the editor's Explorer panel** a row shows up to three **dots** after its name (the panel row is narrow), with a
   tooltip naming the tags. They are not buttons.
 

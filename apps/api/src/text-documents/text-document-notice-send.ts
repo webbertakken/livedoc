@@ -170,7 +170,7 @@ async function emailPerson(
     comments,
     changes: edits,
   });
-  const { sent } = await sendEmail(env, { ...email, to, oneClickUrl });
+  const { sent } = await sendEmail(env, { ...email, to, addressFrom: 'account', oneClickUrl });
   if (!sent) return 'failed';
   if (comments.length > 0)
     await reportServerEvent(env, 'Comment', 'Notified', commentCountBucket(comments.length));

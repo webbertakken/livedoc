@@ -36,7 +36,7 @@ test('a mark the file arrived with is selected, moved, given back by undo and de
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Their marks.pdf', fileMarksPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);

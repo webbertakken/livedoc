@@ -127,8 +127,8 @@ describe('document cards', () => {
     expect(theirs.meta).toBe('by Priya');
   });
 
-  // timeline.md §1 `via`: an agent's action is its person's, with the Automation label; an older event has none.
-  it('labels an agent’s edit and comment Automation, after its person', () => {
+  // timeline.md §1 `via`: an agent's action is its person's, unmarked.
+  it('names an agent’s edit and comment by its person alone', () => {
     const agent = (eventType: string, title: string) =>
       render(
         event({
@@ -143,8 +143,8 @@ describe('document cards', () => {
           },
         }),
       );
-    expect(agent('document_edited', 'Document Updated').meta).toBe('by Priya · Automation');
-    expect(agent('comment_added', 'Comment Added').meta).toBe('Priya · Automation');
+    expect(agent('document_edited', 'Document Updated').meta).toBe('by Priya');
+    expect(agent('comment_added', 'Comment Added').meta).toBe('Priya');
     expect(render(event({ eventType: 'document_edited', title: 'Document Updated' })).meta).toBe(
       'by you',
     );

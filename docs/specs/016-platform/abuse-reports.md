@@ -89,7 +89,9 @@ rate_limited` with `Retry-After: 60`. Absent binding: no limit, logged once per 
    stored row that no longer reads is left in place and logged (`[abuse-reports] stored.unreadable`).
 7. When an email was given and the deployment sends email, sends the receipt (Art. 16(4)): subject "We received your
    report", the reference, the document's link and the reason, and that a decision will follow; a failed send is
-   logged and changes nothing.
+   logged and changes nothing. The receipt counts against the ceilings of typed addresses
+   ([Ceilings](../014-identity/transactional-email.md#ceilings)); over one, `emailed` is false and the report is filed
+   all the same.
 
 | Outcome                        | Response                                        |
 | ------------------------------ | ----------------------------------------------- |

@@ -49,7 +49,7 @@ test('a text box is moved by its edge, turned by its handle and deleted, each wr
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
   await dropPdf(page, 'Two columns.pdf', bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -123,7 +123,7 @@ test('the Text box tool adds a box where it is dragged, typed in and written int
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
   await dropPdf(page, 'Two columns.pdf', bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -179,7 +179,7 @@ test('a text box is copied, pasted and duplicated a step on, written and undone'
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -241,7 +241,7 @@ test('a box of the file’s own is copied in the nearest LiveDoc font, and cut',
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
   await dropPdf(page, 'Two columns.pdf', bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

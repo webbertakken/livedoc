@@ -137,7 +137,7 @@ test.describe('Optical alignment audit', () => {
 
     await page.goto('/explorer/all');
     await documentRow(page, 'Contrast').waitFor();
-    await expectCentred(page, 'Explorer, My Documents');
+    await expectCentred(page, 'Explorer, Documents');
     expectNoPageErrors(pageErrors);
   });
 });

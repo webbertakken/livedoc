@@ -74,7 +74,7 @@ test.describe('the two lines', () => {
     expectNoPageErrors(pageErrors);
   });
 
-  // explorer-structure.md "Back": a document opened directly goes back to its own place, My Documents for this one.
+  // explorer-structure.md "Back": a document opened directly goes back to its own place, Documents for this one.
   test('Back goes to the Explorer, caret and mark, no wordmark', async ({ page, pageErrors }) => {
     await openStartBlank(page);
     const back = brand(page).getByRole('link', { name: 'Back to the Explorer' });

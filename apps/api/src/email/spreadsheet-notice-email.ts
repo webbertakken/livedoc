@@ -6,7 +6,8 @@ import { markup } from '@livedoc/icons/markup-tag';
 import type { Env } from '../types';
 import type { NoticeLine } from '../sheet-notices/notice-lines';
 import { appBaseUrl } from './client';
-import { escapeHtml, escapeText, shell, type RenderedEmail } from './templates';
+import { shell, type RenderedEmail } from './templates';
+import { typedHtml, typedText } from './typed-words';
 
 export type SpreadsheetNoticeEmailInput = {
   readonly documentId: string;
@@ -87,8 +88,8 @@ export function spreadsheetNoticeEmail(
 ): SpreadsheetNoticeEmail {
   const base = appBaseUrl(env);
   const name = input.documentName.trim();
-  const docHtml = name ? escapeHtml(name) : 'a spreadsheet';
-  const docText = name ? escapeText(name) : 'a spreadsheet';
+  const docHtml = name ? typedHtml(name) : 'a spreadsheet';
+  const docText = name ? typedText(name) : 'a spreadsheet';
   const query = input.shareCode ? `?s=${encodeURIComponent(input.shareCode)}` : '';
   const documentHref = `${base}/document/${encodeURIComponent(input.documentId)}${query}`;
   const rulesPage = input.settingsToken
@@ -97,7 +98,7 @@ export function spreadsheetNoticeEmail(
   const what = emailOf(input.lines, input.frequency);
   const points = input.lines.map((line) => {
     const { who, what: said } = lineWords(line);
-    return markup`<span style="color:${MUTED}"><strong>${escapeHtml(who.trim() || 'Someone')}</strong> ${escapeHtml(said)}</span>`;
+    return markup`<span style="color:${MUTED}"><strong>${typedHtml(who.trim() || 'Someone')}</strong> ${typedHtml(said)}</span>`;
   });
   if (input.more > 0)
     points.push(markup`<span style="color:${MUTED}">and ${input.more} more</span>`);

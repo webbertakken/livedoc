@@ -31,6 +31,8 @@ export type OpenTextDocumentInput = {
   newId: () => string;
   /** Where it is filed: a folder of a team (or of the personal library, `teamId` null); the default placement without. */
   placement?: { teamId: string | null; folderId: string };
+  /** A linked folder's file, only mirrored: the person's own, so no tool is recorded as its maker. */
+  mirrored?: true;
 };
 
 export type OpenedTextDocument =
@@ -50,6 +52,7 @@ type TextDocumentPost = {
   body?: { file: string; type?: string };
   markUsed?: boolean;
   placement?: OpenTextDocumentInput['placement'];
+  mirrored?: true;
   newId: () => string;
 };
 
@@ -64,7 +67,7 @@ type MadeTextDocument =
     }
   | { ok: false; code: string; message: string };
 
-// One text document tab, tagged with the client that made it (the Explorer's Made by AI), and the file it opens.
+// One text document tab, tagged with the client that made it (the Explorer's Generated), and the file it opens.
 async function postTextDocument(
   api: ApiClient,
   post: TextDocumentPost,
@@ -87,7 +90,7 @@ async function postTextDocument(
         id: documentId,
         name: post.name,
         tabs: [tab],
-        source: client,
+        ...(post.mirrored ? {} : { source: client }),
         intent: creationIntentOf(tab),
         ...(post.markUsed !== undefined ? { markUsed: post.markUsed } : {}),
         ...(post.placement ?? {}),
@@ -127,6 +130,7 @@ export async function openTextDocument(
       format: type ? 'odf' : formatOfFileName(input.fileName),
       body: { file: base64OfBytes(input.bytes), ...(type ? { type } : {}) },
       ...(input.placement ? { placement: input.placement } : {}),
+      ...(input.mirrored ? { mirrored: input.mirrored } : {}),
       newId: input.newId,
     },
     client,

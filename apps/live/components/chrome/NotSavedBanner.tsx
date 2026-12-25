@@ -30,7 +30,7 @@ export function NotSavedNotice({ pending }: { pending: PendingCreateView }) {
           onClick={elsewhere ? pending.saveToMyDocuments : pending.retry}
           className="cursor-pointer rounded-full bg-slate-900/10 px-2 py-0.5 text-supporting transition hover:bg-slate-900/20 focus-visible:outline-2 focus-visible:outline-brand-500 dark:bg-white/15 dark:hover:bg-white/25"
         >
-          {elsewhere ? 'Save to My Documents' : 'Try again'}
+          {elsewhere ? 'Save to Documents' : 'Try again'}
         </button>
       </TopCenterBanner>
     </TopCenterRow>

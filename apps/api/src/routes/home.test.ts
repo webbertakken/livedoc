@@ -195,36 +195,31 @@ describe('Jump back in', () => {
     });
   });
 
-  it('is the 8 most used then the 8 most recent, none twice', async () => {
-    for (let i = 0; i < 10; i += 1) addDoc(`m${i}`, ME);
-    // m0..m3 on 5, 4, 3, 2 days; m0 also the newest of all, so it is both, and shows once.
-    for (const [i, days] of [5, 4, 3, 2].entries()) {
-      for (let d = days; d >= 1; d -= 1) {
-        await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (d + 1) * DAY);
-      }
+  // Two groups of HOME_WITHIN_REACH_SENT: a page that shows fewer takes its own out of them.
+  it('is the 16 most used then the 16 most recent, none twice', async () => {
+    for (let i = 0; i < 34; i += 1) addDoc(`m${i}`, ME);
+    // m0..m15 on two days, m0 the latest of them and the newest of all, so it is in both groups and shows once.
+    for (let i = 0; i < 16; i += 1) {
+      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - 60 * DAY);
+      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (40 + i) * DAY);
     }
     await recordDocumentOpen(db.env, docs.m0!, ME, NOW - 60_000);
-    // m4..m9 once each, m9 the newest of them.
-    for (let i = 4; i < 10; i += 1) {
-      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (10 - i) * HOUR);
+    // m16..m33 once each, m16 the newest of them.
+    for (let i = 16; i < 34; i += 1) {
+      await recordDocumentOpen(db.env, docs[`m${i}`]!, ME, NOW - (i - 15) * DAY);
     }
 
     const { jumpBackIn } = await home();
-    // Most used fills its 8 (ties to the most recent), and recent takes the rest, newest first.
-    expect(jumpBackIn.map((d) => d.documentId)).toEqual([
-      'm0',
-      'm1',
-      'm2',
-      'm3',
-      'm9',
-      'm8',
-      'm7',
-      'm6',
-      'm5',
-      'm4',
+    // The two opened longest ago, once, are in neither.
+    expect(jumpBackIn.map((d) => d.documentId)).toEqual(
+      Array.from({ length: 32 }, (_, i) => `m${i}`),
+    );
+    expect(jumpBackIn.map((d) => d.useDays)).toEqual([
+      3,
+      ...Array.from({ length: 15 }, () => 2),
+      ...Array.from({ length: 16 }, () => 1),
     ]);
-    expect(jumpBackIn.map((d) => d.useDays)).toEqual([6, 4, 3, 2, 1, 1, 1, 1, 1, 1]);
-    expect(logs).toContain('home: read jump=10 used=8 recent=2 groups=0 actions=0');
+    expect(logs).toContain('home: read jump=32 used=16 recent=16 groups=0 actions=0');
   });
 
   it('counts only the last 90 days towards most used, but keeps an older open recent', async () => {
@@ -389,8 +384,8 @@ describe('Recent activity', () => {
     expect(recentActivity.map((g) => g.day)).toEqual(['2023-11-15', '2023-11-15', '2023-11-15']);
   });
 
-  // explorer-home.md "Automation speaks for its person"; timeline.md §1 `via`, §4.2.
-  it("labels an agent's edit as automation, leaves a hand edit unlabelled, and keeps a day of both as two", async () => {
+  // explorer-home.md "An agent's work is its person's"; timeline.md §1 `via`, §4.2.
+  it("reads a person's day of edits by hand and by agent as one", async () => {
     at(NOW - 2 * HOUR);
     await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'automation');
     await recordDocumentEdited(db.env, docs.team1!, 'user_sam', 'person');
@@ -402,30 +397,12 @@ describe('Recent activity', () => {
     await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'automation');
     at(NOW);
     const [team] = (await home()).recentActivity;
-    expect(team!.actions.map((a) => [a.personId, a.verb, a.automation])).toEqual([
-      ['user_priya', 'edited', true],
-      ['user_priya', 'edited', false],
-      ['user_sam', 'edited', false],
+    expect(team!.actions.map((a) => [a.personId, a.verb])).toEqual([
+      ['user_priya', 'edited'],
+      ['user_sam', 'edited'],
     ]);
     // The agent is never a separate actor.
     expect(team!.people.map((p) => p.id)).toEqual(['user_priya', 'user_sam']);
-  });
-
-  it('leaves an event from before via unlabelled', async () => {
-    const event = db.sql.prepare(
-      `INSERT INTO timeline_events (id, actor_id, source_type, source_id, event_type, title,
-         description, occurred_at, snapshot, created_at)
-       VALUES ('old', 'user_priya', 'document', 'team1', 'document_edited', 'Document Updated', 'x', ?1, '{}', 1)`,
-    );
-    event.run(NOW - 1000);
-    db.sql
-      .prepare(
-        `INSERT INTO timeline_event_scopes (event_id, scope_type, scope_id, added_at)
-         VALUES ('old', 'document', 'team1', 1)`,
-      )
-      .run();
-    const [team] = (await home()).recentActivity;
-    expect(team!.actions.map((a) => [a.id, a.automation])).toEqual([['old', false]]);
   });
 
   it("never shows anyone else the person's opens", async () => {

@@ -10,7 +10,7 @@ const subject = (overrides: Partial<LensSubject> = {}): LensSubject => ({
   savedAt: now,
   space: 'mine',
   people: 'me',
-  madeByAi: false,
+  madeBy: 'you',
   opensIn: 'diagram',
   kind: null,
   template: null,
@@ -106,7 +106,7 @@ describe('suggestTokens', () => {
     );
     const suggestions = suggestTokens('space:', 6, { ...context, subjects: spaces });
     expect(suggestions.map((s) => [s.insert, s.label, s.name])).toEqual([
-      ['space:mine', 'My Documents', 'My Documents, Space'],
+      ['space:mine', 'Documents', 'Documents, Space'],
       ['space:shared', 'Shared With Me', 'Shared With Me, Space'],
       ['space:team:T1', 'Acme', 'Acme, Space'],
       ['space:team:T2', 'Zeta', 'Zeta, Space'],

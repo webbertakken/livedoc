@@ -4,7 +4,7 @@
 import {
   ABUSE_REPORT_LIMITS,
   ANONYMOUS_ABUSE_REASON,
-  isAbuseReportEmail,
+  isEmailAddress,
   type AbuseReason,
   type AbuseReportSelection,
   type AbuseReportSubmission,
@@ -69,7 +69,7 @@ export function abuseReportFormNeeds(
   else if (name.length > ABUSE_REPORT_LIMITS.name)
     needs.name = NEEDS.nameLong(ABUSE_REPORT_LIMITS.name);
   if (!email && !optional) needs.email = NEEDS.email;
-  else if (email && !isAbuseReportEmail(email)) needs.email = NEEDS.emailInvalid;
+  else if (email && !isEmailAddress(email)) needs.email = NEEDS.emailInvalid;
   if (!form.goodFaith) needs.goodFaith = NEEDS.statement;
   return needs;
 }

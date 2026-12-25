@@ -1,6 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { configDefaults } from 'vitest/config';
 import { defineProject } from '@livedoc/vitest-config';
+import { CI_CPU_HEADROOM } from '@livedoc/vitest-config/cpu-time';
+
+// Vitest's own limits on a test and a hook, which stop one that hangs. Under coverage they get the headroom a speed
+// budget gets (docs/specs/003-system-architecture/testing.md "A time limit catches a hang"): the guards that read the
+// editor's whole source are seconds of honest work there.
+const HANGS_AFTER_MS = 5_000;
+const HOOK_HANGS_AFTER_MS = 10_000;
+const headroom = process.argv.includes('--coverage') ? CI_CPU_HEADROOM : 1;
 
 // Node stays the DEFAULT environment: the ~1,645 tests here are pure logic
 // (canvas geometry, parsers, config tables) and run faster without a DOM.
@@ -26,6 +34,8 @@ export default defineProject({
   // extension but runs under Playwright, not Vitest — keep it out of
   // the unit run (it has its own `test:e2e` script).
   test: {
+    testTimeout: HANGS_AFTER_MS * headroom,
+    hookTimeout: HOOK_HANGS_AFTER_MS * headroom,
     // Playwright's specs run under Playwright; pure helpers beside them (e2e/perf) keep unit tests here.
     exclude: [...configDefaults.exclude, 'e2e/**/*.spec.ts'],
     // Unmount rendered trees after each test. `globals: false` stops React

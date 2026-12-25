@@ -30,7 +30,7 @@ describe('offerMoveUndo', () => {
     const moveBack = vi.fn();
     offerMoveUndo(t, { id: 'd1', name: null, dest: 'my-documents', moveBack });
     const offer = t.action.mock.calls[0]![0];
-    expect(offer.message).toBe('Document moved to My Documents');
+    expect(offer.message).toBe('Document moved to Documents');
     expect(offer.actions[0]!.ariaLabel).toBe('Undo: move the document back');
     offer.actions[0]!.onSelect();
     expect(t.dismissAction).toHaveBeenCalledWith('document-moved:d1');

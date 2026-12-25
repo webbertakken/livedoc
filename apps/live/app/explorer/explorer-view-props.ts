@@ -134,7 +134,7 @@ export type DocumentEntryProps = {
  * forget it.
  */
 export function documentEntryPropsFor(
-  view: ExplorerViewProps,
+  view: Omit<ExplorerViewProps, 'folders' | 'documents'>,
   d: PaneDocument,
 ): DocumentEntryProps {
   return {

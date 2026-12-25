@@ -61,10 +61,10 @@ function Tree({ onActivate = () => {} }: { onActivate?: (label: string) => void 
         </ul>
         <ul role="tree" aria-label="Spaces">
           <Item
-            label="My Documents"
+            label="Documents"
             expanded={open}
             onToggle={() => setOpen((v) => !v)}
-            onActivate={() => onActivate('My Documents')}
+            onActivate={() => onActivate('Documents')}
           >
             <Item label="Archive" selected />
             <Item label="Projects" />
@@ -95,8 +95,8 @@ describe('useTreeNavigation', () => {
     render(<Tree />);
     item('Home').focus();
     const writes = vi.spyOn(HTMLElement.prototype, 'tabIndex', 'set');
-    fireEvent.click(item('My Documents').querySelector('[data-tree-toggle]')!);
-    fireEvent.click(item('My Documents').querySelector('[data-tree-toggle]')!);
+    fireEvent.click(item('Documents').querySelector('[data-tree-toggle]')!);
+    fireEvent.click(item('Documents').querySelector('[data-tree-toggle]')!);
     expect(writes).not.toHaveBeenCalled();
     expect(item('Home').tabIndex).toBe(0);
     expect(item('Archive').tabIndex).toBe(-1);
@@ -105,7 +105,7 @@ describe('useTreeNavigation', () => {
 
   it('falls back to the first row when no row is selected', () => {
     render(<Tree />);
-    fireEvent.click(item('My Documents').querySelector('[data-tree-toggle]')!);
+    fireEvent.click(item('Documents').querySelector('[data-tree-toggle]')!);
     expect(item('Home').tabIndex).toBe(0);
   });
 
@@ -113,7 +113,7 @@ describe('useTreeNavigation', () => {
     render(<Tree />);
     item('Inbox').focus();
     key('ArrowDown');
-    expect(focused()).toBe('My Documents');
+    expect(focused()).toBe('Documents');
     key('ArrowDown');
     expect(focused()).toBe('Archive');
     key('ArrowUp');
@@ -149,17 +149,17 @@ describe('useTreeNavigation', () => {
     render(<Tree />);
     item('Archive').focus();
     key('ArrowLeft');
-    expect(focused()).toBe('My Documents');
+    expect(focused()).toBe('Documents');
     key('ArrowLeft');
-    expect(item('My Documents').getAttribute('aria-expanded')).toBe('false');
+    expect(item('Documents').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('expands with Right, then moves to the first child', () => {
     render(<Tree />);
-    item('My Documents').focus();
+    item('Documents').focus();
     key('ArrowLeft');
     key('ArrowRight');
-    expect(item('My Documents').getAttribute('aria-expanded')).toBe('true');
+    expect(item('Documents').getAttribute('aria-expanded')).toBe('true');
     key('ArrowRight');
     expect(focused()).toBe('Archive');
   });
@@ -169,15 +169,15 @@ describe('useTreeNavigation', () => {
     render(<Tree onActivate={onActivate} />);
     item('Home').focus();
     key('Enter');
-    item('My Documents').focus();
+    item('Documents').focus();
     key(' ');
-    expect(onActivate.mock.calls).toEqual([['Home'], ['My Documents']]);
+    expect(onActivate.mock.calls).toEqual([['Home'], ['Documents']]);
   });
 
   it('activates only the focused row, never a child row', () => {
     const onActivate = vi.fn();
     render(<Tree onActivate={onActivate} />);
-    item('My Documents').focus();
+    item('Documents').focus();
     key('Enter');
     expect(onActivate).toHaveBeenCalledTimes(1);
   });

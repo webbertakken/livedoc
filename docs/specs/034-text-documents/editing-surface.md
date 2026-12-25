@@ -54,7 +54,7 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   dialog, as the menu item does, named ".ODT, OpenDocument format: Convert to Word format" (its pill's text first,
   as WCAG 2.5.3 Label in Name asks, its format and the item); for anyone else it is a label.
 - **Star** ("Star", "Starred", `aria-pressed`): LiveDoc's favourites, for everyone the document opens for.
-- **Move** (a folder glyph, "Move"): the shared folder picker over My Documents and the person's teams, for whoever
+- **Move** (a folder glyph, "Move"): the shared folder picker over Documents and the person's teams, for whoever
   files the document (its owner or a member of its team); File > Move opens it too.
 - **Save status**: one glyph and its words, for whoever may edit the writing (a Viewer saves nothing, so sees none):
 

@@ -35,7 +35,7 @@ type Deps = {
   bar: Pick<SheetBarChanges, 'add' | 'withdraw'> | null;
   /** The sheets' names now, for the new sheet's number. */
   sheetNames: () => readonly string[];
-  /** Where the form's document is filed: as a copy is (null: My Documents). */
+  /** Where the form's document is filed: as a copy is (null: Documents). */
   copyFolderId: string | null;
   /** The workbook record the connection answers, so the sheet's tab wears the form mark at once. */
   onWorkbook: ((workbook: WorkbookRecord) => void) | undefined;

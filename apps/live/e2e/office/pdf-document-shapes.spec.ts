@@ -38,7 +38,7 @@ test('a line, an arrow, a rectangle and an ellipse are dragged onto a page and l
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(2);
   await dropPdf(page, 'Shapes.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -118,7 +118,7 @@ test('a polygon, a cloud and connected lines are made a corner a press and leave
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(2);
   await dropPdf(page, 'Corners.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -203,7 +203,7 @@ test('a rectangle dragged near a box the page draws snaps to its sides, and with
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = flatFormPdf();
   await dropPdf(page, 'Flat form.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

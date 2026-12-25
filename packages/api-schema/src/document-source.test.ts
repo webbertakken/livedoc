@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_SOURCES, isDocumentSource, isMadeByAiSource } from './document-source';
+import { DOCUMENT_SOURCES, isDocumentSource, isGeneratedSource } from './document-source';
 
 describe('document sources', () => {
   it('are the AI assistant, the MCP and the CLI', () => {
@@ -13,11 +13,11 @@ describe('document sources', () => {
     ]);
   });
 
-  it('count as Made by AI only from the AI assistant and the MCP', () => {
-    expect(['ai', 'mcp', 'cli', null, undefined].map(isMadeByAiSource)).toEqual([
+  it('count as Generated whichever tool made it, and no other', () => {
+    expect(['ai', 'mcp', 'cli', null, undefined].map(isGeneratedSource)).toEqual([
       true,
       true,
-      false,
+      true,
       false,
       false,
     ]);

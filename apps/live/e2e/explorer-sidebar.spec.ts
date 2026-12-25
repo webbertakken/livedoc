@@ -7,6 +7,7 @@ import {
   openContextMenuFromKeyboard,
   ownerHeaders,
   test,
+  withDocumentsOpen,
 } from './fixtures';
 
 // The Explorer sidebar for a guest (docs/specs/013-workspace/explorer-structure.md), in dark
@@ -53,14 +54,19 @@ test.describe('explorer sidebar', () => {
       'Timeline',
       'Shared With Me',
     ]);
-    // A guest on a deployment without sign-in: My Documents only, no teams, no New Team.
-    expect((await rowNames(page, 'Spaces'))[0]).toBe('My Documents');
+    // A guest on a deployment without sign-in: Documents only, no teams, no New Team.
+    expect((await rowNames(page, 'Spaces'))[0]).toBe('Documents');
     await expect(row(page, 'New Team')).toHaveCount(0);
     // This Browser holds nothing yet, so it is hidden.
     expect(await rowNames(page, 'More')).toEqual(['Library', 'Trash']);
-    // My Documents starts open on its root folders: no Unsorted or Generated bucket.
-    const myDocuments = row(page, 'My Documents');
+    // Documents starts closed; opened, it holds the root folders (no Unsorted or Generated bucket) and stays open.
+    const myDocuments = row(page, 'Documents');
+    await expect(myDocuments).toHaveAttribute('aria-expanded', 'false');
+    await myDocuments.focus();
+    await page.keyboard.press('ArrowRight');
     await expect(row(page, 'Projects')).toBeVisible();
+    await page.reload();
+    await expect(row(page, 'Projects')).toBeVisible({ timeout: 30_000 });
     await expect(myDocuments).toHaveAttribute('aria-expanded', 'true');
     const children = await myDocuments
       .locator(':scope > [role="group"] > [role="treeitem"]')
@@ -115,6 +121,7 @@ test.describe('explorer sidebar', () => {
     const owner = await mintSignedGuest(page.request);
     await darkVisitor(page, owner);
     await seedFolder(page, owner, new URL(baseURL!).origin, 'Projects');
+    await withDocumentsOpen(page);
     await openExplorer(page);
     const projects = row(page, 'Projects');
     await expect(projects).toBeVisible();
@@ -227,14 +234,14 @@ test.describe('editor Explorer panel', () => {
     const rail = page.getByRole('navigation', { name: 'Explorer sections' });
     await expect(rail.getByRole('button', { name: 'Home' })).toBeVisible({ timeout: 30_000 });
     await expect(rail.getByRole('heading')).toHaveText(['Overview', 'Spaces', 'More']);
-    // Opens on Home; My Documents lists its documents as rows, the open one current.
+    // Opens on Home; Documents lists its documents as rows, the open one current.
     await expect(rail.getByRole('button', { name: 'Home' })).toHaveAttribute(
       'aria-current',
       'true',
     );
-    await rail.getByRole('button', { name: 'My Documents' }).click();
+    await rail.getByRole('button', { name: 'Documents' }).click();
     // The pane's list (the header's title is a button of the same name).
-    const list = page.getByRole('list', { name: 'My Documents' });
+    const list = page.getByRole('list', { name: 'Documents' });
     await expect(list.getByRole('button', { name: 'Another', exact: true })).toBeVisible();
     await expect(list.getByRole('button', { name: 'Open one', exact: true })).toHaveAttribute(
       'aria-current',

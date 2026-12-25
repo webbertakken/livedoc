@@ -6,6 +6,7 @@ const { client } = vi.hoisted(() => ({
     emailEnabled: vi.fn(() => true),
     sendEmail: vi.fn(async (_env: unknown, _msg: { to: string; kind: string; html: string }) => ({
       sent: true,
+      held: false,
     })),
   },
 }));
@@ -51,7 +52,7 @@ describe('runTeamInviteSweep', () => {
   beforeEach(() => {
     client.emailEnabled.mockReturnValue(true);
     client.sendEmail.mockReset();
-    client.sendEmail.mockResolvedValue({ sent: true });
+    client.sendEmail.mockResolvedValue({ sent: true, held: false });
   });
 
   it('sends each due invite the reminder for its window, with a working decline link', async () => {
@@ -61,7 +62,7 @@ describe('runTeamInviteSweep', () => {
       { id: '00000000-0000-4000-8000-000000000003', ageDays: 25 },
     ]);
     const result = await runTeamInviteSweep(db.env, NOW);
-    expect(result).toEqual({ expired: 0, sent: 3, failed: 0 });
+    expect(result).toEqual({ expired: 0, sent: 3, held: 0, failed: 0 });
     const kinds = client.sendEmail.mock.calls.map(([, msg]) => [msg.to, msg.kind]);
     expect(kinds).toEqual([
       ['00000000-0000-4000-8000-000000000003@x.test', 'TeamInviteReminder3'],
@@ -98,7 +99,7 @@ describe('runTeamInviteSweep', () => {
 
   it('retries a failed send until the attempt cap, storing no hash for it', async () => {
     const { db, row } = setup([{ id: '00000000-0000-4000-8000-000000000001', ageDays: 2 }]);
-    client.sendEmail.mockResolvedValue({ sent: false });
+    client.sendEmail.mockResolvedValue({ sent: false, held: false });
     for (let day = 0; day < MAX_SEND_ATTEMPTS + 2; day++) {
       await runTeamInviteSweep(db.env, NOW + day * 0.1 * DAY);
     }
@@ -117,7 +118,7 @@ describe('runTeamInviteSweep', () => {
       { id: '00000000-0000-4000-8000-000000000002', ageDays: 2 },
     ]);
     const result = await runTeamInviteSweep(db.env, NOW);
-    expect(result).toEqual({ expired: 1, sent: 0, failed: 0 });
+    expect(result).toEqual({ expired: 1, sent: 0, held: 0, failed: 0 });
     expect(row('00000000-0000-4000-8000-000000000001').status).toBe('expired');
     expect(client.sendEmail).not.toHaveBeenCalled();
   });
@@ -134,6 +135,7 @@ describe('runTeamInviteSweep', () => {
     await expect(runTeamInviteSweep(env as never, NOW)).resolves.toEqual({
       expired: 0,
       sent: 0,
+      held: 0,
       failed: 0,
     });
     expect(error).toHaveBeenCalled();
@@ -152,15 +154,17 @@ describe('runTeamInviteSweep', () => {
          VALUES (?, 't', NULL, 'old@x.test', 'member', 'invited', ?, 0)`,
       )
       .run(id, Date.now() - 40 * DAY);
-    db.sql.exec(
-      readFileSync(
-        fileURLToPath(
-          new URL('../../migrations/0095_team_invite_decline_and_reminders.sql', import.meta.url)
-            .href,
+    for (const migration of [
+      '0095_team_invite_decline_and_reminders.sql',
+      '0137_mail_allowance.sql',
+      '0138_team_member_invited_by.sql',
+    ])
+      db.sql.exec(
+        readFileSync(
+          fileURLToPath(new URL(`../../migrations/${migration}`, import.meta.url).href),
+          'utf8',
         ),
-        'utf8',
-      ),
-    );
+      );
     const deploy = Date.now();
     const status = () =>
       (db.sql.prepare('SELECT status FROM team_members WHERE id = ?').get(id) as { status: string })
@@ -169,6 +173,7 @@ describe('runTeamInviteSweep', () => {
     await expect(runTeamInviteSweep(db.env, deploy)).resolves.toEqual({
       expired: 0,
       sent: 0,
+      held: 0,
       failed: 0,
     });
     expect(status()).toBe('invited');

@@ -1,13 +1,14 @@
 // Narrowing a list by a lens (docs/specs/013-workspace/explorer-filters.md "Dimensions", "Matching").
 // Rows are first reduced to subjects, so one rule serves documents, shared rows and, later, events.
 
-import { isMadeByAiSource } from '@livedoc/api-schema';
+import { isGeneratedSource } from '@livedoc/api-schema';
 import {
   KIND_VALUES,
   OPENS_IN_VALUES,
   TEMPLATE_VALUES,
   type EditedValue,
   type KindValue,
+  type MadeByValue,
   type OpensInValue,
   type TemplateValue,
 } from './dimensions';
@@ -34,6 +35,12 @@ function known<T extends string>(values: readonly T[], value: string | null | un
   return values.find((candidate) => candidate === value) ?? null;
 }
 
+/** Whose hand made a document: a tool's, the reader's, or, by hand in a team, someone else's (no value). */
+function madeByOf({ source, ownerId }: LensDocumentSummary, viewerId: string): MadeByValue | null {
+  if (isGeneratedSource(source)) return 'ai';
+  return ownerId === viewerId ? 'you' : null;
+}
+
 /** A personal, team or this-browser document as the reader sees it. The general diagram tab is
  *  no Kind value, so it reads as none. */
 export function documentSubject(summary: LensDocumentSummary, viewerId: string): LensSubject {
@@ -42,7 +49,7 @@ export function documentSubject(summary: LensDocumentSummary, viewerId: string):
     savedAt: summary.savedAt,
     space: summary.teamId === null ? 'mine' : `team:${summary.teamId}`,
     people: summary.ownerId === viewerId ? 'me' : 'others',
-    madeByAi: isMadeByAiSource(summary.source),
+    madeBy: madeByOf(summary, viewerId),
     opensIn: known<OpensInValue>(OPENS_IN_VALUES, summary.opensIn),
     kind: known<KindValue>(KIND_VALUES, summary.tabKind),
     template: known<TemplateValue>(TEMPLATE_VALUES, summary.templateFamily),
@@ -56,7 +63,7 @@ export function sharedSubject(item: { name: string; savedAt: number }): LensSubj
     savedAt: item.savedAt,
     space: 'shared',
     people: 'others',
-    madeByAi: null,
+    madeBy: null,
     opensIn: null,
     kind: null,
     template: null,
@@ -100,7 +107,7 @@ export function compileLensScore(lens: Lens, now: number): (subject: LensSubject
       admits(filters['opens-in'], subject.opensIn) &&
       admits(filters.kind, subject.kind) &&
       admits(filters.template, subject.template) &&
-      (filters['made-by'].length === 0 || subject.madeByAi === true) &&
+      admits(filters['made-by'], subject.madeBy) &&
       (cutoff === null || subject.savedAt >= cutoff) &&
       admits(filters.people, subject.people) &&
       admits(filters.space, subject.space);

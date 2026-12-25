@@ -45,7 +45,7 @@ test('formatting a text box from the toolbar, the menu and the keys, written int
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
   const heightBefore = wordHeights(bytes).get('heading')!;
   await dropPdf(page, 'Two columns.pdf', bytes);
@@ -136,7 +136,7 @@ test('spacing a text box from the Spacing panel, written into the file', async (
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
   const was = leftColumn(bytes);
   await dropPdf(page, 'Two columns.pdf', bytes);

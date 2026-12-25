@@ -119,7 +119,7 @@ The words for a program working on documents for a person ([Agents](../024-agent
 | Term                  | Means                                                                                                                                      | Never called                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
 | **agent**             | A program acting as a person through their API token: an MCP client, a CLI caller, a script                                                | bot, AI user, assistant                                                   |
-| **automation**        | How an agent's action is labelled: the person's own action, done through their API token, never a separate actor                           | bot, AI, agent user, integration                                          |
+| **automation**        | How an agent's action is recorded (`via`): the person's own action, never a separate actor and never marked                                | bot, AI, agent user, integration                                          |
 | **changeset**         | One agent write to one tab: atomic, sequenced by the room, attributed, revertable                                                          | batch, commit, patch                                                      |
 | **edit operation**    | One step in a changeset (`set`, `add`, `connect`, ...), compiled into element ops                                                          | op (that is a room op), action, command                                   |
 | **view**              | A read-only text projection of a tab (outline, graph, layout, ...)                                                                         | mode, format                                                              |
@@ -263,7 +263,7 @@ The words for folders of pages read together ([Wikis](../032-wikis/README.md)).
 ## This Browser
 
 **This Browser** is the one name for a document saved only in this browser ([Offline Mode](../006-document/offline-mode.md)):
-the place it lives (the Explorer's This Browser section, beside My Documents and the teams), the pill and badge that
+the place it lives (the Explorer's This Browser section, beside Documents and the teams), the pill and badge that
 mark it, and where a new guest's documents start. A document is **in This Browser**; it is never "Local Only",
 "Local Browser" or "offline" in copy. "Offline Mode" stays the name of the feature, and code may say `offline`.
 

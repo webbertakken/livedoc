@@ -32,10 +32,10 @@ Resource, then verb. `doc` and `el` are accepted for `document` and `element`.
 | Command                                                                                 | Does                                                                                                                                                                                                                                                       |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `document ls [query]`                                                                   | Documents in the personal library and joined teams, newest first                                                                                                                                                                                           |
-| `folder ls [--json]` / `folder create <name> [--in <f>]`                                | The person's folders as paths with their ids; a new folder, at the top of My documents or inside another                                                                                                                                                   |
+| `folder ls [--json]` / `folder create <name> [--in <f>]`                                | The person's folders as paths with their ids; a new folder, at the top of Documents or inside another                                                                                                                                                      |
 | `folder remarkable <f> [--off]`                                                         | A folder set to sync to the tablet, or set off; its documents then show in `notebook synced` ([reMarkable import](../020-import-export/remarkable-import.md#folders-that-sync-to-the-tablet))                                                              |
 | `folder rename <f> <name>` / `folder move <f> --to <parent\|root>` / `folder rm <f>`    | A folder renamed, moved under another or to the top, or deleted with its contents moved up to its parent ([Folders](../013-workspace/folders.md#deleting-a-folder))                                                                                        |
-| `document move <doc> --to <folder\|root>` / `document where <doc>...`                   | A document filed in a folder or at the top of My documents; where each of up to 20 documents is, and whether it is in the Trash                                                                                                                            |
+| `document move <doc> --to <folder\|root>` / `document where <doc>...`                   | A document filed in a folder or at the top of Documents; where each of up to 20 documents is, and whether it is in the Trash                                                                                                                               |
 | `notebook import\|send\|ls`                                                             | reMarkable notebooks: one imported as a document, a board sent as a tablet PDF, the documents made from notebooks ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door))                                                            |
 | `document view <doc>`                                                                   | The overview view                                                                                                                                                                                                                                          |
 | `document create <name> [--tab <name>] [-f <file>\|--template <kind>]`                  | A new document from a graph, Mermaid or template, compiled by the api                                                                                                                                                                                      |
@@ -112,7 +112,7 @@ with the programs that sync ([What the CLI prints](../020-import-export/remarkab
 as written, so `folder create -- -q` makes a folder named "-q". A flag's value that starts with `-` is written
 `--to=-x`.
 
-**The top of My documents.** `root` names it wherever a folder is asked for (`--in`, `--to`); a folder named "root"
+**The top of Documents.** `root` names it wherever a folder is asked for (`--in`, `--to`); a folder named "root"
 is named by its id.
 
 **Files.** `-f <file>` holds edit operations, a graph, Mermaid, or elements, told apart by their content; a file
@@ -129,8 +129,9 @@ every element, so the api can tell whether what the changeset targets changed si
 **Waiting.** `wait --for change` treats a burst of edits as one change. When `--timeout` passes, `wait` prints that
 nothing new happened and exits 0.
 
-**Provenance.** A document the CLI creates records `source: 'cli'`. Made by AI does not count it: a person directing
-an agent through the CLI is designing their own diagram.
+**Provenance.** A document the CLI creates records `source: 'cli'`, so it is marked Generated
+([Explorer designs](../013-workspace/explorer-designs.md#whose-work-it-is)). A file it mirrors from a linked folder and a
+notebook it imports are the person's own and record no source.
 
 ## Help
 
@@ -497,7 +498,7 @@ The code cites each by its id.
   first then each joined team by name, depth first, siblings by name: `link init`'s own order (`folderChoices`)
   (default).
 - **CLI87** Where `folder create` files a folder and what it prints: `--in` resolved as `link init --folder`; a team
-  folder parent files it in that team; none, at the top of My Documents.
+  folder parent files it in that team; none, at the top of Documents.
   Text `+ folder <ref> "<path>"`, `--json` `{ id, path }` (default).
 - **CLI88** Which release a new command and a new flag make: A minor version (0.2.3 to 0.3.0): new commands, nothing
   removed (default).
@@ -507,7 +508,7 @@ The code cites each by its id.
   `{ id, name, parentId, path }` for the first two; `- folder <id> "<path>"` with `--json` `{ id, parentId }`, the
   parent its contents moved up to, for `rm`. A move into its own subtree is `cycle`, exit 5 (default).
 - **CLI91** What `document move` prints: `~ document <ref> "<name>" in "<path>"` (`/` for the top), `--json`
-  `{ id, folderId }`; a document in a team moved to a folder of My documents becomes the mover's, as the api moves it
+  `{ id, folderId }`; a document in a team moved to a folder of Documents becomes the mover's, as the api moves it
   (default).
 - **CLI92** How `document where` answers: `--json` `{ documents: [...] }`, one entry per document asked, in that order,
   each `{ id, folderId, trashed }` (`folderId` null at the top of its library), or `{ id, error: "not_found" }` for one

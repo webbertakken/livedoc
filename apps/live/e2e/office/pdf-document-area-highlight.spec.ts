@@ -13,7 +13,7 @@ test('Highlight dragged across a scan highlights the area, which moves and leave
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await scannedPdf([
     await scannedWords(page, ['Invoice 2041', 'Paid in full on delivery', 'Due on 1 March']),
   ]);

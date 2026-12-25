@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useSignInAvailable } from '@/lib/auth-config';
 import { isMinimalChrome } from '@/lib/power-user-mode';
 import { useExplorer } from '../ExplorerContext';
@@ -9,6 +9,7 @@ import { useTreeNavigation } from './useTreeNavigation';
 import { OverviewGroup } from './OverviewGroup';
 import { SpacesGroup } from './SpacesGroup';
 import { MoreGroup } from './MoreGroup';
+import { SidebarGroup } from './SidebarGroup';
 import { explorerSurfaceFlags, useExplorerSurface } from '../explorer-surface';
 
 // The Explorer's navigation tree (docs/specs/013-workspace/explorer-structure.md), shared by
@@ -17,7 +18,12 @@ import { explorerSurfaceFlags, useExplorerSurface } from '../explorer-surface';
 // sidebarGroups'; whether groups open with titles or hairlines follows
 // Minimal chrome. Every navigation goes through `go`, which also closes the
 // drawer.
-export function ExplorerSidebar() {
+export function ExplorerSidebar({
+  overview,
+}: {
+  /** A design's own overview rows, in place of the group (docs/specs/013-workspace/explorer-designs.md). */
+  overview?: ReactNode;
+}) {
   const { teamsEnabled, invites, offlineDocuments, selected, prefs } = useExplorer();
   const signInAvailable = useSignInAvailable();
   const navRef = useRef<HTMLElement>(null);
@@ -36,7 +42,14 @@ export function ExplorerSidebar() {
     <nav ref={navRef} aria-label="Explorer" {...keyboard}>
       {groups.map(({ id, rows }, i) => {
         const first = i === 0;
-        if (id === 'overview') return <OverviewGroup key={id} divider={divider} first={first} />;
+        if (id === 'overview')
+          return overview ? (
+            <SidebarGroup key={id} id="overview" divider={divider} first={first}>
+              {overview}
+            </SidebarGroup>
+          ) : (
+            <OverviewGroup key={id} divider={divider} first={first} />
+          );
         if (id === 'spaces')
           return <SpacesGroup key={id} rows={rows} divider={divider} first={first} />;
         return <MoreGroup key={id} rows={rows} divider={divider} first={first} />;

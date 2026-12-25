@@ -88,6 +88,9 @@ export const EMITTED_EVENT_PAIRS: readonly string[] = [
   'Editor·Toggled',
   // Explorer filters (docs/specs/013-workspace/explorer-filters.md "Telemetry"): a facet gained a value.
   'Explorer·Selected',
+  // The drawn designs (docs/specs/013-workspace/explorer-designs.md "Telemetry"): the Lightbox's pictures resized, the
+  // drop shelf raised.
+  'Explorer·Used',
   // Files dropped from the computer (docs/specs/013-workspace/explorer-file-drop.md "Telemetry"): on the pane or a
   // folder.
   'Explorer·Imported',

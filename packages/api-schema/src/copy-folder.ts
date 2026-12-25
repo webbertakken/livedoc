@@ -4,7 +4,7 @@
 
 /**
  * The folder it starts in: the source's own folder for its owner, where that folder is one of theirs (`folders`, the
- * owner's own); else null, My Documents (or, for a spreadsheet, its default folder).
+ * owner's own); else null, Documents (or, for a spreadsheet, its default folder).
  */
 export function defaultCopyFolder(source: {
   isOwner: boolean;

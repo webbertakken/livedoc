@@ -59,7 +59,7 @@ test('Share opens the share dialog on a PDF, and makes a Participant pass', asyn
 }) => {
   test.setTimeout(120_000);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(1));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

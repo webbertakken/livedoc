@@ -207,7 +207,7 @@ export async function updateTeam(
 }
 
 export async function deleteTeam(env: Env, id: string): Promise<void> {
-  // Re-home the team's documents to the root of their owners' My Documents FIRST
+  // Re-home the team's documents to the root of their owners' Documents FIRST
   // (docs/specs/013-workspace/team-shared-documents.md): deleting a team must never destroy members' work. Each
   // team document already carries an owner_id (its creator, or whoever a
   // move-out transferred it to), so clearing team_id + folder_id returns
@@ -393,6 +393,11 @@ export async function detachUserFromTeams(env: Env, userId: string): Promise<voi
     }
   }
   await dropDeclinedInvitesTo(env, userId);
+  // The invites they sent stay with their teams, without naming who sent them. A whole-table write, once per account
+  // closed.
+  await env.DB.prepare('UPDATE team_members SET invited_by = NULL WHERE invited_by = ?')
+    .bind(userId)
+    .run();
 }
 
 // The invitations a closing account turned down from the email, before it ever claimed them, are rows keyed by its

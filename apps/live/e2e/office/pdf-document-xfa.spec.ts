@@ -17,7 +17,7 @@ test('a form that is only XFA shows its pages, the notice and what XFA is', asyn
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Tax return.pdf', xfaPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -50,7 +50,7 @@ test('fields beside XFA data are filled, said first to remove the data, and writ
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = xfaFieldsPdf(true);
   await dropPdf(page, 'Membership form.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

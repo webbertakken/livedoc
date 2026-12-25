@@ -58,15 +58,17 @@ test('a team root lists its documents, and its lens reaches its folders', async 
   // A scoped view: no Space chip.
   await expect(filters(page).getByRole('button', { name: /^Space/ })).toHaveCount(0);
 
-  await filters(page).getByRole('button', { name: 'Made by AI' }).click();
+  await filters(page).getByRole('button', { name: 'Made by, any' }).click();
+  await page.getByRole('option', { name: 'Generated' }).click();
+  await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/q=made-by%3Aai/);
   await expect(docLink(page, 'Team AI plan')).toBeVisible();
   await expect(docLink(page, 'Team charter')).toHaveCount(0);
-  await page.screenshot({ path: test.info().outputPath('team-made-by-ai.png') });
+  await page.screenshot({ path: test.info().outputPath('team-generated.png') });
   // The same on a phone: the field on its own row, the chips scrolling under the title.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(docLink(page, 'Team AI plan')).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('team-made-by-ai-phone.png') });
+  await page.screenshot({ path: test.info().outputPath('team-generated-phone.png') });
   expectNoPageErrors(pageErrors);
 });
 
@@ -91,8 +93,8 @@ test('Search results names a team in the Space chip, its pill by name', async ({
   ).toBeVisible();
   await expect(docLink(page, 'Team charter')).toBeVisible();
   await expect(docLink(page, 'My own notes')).toHaveCount(0);
-  // A team row carries what the filters read: its provenance badges it Made by AI here too.
-  await expect(page.locator('main section [data-made-by-ai]')).toHaveCount(1);
+  // A team row carries what the filters read: its provenance badges it Generated here too.
+  await expect(page.locator('main section [data-generated]')).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath('search-space-team.png') });
 
   // A team id that is not the reader's reads as text and is reported, never probed.

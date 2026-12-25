@@ -30,7 +30,7 @@ test('Details says the document’s facts, and Move to trash bins it with an Und
       .filter({ has: page.getByRole('rowheader', { name: row, exact: true }) })
       .getByRole('cell');
   await expect(value('Owner')).toHaveText('You');
-  await expect(value('Location')).toHaveText(/^My Documents/);
+  await expect(value('Location')).toHaveText(/^Documents/);
   await expect(value('Created')).toHaveText(/\d{4}/);
   await expect(value('Modified')).toHaveText(/\d{4}/);
   await expect(value('Format')).toHaveText('OpenDocument text (.odt)');

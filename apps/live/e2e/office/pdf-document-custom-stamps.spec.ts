@@ -47,7 +47,7 @@ test('a picture is made a custom stamp, placed, and leaves as a Stamp with its p
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(2);
   await dropPdf(page, 'Invoice.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -146,7 +146,7 @@ test('a custom stamp that shows who and when is placed with them and leaves with
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(2);
   await dropPdf(page, 'Received.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

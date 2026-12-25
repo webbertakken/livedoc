@@ -62,7 +62,7 @@ export type DocumentListItem = Pick<
 > & {
   // Provenance (docs/specs/013-workspace/folders.md). Present on real list rows from the API; optional
   // so synthetic rows (shared / team placeholders) can omit it. Absent or
-  // null means user-made (no Made by AI badge).
+  // null means user-made (no Generated badge).
   source?: DocumentSummary['source'];
   // Nothing drawn (docs/specs/006-document/document-snapshots.md): the row asks for no thumbnail. Absent on a
   // synthetic row, which asks as before.
@@ -493,7 +493,7 @@ export async function apiCopyDocument(
     name?: string;
     shareCode?: string | null;
     // The Copy document dialog's choices (docs/specs/034-text-documents/files-and-print.md "Make a copy"): the
-    // copier's own folder (null: My Documents) and what a text document keeps of its review. Absent: all of it.
+    // copier's own folder (null: Documents) and what a text document keeps of its review. Absent: all of it.
     folderId?: string | null;
     comments?: boolean;
     resolved?: boolean;

@@ -18,7 +18,7 @@ import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
 import { documentGlyphOf } from '@/lib/document-glyph';
 import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
-import { MadeByAiPill, isMadeByAi } from '@/components/primitives/MadeByAiPill';
+import { GeneratedPill, isGenerated } from '@/components/primitives/GeneratedPill';
 import { isInThisBrowser } from '@/lib/document-space';
 import {
   DocumentEntryMenu,
@@ -205,7 +205,7 @@ function DocumentCard(
             ellipsis, the sync mark holds the right edge. */}
         <div className="flex min-w-0 items-center gap-x-2 [&>*]:shrink-0">
           {isInThisBrowser(liveDoc) ? <ThisBrowserPill /> : null}
-          {isMadeByAi(liveDoc) ? <MadeByAiPill /> : null}
+          {isGenerated(liveDoc) ? <GeneratedPill /> : null}
           {showVisibilityBadge ? (
             <VisibilityBadge document={liveDoc} iconOnly={iconOnlyBadges} />
           ) : null}

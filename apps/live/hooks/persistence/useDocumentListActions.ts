@@ -324,7 +324,7 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
     return false;
   };
 
-  // Move a document to a folder (null: My Documents). Once the api took it, the toast names the document and where
+  // Move a document to a folder (null: Documents). Once the api took it, the toast names the document and where
   // it went, with an Undo that moves it back (docs/specs/004-interface-design/toasts.md "Naming what it acted on").
   // Undo is a move like any other, said without another Undo. A selection's move hands its `batch`, which says it
   // once for them all (docs/specs/013-workspace/explorer-selection.md "Acting on the selection").

@@ -3,7 +3,8 @@ import { TOOLBAR_CARD, TOOLBAR_DIVIDER } from './toolbar-surface';
 
 // Inside a group, a shared control (ChromeControls, the account control, Start Tour) takes the group's flat
 // button rather than the look it has elsewhere (the Explorer's bars), so a control never has to be told where it is.
-const InToolbarGroup = createContext(false);
+/** Exported for a host that wants the group’s flat buttons without its surface (a drawn Explorer design’s bar). */
+export const InToolbarGroup = createContext(false);
 export function useInToolbarGroup(): boolean {
   return useContext(InToolbarGroup);
 }

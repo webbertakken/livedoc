@@ -430,3 +430,12 @@ export async function savedTabElements<T extends { id: string }>(
     .toBe(true);
   return last;
 }
+
+/** Opens Documents in the Explorer's sidebar as the page loads, so its folders are there to use: every space starts
+ *  closed, and what a person opens stays open (docs/specs/013-workspace/explorer-structure.md "Expansion"). */
+export async function withDocumentsOpen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const key = 'livedoc:v2:explorer-expanded';
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, '["space:my-documents"]');
+  });
+}

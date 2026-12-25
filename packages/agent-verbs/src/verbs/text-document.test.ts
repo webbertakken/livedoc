@@ -258,6 +258,16 @@ describe('openTextDocument', () => {
     expect(bodies[0]).toMatchObject(placement);
   });
 
+  // docs/specs/013-workspace/explorer-designs.md "Whose work it is": a file only mirrored is the person's own.
+  it('names the tool that made it, and none for a linked folder’s file', async () => {
+    const { api, bodies } = opening(() => Response.json({}));
+    const input = { fileName: 'a.odt', bytes: new Uint8Array(), newId };
+    await openTextDocument(api, input, 'cli');
+    await openTextDocument(api, { ...input, mirrored: true }, 'cli');
+    expect(bodies[0]).toMatchObject({ source: 'cli' });
+    expect(bodies[1]).not.toHaveProperty('source');
+  });
+
   it('words a named rejection and an unnamed one, and lets a server failure and a refused credential through', async () => {
     const named = opening(() => Response.json({ error: 'package_encrypted' }, { status: 400 }));
     expect(

@@ -8,7 +8,7 @@ const KEY = 'livedoc:explorer-return';
 // An Explorer address on this site: a path under /explorer, its query kept, nothing that climbs out of it.
 const EXPLORER_ADDRESS = /^\/explorer(?:\/[\w-]*)*(?:\?[^#]*)?$/;
 
-/** A document's own place in the Explorer: its folder, its team's library, This Browser, or My Documents. */
+/** A document's own place in the Explorer: its folder, its team's library, This Browser, or Documents. */
 export type DocumentPlace = { folderId: string | null; teamId: string | null; local: boolean };
 
 export function documentExplorerPath({ folderId, teamId, local }: DocumentPlace): string {

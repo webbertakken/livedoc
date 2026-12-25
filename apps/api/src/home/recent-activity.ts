@@ -1,11 +1,10 @@
 // Recent activity (docs/specs/013-workspace/explorer-home.md):
 // everyone's actions on documents the reader can open, the reader's own included, one group per document per local
-// day. An agent's action is its person's, marked `automation` from the event's `via`.
+// day. An agent's action is its person's, so a day of edits by hand and by agent is one.
 // Pure: the read hands in rows newest first, already scoped.
 
 import {
   HOME_VERBS,
-  isAutomation,
   type HomeAction,
   type HomeDocument,
   type HomeGroup,
@@ -108,6 +107,12 @@ export function groupRecentActivity(
     // The reader is one person under every id they have had.
     const you = reader.ids.has(row.actorId);
     const personId = you ? reader.id : row.actorId;
+    // A person's edits by hand and through their agents are two events a day (timeline.md §4.2) and one act: the newest.
+    if (
+      mapped.verb === 'edited' &&
+      entry.group.actions.some((a) => a.verb === 'edited' && a.personId === personId)
+    )
+      continue;
     const action: HomeAction = {
       id: row.eventId,
       // The reader assigning themself reads "You assigned an action", never "You assigned you".
@@ -115,7 +120,6 @@ export function groupRecentActivity(
       personId,
       occurredAt: row.occurredAt,
       detail: mapped.detail,
-      automation: isAutomation(row.snapshot),
     };
     entry.group.actions.push(action);
     if (!entry.people.has(personId))

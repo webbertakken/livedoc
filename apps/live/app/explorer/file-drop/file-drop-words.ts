@@ -31,13 +31,13 @@ export type FileDropArrivals = {
 export const THIS_BROWSER_PLACE_KEY = 'offline';
 
 /**
- * What a drop on My Documents' root is said to add to, before it does: This Browser where the files will be kept
- * there (a guest where sign-in is offered), else My Documents (explorer-file-drop.md "While dragging").
+ * What a drop on Documents' root is said to add to, before it does: This Browser where the files will be kept
+ * there (a guest where sign-in is offered), else Documents (explorer-file-drop.md "While dragging").
  */
 export const rootDropLabel = (keptInThisBrowser: boolean): string =>
-  keptInThisBrowser ? 'This Browser' : 'My Documents';
+  keptInThisBrowser ? 'This Browser' : 'Documents';
 
-/** The pane's key for a place: a folder's, else My Documents' root (useExplorerSelection's key). */
+/** The pane's key for a place: a folder's, else Documents' root (useExplorerSelection's key). */
 export const filePlaceKey = (place: FileDropPlace): string =>
   place.folderId ? `folder:${place.folderId}` : 'all';
 

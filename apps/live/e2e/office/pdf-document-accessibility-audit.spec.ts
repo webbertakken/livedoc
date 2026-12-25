@@ -60,7 +60,7 @@ async function violations(page: Page): Promise<string[]> {
 async function opened(page: Page, name: string, bytes: Uint8Array, width = 1400, height = 900) {
   await page.setViewportSize({ width, height });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, name, bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   return pageOneDrawn(page);

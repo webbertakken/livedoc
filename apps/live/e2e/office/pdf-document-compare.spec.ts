@@ -23,7 +23,7 @@ test('Tools > Compare shows what differs between a PDF file and this PDF now', a
   await page.setViewportSize({ width: 1280, height: 900 });
   const { before, after } = await comparePdfs();
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', after);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -130,7 +130,7 @@ test('Tools > Compare compares this PDF with another PDF document', async ({
   await asGuest(page, await mintSignedGuest(page.request));
   const { before, after } = await comparePdfs();
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract v1.pdf', before, { byAddress: true });
   await pageOneDrawn(page);
   await page.goto('/explorer/all');
@@ -169,7 +169,7 @@ test('Compare with now compares a signed version with this PDF now', async ({
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Signed then marked.pdf', await signedThenMarkedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -202,7 +202,7 @@ test('Compare text only compares two PDFs too different to match page by page', 
   await page.setViewportSize({ width: 1280, height: 900 });
   const { after } = await comparePdfs();
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Notes.pdf', await textPdf(1));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

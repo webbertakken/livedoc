@@ -47,7 +47,7 @@ test('marks are turned by the handle, Format > Rotate and Properties’ Angle, a
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(2);
   await dropPdf(page, 'Turning.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

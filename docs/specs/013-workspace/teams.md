@@ -51,6 +51,19 @@ Membership is a two-step handshake: being invited does not make someone a member
 - Duplicate invite of an email already on the team as `invited` or `joined`: `409 conflict`. An address whose row is rejected (`declined` or `expired`) is invited afresh: the rejected row is deleted and a new `invited` row (new id, new tokens, its own reminder clock) takes its place in one batch.
 - **Accept after a rejection**: there is nothing to accept. A rejected row is not a membership, so the accept route answers `404` like any invite that no longer exists, and the Invites section never lists it. Only a fresh invite from an Admin reopens the door.
 
+### The invitation's email
+
+- **The invite stands whether or not an email goes out.** The invitee finds it on their Invites page once signed in.
+- **Invitation emails have ceilings**, for the Admin's account, for the mailbox and for the whole deployment
+  ([Ceilings](../014-identity/transactional-email.md#ceilings)). Removing and inviting again, or inviting from another
+  team, counts on. An Admin invites a team of thirty in one go within them.
+- **Over a ceiling the Admin reads it**: the address is invited, no email went out, so let them know yourself. The words
+  are the same for every ceiling, and tell nothing about the address or whether it has an account.
+- **The team's name is a name.** One that holds a link or a domain is left out of the email, which then says "a team"
+  ([Words a person typed](../014-identity/transactional-email.md#words-a-person-typed)).
+- **An address is one mailbox at one domain**, written plainly, without quotes, comments or lists; anything else is
+  refused as no email address.
+
 ## Declining from the email
 
 The invite email (and every reminder) carries a **Decline invite** link, so someone who does not want to join can say so without an account, and without signing in.
@@ -77,6 +90,7 @@ An invite nobody answers is followed up three times, then closes on its own, so 
 - **Bounded and capped.** Each stage takes at most 100 invites a run, oldest first. A failed send leaves the stamp unset for tomorrow and adds one to `reminder_attempts`; at 3 (`MAX_SEND_ATTEMPTS`, as the onboarding series) the invite leaves the reminder queries for good, and a success resets the count.
 - **Expiry.** **28 days** after the clock started, a row still `invited` becomes `expired`: rejected, shown on the team page the same way as a decline; its decline links then only say it expired. Expiry runs in the same daily cron, at most 500 rows a run, oldest first, before the reminders, and runs **whether or not email is configured**, so every deployment follows one rule. Nobody is emailed about an expiry: the admins see it on the team page.
 - **Invites already pending at the deploy** (before migration 0095) start their clock at the deploy: reminders 1, 7 and 21 days after it, expiry 28 days after it. An invite sent 40 days before the deploy is still pending after the first run and hears its first reminder the next day.
+- **Reminders count against the same ceilings as the invite**, for whoever sent it (`invited_by`, migration 0138; the team where nobody is recorded). A reminder over a ceiling is skipped, not sent later; the next one comes in its own time.
 
 ## Shareable invite link
 
@@ -120,7 +134,7 @@ All under `/api/teams`, a verified account required (a session token for every c
 - `GET /api/teams/:id` — team + full member list + `myRole`. Members only.
 - `PUT /api/teams/:id` `{name?, organisation?}` — Admin only.
 - `DELETE /api/teams/:id` — Admin only; deletes member rows too.
-- `POST /api/teams/:id/members` `{email}` — Admin only; creates the pending invite row.
+- `POST /api/teams/:id/members` `{email}` — Admin only; creates the pending invite row. Answers `201 { member, invitationEmail }`, where `invitationEmail` is `sending`, `held` (over a ceiling) or `off` (the deployment sends no email).
 - `PUT /api/teams/:id/members/:memberId` `{role}` — Admin only; last-admin guard.
 - `DELETE /api/teams/:id/members/:memberId` — Admin, or the member's own row (leave, or decline while `invited`); last-admin guard. An Admin deleting a rejected row clears it from the list. Removes every row that user holds in the team, never just one of them. The guard counts joined admins who are other people, so a second row of the same user never stands in as the remaining admin.
 - `POST /api/teams/:id/invite-link` / `DELETE /api/teams/:id/invite-link` — Admin only; turn the shareable invite link on (mint + 1-week expiry) / off (see "Shareable invite link").
@@ -133,7 +147,7 @@ Wire DTOs (`Team`, `TeamListItem`, `TeamMember`, `TeamRole`) live in `@livedoc/a
 
 ## Explorer UI
 
-In the Explorer sidebar, each team is a root-level folder row in the **Spaces** group, after **My Documents**: the two kinds of space read as the same noun ([Explorer structure](explorer-structure.md)).
+In the Explorer sidebar, each team is a root-level folder row in the **Spaces** group, after **Documents**: the two kinds of space read as the same noun ([Explorer structure](explorer-structure.md)).
 
 - One row per team the user has joined; selecting it shows the team in the right pane, and it expands to the team's folders.
 - An **Invites** row, shown while an invite is pending, with a count badge. Selecting it shows each pending invite as a card (team name, organisation, joined-member count) with **Accept** and **Decline** actions. Accepting selects the newly joined team; declining removes the card.

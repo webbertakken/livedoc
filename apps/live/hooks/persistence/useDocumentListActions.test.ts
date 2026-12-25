@@ -223,12 +223,12 @@ describe('moveDocumentToFolder', () => {
     expect(track).toHaveBeenCalledWith('Document', 'Moved');
   });
 
-  it('says when it went back to My Documents', async () => {
+  it('says when it went back to Documents', async () => {
     vi.mocked(apiSetDocumentFolder).mockResolvedValueOnce(undefined);
     const { actions, toast } = setup();
     actions.moveDocumentToFolder('b', null);
     await vi.waitFor(() =>
-      expect(toast.action.mock.calls[0]?.[0].message).toBe('“Doc b” moved to My Documents'),
+      expect(toast.action.mock.calls[0]?.[0].message).toBe('“Doc b” moved to Documents'),
     );
   });
 
@@ -243,7 +243,7 @@ describe('moveDocumentToFolder', () => {
     expect(folderOf('b')).toBeNull();
     expect(vi.mocked(apiSetDocumentFolder)).toHaveBeenLastCalledWith('owner-1', 'b', null);
     await vi.waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('“Doc b” moved back to My Documents'),
+      expect(toast.success).toHaveBeenCalledWith('“Doc b” moved back to Documents'),
     );
     expect(toast.action).toHaveBeenCalledOnce();
     expect(track).toHaveBeenCalledWith('Document', 'Moved', 'Undo');

@@ -753,6 +753,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'A reminder went out about a team invite nobody had answered, a week after it was sent.',
   'Email|Sent|TeamInviteReminder3':
     'The last reminder went out about a team invite nobody had answered, three weeks after it was sent.',
+  'Email|Sent|InviteeWaiting':
+    'Someone who had not answered a team invite yet was emailed that something is waiting for them there.',
   'Email|Sent|Week1': 'The one-week onboarding email went out.',
   'Email|Sent|Week2': 'The two-week onboarding email went out.',
   'Email|Sent|Welcome': 'The welcome email went out just after someone signed up.',
@@ -832,7 +834,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Home|Selected|Welcome.Template':
     'Someone with no documents yet started a popular template from the first-run Home.',
   'Home|Selected|Hero.Documents':
-    'Someone followed the documents pill at the top of Home to My Documents. The banner was retired in October 2026; no longer recorded.',
+    'Someone followed the documents pill at the top of Home to Documents. The banner was retired in October 2026; no longer recorded.',
   'Home|Selected|Hero.Inbox':
     'Someone followed the Inbox pill at the top of Home to their Inbox. The banner was retired in October 2026; no longer recorded.',
   'Home|Selected|Hero.NewDocument':
@@ -1048,11 +1050,11 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Imported|Explorer':
     'Someone dropped a PDF on the Explorer, which made it a new PDF document where it was dropped.',
   'Explorer|Imported|Pane':
-    'Someone dropped files from their computer on the Explorer, landing in the folder in view or My Documents.',
+    'Someone dropped files from their computer on the Explorer, landing in the folder in view or Documents.',
   'Explorer|Imported|Folder':
     'Someone dropped files from their computer on a folder in the Explorer, landing in that folder.',
   'Explorer|Imported|Paste':
-    'Someone pasted files copied on their computer on the Explorer, landing in the folder in view or My Documents.',
+    'Someone pasted files copied on their computer on the Explorer, landing in the folder in view or Documents.',
   'Explorer|Selected|Selection.Drop':
     'A drop of files on the Explorer made two or more documents, which became its selection together.',
   'Explorer|Selected|Selection.Pointer':
@@ -2060,7 +2062,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone filtered an Explorer list by tab kind (Event Storming boards).',
   'Explorer|Selected|Template':
     'Someone filtered an Explorer list by the template family documents were made from (Retrospective, Kanban).',
-  'Explorer|Selected|MadeBy': 'Someone filtered an Explorer list to the documents an AI made.',
+  'Explorer|Selected|MadeBy':
+    'Someone filtered an Explorer list by whose hand made the documents (You or Generated).',
   'Explorer|Selected|Edited':
     'Someone filtered an Explorer list by when documents were last edited.',
   'Explorer|Selected|People':
@@ -2069,6 +2072,30 @@ export const EXACT: Readonly<Record<string, string>> = {
     "Someone pressed Ctrl F (Cmd F) on an Explorer page, which put the caret in the Explorer's search.",
   'Explorer|Opened|PanelFind':
     "Someone pressed Ctrl F (Cmd F) in the editor's Explorer panel, which opened a find field over the open folder.",
+  'Explorer|Opened|Peek':
+    'Someone opened a large picture of a document over an Explorer list, without leaving the list.',
+  'Explorer|Selected|Design.Classic': 'Someone went back to the Classic design of the Explorer.',
+  'Explorer|Selected|Design.Daybook':
+    'Someone chose the Daybook design of the Explorer, which lists documents by day.',
+  'Explorer|Selected|Design.Columns':
+    'Someone chose the Columns design of the Explorer, which shows folders, documents and a preview side by side.',
+  'Explorer|Selected|Design.Index':
+    'Someone chose the Index design of the Explorer, a search field over one table.',
+  'Explorer|Selected|Design.Lightbox':
+    'Someone chose the Lightbox design of the Explorer, a wall of document pictures.',
+  'Explorer|Selected|Origin.All': 'Someone set an Explorer list back to documents by everyone.',
+  'Explorer|Selected|Origin.ByYou':
+    'Someone narrowed an Explorer list to the documents they made by hand.',
+  'Explorer|Selected|Origin.Generated':
+    'Someone narrowed an Explorer list to the documents a tool made for them.',
+  'Explorer|Selected|Origin.Others':
+    'Someone narrowed an Explorer list to the documents other people own.',
+  'Explorer|Selected|RibbonWeek':
+    "Someone pressed a week on the Daybook's year ribbon to go to the documents of that time.",
+  'Explorer|Changed|WallSize':
+    "Someone made the pictures on the Lightbox's wall larger or smaller.",
+  'Explorer|Used|DropShelf':
+    'Someone picked up a document in an Explorer design with no folders on screen, which raised the shelf to drop it on.',
   'Explorer|Created|Tag':
     'Someone made a tag, a coloured label for grouping their documents, from the tag picker or the Tags page.',
   'Explorer|Added|Tag': 'Someone put one of their tags on a document.',
@@ -2078,7 +2105,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Explorer|Deleted|Tag':
     'Someone deleted one of their tags, which takes it off every document it was on.',
   'Explorer|Selected|Space':
-    'Someone filtered an aggregate Explorer list by where documents live (My Documents, Shared With Me, a team).',
+    'Someone filtered an aggregate Explorer list by where documents live (Documents, Shared With Me, a team).',
   'Token|Created|MCP':
     'An AI tool was connected to the account over MCP, which creates an API token for it to use.',
   'Token|Created|Runa':
@@ -3626,13 +3653,13 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Timeline|Selected':
     "Someone changed a Timeline filter: turned a category chip (such as Comments, Renames, or Sharing) off, or switched between seeing everyone's activity and just their own.",
   'Drive|Linked':
-    'Someone connected Google Drive, so My Documents is mirrored to their own Drive. The type says how: through the server (Broker) or with browser-only access (Browser).',
+    'Someone connected Google Drive, so Documents is mirrored to their own Drive. The type says how: through the server (Broker) or with browser-only access (Browser).',
   'Drive|Unlinked':
     'Someone disconnected Google Drive. LiveDoc stops updating it, and the files stay in their Drive.',
   'Drive|Changed':
     "Google stopped accepting a mirror's access (revoked, or unused for six months), so the mirror asks to be reconnected. Nothing is deleted.",
   'Drive|Created':
-    'A newly connected mirror finished copying every document in My Documents into Google Drive for the first time.',
+    'A newly connected mirror finished copying every document in Documents into Google Drive for the first time.',
   'Drive|Applied':
     'A change someone made in Google Drive reached LiveDoc: a rename, a move (or a move into a folder LiveDoc cannot see), a bin, a restore, or a permanent delete.',
   'Drive|Opened':
@@ -3640,7 +3667,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Folder|Changed':
     'Someone chose a default folder: where new documents of one kind (diagrams, whiteboards, Event Storming boards, retrospectives or Kanban boards) land when they pick no place.',
   'Folder|Cleared':
-    'Someone cleared a default folder, so new documents of that kind land in My Documents again.',
+    'Someone cleared a default folder, so new documents of that kind land in Documents again.',
   'Folder|Changed|RemarkableSync':
     'Someone set a folder to sync its documents to a reMarkable tablet, from its menu in the Explorer.',
   'Folder|Cleared|RemarkableSync':
@@ -3651,7 +3678,10 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Explorer|Added': 'Someone put one of their tags on a document.',
   'Explorer|Removed': 'Someone took one of their tags off a document.',
   'Explorer|Renamed': 'Someone renamed one of their tags.',
-  'Explorer|Changed': 'Someone changed one of their tags (its colour).',
+  'Explorer|Changed':
+    'Someone changed one of their tags (its colour), or the size of the pictures in the Explorer.',
+  'Explorer|Used':
+    'Someone used a part of the Explorer, such as the shelf a document is dropped on.',
   'Explorer|Deleted': 'Someone deleted one of their tags.',
   'Explorer|Imported': 'Someone dropped files from their computer on the Explorer.',
   'Explorer|Selected':

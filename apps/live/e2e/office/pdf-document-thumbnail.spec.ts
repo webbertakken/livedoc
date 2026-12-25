@@ -64,7 +64,7 @@ test('an Editor’s open PDF sends its first page, marks included, for the lists
   const asked: string[] = [];
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   // The drop draws the first page as the document's preview (explorer-file-drop.md "After the drop"); the open
   // surface's own picture is watched from before it opens, since it asks at once, which a route set later can miss.
   await dropPdf(page, `${NAME}.pdf`, await textPdf(2), {

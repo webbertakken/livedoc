@@ -11,7 +11,7 @@ export type UploadFile = {
   readonly size: number;
   /** What it becomes, or null for a kind LiveDoc can't open. */
   readonly kind: FileKind | null;
-  /** The folder it lands in; none: the root of My Documents. */
+  /** The folder it lands in; none: the root of Documents. */
   readonly place: { readonly folderId?: string };
   /** The file itself, kept for its send and a retry. */
   readonly source: File;

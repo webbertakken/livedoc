@@ -124,7 +124,7 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 
 - `notebook import <file> [--name <name>] [--in <folder | root>] [--replace-edited | --as-new] [--dry-run]` reads one
   `.rmdoc` and makes or updates its document; it prints the document's id, what it did (`created`, `replaced`,
-  `unchanged`) and the report. `--in` files a new document in that folder (`root`: the top of My documents); a replace
+  `unchanged`) and the report. `--in` files a new document in that folder (`root`: the top of Documents); a replace
   leaves the document where it is.
 - The parser and the landing are DOM-free, so the editor and the CLI run the same code: the landing is the package
   `@livedoc/board-scene`, the parser `@livedoc/remarkable`, whose `landNotebook` lands every page as the editor does
@@ -251,7 +251,7 @@ The folder verbs and `notebook ls` keep the same promise ([CLI, Defaults](../015
 - `document where <doc>... --json`: `{ documents: [{ id, folderId, trashed } | { id, error: "not_found" }] }`, one
   entry per document asked, in order, at most 20; exit 0 whatever the mix.
 - `notebook ls --json`: `{ notebooks: [{ notebookId, documentId, folderId, trashed }] }`, the Trash included.
-- `root` names the top of My documents wherever a folder is asked for; `--` ends the flags, so a folder named "-x"
+- `root` names the top of Documents wherever a folder is asked for; `--` ends the flags, so a folder named "-x"
   is `folder rename <f> -- -x`.
 - Their failures print as every CLI error, with the exits of the table above: a folder or document not found 3, a
   move into its own subtree `cycle` 5, a name refused 1.
@@ -399,7 +399,7 @@ current (operator, 2026-12-05).
 The setting is LiveDoc's; what carries it to the tablet is a sync program that reads it through the CLI
 ([What a sync reads](#what-a-sync-reads)).
 
-- **The setting** is **Sync to reMarkable** on a folder of My documents, off for every folder until it is set `(default)`.
+- **The setting** is **Sync to reMarkable** on a folder of Documents, off for every folder until it is set `(default)`.
   It is the folder's own, stored on it as `remarkableSync`.
 - **It covers what is inside**: a folder is **synced** when it, or any folder above it, has the setting on.
   A folder inside a synced one needs nothing set, and a folder made or moved into one is synced from then on.

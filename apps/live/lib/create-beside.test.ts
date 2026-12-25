@@ -1,5 +1,5 @@
 // docs/specs/013-workspace/default-folders.md "Duplicate": a new document filed beside its source, or at the root of
-// My Documents when the person may not file there.
+// Documents when the person may not file there.
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api/core';
 import { createBeside, EXPLICIT_ROOT, placementOf } from './create-beside';

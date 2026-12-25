@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../types';
+import { takeEmailRoom } from './ceilings';
 import {
   appBaseUrl,
   EMAIL_SEND_TIMEOUT_MS,
@@ -7,6 +8,10 @@ import {
   redactAddress,
   sendEmail,
 } from './client';
+
+// The ceilings have their own suites (ceilings.test.ts, typed-address-emails.test.ts).
+vi.mock('./ceilings', () => ({ takeEmailRoom: vi.fn() }));
+beforeEach(() => vi.mocked(takeEmailRoom).mockReset().mockResolvedValue(true));
 
 const withKey = { RESEND_API_KEY: 're_test' } as unknown as Env;
 const noKey = {} as Env;
@@ -47,11 +52,12 @@ describe('sendEmail', () => {
     vi.stubGlobal('fetch', f);
     const res = await sendEmail(noKey, {
       kind: 'Welcome',
+      addressFrom: 'account',
       to: 'a@b.com',
       subject: 's',
       html: '<p>h</p>',
     });
-    expect(res).toEqual({ sent: false });
+    expect(res).toEqual({ sent: false, held: false });
     expect(f).not.toHaveBeenCalled();
   });
 
@@ -60,11 +66,12 @@ describe('sendEmail', () => {
     vi.stubGlobal('fetch', f);
     const res = await sendEmail(withKey, {
       kind: 'Welcome',
+      addressFrom: 'account',
       to: 'a@b.com',
       subject: 'Hi',
       html: '<p>h</p>',
     });
-    expect(res).toEqual({ sent: true });
+    expect(res).toEqual({ sent: true, held: false });
     const [url, init] = f.mock.calls[0] as [
       string,
       RequestInit & { headers: Record<string, string> },
@@ -82,7 +89,13 @@ describe('sendEmail', () => {
   it('names where to unsubscribe, one-click (RFC 8058) where the email has a door for it', async () => {
     const f = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', f);
-    const email = { kind: 'Welcome', to: 'a@b.com', subject: 's', html: 'h' } as const;
+    const email = {
+      kind: 'Welcome',
+      addressFrom: 'account',
+      to: 'a@b.com',
+      subject: 's',
+      html: 'h',
+    } as const;
     await sendEmail(withKey, { ...email, unsubscribeUrl: 'https://x/settings' });
     await sendEmail(withKey, {
       ...email,
@@ -109,6 +122,7 @@ describe('sendEmail', () => {
     vi.stubGlobal('fetch', f);
     await sendEmail({ RESEND_API_KEY: 're', EMAIL_FROM: 'X <x@y.com>' } as unknown as Env, {
       kind: 'Welcome',
+      addressFrom: 'account',
       to: 'a@b.com',
       subject: 's',
       html: 'h',
@@ -122,19 +136,27 @@ describe('sendEmail', () => {
   it('returns sent:false on a non-2xx response', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 422 })));
     expect(
-      await sendEmail(withKey, { kind: 'Welcome', to: 'a@b.com', subject: 's', html: 'h' }),
-    ).toEqual({
-      sent: false,
-    });
+      await sendEmail(withKey, {
+        kind: 'Welcome',
+        addressFrom: 'account',
+        to: 'a@b.com',
+        subject: 's',
+        html: 'h',
+      }),
+    ).toEqual({ sent: false, held: false });
   });
 
   it('never throws — returns sent:false when fetch rejects', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network')));
     expect(
-      await sendEmail(withKey, { kind: 'Welcome', to: 'a@b.com', subject: 's', html: 'h' }),
-    ).toEqual({
-      sent: false,
-    });
+      await sendEmail(withKey, {
+        kind: 'Welcome',
+        addressFrom: 'account',
+        to: 'a@b.com',
+        subject: 's',
+        html: 'h',
+      }),
+    ).toEqual({ sent: false, held: false });
   });
 });
 
@@ -153,8 +175,14 @@ describe('sendEmail timeout', () => {
       }),
     );
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const sent = sendEmail(withKey, { kind: 'Welcome', to: 'a@b.com', subject: 's', html: 'h' });
-    expect(await sent).toEqual({ sent: false });
+    const sent = sendEmail(withKey, {
+      kind: 'Welcome',
+      addressFrom: 'account',
+      to: 'a@b.com',
+      subject: 's',
+      html: 'h',
+    });
+    expect(await sent).toEqual({ sent: false, held: false });
     expect(timeout).toHaveBeenCalledWith(EMAIL_SEND_TIMEOUT_MS);
   });
 });

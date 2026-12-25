@@ -176,7 +176,7 @@ describe('moving a team document within its team', () => {
 });
 
 describe('moving a team document out of its team', () => {
-  it('re-sweeps the teams and My Documents once the move landed', async () => {
+  it('re-sweeps the teams and Documents once the move landed', async () => {
     vi.mocked(apiSetDocumentFolder).mockResolvedValueOnce(undefined);
     const { moves, refreshTeamLibraries, refreshPersonal } = setup();
     moves.moveDocumentTo('t1', { teamId: null, folderId: null });
@@ -186,7 +186,7 @@ describe('moving a team document out of its team', () => {
   });
 
   it.each([
-    ['to My Documents', null],
+    ['to Documents', null],
     ['to another team', 'team-2'],
   ])('says so, and logs it, when the move %s fails', async (_, teamId) => {
     vi.mocked(apiSetDocumentFolder).mockRejectedValueOnce(new Error('offline'));
@@ -243,7 +243,7 @@ describe('moving a selection', () => {
     batches[0]!.landed('a', 'my-documents', vi.fn());
     batches[0]!.landed('b', 'my-documents', vi.fn());
     expect(toast.action).toHaveBeenCalledOnce();
-    expect(toast.action.mock.calls[0]![0].message).toBe('2 documents moved to My Documents');
+    expect(toast.action.mock.calls[0]![0].message).toBe('2 documents moved to Documents');
   });
 
   it('moves team documents within their team once, with one Undo that moves them all back', async () => {
@@ -279,7 +279,7 @@ describe('moving a selection', () => {
   });
 
   it.each([
-    ['My Documents', null, null, 'My Documents'],
+    ['Documents', null, null, 'Documents'],
     ['a folder of their own', null, 'pf1', '“Plans”'],
     ['a team no longer listed', 'team-9', null, 'the team library'],
     ['a folder no longer listed', null, 'f9', 'the folder'],

@@ -24,7 +24,7 @@ async function viewItem(page: Page, item: string) {
 
 async function openPdf(page: Page) {
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Field guide.pdf', await textPdf(7));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

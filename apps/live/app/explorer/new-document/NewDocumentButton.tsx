@@ -107,7 +107,7 @@ export function NewDocumentButton({
   const Menu = phone ? NewDocumentSheet : NewDocumentMenu;
   return (
     <div
-      className="inline-flex rounded-control shadow-sm"
+      className="inline-flex shrink-0 whitespace-nowrap rounded-control shadow-sm"
       onPointerEnter={prefetch}
       onFocus={prefetch}
     >

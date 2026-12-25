@@ -1,6 +1,6 @@
 // What the Drive mirror needs from LiveDoc itself
 // (docs/specs/022-drive-mirror/drive-mirror.md, "LivedocPort"):
-// My Documents reads, the ordinary writes an inbound change goes through
+// Documents reads, the ordinary writes an inbound change goes through
 // (so authorisation, the change log and realtime rooms behave exactly as if
 // the user had done it here), and the mirror's own rows. The engine only ever
 // sees this interface; tests give it an in-memory LiveDoc.
@@ -68,7 +68,7 @@ export type MirrorFolder = { id: string; name: string; parentId: string | null; 
 export type MirrorTrashed = { id: string; name: string; trashedAt: number };
 
 export interface LivedocPort {
-  // My Documents: live cloud documents (never team, shared or offline ones).
+  // Documents: live cloud documents (never team, shared or offline ones).
   listPersonalDocuments(): Promise<MirrorDocument[]>;
   listPersonalFolders(): Promise<MirrorFolder[]>;
   listPersonalTrash(): Promise<MirrorTrashed[]>;
@@ -88,7 +88,7 @@ export interface LivedocPort {
   renameFolder(id: string, name: string): Promise<void>;
   moveFolder(id: string, parentId: string | null): Promise<void>;
   deleteFolder(id: string): Promise<void>;
-  // A new document in My Documents from an envelope; returns its id. `target`
+  // A new document in Documents from an envelope; returns its id. `target`
   // pins the id, name and folder (a copy opened with LiveDoc).
   importDocumentCopy(envelope: DocumentEnvelope, target?: CopyTarget): Promise<string>;
 

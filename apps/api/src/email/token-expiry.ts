@@ -22,7 +22,11 @@ export async function runTokenExpirySweep(env: Env): Promise<void> {
     // stamping, so a later run retries while the token is still in-window.
     const to = await getOwnerEmail(env, t.ownerId);
     if (!to) continue;
-    const { sent } = await sendEmail(env, { to, ...tokenExpiringEmail(env, t.name, t.expiresAt) });
+    const { sent } = await sendEmail(env, {
+      to,
+      addressFrom: 'account',
+      ...tokenExpiringEmail(env, t.name, t.expiresAt),
+    });
     if (sent) await markApiTokenExpiryWarned(env, t.id);
   }
 }

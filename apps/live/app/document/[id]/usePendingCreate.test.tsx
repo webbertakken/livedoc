@@ -120,7 +120,7 @@ describe('usePendingCreate', () => {
     expect(deps.setDocumentServerStored).toHaveBeenCalledExactlyOnceWith(true);
   });
 
-  it('saves to My Documents with no placement, no longer in the team', async () => {
+  it('saves to Documents with no placement, no longer in the team', async () => {
     const { write, calls } = controlledWrite();
     await addPainted(input(), write, { teamId: 'team-1' });
     const { result, deps } = render();

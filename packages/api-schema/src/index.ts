@@ -391,6 +391,13 @@ export type TeamMember = {
   updatedAt: number;
 };
 
+// Whether an invitation's email goes out (docs/specs/013-workspace/teams.md "The invitation's email"): it is on its
+// way, a ceiling holds it back, or the deployment sends no email. The invite itself stands in every case.
+export type InvitationEmail = 'sending' | 'held' | 'off';
+
+// The answer to an invite by email.
+export type TeamInvited = { member: TeamMember; invitationEmail: InvitationEmail };
+
 // One row of `GET /api/teams/invites`: the caller's own pending
 // member row plus enough of the team to decide (name, organisation,
 // how many people have actually joined).
@@ -823,6 +830,7 @@ export * from './bug-report-context-lines';
 export * from './bug-report-card';
 export * from './report-card';
 export * from './abuse-report';
+export * from './email-address';
 export * from './abuse-report-card';
 export * from './worker-issue';
 export {

@@ -40,7 +40,7 @@ test('a page copied in one PDF document is pasted in another; a cut or a drag mo
   const owner = await mintSignedGuest(page.request);
   await asGuest(page, owner);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Roadmap.pdf', await textPdf(5), { byAddress: true });
   await pageOneDrawn(page);
   const roadmapAddress = page.url();

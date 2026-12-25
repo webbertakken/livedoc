@@ -48,7 +48,7 @@ describe('startMoveBatch', () => {
     batch.landed('b', 'my-documents', vi.fn());
     batch.refused('c');
     expect(t.error).toHaveBeenCalledExactlyOnceWith("2 documents couldn't be moved. Try again.");
-    expect(t.action.mock.calls[0]![0].message).toBe('1 document moved to My Documents');
+    expect(t.action.mock.calls[0]![0].message).toBe('1 document moved to Documents');
   });
 
   it('says only the refusal when none moved', () => {
@@ -77,7 +77,7 @@ describe('startMoveBatch', () => {
     batch.refused('z');
     expect(t.action).not.toHaveBeenCalled();
     batch.landed('b', 'my-documents', vi.fn());
-    expect(t.action.mock.calls[0]![0].message).toBe('2 documents moved to My Documents');
+    expect(t.action.mock.calls[0]![0].message).toBe('2 documents moved to Documents');
   });
 
   it('says how many came back and how many did not on an Undo that is partly refused', () => {

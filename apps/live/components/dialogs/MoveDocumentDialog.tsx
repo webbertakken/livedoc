@@ -1,7 +1,7 @@
 'use client';
 
 // Moving one document in the editor (docs/specs/013-workspace/folders.md, team-shared-documents.md): the shared
-// placement browser over My Documents and each of the person's teams, opened on where the document is now. A purely
+// placement browser over Documents and each of the person's teams, opened on where the document is now. A purely
 // personal pick keeps the optimistic personal move; a pick that involves a team on either side goes through the
 // scope-aware move. Used by the Explorer panel and the office title row's Move, one dialog for both.
 import { apiCreateFolder, type DocumentListItem, type Folder } from '@/lib/api-client';
@@ -36,7 +36,7 @@ export function MoveDocumentDialog({
   teamDocuments: readonly TeamDocumentRow[];
   onCreateFolder?: (input: { name: string; parentId: string | null }) => Promise<Folder | void>;
   onMoveDocumentToFolder?: (documentId: string, folderId: string | null) => void;
-  // Without it the picker offers My Documents alone.
+  // Without it the picker offers Documents alone.
   onMoveDocumentTo?: (
     documentId: string,
     dest: MoveDestination,

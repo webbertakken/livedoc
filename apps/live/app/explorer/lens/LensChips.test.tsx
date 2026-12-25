@@ -89,18 +89,11 @@ describe('LensChips', () => {
     expect(onChoose).toHaveBeenCalledWith('edited', null);
   });
 
-  it('makes Made by AI a toggle with aria-pressed', () => {
+  it('chooses whose hand made a document under Made by', () => {
     const { onChoose } = renderChips('');
-    const toggle = screen.getByRole('button', { name: 'Made by AI' });
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Made by, any' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Generated' }));
     expect(onChoose).toHaveBeenCalledWith('made-by', 'ai');
-    cleanup();
-    const second = renderChips('made-by:ai');
-    const pressed = screen.getByRole('button', { name: 'Made by AI' });
-    expect(pressed.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(pressed);
-    expect(second.onChoose).toHaveBeenCalledWith('made-by', null);
   });
 
   it('keeps Clear in its place, out of reach while nothing is set', () => {

@@ -17,8 +17,6 @@ export const HOME_COPY = {
   recentActivity: 'Recent Activity',
   // The reader, in Recent Activity and its summaries.
   you: 'You',
-  // An agent's action, after its person's name (explorer-home.md "Automation speaks for its person").
-  automation: 'Automation',
   seeMore: 'See More',
   seeTimeline: 'See Timeline',
   jumpBackInEmptyTitle: 'No documents yet',
@@ -129,7 +127,7 @@ export function locationLabel(
 ): string {
   if (doc.via === 'shared') return doc.ownerName ? `Shared by ${doc.ownerName}` : 'Shared with you';
   // A team document lives in its team whoever reaches it.
-  const space = doc.teamName ?? 'My Documents';
+  const space = doc.teamName ?? 'Documents';
   return doc.folderName ? `${space} › ${doc.folderName}` : space;
 }
 

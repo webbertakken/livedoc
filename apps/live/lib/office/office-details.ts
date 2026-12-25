@@ -39,7 +39,7 @@ export function locationWords(location: OfficeLocation): string {
     case 'shared':
       return 'Shared with you';
     case 'mine':
-      return ['My Documents', ...location.folders].join(FOLDER_SEPARATOR);
+      return ['Documents', ...location.folders].join(FOLDER_SEPARATOR);
     case 'team':
       return [location.team, ...location.folders].join(FOLDER_SEPARATOR);
   }

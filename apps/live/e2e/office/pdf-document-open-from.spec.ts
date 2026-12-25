@@ -9,7 +9,7 @@ import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 async function opened(page: Page, name: string, pages: number) {
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, name, await textPdf(pages));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

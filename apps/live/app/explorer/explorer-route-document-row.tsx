@@ -28,7 +28,7 @@ import { DriveNoticeMarker } from '@/components/drive/DriveNoticeMarker';
 import { DocumentSyncMark } from '@/components/drive/DocumentSyncMark';
 import { RelativeTimeChip } from '@/components/primitives/RelativeTimeChip';
 import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
-import { MadeByAiPill, isMadeByAi } from '@/components/primitives/MadeByAiPill';
+import { GeneratedPill, isGenerated } from '@/components/primitives/GeneratedPill';
 import { isInThisBrowser } from '@/lib/document-space';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { HighlightedTitle } from '@/app/explorer/lens/TitleHighlight';
@@ -110,7 +110,7 @@ export function DocumentRow(props: DocumentEntryProps) {
         <DocumentRowTags documentId={liveDoc.id} compactOnPhone />
         {/* Beside the name at every width: the visibility column hides on a phone. */}
         {isInThisBrowser(liveDoc) ? <ThisBrowserPill /> : null}
-        {isMadeByAi(liveDoc) ? <MadeByAiPill /> : null}
+        {isGenerated(liveDoc) ? <GeneratedPill /> : null}
         {folderChip ? (
           <span className="hidden shrink-0 sm:inline-flex">
             <FolderChip label={folderChip.label} onOpen={folderChip.onOpen} />

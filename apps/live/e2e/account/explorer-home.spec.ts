@@ -123,9 +123,9 @@ test('a teammate’s work on a team document reaches Home, named and placed', as
   expectNoPageErrors(pageErrors);
 });
 
-// explorer-home.md "Recent Activity", "Automation speaks for its person": the person's own actions are on Home as You,
-// and what their agent did with their API token is theirs too, with the Automation label, never another actor.
-test('Recent Activity names the person You, and labels their agent’s action Automation', async ({
+// explorer-home.md "Recent Activity", "An agent's work is its person's": the person's own actions are on Home as You,
+// and what their agent did with their API token is theirs too, unmarked, never another actor.
+test('Recent Activity names the person You, for their agent’s action too', async ({
   page,
   baseURL,
   pageErrors,
@@ -158,12 +158,10 @@ test('Recent Activity names the person You, and labels their agent’s action Au
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/home');
   const activity = page.getByRole('region', { name: 'Recent Activity' });
-  const agent = activity.getByRole('link', { name: /^You\s*Automation commented on Payments/ });
+  const agent = activity.getByRole('link', { name: /^You commented on Payments/ });
   await expect(agent).toContainText('“Split the ledger out”');
-  await expect(agent.getByText('Automation', { exact: true })).toBeVisible();
   const hand = activity.getByRole('link', { name: /^You edited Payments architecture/ });
   await expect(hand).toBeVisible();
-  await expect(hand.locator('[data-automation-label]')).toHaveCount(0);
   // Never new to the person: their own actions.
   await expect(activity.getByText('New', { exact: true })).toHaveCount(0);
   await activity.screenshot({ path: test.info().outputPath('recent-activity.png') });

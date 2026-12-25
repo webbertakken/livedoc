@@ -57,11 +57,11 @@ export function FolderActionsMenu({
   // Says nothing about the folder, so it sits apart from Delete.
   onRemoveFromTimeline?: () => void;
   // "Use as Default for" (docs/specs/013-workspace/default-folders.md): the reader's default
-  // folders, checked for this folder (or for My Documents). Absent until the defaults load, and
+  // folders, checked for this folder (or for Documents). Absent until the defaults load, and
   // on a folder the reader may not file into.
   defaults?: DefaultFolderMenu;
   // "Sync to reMarkable" (docs/specs/020-import-export/remarkable-import.md "Folders that sync to the tablet"): offered
-  // on the reader's own folders only, by the reader who may set it; absent on a team's folder and My Documents.
+  // on the reader's own folders only, by the reader who may set it; absent on a team's folder and Documents.
   syncToRemarkable?: { ownerId: string };
 }) {
   // Run a verb, then close: every row does this, so it's one wrapper.

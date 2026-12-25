@@ -25,7 +25,6 @@ describe('lensChips', () => {
     expect(template).toEqual({
       dimension: 'template',
       label: 'Template',
-      control: 'multiple',
       values: ['retrospective', 'kanban'],
       valueLabels: ['Retrospective', 'Kanban'],
       name: 'Template: Retrospective, Kanban',
@@ -56,19 +55,20 @@ describe('lensChips', () => {
     expect(kind).toMatchObject({ label: 'Kind', name: 'Kind: Event Storming' });
   });
 
-  it('makes Made by AI a toggle named by itself', () => {
+  it('offers both hands under Made by', () => {
     const off = lensChips(parseLens('', aggregate), aggregate)[3];
     const on = lensChips(parseLens('made-by:ai', aggregate), aggregate)[3];
-    expect(off).toMatchObject({ control: 'toggle', name: 'Made by AI', values: [] });
-    expect(on).toMatchObject({ control: 'toggle', name: 'Made by AI', values: ['ai'] });
+    expect(off).toMatchObject({ label: 'Made by', name: 'Made by, any', values: [] });
+    expect(off?.options.map((o) => o.label)).toEqual(['Any', 'You', 'Generated']);
+    expect(on).toMatchObject({ name: 'Made by: Generated', values: ['ai'] });
   });
 
   it('names a team by its name, never its id', () => {
     const space = lensChips(parseLens('space:team:T1,mine', aggregate), aggregate)[6];
-    expect(space).toMatchObject({ values: ['mine', 'team:T1'], name: 'Space: My Documents, Acme' });
+    expect(space).toMatchObject({ values: ['mine', 'team:T1'], name: 'Space: Documents, Acme' });
     expect(space?.options.map((o) => o.label)).toEqual([
       'Any',
-      'My Documents',
+      'Documents',
       'Shared With Me',
       'Acme',
     ]);
@@ -99,9 +99,9 @@ describe('lensPills', () => {
         dimension: 'made-by',
         values: ['ai'],
         state: 'applied',
-        label: 'Made by AI',
-        name: 'Filter Made by AI',
-        removeName: 'Remove filter Made by AI',
+        label: 'Made by: Generated',
+        name: 'Filter Made by: Generated',
+        removeName: 'Remove filter Made by: Generated',
         note: null,
       },
     ]);
@@ -111,8 +111,8 @@ describe('lensPills', () => {
     const [pill] = lensPills(parseLens('space:mine', scoped), scoped);
     expect(pill).toMatchObject({
       state: 'inert',
-      label: 'Space: My Documents',
-      name: 'Filter Space: My Documents, not applied: The breadcrumb sets the space here, so Space filters don’t apply.',
+      label: 'Space: Documents',
+      name: 'Filter Space: Documents, not applied: The breadcrumb sets the space here, so Space filters don’t apply.',
       note: 'The breadcrumb sets the space here, so Space filters don’t apply.',
     });
   });
@@ -170,7 +170,7 @@ describe('labels', () => {
       { id: 'a', name: 'Alpha' },
     ];
     expect(valueOptions('space', teams).map((o) => o.label)).toEqual([
-      'My Documents',
+      'Documents',
       'Shared With Me',
       'Alpha',
       'beta',

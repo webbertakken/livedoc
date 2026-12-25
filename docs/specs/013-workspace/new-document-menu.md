@@ -154,7 +154,7 @@ blank or opened from a file, opens once its file is stored, as a dropped PDF doe
 - **A create that fails loses nothing.** The editor stays open with what was done, says the document is not saved
   yet, and offers **Try again**, which re-runs the same create under the same id
   ([New document route](../007-editor/new-document-route.md#a-failed-load-is-not-a-missing-document)). A refused
-  placement says why and offers **Save to My Documents**.
+  placement says why and offers **Save to Documents**.
 
 ## Keyboard and screen readers
 

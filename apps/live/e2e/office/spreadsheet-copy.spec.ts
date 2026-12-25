@@ -74,7 +74,7 @@ test('Make a Copy opens a spreadsheet in the same format, its comments only when
   await (await officeMenuItem(page, ['File', 'Make a Copy'])).click();
   const dialog = page.getByRole('dialog', { name: 'Copy document' });
   await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue(`Copy of ${name}`);
-  await expect(dialog.locator('[data-office-copy-folder]')).toContainText('My Documents');
+  await expect(dialog.locator('[data-office-copy-folder]')).toContainText('Documents');
   await dialog.getByRole('checkbox', { name: 'Copy comments' }).check();
   await expect(dialog.getByRole('checkbox', { name: 'Include resolved comments' })).toBeVisible();
   await expect(dialog).not.toContainText('suggestion');

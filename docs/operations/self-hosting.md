@@ -287,6 +287,7 @@ The worker picks the first transport it has (`apps/api/src/email/transport.ts`):
 Optional knobs (plain `[vars]`):
 
 - `EMAIL_FROM`: the From identity, `LiveDoc <hello@docs.nu>` by default. Must be on your sending domain.
+- `EMAIL_DAILY_LIMIT`: the emails a day your provider sends for you, `1000` by default. Set it when yours sends fewer: the [ceilings](../specs/014-identity/transactional-email.md#ceilings) that keep room for sign-in codes are shares of it.
 - `APP_BASE_URL`: public origin for links in emails (and sign-in's base URL), `https://docs.nu` by default.
 
 The welcome and the onboarding series start when an account is created (`apps/api/src/auth/identity-hooks.ts`), so turning email on later welcomes nobody retroactively: accounts made while email was off get no lifecycle mail.
@@ -338,7 +339,7 @@ A spreadsheet's `IMPORTDATA`, `IMPORTFEED`, `IMPORTHTML` and `IMPORTXML` fetch p
 
 ## Google Drive mirror (optional, needs sign-in)
 
-Signed-in users can mirror My Documents to their own Google Drive ([Google Drive mirror](../specs/022-drive-mirror/drive-mirror.md)). It is **off until you set a Google OAuth client id**; with none, Settings has no Cloud Sync section and every `/api/drive` route answers `404 drive_not_configured`. The Drive traffic goes from each user's browser straight to Google; your worker only brokers tokens and stores a few small rows in D1.
+Signed-in users can mirror Documents to their own Google Drive ([Google Drive mirror](../specs/022-drive-mirror/drive-mirror.md)). It is **off until you set a Google OAuth client id**; with none, Settings has no Cloud Sync section and every `/api/drive` route answers `404 drive_not_configured`. The Drive traffic goes from each user's browser straight to Google; your worker only brokers tokens and stores a few small rows in D1.
 
 1. In Google Cloud, create a project, enable the **Google Drive API**, and create an OAuth client of type **Web application**. Add `https://<your-host>/drive/connected` as an authorised redirect URI and `https://<your-host>` as a JavaScript origin. The consent screen needs only the non-sensitive scopes `drive.file` and `drive.install`, so no verification or security assessment is required.
 2. For **Open with**, configure the Drive API's **Drive UI integration**: Open URL `https://<your-host>/drive/open`, default MIME type `application/vnd.livedoc+json`, default extension `livedoc`.

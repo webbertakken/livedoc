@@ -18,7 +18,7 @@ test('a pinch on a PDF’s pages zooms the pages, not the page around them', asy
 }) => {
   test.setTimeout(120_000);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Annual report.pdf', taggedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -43,7 +43,7 @@ test.describe('with reduced motion', () => {
   test('going to a page shows it at once, nothing easing there', async ({ page, pageErrors }) => {
     test.setTimeout(120_000);
     await page.goto('/explorer/all');
-    await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
     await dropPdf(page, 'Annual report.pdf', taggedPdf());
     await page.waitForURL(/\/document\//, { timeout: 30_000 });
     await pageOneDrawn(page);
@@ -86,7 +86,7 @@ test('a double tap zooms to the column under the finger, and another goes back',
 }) => {
   test.setTimeout(120_000);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -152,7 +152,7 @@ test('a long press selects a word, with handles to extend it and a bar to act on
 }) => {
   test.setTimeout(120_000);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const sheet = await pageOneDrawn(page);

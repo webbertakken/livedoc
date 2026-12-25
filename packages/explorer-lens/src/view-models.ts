@@ -15,12 +15,10 @@ const ANY = 'Any';
 
 export type LensChipOption = { value: string | null; label: string; selected: boolean };
 
-/** One chip. A `multiple` chip lists its values after "Any", each toggled on its own; Made by AI,
- *  a dimension of one value, is a `toggle`. */
+/** One chip: its values after "Any", each toggled on its own. */
 export type LensChip = {
   dimension: LensDimension;
   label: string;
-  control: 'multiple' | 'toggle';
   values: readonly string[];
   valueLabels: readonly string[];
   name: string;
@@ -48,28 +46,24 @@ function valueLabels(
   return values.map((value) => valueLabel(dimension, value, context.teams));
 }
 
-/** "Template: Retrospective, Kanban"; Made by AI names itself. */
+/** "Template: Retrospective, Kanban". */
 function tokenLabel(
   dimension: LensDimension,
   values: readonly string[],
   context: LensContext,
 ): string {
-  if (dimension === 'made-by') return DIMENSION_LABELS['made-by'];
   return `${DIMENSION_LABELS[dimension]}: ${valueLabels(dimension, values, context).join(', ')}`;
 }
 
 function lensChip(dimension: LensDimension, parsed: ParsedLens, context: LensContext): LensChip {
   const values: readonly string[] = parsed.lens.filters[dimension];
   const label = DIMENSION_LABELS[dimension];
-  const toggle = dimension === 'made-by';
-  const unsetName = toggle ? label : `${label}, any`;
   return {
     dimension,
     label,
-    control: toggle ? 'toggle' : 'multiple',
     values,
     valueLabels: valueLabels(dimension, values, context),
-    name: values.length === 0 ? unsetName : tokenLabel(dimension, values, context),
+    name: values.length === 0 ? `${label}, any` : tokenLabel(dimension, values, context),
     options: [
       { value: null, label: ANY, selected: values.length === 0 },
       ...valueOptions(dimension, context.teams).map((option) => ({

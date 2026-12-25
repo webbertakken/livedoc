@@ -42,7 +42,7 @@ test('a PDF dropped on the Explorer is stored, read, highlighted together and le
   const stored = await textPdf(2);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
 
   // Dropped on the Explorer: a PDF document, opened at once.
   await dropPdf(page, 'Lease agreement.pdf', stored);
@@ -131,7 +131,7 @@ test('a PDF dropped on the Explorer is stored, read, highlighted together and le
 
   // The download dropped again: a new PDF document, whose file itself now holds the highlight, under its own id.
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease agreement, reviewed.pdf', baked);
   await page.waitForURL(
     (url) => url.pathname.startsWith('/document/') && !url.pathname.includes(id),

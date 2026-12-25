@@ -18,6 +18,7 @@ import {
   lucideDownload,
   lucideExternalLink,
   lucideFolder,
+  lucideFunnel,
   lucideFolderRoot,
   lucideHistory,
   lucideHouse,
@@ -167,6 +168,7 @@ export function StarIcon({ filled = false, size = 13 }: IconProps & { filled?: b
 }
 
 export const ShareIcon = lucideGlyph(lucideShare2, 13);
+export const FilterIcon = lucideGlyph(lucideFunnel, 16);
 export const ImageIcon = lucideGlyph(lucideImage, 13);
 // Painter's palette: the Themes section (docs/specs/011-theme/custom-themes.md).
 export const PaletteIcon = lucideGlyph(lucidePalette, 13);

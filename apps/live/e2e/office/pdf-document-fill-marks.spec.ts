@@ -32,7 +32,7 @@ test('fill marks are placed on a flat form, sized to its boxes, and leave as the
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = flatFormPdf();
   await dropPdf(page, 'Flat form.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -114,7 +114,7 @@ test('the fill marks’ Text sits on the line it is pressed over, in the page’
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = flatFormPdf();
   await dropPdf(page, 'Flat form text.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -167,7 +167,7 @@ test('the fill marks’ Text is combed into a row of boxes, and its right handle
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = combFormPdf();
   await dropPdf(page, 'Comb form.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

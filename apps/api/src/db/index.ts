@@ -39,6 +39,7 @@ export * from './blobs';
 export * from './blob-uploads';
 export * from './image-grants';
 export * from './telemetry';
+export * from './telemetry-summary';
 export * from './timeline';
 export * from './collab-index';
 export * from './items';

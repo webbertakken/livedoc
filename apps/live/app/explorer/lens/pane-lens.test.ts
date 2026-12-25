@@ -30,7 +30,7 @@ describe('lensSubjectOf', () => {
     ).toMatchObject({
       space: 'mine',
       people: 'me',
-      madeByAi: true,
+      madeBy: 'ai',
       opensIn: 'draw',
       kind: null,
       template: 'kanban',
@@ -59,12 +59,12 @@ describe('lensSubjectOf', () => {
     expect(lensSubjectOf(row, 'me')).toMatchObject({
       space: 'shared',
       people: 'others',
-      madeByAi: null,
+      madeBy: null,
     });
   });
 
   it('reads a row without provenance as made by a person', () => {
-    expect(lensSubjectOf(doc('p'), 'me').madeByAi).toBe(false);
+    expect(lensSubjectOf(doc('p'), 'me').madeBy).toBe('you');
   });
 });
 

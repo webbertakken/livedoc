@@ -1,7 +1,7 @@
 'use client';
 
 import { ThisBrowserPill, THIS_BROWSER_DESCRIPTION } from '@/components/primitives/ThisBrowserPill';
-import { MadeByAiPill, isMadeByAi } from '@/components/primitives/MadeByAiPill';
+import { GeneratedPill, isGenerated } from '@/components/primitives/GeneratedPill';
 import { FavouriteMarker } from '@/app/explorer/document-badges';
 import { useDocumentTags } from '@/components/tags/DocumentTagsProvider';
 import { DocumentTagDots } from '@/components/tags/TagChip';
@@ -82,7 +82,7 @@ export function PanelDocumentItem({
       trailing={
         <>
           {local ? <ThisBrowserPill tabbable={false} /> : null}
-          {isMadeByAi(doc) ? <MadeByAiPill compact /> : null}
+          {isGenerated(doc) ? <GeneratedPill compact /> : null}
           {menu.trailing}
         </>
       }
