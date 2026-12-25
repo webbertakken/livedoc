@@ -10,7 +10,10 @@ import {
 import { MarkupTooLargeError, markupWithin } from '@livedoc/icons/markup-tag';
 
 export type Picture =
-  { type: 'svg'; body: string } | { type: 'png'; body: Uint8Array } | { type: 'too-large' };
+  | { type: 'svg'; body: string }
+  | { type: 'png'; body: Uint8Array }
+  | { type: 'file'; body: Uint8Array }
+  | { type: 'too-large' };
 
 export const TOO_LARGE: Picture = { type: 'too-large' };
 

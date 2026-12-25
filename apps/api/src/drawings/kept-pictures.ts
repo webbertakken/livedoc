@@ -9,7 +9,12 @@ const STORE = 'drawn-pictures';
 /** How long a picture is kept while nothing changes: a sheet's TODAY() moves on without a change. */
 export const KEPT_SECONDS = 3600;
 const TYPE_HEADER = 'X-Picture-Type';
-const MIME = { svg: 'image/svg+xml', png: 'image/png', 'too-large': 'text/plain' } as const;
+const MIME = {
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  file: 'application/octet-stream',
+  'too-large': 'text/plain',
+} as const;
 
 export type PictureKey = {
   documentId: string;
@@ -37,7 +42,8 @@ async function read(address: string): Promise<Picture | null> {
     const type = hit?.headers.get(TYPE_HEADER);
     if (!hit || !type) return null;
     if (type === 'svg') return { type, body: await hit.text() };
-    if (type === 'png') return { type, body: new Uint8Array(await hit.arrayBuffer()) };
+    if (type === 'png' || type === 'file')
+      return { type, body: new Uint8Array(await hit.arrayBuffer()) };
     return { type: 'too-large' };
   } catch (error) {
     console.warn('[drawing] kept picture unreadable', { error: String(error) });

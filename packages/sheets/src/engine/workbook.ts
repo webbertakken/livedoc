@@ -116,6 +116,8 @@ class Deep extends Error {
 
 const RANGE_IMPORT_NAMES: ReadonlySet<string> = new Set(['IMPORTRANGE']);
 
+const TOO_LARGE_AT_ONCE = 'This sheet is too large to recalculate at once';
+
 export class Workbook {
   readonly locale: string;
   readonly meaning: FormulaMeaning;
@@ -180,6 +182,13 @@ export class Workbook {
   private called: { byCell: Map<string, readonly string[]>; counts: Map<string, number> } | null =
     null;
   truncated = false;
+  private readonly readsInAll: number;
+  private readsSoFar = 0;
+
+  /** Whether its formulas have read all they may together: what was worked out before stands, the rest is not known. */
+  get overworked(): boolean {
+    return this.readsSoFar > this.readsInAll;
+  }
 
   /** Draws cells in another theme: every view reads again. */
   setTheme(theme: SpreadsheetTheme): void {
@@ -190,6 +199,7 @@ export class Workbook {
 
   constructor(opts: WorkbookOptions) {
     this.locale = opts.locale;
+    this.readsInAll = opts.readsInAll ?? Infinity;
     this.meaning = opts.meaning ?? 'google';
     this.timeZone = opts.timeZone;
     this.limits = opts.limits ?? SheetLimits.plan;
@@ -1219,6 +1229,8 @@ export class Workbook {
       if (formula?.c) {
         // A left-out function's formula shows the value its file cached, reading nothing (formulas.md, D578).
         value = cachedScalar(formula.c);
+      } else if (formula && this.overworked) {
+        value = err('#NUM!', TOO_LARGE_AT_ONCE);
       } else if (formula) {
         const ast = storedAst(formula);
         if (!ast) value = err('#ERROR!');
@@ -1276,7 +1288,7 @@ export class Workbook {
     if (cells > PIVOT_SOURCE_CELLS_MAX) return err('#REF!', PIVOT_TOO_LARGE);
     const sourceId = box.sheet.id;
     this.deps.noteRange(no, this.nos.sheetNo(sourceId), box.r1, box.c1, box.r2, box.c2);
-    if (!this.spend(cells)) return err('#NUM!', 'This sheet is too large to recalculate at once');
+    if (!this.spend(cells)) return err('#NUM!', TOO_LARGE_AT_ONCE);
     const read = readPivotSource(box, (r, c) => this.cellValue(sourceId, r, c, null), this.locale);
     const calc = pivotCalc(read.source, (text, scope) =>
       this.workOutNamed(sheet.id, this.nos.rowOf(no), this.nos.colOf(no), text, scope),
@@ -1377,7 +1389,8 @@ export class Workbook {
   // Spend reads from the top-level read's budget: false once RECALC_READS_MAX is passed.
   private spend(n: number): boolean {
     this.reads += n;
-    if (this.reads > RECALC_READS_MAX) {
+    this.readsSoFar += n;
+    if (this.reads > RECALC_READS_MAX || this.overworked) {
       this.truncated = true;
       return false;
     }

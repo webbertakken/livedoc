@@ -9,6 +9,9 @@ import type { Iteration } from './loops';
 import type { NamedFunction } from '../named-functions';
 
 export type WorkbookOptions = {
+  /** The most cells its formulas may read, all of them together; past it a formula shows that the sheet is too large to
+   *  recalculate at once. Absent, each formula has only its own budget (RECALC_READS_MAX). */
+  readsInAll?: number;
   sheets: readonly Sheet[];
   locale: string;
   // Whose answer a formula Google and a file's standard answer differently gives (formulas.md, the file's meaning):
