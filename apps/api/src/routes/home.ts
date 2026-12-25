@@ -19,6 +19,7 @@ import { groupRecentActivity } from '../home/recent-activity';
 import { parseTimeZone } from '../home/local-day';
 import { json, missingAuth, notFound, rateLimited } from '../responses';
 import { userScope } from '../timeline';
+import { withVisitHandles } from '../auth/read-only-caller';
 import { readsCountAsOwners, type RouteContext } from './context';
 import { DAY_MS } from '@livedoc/items';
 
@@ -56,9 +57,13 @@ export async function handleHome(ctx: RouteContext): Promise<Response> {
   if (rows.length >= HOME_RECENT_ACTIVITY_ACTION_MAX) {
     console.warn(`home: recent-activity-capped max=${HOME_RECENT_ACTIVITY_ACTION_MAX}`);
   }
-  const recentActivity = groupRecentActivity(rows, timeZone, { id: personId, ids: me });
+  const recentActivity = withVisitHandles(
+    ctx,
+    groupRecentActivity(rows, timeZone, { id: personId, ids: me }),
+    (d) => d.documentId,
+  );
   // Most used, then recent: the view merges this browser's local documents in by the same rule.
-  const jumpBackIn = [...set.mostUsed, ...set.recent];
+  const jumpBackIn = withVisitHandles(ctx, [...set.mostUsed, ...set.recent], (d) => d.documentId);
 
   // Viewing Home is having looked (docs/specs/013-workspace/explorer-home.md "Unread"): the
   // Timeline's unread mark moves by the Timeline's own visit rule, after the read has captured it.

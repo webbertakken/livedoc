@@ -56,17 +56,25 @@ export async function hasSharedAccess(
   ownerId: string,
   documentId: string,
 ): Promise<boolean> {
+  return (await visitedLinkCode(env, ownerId, documentId)) !== null;
+}
+
+/** The code of the live link this owner's visit opens the document through; null when no visit opens it. */
+export async function visitedLinkCode(
+  env: Env,
+  ownerId: string,
+  documentId: string,
+): Promise<string | null> {
   const row = await env.DB.prepare(
-    `SELECT 1 AS one
+    `SELECT ${visitLinkSql('?3')} AS code
        FROM shared_with s
        JOIN documents d ON d.id = s.document_id
       WHERE s.owner_id = ?1 AND s.document_id = ?2 AND d.shareable = 1 AND d.trashed_at IS NULL
-        AND ${visitLinkSql('?3')} IS NOT NULL
       LIMIT 1`,
   )
     .bind(ownerId, documentId, Date.now())
-    .first<{ one: number }>();
-  return row !== null;
+    .first<{ code: string | null }>();
+  return row?.code ?? null;
 }
 
 // The visits a link granted end with it (docs/specs/013-workspace/share-roles.md "Share links"): called as

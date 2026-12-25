@@ -211,7 +211,7 @@ describe('DocumentRoom /broadcast endpoint', () => {
       new Request('https://room/broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op: { kind: 'share-revoked', code: 'CODE-123' } }),
+        body: JSON.stringify({ op: { kind: 'document-meta', name: 'Renamed', tabs: [] } }),
       }),
     );
 
@@ -224,7 +224,7 @@ describe('DocumentRoom /broadcast endpoint', () => {
     expect(received(a)[0]).toMatchObject({
       kind: 'op',
       from: 'system',
-      op: { kind: 'share-revoked', code: 'CODE-123' },
+      op: { kind: 'document-meta', name: 'Renamed', tabs: [] },
     });
   });
 
@@ -287,7 +287,7 @@ describe('DocumentRoom /broadcast endpoint', () => {
     // so the rate map is the only room-owned state left to reap.)
     room.opRates.set(asWs(dead), { count: 3, windowStart: Date.now() });
 
-    room.broadcastSystemOp({ kind: 'share-revoked', code: 'X' });
+    room.broadcastSystemOp({ kind: 'document-meta', name: 'Renamed', tabs: [] });
 
     expect(live.sent).toHaveLength(1);
     expect(room.opRates.has(asWs(dead))).toBe(false);
@@ -2308,6 +2308,8 @@ describe('DocumentRoom tab-scoped sessions', () => {
         }),
       );
       expect(ops(holder)).toEqual([{ kind, code: 'CODE2345' }]);
+      // The code still opens a rescoped link, so a visitor through another link never hears it.
+      expect(ops(other)).toEqual([]);
       expect(holder.closed?.[0]).toBe(4003);
       expect(other.closed).toBeUndefined();
     });

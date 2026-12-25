@@ -7,6 +7,7 @@ import { apiRouteLabel, workbenchAmbientHeaders, workbenchRouteVerdict } from '@
 import { isWriteMethod } from '../request-method';
 import { forbidden, notFound } from '../responses';
 import type { WorkbenchContext } from '../routes/context';
+import { isShareLinkList } from './read-only-caller';
 import { sessionPrefixOf } from './workbench-session';
 
 // A view session may still join the room, end itself (WB9), report a bug and report abuse, which write nothing it is
@@ -18,13 +19,6 @@ function isViewExempt(method: string, segments: readonly string[]): boolean {
   if (method === 'POST' && (path === 'bug-reports' || path === 'abuse-reports')) return true;
   return method === 'POST' && segments[1] === 'documents' && segments[3] === 'room-ticket';
 }
-
-// The share-link list carries every code, edit links included: a view session never reads it (WB54).
-const isShareLinkList = (method: string, segments: readonly string[]) =>
-  method === 'GET' &&
-  segments.length === 4 &&
-  segments[1] === 'documents' &&
-  segments[3] === 'share';
 
 export function workbenchRefusal(
   workbench: WorkbenchContext,
@@ -45,8 +39,9 @@ export function workbenchRefusal(
     console.warn('[workbench] confined', { scope, method, route, sessionPrefix });
     return forbidden('workbench_confined');
   }
+  // The share-link list carries every code, edit links included: a view session never reads it (WB54).
   const readOnlyRefused =
-    (isWriteMethod(method) && !isViewExempt(method, segments)) || isShareLinkList(method, segments);
+    (isWriteMethod(method) && !isViewExempt(method, segments)) || isShareLinkList(segments);
   if (workbench.level === 'view' && readOnlyRefused) {
     console.warn('[workbench] read-only-refused', { scope, method, route, sessionPrefix });
     return forbidden('workbench_read_only');

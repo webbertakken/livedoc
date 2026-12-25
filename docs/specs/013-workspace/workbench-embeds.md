@@ -406,7 +406,9 @@ The code cites each by its id.
 - **WB53** Which credential headers pass beside a workspace session: `X-Share-Code` and `X-Share-Password`, so a shared
   document opens by its link; `X-Owner-Id` stays refused (default).
 - **WB54** Whether a view session lists share links: No, `403 workbench_read_only` in both scopes, as for a read-only
-  token: the list carries every code (default).
+  token: the list carries every code (default). No other read tells it one either: it is told visit handles, which open
+  the documents shared with the person in the frame ([Public API and API tokens](../015-api/public-api-and-tokens.md)
+  §3.4).
 - **WB55** How ending access finds a workspace session's rooms: `workbench_session_rooms`: each room ticket it mints
   records the document; `endWorkbenchAccess` closes each (default).
 - **WB56** The frame paths of the views the spec does not name: `/embed/workbench` + the view's `/explorer/...` path; a

@@ -1063,7 +1063,8 @@ dispatch choke point** in `apps/api/src/index.ts`. A write is every method that 
 ([Public API and API tokens](public-api-and-tokens.md) §3.4), so no write route can be
 reached, present or future, with no per-route changes. The read tools
 (find_documents, read_document, both GETs) still work; every write tool
-(create/update/delete/share/add_tab/rename) is blocked server-side, which is the
+(create/update/delete/share/add_tab/rename) is blocked server-side, and no read hands it a share code
+([Public API and API tokens](public-api-and-tokens.md) §3.4), which is the
 security boundary (the tool list is static, but the api is the enforcer). Signed-in
 sessions and full tokens are unaffected. The token list in the Explorer shows a
 "Read-only" badge. This is a single boolean, not a general scopes system —

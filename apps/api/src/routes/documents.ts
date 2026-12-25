@@ -109,7 +109,7 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       // share door blanked it. See redact-document.ts.
       // A tab-scoped visitor (docs/specs/013-workspace/tab-scoped-share-links.md) sees the other tabs locked.
       if (!grant) return notFound();
-      const reader = redactDocumentForReader(d, ctx.resolveOwner());
+      const reader = redactDocumentForReader(d, ctx);
       const liveDoc = redactDocumentForScope(reader, grant.tabScope);
       // The overview view (docs/specs/024-agents/document-views.md), after the same gate and scope.
       if (view) return answerOverview(ctx, view, liveDoc, grant.tabScope);
@@ -223,7 +223,7 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       // every document's CURRENT name instead, so older entries follow it.
       // Redacted like the GET: an edit-role share visitor passes gateEdit, and
       // a guest owner's id is a credential (see redact-document.ts).
-      return json({ document: liveDoc ? redactDocumentForReader(liveDoc, owner) : liveDoc });
+      return json({ document: liveDoc ? redactDocumentForReader(liveDoc, ctx) : liveDoc });
     }
     if (request.method === 'DELETE') {
       // Trash, permanent delete and Take Offline: document-delete-route.ts

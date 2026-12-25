@@ -129,7 +129,12 @@ For a scoped session:
 
 ### Rescoping
 
-Changing a link's scope broadcasts a system op `share-rescoped { code }`. Sessions that joined with that code reload the page (the resolve then hands them the new scope) and the room closes their sockets. Sessions on other codes ignore it.
+Changing a link's scope broadcasts a system op `share-rescoped { code }`. Sessions that joined with that code reload the page (the resolve then hands them the new scope) and the room closes their sockets.
+
+The room tells a `share-revoked` or a `share-rescoped` only to the sessions its code admitted.
+A rescoped link stays live, so its code is a credential that no other session hears.
+A workbench session at level `view` hears its visit handle in place of the code
+([Public API and API tokens](../015-api/public-api-and-tokens.md) §3.4).
 
 ### A change while joining
 

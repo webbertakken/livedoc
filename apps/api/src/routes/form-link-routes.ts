@@ -16,6 +16,7 @@ import {
   setFormLinkOpen,
   unseenResponses,
 } from '../db';
+import { mayOnlyRead } from '../auth/read-only-caller';
 import { readFormTab, responsesProblem } from '../forms/form-tab';
 import { previewToSheet, respond } from '../forms/respond';
 import { writer } from './item-route-kit';
@@ -91,7 +92,9 @@ export async function handleFormLinkRoutes(ctx: DocumentRouteContext): Promise<R
   const doc = await getDocument(env, documentId);
   if (!doc) return missingDocument(ctx, documentId);
   if (!(await gateRead(ctx, documentId, doc.ownerId, doc.teamId, tabId))) return forbidden();
-  const editor = await gateEdit(ctx, documentId, doc.ownerId, doc.teamId, tabId);
+  // The code takes responses, which write to the document, so a caller that may only read sees the link as a Viewer.
+  const editor =
+    !mayOnlyRead(ctx) && (await gateEdit(ctx, documentId, doc.ownerId, doc.teamId, tabId));
 
   if (segments[5] === 'form-seen') {
     if (request.method !== 'POST') return methodNotAllowed();

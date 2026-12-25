@@ -17,7 +17,8 @@ export type CollabAnchor = 'element' | 'text' | 'cell' | 'mark';
 // Where a row lives, and how the reader reaches it. `via` is how the
 // document is visible to them (their own, a joined team's library, or
 // shared with them); `shareCode` is set only for 'shared', so the client
-// can build the visitor URL (docs/specs/013-workspace/embeds.md) the way Shared with You does.
+// can build the visitor URL (docs/specs/013-workspace/embeds.md) the way Shared with You does. A caller that may only
+// read gets a visit handle there (docs/specs/015-api/public-api-and-tokens.md §3.4).
 export type ActivityPlace = {
   documentId: string;
   documentName: string;

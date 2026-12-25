@@ -2,6 +2,7 @@
 
 import { dropSharedAccess, listSharedWith } from '../db';
 import { json, missingAuth, notFound } from '../responses';
+import { withVisitHandles } from '../auth/read-only-caller';
 import type { RouteContext } from './context';
 
 // List documents a non-owner has previously accessed via a
@@ -16,7 +17,7 @@ export async function handleShared(ctx: RouteContext): Promise<Response> {
       const owner = resolveOwner();
       if (!owner) return missingAuth();
       const shared = await listSharedWith(env, owner);
-      return json({ shared });
+      return json({ shared: withVisitHandles(ctx, shared, (s) => s.id) });
     }
   }
   // /api/shared/<documentId> — dismiss / un-link.

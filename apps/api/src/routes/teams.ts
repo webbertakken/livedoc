@@ -14,6 +14,7 @@
 // token must not be able to manage membership.
 
 import { isKeyId } from '@livedoc/api-schema';
+import { withoutShareCodes } from '../auth/read-only-caller';
 import {
   acceptTeamMember,
   addTeamMember,
@@ -242,7 +243,7 @@ export async function handleTeams(ctx: RouteContext): Promise<Response> {
         listFoldersByTeam(env, teamId),
         listDocumentsByTeam(env, teamId),
       ]);
-      return json({ folders, documents: liveDocs });
+      return json({ folders, documents: withoutShareCodes(ctx, liveDocs) });
     }
     return notFound();
   }

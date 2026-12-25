@@ -73,7 +73,7 @@ export type HomeDocument = {
   name: string;
   /** How the person reaches it: their own, a joined team's, or shared with them by a link. */
   via: 'own' | 'team' | 'shared';
-  /** The live share code that opens it; set for `shared` only. */
+  /** The live share code that opens it, or a read-only caller's visit handle; set for `shared` only. */
   shareCode: string | null;
   /** The one tab a tab-scoped share opens; null = every tab. */
   tabId: string | null;
