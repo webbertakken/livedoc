@@ -1,5 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { apiFailureCard, type ApiFailureCard } from './error-kinds';
@@ -108,25 +109,26 @@ const RELAYS = new Set([
   'apps/live/components/providers/ErrorTelemetryBoot.tsx',
   'apps/mcp/src/api.ts',
 ]);
-const SKIP_DIRS = new Set([
-  'node_modules',
-  '.next',
-  '.next-dev',
-  'out',
-  'dist',
-  '.wrangler',
-  'e2e',
-]);
 
-function sources(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const { name } = entry;
-    const path = join(dir, name);
-    if (SKIP_DIRS.has(name)) continue;
-    if (entry.isDirectory()) sources(path, out);
-    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(path);
-  }
-  return out;
+// The source files that name the category, by one search of git's: only these can send it.
+function namingErrorCategory(): string[] {
+  return execFileSync(
+    'git',
+    [
+      'grep',
+      '--untracked',
+      '-lF',
+      "'Error'",
+      '--',
+      'apps/*.ts',
+      'apps/*.tsx',
+      'packages/*.ts',
+      'packages/*.tsx',
+    ],
+    { cwd: REPO, encoding: 'utf8' },
+  )
+    .split('\n')
+    .filter((path) => path && !/\.test\.tsx?$|\/e2e\/|^apps\/telemetry\//.test(path));
 }
 
 // The members of the Exceptions stack that can count an `Error·Api` row: the cards the walk checks.
@@ -144,11 +146,9 @@ const CARD_TITLE: Record<ApiFailureCard, string> = {
 describe('every Error·Api kind the code emits', () => {
   it('reads every file that sends Error·Api', () => {
     const walked = new Set(EMISSION_FORMS.map((f) => f.file));
-    const senders = ['apps', 'packages']
-      .flatMap((d) => sources(join(REPO, d)))
-      .filter((path) => !path.includes('/apps/telemetry/'))
-      .filter((path) => /'Error',\s*'Api'/.test(readFileSync(path, 'utf8')))
-      .map((path) => relative(REPO, path));
+    const senders = namingErrorCategory().filter((path) =>
+      /'Error',\s*'Api'/.test(readFileSync(join(REPO, path), 'utf8')),
+    );
     expect(senders.length).toBeGreaterThan(3);
     const unwalked = senders.filter((path) => !walked.has(path) && !RELAYS.has(path));
     expect(unwalked).toEqual([]);
