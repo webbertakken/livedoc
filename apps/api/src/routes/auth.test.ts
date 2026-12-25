@@ -76,6 +76,11 @@ describe('handleAuth', () => {
       env,
     );
     expect(garbage.status).toBe(400);
+    const noAddress = await handleAuth(
+      post('/api/auth/email-otp/send-verification-otp', { type: 'sign-in' }),
+      env,
+    );
+    expect(noAddress.status).toBe(400);
     const notAnAddress = await handleAuth(
       post('/api/auth/email-otp/send-verification-otp', { email: 'ann', type: 'sign-in' }),
       env,
