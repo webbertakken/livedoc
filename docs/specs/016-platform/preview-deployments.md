@@ -14,7 +14,7 @@ Production deploys every merge to `main` once its CI passes ([Deployment](deploy
 | Worker names  | `docs-nu-<app>`  | `docs-nu-pr-<n>-<app>`                                            |
 | D1            | `docs-nu`        | `docs-nu-pr-<n>`, migrated on every deploy                        |
 | R2            | `docs-nu-images` | `docs-nu-pr-<n>-images`                                           |
-| Rate limiters | `7001`-`7012`    | `7101`-`7112`, shared by every preview                            |
+| Rate limiters | `7001`-`7099`    | `7101`-`7199`, shared by every preview                            |
 | Indexable     | Yes              | **No**: `X-Robots-Tag: noindex, nofollow`                         |
 | Lifetime      | Permanent        | Deleted when the pull request closes                              |
 
