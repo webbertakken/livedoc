@@ -1,8 +1,12 @@
-// Which of a document's tabs are locked (docs/specs/006-document/locked-tabs.md), read from the stored bodies. The
-// text is searched before it is parsed, so a document without a lock costs no parse.
+// Which of a document's tabs are locked (docs/specs/006-document/locked-tabs.md), read from the stored bodies: by their
+// own lock, or a drawing tab by its text document tab's. The text is searched before it is parsed, so a document
+// without a lock costs no parse.
 import type { DocumentEnv } from '../types';
 
-const LOCKED = `instr(t.data, '"locked":true') > 0 AND json_valid(t.data) AND json_extract(t.data, '$.locked') = 1`;
+const locks = (row: string) =>
+  `(instr(${row}.data, '"locked":true') > 0 AND json_valid(${row}.data) AND json_extract(${row}.data, '$.locked') = 1)`;
+const LOCKED = `(${locks('t')} OR (t.drawing_of IS NOT NULL
+  AND EXISTS (SELECT 1 FROM tabs p WHERE p.id = t.drawing_of AND ${locks('p')})))`;
 
 export async function lockedTabIds(
   env: DocumentEnv,

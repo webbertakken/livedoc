@@ -783,25 +783,16 @@ describe('a locked live tab', () => {
     expect(await storedUpdates(db.env, 't1')).toHaveLength(2);
   });
 
-  it('takes what was on its way for a while after the lock is relayed, and nothing after', async () => {
+  it('takes what was on its way for a while after the lock is stored, and nothing after', async () => {
     vi.useFakeTimers();
     const db = sqliteD1();
     const { room } = await roomWith(db);
-    room.lockRelayed('t1', true);
     setLock(db, true);
+    room.lockStored('t1');
     vi.advanceTimersByTime(LOCK_SETTLES_MS - 1);
     expect(await room.accept(editor, frame('t1', 'Last words'))).toBe(true);
     vi.advanceTimersByTime(1);
     expect(await room.accept(editor, frame('t1', 'Too late'))).toBe(false);
-  });
-
-  it('is locked at once where an unlock came between', async () => {
-    const db = sqliteD1();
-    const { room } = await roomWith(db);
-    room.lockRelayed('t1', true);
-    room.lockRelayed('t1', false);
-    setLock(db, true);
-    expect(await room.accept(editor, frame('t1', 'More'))).toBe(false);
   });
 
   it('takes writing again once it is unlocked', async () => {

@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { Tab } from '@livedoc/document';
 import {
+  ApiError,
   apiDeleteTab,
   apiSaveDocumentMeta,
   apiSaveTab,
@@ -79,6 +80,9 @@ export function useAutosave(opts: {
   // A save refused because the document is in the Trash
   // (docs/specs/013-workspace/trash.md): writes stop, the editor shows why.
   onDocumentTrashed: () => void;
+  // A deletion refused because somebody locked the tab meanwhile (docs/specs/006-document/locked-tabs.md "Deleting"):
+  // the tab as last saved, which stays in the document.
+  onTabStays: (tab: Tab) => void;
   // The changeset revision each tab holds, committed with the `tabs` of this render
   // (useChangesetSeen): sent with each save so the api merges only what the save lacks.
   changesetSeen: ReadonlyMap<string, number>;
@@ -111,6 +115,7 @@ export function useAutosave(opts: {
     setSavedAt,
     setDocumentList,
     onDocumentTrashed,
+    onTabStays,
     changesetSeen,
     noteTabRevision,
     participant = false,
@@ -120,6 +125,7 @@ export function useAutosave(opts: {
   // The caller passes a fresh function each render; read it when a save is refused (an effect event), so
   // it never re-arms the debounced save.
   const reportTrashed = useEffectEvent(() => onDocumentTrashed());
+  const tabStays = useEffectEvent((tab: Tab) => onTabStays(tab));
   // Read when a save answers, never a trigger of the debounced save.
   const noteRevision = useEffectEvent((tabId: string, rev: number) =>
     noteTabRevision?.(tabId, rev),
@@ -360,10 +366,16 @@ export function useAutosave(opts: {
         }
         // A Participant never deletes a tab or changes the document's metadata.
         for (const tabId of participant ? [] : deletedIds) {
+          const deleted = lastSavedTabsRef.current?.find((t) => t.id === tabId);
           writes.push(
-            saveQueueRef.current!.run(tabId, () =>
-              apiDeleteTab(selfId, documentId, tabId, sessionShareCode),
-            ),
+            saveQueueRef
+              .current!.run(tabId, () => apiDeleteTab(selfId, documentId, tabId, sessionShareCode))
+              .catch((err: unknown) => {
+                if (!deleted || !(err instanceof ApiError) || err.code !== 'element_locked')
+                  throw err;
+                debugLog('[autosave] locked tab stays', tabId);
+                tabStays(deleted);
+              }),
           );
         }
         if (!participant && (orderChanged || nameChanged)) {

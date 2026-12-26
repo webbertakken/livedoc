@@ -57,3 +57,16 @@ export function presenceOnListedTabs<P extends { id: string }>(
   }
   return out;
 }
+
+/**
+ * Whether nothing on the tab may change (docs/specs/006-document/locked-tabs.md): it is locked, or it is a drawing of a
+ * text document tab that is.
+ */
+export function isTabHeldByLock(
+  tabs: readonly (TabLike & { locked?: boolean })[],
+  tabId: string,
+): boolean {
+  const tab = tabs.find((t) => t.id === tabId);
+  if (!tab) return false;
+  return tab.locked === true || tabs.some((t) => t.id === tab.drawingOf && t.locked === true);
+}

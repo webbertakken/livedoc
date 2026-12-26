@@ -73,12 +73,19 @@ export class RoomScopedStructure {
   private storedStructure(tabId: string): StoredStructure | null {
     const sql = this.store();
     if (sql === null) return null;
-    const head = sql.exec('SELECT rev, updated_at FROM tabs WHERE id = ?', tabId).toArray()[0];
+    // A drawing tab is locked with its text document tab, so its version is both rows'.
+    const head = sql
+      .exec(
+        `SELECT t.rev, t.updated_at, p.rev AS of_rev, p.data AS of_data FROM tabs t
+           LEFT JOIN tabs p ON p.id = t.drawing_of WHERE t.id = ?`,
+        tabId,
+      )
+      .toArray()[0];
     if (!head) {
       this.parsed.delete(tabId);
       return null;
     }
-    const version = `${String(head.rev)}:${String(head.updated_at)}`;
+    const version = `${String(head.rev)}:${String(head.updated_at)}:${String(head.of_rev)}`;
     const hit = this.parsed.get(tabId);
     this.parsed.delete(tabId);
     if (hit?.version === version) {
@@ -88,7 +95,14 @@ export class RoomScopedStructure {
     const row = sql.exec('SELECT name, data FROM tabs WHERE id = ?', tabId).toArray()[0];
     if (!row || typeof row.data !== 'string') return null;
     const data = migrateStoredTab(JSON.parse(row.data) as Omit<Tab, 'id' | 'name'>);
-    const structure = storedStructureOf({ ...data, name: row.name });
+    const ofLocked =
+      typeof head.of_data === 'string' &&
+      (JSON.parse(head.of_data) as { locked?: unknown }).locked === true;
+    const structure = storedStructureOf({
+      ...data,
+      name: row.name,
+      locked: data.locked === true || ofLocked,
+    });
     this.parsed.set(tabId, { version, structure });
     while (this.parsed.size > SCOPED_TABS_CACHED)
       this.parsed.delete(this.parsed.keys().next().value!);

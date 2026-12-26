@@ -133,6 +133,7 @@ import { levelInMode, proposalsInMode } from '@/lib/office/office-mode';
 import { useOfficeMode } from '@/lib/office/useOfficeMode';
 import { TEXT_DOCUMENT_MODES } from '@/lib/text-document/text-document-modes';
 import { OfficePanel, OfficePanelLayout } from '@/components/office/OfficePanel';
+import { useOfficeLockNotice } from '@/components/office/useOfficeLockNotice';
 import { TextDocumentRightPanel } from './TextDocumentRightPanel';
 import { useTextDocumentWatermark } from './useTextDocumentWatermark';
 import { watermarkLook } from '@/lib/text-document/text-document-watermark';
@@ -299,6 +300,7 @@ export function TextDocumentSurface({
   mentions = null,
   arrival = null,
   setFormat = null,
+  lock = null,
 }: TextDocumentSurfaceProps) {
   const root = useRef<HTMLDivElement | null>(null);
   const mount = useRef<HTMLDivElement | null>(null);
@@ -375,7 +377,7 @@ export function TextDocumentSurface({
     mode,
     choice: modeChoice,
     actions: modeActions,
-  } = useOfficeMode(level, TEXT_DOCUMENT_MODES, 'TextDocumentMode', scope.tabId);
+  } = useOfficeMode(level, TEXT_DOCUMENT_MODES, 'TextDocumentMode', scope.tabId, lock);
   // Viewing draws what a Viewer sees (review.md "Editing modes"): no comment, card or review panel, no one's caret, and
   // every pending suggestion rejected.
   const reviews = mode !== 'viewing';
@@ -1565,7 +1567,16 @@ export function TextDocumentSurface({
   );
 
   // An edit the room refused names its limit.
-  useEffect(() => TextDocumentBus.onRefused(tabId, setLimitReached), [tabId]);
+  // Changes the lock kept out stay in this browser, and go to the room once the tab is unlocked.
+  const sendKept = useCallback(() => TextDocumentBus.resync(tabId), [tabId]);
+  const { notice: lockNotice, refused: lockRefused } = useOfficeLockNotice(lock, sendKept);
+  useEffect(
+    () =>
+      TextDocumentBus.onRefused(tabId, (refusal) =>
+        refusal === 'tab_locked' ? lockRefused() : setLimitReached(refusal),
+      ),
+    [tabId, lockRefused],
+  );
 
   return (
     <div
@@ -1646,6 +1657,7 @@ export function TextDocumentSurface({
           {TEXT_DOCUMENT_LIMIT_NOTICES[limitReached]}
         </p>
       ) : null}
+      {lockNotice}
       {clipboard.notice}
       {suggesting.notice}
       {pictures.notice}

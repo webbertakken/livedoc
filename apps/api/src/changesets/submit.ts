@@ -30,6 +30,8 @@ import { lintResult } from './lint';
 import { changesetLog, engineLog } from './log';
 import { engineRefusal, type ParsedChangeset } from './request';
 import { readStoredTab, withRev, type StoredTab } from './stored-tab';
+import { isTabLocked } from '../db/locked-tabs';
+import { tabLockedRefusal } from '../tab-lock';
 import { structureChange, structureRefusal } from '../tab-structure';
 import { writeChangeset, type Author } from './write';
 
@@ -78,6 +80,9 @@ export async function submitChangeset(args: SubmitArgs): Promise<SubmitResult> {
       // (docs/specs/006-document/offline-mode.md).
       if (request.body.kind !== 'replace') return { status: 404, body: { error: 'not_found' } };
     }
+    // A drawing tab is locked with its text document tab, which the engine is not told of.
+    if (stored?.tab.drawingOf && (await isTabLocked(env, document.id, tabId)))
+      return tabLockedRefusal(where, 'changeset');
     const compiled = compile(args, stored, selections);
     if ('errors' in compiled) return rejected(args, stored, compiled.errors, where);
     // A spreadsheet holds only sheet tabs (docs/specs/029-sheets/spreadsheet.md "The workbook shape").

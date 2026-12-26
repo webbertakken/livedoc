@@ -20,7 +20,14 @@ import {
 } from '@livedoc/document';
 import { mergeChangesetsIntoSave } from '../changesets/merge-on-save';
 import { ANONYMOUS_AUTHOR, hasNewComments, rewriteCommentAuthors } from '../comments';
-import { changesetMergePages, getParticipant, getTab, isTabRevStale, upsertTabAtRev } from '../db';
+import {
+  changesetMergePages,
+  getParticipant,
+  getTab,
+  isTabLocked,
+  isTabRevStale,
+  upsertTabAtRev,
+} from '../db';
 import { emailEnabled } from '../email/client';
 import { notifyNewComment } from '../email/notifications';
 import { MAX_TAB_BYTES, bodyExceedsCap, storeTab } from '../limits';
@@ -112,7 +119,7 @@ export async function handleTabPut(
     // (docs/specs/006-document/locked-tabs.md "A right, not a reminder").
     const kept = !(scope && existingTab)
       ? ledger.tab
-      : existingTab.locked
+      : (await isTabLocked(env, id, tabId))
         ? keepLockedTab<Tab>(ledger.tab, withoutRecordFields(existingTab))
         : keepStoredStructure(ledger.tab, existingTab, scope);
     if (kept !== ledger.tab) console.info('[tabs] tab.structure.kept', { documentId: id, tabId });

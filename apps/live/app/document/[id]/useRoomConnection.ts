@@ -535,9 +535,10 @@ export function useRoomConnection(opts: {
         // open, merges it; the room has already stored it, so a surface opened later loads it.
         TextDocumentBus.deliver('update' in op ? { ...op, from } : op);
       } else if (op.kind === 'text-document-refused') {
-        // An edit of ours the room refused whole ("Refused edits"): that tab's surface says which limit. A refusal
-        // for the level reaches no surface: a text document's sends nothing below an Editor.
+        // An edit of ours the room refused whole ("Refused edits"): that tab's surface says which limit, or that the
+        // tab is locked. A refusal for the level reaches no surface: a text document's sends nothing below an Editor.
         if ('limit' in op) TextDocumentBus.refused(op.tabId, op.limit);
+        else if (op.name === 'tab_locked') TextDocumentBus.refused(op.tabId, op.name);
         else debugLog('[text-document] edit-refused', { tabId: op.tabId, name: op.name });
       } else if (op.kind === 'pdf') {
         // A PDF document's live change (docs/specs/035-pdf-documents/live-editing-and-storage.md "Storage"): its

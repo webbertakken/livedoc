@@ -1,7 +1,7 @@
 import type { ElementOp, Tab } from '@livedoc/document';
 import type { RevertResponse } from '@livedoc/api-schema';
 import { formatResultLines } from '@livedoc/edit-operations';
-import { getChangesetPart, lastChangesetRev, type ChangesetRecord } from '../db';
+import { getChangesetPart, isTabLocked, lastChangesetRev, type ChangesetRecord } from '../db';
 import { readRoomSelections } from '../room-client';
 import { personTagFor } from '../person-tag';
 import type { DocumentDTO, DocumentEnv } from '../types';
@@ -54,7 +54,7 @@ export async function revertChangeset(args: RevertArgs): Promise<SubmitResult> {
     ]);
     // The tab left the document since: nothing here to revert.
     if (!stored) return { status: 404, body: { error: 'not_found' } };
-    if (stored.tab.locked)
+    if (await isTabLocked(env, document.id, record.tabId))
       return tabLockedRefusal({ documentId: document.id, tabId: record.tabId }, 'revert');
     const plan = planRevert(stored.tab, ops, inverse, record.fingerprints);
     if (args.tokenId) {

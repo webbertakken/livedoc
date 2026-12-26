@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { lucideEye, lucidePencil } from '@livedoc/icons/lucide';
 import { modesFor, type OfficeModeInfo } from '@/lib/office/office-mode';
+import type { OfficeLock } from '@/lib/office/office-lock';
 import { useOfficeMode } from '@/lib/office/useOfficeMode';
 import { TEXT_DOCUMENT_MODES } from '@/lib/text-document/text-document-modes';
 import { track } from '@/lib/telemetry';
@@ -56,6 +57,38 @@ describe('OfficeModeSwitch', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Mode: Viewing' }));
     expect(screen.getAllByRole('menuitemradio')).toHaveLength(1);
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md "In the editor".
+describe('a locked tab', () => {
+  const locked = (level: 'edit' | 'participate', unlock: (() => void) | null) =>
+    renderHook(
+      ({ lock }: { lock: OfficeLock | null }) =>
+        useOfficeMode(level, TEXT_DOCUMENT_MODES, 'TextDocumentMode', undefined, lock),
+      { initialProps: { lock: { unlock } as OfficeLock | null } },
+    );
+
+  it('holds the person in Locked, with Viewing beside it, and gives their mode back after', () => {
+    const { result, rerender } = locked('edit', vi.fn());
+    expect(result.current.mode).toBe('locked');
+    expect(result.current.choice.modes.map((m) => m.mode)).toEqual(['locked', 'viewing']);
+    expect(Object.keys(result.current.actions)).toEqual(['mode-viewing']);
+    rerender({ lock: null });
+    expect(result.current.mode).toBe('editing');
+  });
+
+  it('offers Unlock Tab at the end of the menu, to whoever may', () => {
+    const unlock = vi.fn();
+    const { result } = locked('edit', unlock);
+    const { unmount } = render(<OfficeModeSwitch {...result.current.choice} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mode: Locked' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Unlock Tab' }));
+    expect(unlock).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<OfficeModeSwitch {...locked('participate', null).result.current.choice} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mode: Locked' }));
+    expect(screen.queryByRole('menuitem', { name: 'Unlock Tab' })).toBeNull();
   });
 });
 

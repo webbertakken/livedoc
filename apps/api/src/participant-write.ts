@@ -15,7 +15,7 @@ import {
   type Tab,
   type TabLedger,
 } from '@livedoc/document';
-import { getTabData, swapTabData } from './db';
+import { getTabData, isTabLocked, swapTabData } from './db';
 import { tabStatsOf } from './db/tab-stats';
 import { TabTooLargeError } from './limits';
 import type { DocumentEnv } from './types';
@@ -76,8 +76,10 @@ export async function writeParticipantOp(
   env: DocumentEnv,
   req: ParticipantOpRequest,
 ): Promise<ParticipantWriteResult> {
+  // A drawing tab is locked with its text document tab (docs/specs/006-document/locked-tabs.md).
+  const locked = await isTabLocked(env, req.documentId, req.tabId);
   const result = await swapTab(env, req.documentId, req.tabId, (tab) => {
-    const outcome = applyParticipantOp(tab, req.op, req.adderKey);
+    const outcome = applyParticipantOp(locked ? { ...tab, locked } : tab, req.op, req.adderKey);
     const next = outcome.result === 'applied' && outcome.changed ? outcome.tab : null;
     return { next, answer: outcome };
   });

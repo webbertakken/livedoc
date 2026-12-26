@@ -233,7 +233,7 @@ describe('the text document menus', () => {
         MORE_BULLETS,
         ...SHELL_BOUND_ITEMS,
         // The editing modes (useOfficeMode), bound by the surface.
-        ...TEXT_DOCUMENT_MODES.filter((m) => m.status === 'built').map((m) => m.item),
+        ...TEXT_DOCUMENT_MODES.filter((m) => m.status === 'built').flatMap((m) => m.item ?? []),
         // The panels' items (useOfficePanels), bound by the surface.
         ...TEXT_DOCUMENT_PANELS.flatMap((p) => [p.item, ...(p.alsoItems ?? [])]),
         // View > Show ruler and Show non-printing characters (useTextDocumentViewToggle), bound by the surface.

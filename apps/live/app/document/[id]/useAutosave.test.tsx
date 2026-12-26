@@ -13,18 +13,21 @@ type Room = ReturnType<typeof connectRoom>;
 // count of ops a render includes is state (react-state-and-effects.md), never a ref read during render.
 const apiSaveTab = vi.fn((): Promise<number | null> => Promise.resolve(null));
 const apiSaveDocumentMeta = vi.fn((): Promise<void> => Promise.resolve());
+const apiDeleteTab = vi.fn((): Promise<void> => Promise.resolve());
 vi.mock('@/lib/api-client', () => ({
   apiSaveTab: (...a: unknown[]) => apiSaveTab(...(a as [])),
-  apiDeleteTab: vi.fn(() => Promise.resolve()),
+  apiDeleteTab: (...a: unknown[]) => apiDeleteTab(...(a as [])),
   apiSaveDocumentMeta: (...a: unknown[]) => apiSaveDocumentMeta(...(a as [])),
   flushDocumentSavesBeacon: vi.fn(),
   reportSaveFailure: vi.fn(),
   connectRoom: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number;
-    constructor(action: string, status: number) {
+    code: string | null;
+    constructor(action: string, status: number, code: string | null = null) {
       super(`${action} failed: ${status}`);
       this.status = status;
+      this.code = code;
     }
   },
   SessionTokenUnavailableError: class SessionTokenUnavailableError extends Error {},
@@ -67,7 +70,12 @@ function setup() {
   };
   // Stable, as the real state setters are: a fresh function each render would re-run the save
   // effect on every render and hide whether it re-runs for the right reason.
-  const setters = { setSaveStatus: vi.fn(), setSavedAt: vi.fn(), setDocumentList: vi.fn() };
+  const setters = {
+    setSaveStatus: vi.fn(),
+    setSavedAt: vi.fn(),
+    setDocumentList: vi.fn(),
+    onTabStays: vi.fn(),
+  };
   const noneSeen: ReadonlyMap<string, number> = new Map();
   const useSubject = (
     tabs: Tab[],
@@ -91,7 +99,7 @@ function setup() {
       changesetSeen,
       noteTabRevision,
     });
-  return { journal, refs, useSubject };
+  return { journal, refs, useSubject, setters };
 }
 
 // The selection reference names the revision the editor knows (docs/specs/013-workspace/workbench-embeds.md
@@ -110,6 +118,21 @@ describe('useAutosave and tab revisions', () => {
     rerender({ tabs: [tab('again')] });
     await act(async () => vi.advanceTimersByTime(600));
     expect(noted).toHaveBeenCalledTimes(1);
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md "Deleting".
+describe('useAutosave and a tab locked as it is deleted here', () => {
+  it('hands the tab back once, and calls the rest saved', async () => {
+    const { ApiError } = await import('@/lib/api-client');
+    const { refs, useSubject, setters } = setup();
+    const agreed = { ...tab('Agreed'), id: 't2' };
+    refs.lastSavedTabsRef.current = [tab('saved'), agreed];
+    apiDeleteTab.mockRejectedValueOnce(new ApiError('delete tab', 422, 'element_locked'));
+    renderHook(() => useSubject([tab('saved')], 0));
+    await act(async () => vi.advanceTimersByTime(600));
+    expect(setters.onTabStays).toHaveBeenCalledExactlyOnceWith(agreed);
+    expect(setters.setSaveStatus).toHaveBeenLastCalledWith('saved');
   });
 });
 
@@ -598,6 +621,7 @@ describe('useAutosave held for a create', () => {
         ...refs,
         ...setters,
         onDocumentTrashed: () => {},
+        onTabStays: () => {},
         changesetSeen: noneSeen,
       });
   }

@@ -4,7 +4,9 @@ import type { TabLedger } from '@livedoc/document';
 // A Participant's writes (docs/specs/013-workspace/share-roles.md "Integrity"): the participant content rule
 // applied to what D1 holds, and a compare-and-swap that re-reads when another writer got to the row first.
 
-const { db } = vi.hoisted(() => ({ db: { getTabData: vi.fn(), swapTabData: vi.fn() } }));
+const { db } = vi.hoisted(() => ({
+  db: { getTabData: vi.fn(), isTabLocked: vi.fn(async () => false), swapTabData: vi.fn() },
+}));
 vi.mock('./db', () => db);
 
 import { TabTooLargeError } from './limits';
@@ -35,6 +37,18 @@ beforeEach(() => {
 });
 
 describe('writeParticipantOp', () => {
+  // docs/specs/006-document/locked-tabs.md: a drawing tab is locked with its text document tab.
+  it('refuses a change of a tab that is locked by another', async () => {
+    db.isTabLocked.mockResolvedValueOnce(true);
+    db.getTabData.mockResolvedValue(stored([sticky('s1')]));
+    const out = await writeParticipantOp(
+      {} as never,
+      req({ kind: 'add', element: sticky('s2'), at: 1 }),
+    );
+    expect(out).toMatchObject({ ok: true, outcome: { result: 'refused', reason: 'tab-locked' } });
+    expect(db.swapTabData).not.toHaveBeenCalled();
+  });
+
   it('applies the rule to the stored tab and swaps against what it read', async () => {
     const before = stored([sticky('s1')], { theme: 'dusk' });
     db.getTabData.mockResolvedValue(before);

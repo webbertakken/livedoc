@@ -244,3 +244,27 @@ describe('a Sheet on a locked tab', () => {
     });
   });
 });
+
+describe('a drawing of a locked text document', () => {
+  beforeEach(() => {
+    setTab('t1', { kind: 'text-document', elements: [], locked: true });
+    setTab('t2', { elements: [box('Plan')], drawingOf: 't1' });
+    sql.sql.exec("UPDATE tabs SET drawing_of = 't1', rev = rev + 1 WHERE id = 't2'");
+  });
+
+  it('is locked with it: neither deleted nor changed by a changeset, nor by a visitor of the tab', async () => {
+    expect(await call('DELETE', '/tabs/t2')).toMatchObject({ status: 422, body: LOCKED_ANSWER });
+    expect(
+      await call('POST', '/tabs/t2/changesets', {
+        operations: [{ op: 'set', target: 'e1', fields: { label: 'x' } }],
+      }),
+    ).toMatchObject({ status: 422, body: LOCKED_ANSWER });
+    await call(
+      'PUT',
+      '/tabs/t2',
+      { id: 't2', name: 'Free', drawingOf: 't1', elements: [box('Other')] },
+      { code: 'TAB1' },
+    );
+    expect(stored('t2')?.elements[0]?.label).toBe('Plan');
+  });
+});

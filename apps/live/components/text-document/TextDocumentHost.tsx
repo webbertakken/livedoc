@@ -15,6 +15,7 @@ import {
 } from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
+import { useOfficeLock } from '@/hooks/editor/useOfficeLock';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { commenterOf } from '@/lib/office/review/office-commenter';
 import { SURFACE_CODE } from '@/lib/surface-code';
@@ -27,6 +28,8 @@ export function TextDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly
   // A text document in This Browser has no room (live-editing-and-storage.md "A text document in This Browser"); a
   // sync or a Take Offline in place mounts the surface afresh on its new home.
   const local = useIsOfflineDocument(documentId);
+  // A locked tab is read and commented on (docs/specs/006-document/locked-tabs.md): `can` lets nothing else through.
+  const lock = useOfficeLock(readOnly);
   // The document's own parts in the title row, for the editor's pane alone (editing-surface.md "The title row").
   const office = useEditorLines()?.office ?? null;
   // Drawings are an Editor's, in the editor's pane (objects.md "Drawings"); a new one is a new tab, which a link to
@@ -103,6 +106,7 @@ export function TextDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly
       mentions={mentions}
       arrival={arrival}
       setFormat={mayConvert ? setFormat : null}
+      lock={lock}
     />
   );
 }

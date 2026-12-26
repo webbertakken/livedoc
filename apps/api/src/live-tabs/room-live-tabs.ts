@@ -103,7 +103,7 @@ export type LiveTabAsker = Pick<LiveTabSender, 'documentId' | 'level'> &
 const NO_LABEL = { name: null, color: null };
 
 /**
- * How long after a lock is relayed the tab still takes what was on its way (ms, (default)): an editor stops at once as
+ * How long after a lock is stored the tab still takes what was on its way (ms, (default)): an editor stops at once as
  * the lock reaches it, so what it sent until then arrives within this (locked-tabs.md "Somebody who is typing").
  */
 export const LOCK_SETTLES_MS = 10_000;
@@ -162,7 +162,7 @@ export class RoomLiveTabs {
   private readonly hooks: RoomLiveTabHooks;
   // Each tab's updates relayed and not stored yet, by tab id.
   private readonly gathered = new Map<string, GatheredUpdates>();
-  // When each tab's lock was relayed here, while what was on its way may still arrive.
+  // When each tab's lock was stored, while what was on its way may still arrive.
   private readonly lockedAt = new Map<string, number>();
 
   constructor(kind: LiveTabKind, hooks: RoomLiveTabHooks) {
@@ -170,10 +170,9 @@ export class RoomLiveTabs {
     this.hooks = hooks;
   }
 
-  /** A tab was locked or unlocked, as the room relays it. */
-  lockRelayed(tabId: string, locked: boolean): void {
-    if (locked) this.lockedAt.set(tabId, Date.now());
-    else this.lockedAt.delete(tabId);
+  /** The save that locks the tab has just been stored; everyone hears of it next. */
+  lockStored(tabId: string): void {
+    this.lockedAt.set(tabId, Date.now());
   }
 
   /** Whether the lock its row holds keeps changes out of the tab now. */

@@ -55,7 +55,7 @@ import { recheckAdmittedLink } from '../room-link-recheck';
 import { isShareLinkOp, linkOpFor } from '../room-link-op';
 import { gateClientOp } from '../room-op-gate';
 import { LIVE_TAB_KINDS } from '../live-tabs/live-tab-kinds';
-import { lockOf } from '../live-tabs/lock-relayed';
+import { tabSavedBy } from '../live-tabs/tab-saved-by';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { storedUpdates } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
@@ -1076,8 +1076,6 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (this.opLog.length > OP_LOG_LIMIT) this.opLog.shift();
     this.broadcast({ kind: 'op', from, op, seq, epoch: this.epoch }, except);
     this.ledger.record(op, seq);
-    const lock = lockOf(op);
-    if (lock) for (const tabs of this.liveTabs.values()) tabs.lockRelayed(lock.tabId, lock.locked);
     return seq;
   }
 
@@ -1792,12 +1790,28 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (roomIsolate.take()) timing.add('room-cold', 0);
     const woke = this.wake.take();
     if (woke !== null) timing.add('room-wake', woke);
+    const saved = tabSavedBy(request);
+    let wasLocked = false;
     const response = await this.answer(
       documentId,
-      (rpc) => timing.measure('room-handler', () => rpc.route(documentId, request, identity)),
+      (rpc) => {
+        wasLocked = saved !== null && this.isStoredLocked(saved);
+        return timing.measure('room-handler', () => rpc.route(documentId, request, identity));
+      },
       timing,
     );
+    if (saved !== null && !wasLocked && this.isStoredLocked(saved))
+      for (const tabs of this.liveTabs.values()) tabs.lockStored(saved);
     return withServerTiming(response, timing);
+  }
+
+  // Asked only of a live tab, whose row holds no elements to read through.
+  private isStoredLocked(tabId: string): boolean {
+    const row = this.content
+      .tabStore()
+      ?.exec('SELECT data FROM tabs WHERE id = ? AND kind IS NOT NULL', tabId)
+      .toArray()[0];
+    return typeof row?.data === 'string' && row.data.includes('"locked":true');
   }
 
   async create(documentId: string, seed: DocumentSeed): Promise<CreateOutcome> {
