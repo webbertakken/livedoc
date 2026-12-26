@@ -4,7 +4,8 @@
 // owned by that account, named for the connecting client, and returns the
 // secret ONCE. The MCP worker binds it to the PKCE flow in its own KV; the
 // token then shows up in the Explorer "API tokens" page and is revocable like
-// any other — no parallel credential model.
+// any other — no parallel credential model. It remembers that an approval made it, so it deletes less
+// (docs/specs/015-api/public-api-and-tokens.md §3.4 "What a connection may delete").
 //
 // Gated exactly like /api/tokens: a guest (X-Owner-Id only) or a no-auth
 // self-host has no verified account, so nothing can be minted.
@@ -34,7 +35,7 @@ export async function handleOauthExchange(ctx: RouteContext): Promise<Response> 
   const readOnly = body.readOnly === true;
   // Same mint as the user-facing route, so the cap (docs/specs/015-api/public-api-and-tokens.md §3.6), the expiry
   // and the hash-only storage cannot differ between the two ways in.
-  const minted = await mintApiToken(env, { ownerId: owner, name, readOnly });
+  const minted = await mintApiToken(env, { ownerId: owner, name, readOnly, madeBy: 'connection' });
   if (!minted) return conflict('token_limit_reached');
   // The plaintext is returned ONCE; the MCP hands it to the client and never
   // stores it server-side (only the hash is persisted).

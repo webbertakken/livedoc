@@ -103,6 +103,12 @@ describe('failureOf', () => {
       message: 'refused: read_only',
       hint: 'livedoc auth status',
     });
+    expect(failureOf(apiError(403, { error: 'connection_cannot_delete' }), HOST)).toMatchObject({
+      exit: EXIT.auth,
+      code: 'connection_cannot_delete',
+      message: expect.stringContaining(`delete it on ${HOST}, or use a token made in Settings`),
+      hint: 'livedoc auth login --with-token',
+    });
     expect(failureOf(apiError(429, ''), HOST)).toMatchObject({ exit: 6, code: 'http_429' });
     expect(failureOf(apiError(502, 'bad gateway'), HOST)).toMatchObject({
       exit: 7,

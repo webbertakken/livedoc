@@ -9,6 +9,8 @@ const SRC = join(import.meta.dirname, '..');
 const WHOLE = /\b(?:readLiveTabState|readLiveTabStateAt|storedUpdates|keptPdfChanges)\(/;
 
 const MAY_READ_WHOLE: Readonly<Record<string, string>> = {
+  'document-room/content-recount.ts':
+    'the empty clean-up’s count, and whether anything was written',
   'document-room/document-content.ts': 'a copy between rooms, stored by startingState',
   'document-room/document-outbox.ts': 'a PDF drawn for its thumbnail and its text',
   'document-room/document-room.ts': 'hands the store to the room’s own keepers',

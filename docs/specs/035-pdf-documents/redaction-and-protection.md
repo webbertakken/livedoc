@@ -197,6 +197,8 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
   - Words said in the place of content (actual text, alternative text, an expansion) go where part of it lay under a mark.
   - Marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
     pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`.
+  - They, and each mark once it is applied with the comment on it, are
+    [taken out of the file](files-print-and-sync.md#taken-out-of-the-file), their tags too.
   - The page's small picture of itself and what programs wrote about it go.
   - The fill and overlay text are then drawn. A mark that is slanted covers its upright bounds.
 - **Names that repeat the words** ([below](#names-that-repeat-the-words)) are changed with them.
@@ -286,8 +288,9 @@ counts, and removes what is ticked:
   still holds something of a row ticked is not kept.
 - Removing follows the rules of [What applying removes](#what-applying-removes): a rewrite, the stored file
   replaced, earlier files purged, said first.
-- Accessibility content (the structure tree, alternative text) is never removed `(default)`; where it says hidden
-  words again, the search names it.
+- Accessibility content (the structure tree, alternative text) is never removed `(default)`, but the tags of the marks
+  and links [taken out of the file](files-print-and-sync.md#taken-out-of-the-file); where it says hidden words again,
+  the search names it.
 
 ### Its dialog
 

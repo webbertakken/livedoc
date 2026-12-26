@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { FlattenOptions, FlattenTarget } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
-import { BAKE_FAILED_COPY } from './download-pdf';
+import { BAKE_FAILED_COPY, COMMENTS_LEFT_COPY } from './download-pdf';
 import {
   FLATTEN_CHANGED,
   flattenStoredFile,
@@ -31,6 +31,7 @@ const FLATTENED = {
 const SAID: Readonly<Record<Exclude<FlattenOutcome, 'flattened'>, string>> = {
   nothing: NOTHING_TO_FLATTEN,
   changed: FLATTEN_CHANGED,
+  'comments-left': COMMENTS_LEFT_COPY,
   failed: BAKE_FAILED_COPY,
 };
 

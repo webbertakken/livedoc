@@ -90,6 +90,7 @@ describe('resolveWorkbenchSession', () => {
         origin: 'https://w.example',
         level: 'edit',
         expiresAt: NOW + 1000,
+        connection: true,
       },
     });
   });

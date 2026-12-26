@@ -17,6 +17,7 @@ import type { LinkTarget } from '../link-target';
 import type { PageName } from '../page-name';
 import { PageContent } from '../page-content';
 import type { InsertedPage } from '../page-order';
+import { COMMENTS_LEFT } from '../comments-taken';
 import { FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order';
 import { FileFieldChanges, type FileFieldPlaceId } from '../file-field-change';
@@ -1035,6 +1036,10 @@ export function pdfEngineOver(
     },
     withoutComments: async (bytes) => {
       const left = await withoutComments(await unclaimed(bytes), password);
+      if (left === COMMENTS_LEFT) {
+        log('[pdf] comments-left of=without-comments');
+        return left;
+      }
       if (left)
         log(
           `[pdf] comments-left-out notes=${left.notes} replies=${left.replies} words=${left.words}`,
@@ -1057,6 +1062,10 @@ export function pdfEngineOver(
     },
     flatten: async (bytes, target, options) => {
       const flattened = await flatten(await unclaimed(bytes), target, password, options);
+      if (flattened === COMMENTS_LEFT) {
+        log('[pdf] comments-left of=flatten');
+        return flattened;
+      }
       log(
         flattened
           ? `[pdf] flatten marks=${flattened.marks} fields=${flattened.fields}`

@@ -22,6 +22,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import {
   AddedName,
   AddedTextBox,
@@ -215,30 +216,31 @@ export function PdfPageTextEditing({
         }
         opened();
         typed.current = false;
-        setOpen({ box, laid: answer });
         const plain = BoxText.plain(words);
-        const target = field.current;
-        if (!target) return;
-        // The field holds the box's words before the caret is set in them.
-        target.value = plain;
         const at = place(answer, plain);
-        if (pending.keys) {
-          const fallback = firstLookOf(box);
-          const next = BoxText.replace(words, at.start, at.end, pending.keys, fallback);
+        const { keys } = pending;
+        const next = keys
+          ? BoxText.replace(words, at.start, at.end, keys, firstLookOf(box))
+          : words;
+        if (keys) {
           edits.edit(index, box, next);
           typedOnce();
-          target.value = BoxText.plain(next);
-          const end = at.start + pending.keys.length;
-          select(end, end);
-        } else select(at.start, at.end, at.backward);
+        }
         // Left before it was laid out: what was typed is written, and the box keeps focus, as a leave does.
         if (pending.left) {
           edits.settle();
-          setOpen(null);
-          target.blur();
+          field.current?.blur();
           focusBox(textBoxId(box));
           return;
         }
+        // Shown open before another key is read: a key finds the box opening or open, never neither.
+        flushSync(() => setOpen({ box, laid: answer }));
+        const target = field.current;
+        if (!target) return;
+        // The field holds the box's words before the caret is set in them.
+        target.value = BoxText.plain(next);
+        if (keys) select(at.start + keys.length, at.start + keys.length);
+        else select(at.start, at.end, at.backward);
         target.focus();
       })
       .catch((error: unknown) => {

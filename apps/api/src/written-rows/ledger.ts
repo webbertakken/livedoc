@@ -27,8 +27,8 @@ export const EVERYONE = 'everyone';
 const STEP_ROWS = 5_000;
 /** The most a payer's counter keeps of everyone's rows for later, and leaves untold of what was written. */
 const LOT_ROWS = 2_000;
-/** A counter left alone this long gives back what it holds and stores what it counted. */
-const REST_MS = 10_000;
+/** A counter left alone this long gives back what it holds, stores what it counted and sleeps. Safe range 1 to 8 s. */
+const REST_MS = 2_000;
 /** After an email that did not go, the next try. */
 const TELL_AGAIN_MS = 5 * 60_000;
 
@@ -97,6 +97,13 @@ export class WrittenRowsLedger extends DurableObject<Env> {
     this.lot += freed - written;
     this.untold += written;
     if (Math.abs(this.lot) > LOT_ROWS || this.untold > LOT_ROWS) this.tellEveryone(LOT_ROWS);
+  }
+
+  /** `rows` spent on what goes on past a ceiling: counted whatever the answer, which says whether more may be. */
+  async spend(named: string, rows: number): Promise<Taken> {
+    const taken = await this.take(named, rows, 'goes-on');
+    this.settle(named, taken.ok ? rows : 0, rows);
+    return taken;
   }
 
   /** Rows counted here today, by whoever they are of, those only held included. */
