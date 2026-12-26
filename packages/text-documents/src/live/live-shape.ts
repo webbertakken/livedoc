@@ -65,8 +65,9 @@ import {
 } from './live-names';
 import { isWellFormedCellMerge, isWellFormedCellSplit } from './live-cell-reshapes';
 import type { LiveHeaders, LiveStory } from './live-stories';
-import { canonical, deltaOf, isObject, type SuggestionMark } from './live-suggestion-marks';
+import { canonical, deltaOf, type SuggestionMark } from './live-suggestion-marks';
 import type { TextDocumentCommentAuthor } from './live-threads';
+import { isObject } from './live-values';
 
 type Shape = (value: unknown) => boolean;
 type Optional = { readonly optional: Shape };

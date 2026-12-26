@@ -7,14 +7,17 @@
 import {
   base64OfBytes,
   bytesOfBase64,
+  TEXT_DOCUMENT_CHUNK_BYTES,
   TEXT_DOCUMENT_FRAME_CHARS,
   TextDocumentState,
   VIEWER_COPY_LOG_UPDATES,
   VIEWER_COPY_SOURCE_MAX_BYTES,
   VIEWER_COPY_STATE_MAX_BYTES,
+  VIEWER_COPY_UNDRAWN_MAX_BYTES,
   ViewerCopy,
 } from '@livedoc/text-documents';
 import { fromBlob, toBlob } from '../db/blob';
+import { chunksOf, concat } from '../live-tabs/live-tab-store';
 import type { DocumentEnv } from '../types';
 
 /** Where a copy is kept: the document and its text document tab. */
@@ -38,6 +41,10 @@ export type ViewerCopyOp =
 export type ViewerCopyLimits = {
   readonly sourceMaxBytes: number;
   readonly stateMaxBytes: number;
+  /** What the state may hold beside that: kept parts and pictures not yet in the gallery. */
+  readonly undrawnMaxBytes: number;
+  /** The most one row of the copy's log holds. */
+  readonly rowBytes: number;
   readonly logUpdates: number;
   readonly frameChars: number;
 };
@@ -45,6 +52,8 @@ export type ViewerCopyLimits = {
 export const VIEWER_COPY_LIMITS: ViewerCopyLimits = {
   sourceMaxBytes: VIEWER_COPY_SOURCE_MAX_BYTES,
   stateMaxBytes: VIEWER_COPY_STATE_MAX_BYTES,
+  undrawnMaxBytes: VIEWER_COPY_UNDRAWN_MAX_BYTES,
+  rowBytes: TEXT_DOCUMENT_CHUNK_BYTES,
   logUpdates: VIEWER_COPY_LOG_UPDATES,
   frameChars: TEXT_DOCUMENT_FRAME_CHARS,
 };
@@ -208,9 +217,10 @@ export class RoomViewerCopies {
       return 'failed';
     }
     const state = copy.state();
-    if (state.byteLength > this.limits.stateMaxBytes) {
+    const past = this.pastLimits(copy, state);
+    if (past) {
       copy.destroy();
-      this.failed(place, 'too-large', `state=${state.byteLength}`);
+      this.failed(place, 'too-large', past);
       return 'too-large';
     }
     const held = { copy, id: this.deps.newId?.() ?? crypto.randomUUID() };
@@ -223,9 +233,7 @@ export class RoomViewerCopies {
             `INSERT OR REPLACE INTO ${COPIES} (tab_id, id, client, made_at) VALUES (?, ?, ?, ?)`,
           )
           .bind(place.tabId, held.id, copy.client, this.deps.now?.() ?? Date.now()),
-        db
-          .prepare(`INSERT INTO ${UPDATES} (tab_id, seq, bytes) VALUES (?, 1, ?)`)
-          .bind(place.tabId, toBlob(state)),
+        ...this.rowsOf(place, state),
       ]);
     } catch (error) {
       copy.destroy();
@@ -250,38 +258,58 @@ export class RoomViewerCopies {
       .first<{ id: string; client: number }>();
     if (!copy) return null;
     const log = await db
-      .prepare(`SELECT bytes FROM ${UPDATES} WHERE tab_id = ? ORDER BY seq`)
+      .prepare(`SELECT bytes, goes_on FROM ${UPDATES} WHERE tab_id = ? ORDER BY seq`)
       .bind(tabId)
-      .all<{ bytes: unknown }>();
-    const updates = log.results.map((r) => fromBlob(r.bytes));
+      .all<{ bytes: unknown; goes_on: number }>();
+    const updates: Uint8Array[] = [];
+    let begun: Uint8Array[] = [];
+    for (const row of log.results) {
+      begun.push(fromBlob(row.bytes));
+      if (row.goes_on) continue;
+      updates.push(concat(begun));
+      begun = [];
+    }
     return { id: copy.id, client: copy.client, updates };
+  }
+
+  /** The statements that add one update to the copy's log, over as many rows as it needs. */
+  private rowsOf(place: ViewerCopyPlace, update: Uint8Array): D1PreparedStatement[] {
+    const rows = chunksOf(update, this.limits.rowBytes);
+    return rows.map((bytes, i) =>
+      this.deps.env.DOCUMENT_DB.prepare(
+        `INSERT INTO ${UPDATES} (tab_id, seq, bytes, goes_on)
+         VALUES (?, COALESCE((SELECT MAX(seq) FROM ${UPDATES} WHERE tab_id = ?), 0) + 1, ?, ?)`,
+      ).bind(place.tabId, place.tabId, toBlob(bytes), i < rows.length - 1 ? 1 : 0),
+    );
+  }
+
+  /** What takes a copy past its limits, for the log; null when it is within them. */
+  private pastLimits(copy: ViewerCopy, state: Uint8Array): string | null {
+    const undrawn = copy.undrawnBytes;
+    return state.byteLength - undrawn > this.limits.stateMaxBytes ||
+      undrawn > this.limits.undrawnMaxBytes
+      ? `state=${state.byteLength} undrawn=${undrawn}`
+      : null;
   }
 
   /** What a copy gained, kept; past the log's length the log becomes one row, and a copy past its size is let go. */
   private async keep(place: ViewerCopyPlace, held: Held, gained: Uint8Array): Promise<void> {
     const db = this.deps.env.DOCUMENT_DB;
-    await db
-      .prepare(
-        `INSERT INTO ${UPDATES} (tab_id, seq, bytes)
-         VALUES (?, COALESCE((SELECT MAX(seq) FROM ${UPDATES} WHERE tab_id = ?), 0) + 1, ?)`,
-      )
-      .bind(place.tabId, place.tabId, toBlob(gained))
-      .run();
+    await db.batch(this.rowsOf(place, gained));
     const size = await db
       .prepare(`SELECT COUNT(*) AS updates FROM ${UPDATES} WHERE tab_id = ?`)
       .bind(place.tabId)
       .all<{ updates: number }>();
     if (size.results[0]!.updates <= this.limits.logUpdates) return;
     const state = held.copy.state();
-    if (state.byteLength > this.limits.stateMaxBytes) {
-      await this.letGo(place, 'too-large', `state=${state.byteLength}`);
+    const past = this.pastLimits(held.copy, state);
+    if (past) {
+      await this.letGo(place, 'too-large', past);
       return;
     }
     await db.batch([
       db.prepare(`DELETE FROM ${UPDATES} WHERE tab_id = ?`).bind(place.tabId),
-      db
-        .prepare(`INSERT INTO ${UPDATES} (tab_id, seq, bytes) VALUES (?, 1, ?)`)
-        .bind(place.tabId, toBlob(state)),
+      ...this.rowsOf(place, state),
     ]);
     console.info(
       `[viewer-copy] compacted document=${place.documentId} tab=${place.tabId} bytes=${state.byteLength}`,

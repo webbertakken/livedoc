@@ -32,6 +32,10 @@ export const REPORT_LINES: Record<DroppedReason, readonly [one: string, many: st
     'item of kept content past the size limit left out',
     'items of kept content past the size limit left out',
   ],
+  'kept-part-limit': [
+    'part of the file (a font, a chart’s data) past the size limit left out',
+    'parts of the file (fonts, charts’ data) past the size limit left out',
+  ],
   'layout-hint': [
     'layout hint left out (LiveDoc lays out the pages itself)',
     'layout hints left out (LiveDoc lays out the pages itself)',

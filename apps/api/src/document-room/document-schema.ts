@@ -669,6 +669,11 @@ CREATE TABLE IF NOT EXISTS text_document_viewer_copy_updates (
 );
 `;
 
+// An update of a Viewer's copy longer than a row goes on in the next one: a file's kept parts run to megabytes.
+const TEXT_DOCUMENT_VIEWER_COPY_ROWS_STEP = `
+ALTER TABLE text_document_viewer_copy_updates ADD COLUMN goes_on INTEGER NOT NULL DEFAULT 0;
+`;
+
 // A text document tab's last edit (docs/specs/034-text-documents/live-editing-and-storage.md "Who changed what"): when its
 // newest update was stored and who sent it, one row a tab, going with it.
 const TEXT_DOCUMENT_LAST_EDIT_STEP = `
@@ -957,6 +962,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   PDF_FILE_READINGS_STEP,
   // How far a drain has read, by which every outbox trigger queues a key once (settleOutboxTriggers, below).
   OUTBOX_TAKEN,
+  // A Viewer's copy over several rows (docs/specs/034-text-documents/live-editing-and-storage.md "A Viewer's copy").
+  TEXT_DOCUMENT_VIEWER_COPY_ROWS_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;

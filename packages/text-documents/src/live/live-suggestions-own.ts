@@ -20,6 +20,7 @@ import {
   isSuggestionMark,
   isWellFormedMark,
 } from './live-suggestion-marks';
+import { sameValue } from './live-values';
 
 type PlainText = { readonly text: { insert: string; attributes: Record<string, unknown> }[] };
 type PlainElement = {
@@ -28,9 +29,6 @@ type PlainElement = {
   readonly children: PlainNode[];
 };
 type PlainNode = PlainText | PlainElement;
-
-const sameAttributes = (a: Record<string, unknown>, b: Record<string, unknown>) =>
-  JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
 /** Adds a node to a list, a text joining the text before it and runs with equal attributes joining. */
 function pushNode(list: PlainNode[], node: PlainNode): void {
@@ -47,7 +45,7 @@ function pushNode(list: PlainNode[], node: PlainNode): void {
   }
   for (const run of node.text) {
     const end = into.text.at(-1);
-    if (end && sameAttributes(end.attributes, run.attributes)) end.insert += run.insert;
+    if (end && sameValue(end.attributes, run.attributes)) end.insert += run.insert;
     else into.text.push({ ...run });
   }
 }

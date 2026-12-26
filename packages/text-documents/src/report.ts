@@ -12,6 +12,7 @@ export type DroppedReason =
   | 'link'
   | 'external'
   | 'kept-limit'
+  | 'kept-part-limit'
   | 'layout-hint'
   | 'tab-stop'
   | 'column-width'

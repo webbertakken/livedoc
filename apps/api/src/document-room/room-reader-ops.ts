@@ -3,7 +3,8 @@
 // tab's update what the room sequenced beside it for their level, never the update itself, and of one replayed its
 // tab's `stale`, since words typed in one update and deleted in a later one would come along; to a Viewer no caret
 // (review.md: Google's Viewing mode shows no cursors, and a caret beside a suggestion as it appears would say whose it
-// is) and no spreadsheet thread; a tab's `stale` and every other op as they are.
+// is), no notice of an agent's change to a text document, which names its author beside what they said of it, and no
+// spreadsheet thread; a tab's `stale` and every other op as they are.
 import type { AccessLevel } from '@livedoc/api-schema';
 import { liveTabKindOfFrame } from '../live-tabs/live-tab-kinds';
 
@@ -45,6 +46,8 @@ export function readerOpOf(
   const frame = op as { kind?: unknown; tabId?: unknown; stale?: unknown };
   if (level === 'view') {
     if (frame.kind === TEXT_DOCUMENT_CARET) return null;
+    // The change itself arrives as writing; who made it and what they said of it does not.
+    if (frame.kind === 'text-changeset') return null;
     // A spreadsheet's comment thread never reaches a Viewer (docs/specs/029-sheets/review.md "Who may do what", D655).
     if (frame.kind === 'sheet-thread') return null;
   }

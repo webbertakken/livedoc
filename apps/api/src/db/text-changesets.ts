@@ -126,15 +126,16 @@ export async function getTextChangesetParts(
 }
 
 // A document's text changesets, newest first; a tab's only when named.
+// `viewer`: a PDF document's alone, never a text document's (review.md "What a Viewer receives").
 export async function listTextChangesets(
   env: DocumentEnv,
   documentId: string,
-  opts: { tabId?: string; limit: number },
+  opts: { tabId?: string; limit: number; viewer?: boolean },
 ): Promise<TextChangesetRecord[]> {
   const byTab = opts.tabId !== undefined;
   const rows = await env.DOCUMENT_DB.prepare(
     `SELECT ${COLUMNS} FROM text_changesets
-      WHERE document_id = ?${byTab ? ' AND tab_id = ?' : ''}
+      WHERE document_id = ?${byTab ? ' AND tab_id = ?' : ''}${opts.viewer ? " AND id GLOB 'pc_*'" : ''}
       ORDER BY created_at DESC, id DESC
       LIMIT ?`,
   )

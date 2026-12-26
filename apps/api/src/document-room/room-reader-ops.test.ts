@@ -42,6 +42,11 @@ describe.each(LIVE_TAB_KINDS.map((kind) => kind.frame))('readerOpOf, an update o
 describe('readerOpOf', () => {
   it.each([
     ['caret', { kind: 'text-document-caret', tabId: 't1', anchor: 'AQID', head: 'AQID' }],
+    // It names its author beside what they said of it.
+    [
+      'notice of an agent’s change to a text document',
+      { kind: 'text-changeset', tabId: 't1', id: 'tc_1', author: { name: 'Ada' } },
+    ],
     // docs/specs/029-sheets/review.md "Who may do what" (D655): a spreadsheet's threads never reach a Viewer.
     ['sheet thread', { kind: 'sheet-thread', sheetId: 's1', tabId: 't1', id: 'th1', thread: null }],
   ])('withholds every %s from a Viewer alone, live and replayed', (_, op) => {
@@ -53,6 +58,9 @@ describe('readerOpOf', () => {
   it('passes every other op as it is', () => {
     const other = { kind: 'element-update', tabId: 'c' };
     expect(readerOpOf(other, 'view', { forReaders: none })).toBe(other);
+    // A PDF's Viewers read its comments, so they are told of an agent's change to it too.
+    const pdf = { kind: 'pdf-changeset', tabId: 't1', id: 'pc_1', author: { name: 'Ada' } };
+    expect(readerOpOf(pdf, 'view', { forReaders: none })).toBe(pdf);
     expect(readerOpOf('ping', 'view', { forReaders: none })).toBe('ping');
     expect(readerOpOf(null, 'view', { forReaders: none })).toBeNull();
   });
@@ -70,5 +78,10 @@ describe('lastStaleOnly', () => {
       stale(3, 'b'),
       stale(4, 'a'),
     ]);
+  });
+
+  it('passes an op that is no object as it is', () => {
+    const ops = [{ op: null }, { op: undefined }, { op: 'ping' }];
+    expect(lastStaleOnly(ops)).toEqual(ops);
   });
 });

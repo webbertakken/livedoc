@@ -37,13 +37,13 @@ import {
   elementsOf,
   emptiedContainer,
   isEmpty,
-  isObject,
   isSuggestionMark,
   type FormatChangeMark,
   type ParagraphFormatChangeMark,
   type SuggestionMark,
 } from './live-suggestion-marks';
 import { ownBy, ownMarksWellFormed, readingOf } from './live-suggestions-own';
+import { isObject } from './live-values';
 
 export {
   DELETION_MARK,

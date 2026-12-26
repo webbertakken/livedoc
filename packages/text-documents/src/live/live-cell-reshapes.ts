@@ -14,12 +14,8 @@ import {
   TABLE_HEADER,
   TABLE_ROW,
 } from './live-names';
-import {
-  isObject,
-  isSuggestionMark,
-  isWellFormedMark,
-  type SuggestionMark,
-} from './live-suggestion-marks';
+import { isSuggestionMark, isWellFormedMark, type SuggestionMark } from './live-suggestion-marks';
+import { isObject } from './live-values';
 import { placed } from './live-table-spans';
 
 type Attributes = Readonly<Record<string, unknown>>;
