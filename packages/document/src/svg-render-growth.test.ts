@@ -55,11 +55,10 @@ describe('the size of a drawing', () => {
     expect(growth((n) => pairs(n, (i) => (i * 7919 + n / 2) % n))).toBeLessThan(IN_STEP_ACROSS);
   });
 
-  it('grows in step with curved and angled arrows', () => {
-    const across = (arrowStyle: string) => (n: number) =>
-      pairs(n, (i) => (i * 7919 + n / 2) % n, { arrowStyle });
-    expect(growth(across('curved'))).toBeLessThan(IN_STEP_ACROSS);
-    expect(growth(across('angled'))).toBeLessThan(IN_STEP_ACROSS);
+  it.each(['curved', 'angled'])('grows in step with %s arrows', (arrowStyle) => {
+    expect(growth((n) => pairs(n, (i) => (i * 7919 + n / 2) % n, { arrowStyle }))).toBeLessThan(
+      IN_STEP_ACROSS,
+    );
   });
 
   it('grows in step with arrows that all meet in one box', () => {
