@@ -1057,11 +1057,11 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Text documents',
     summary:
-      'One Yjs update to a text document, its bytes as the body: for an update too large for a room frame. Stored by the room, then sent live to everyone on it. 400 update_invalid; 413 update_too_large; 404 text_document_not_found; 503 room_unavailable. Edit access (a tab-scoped link on its own tab).',
+      "One Yjs update to a text document, its bytes as the body: for an update too large for a room frame. Stored by the room, then sent live to everyone on it. 400 update_invalid; 409 change_id_taken (under a client id that is somebody else's, or that the room holds other changes under: make the change again under a fresh one); 413 update_too_large; 404 text_document_not_found; 503 room_unavailable. Edit access (a tab-scoped link on its own tab).",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: { type: 'string', format: 'binary' },
-    statuses: [204, 400, 401, 403, 404, 410, 413, 503],
+    statuses: [204, 400, 401, 403, 404, 409, 410, 413, 503],
   },
   // A text document's versions (docs/specs/034-text-documents/live-editing-and-storage.md "Versions").
   {
@@ -1262,7 +1262,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "One Yjs update to a PDF document's live changes, its bytes as the body: for an update too large for a room frame. X-Stored-File names the stored file it was made on. Stored by the room, then sent live to everyone on it. An Editor's is stored as it is; a Participant's only when it changes what Reviewing changes, and of marks only their own. 400 update_invalid; 403 level_too_low or not_your_mark (a Participant's that changes a mark not their own); 409 update_unreadable (a Participant's that stands on changes the room lacks) or stored_file_changed (made on another stored file than the room holds); 413 update_too_large or live_changes_too_large; 404 pdf_not_found; 503 room_unavailable. A tab-scoped link on its own tab.",
+      "One Yjs update to a PDF document's live changes, its bytes as the body: for an update too large for a room frame. X-Stored-File names the stored file it was made on. Stored by the room, then sent live to everyone on it. An Editor's is stored as it is; a Participant's only when it changes what Reviewing changes, and of marks only their own. 400 update_invalid; 403 level_too_low or not_your_mark (a Participant's that changes a mark not their own); 409 update_unreadable (a Participant's that stands on changes the room lacks) stored_file_changed (made on another stored file than the room holds) or change_id_taken (under a client id that is somebody else's, or that the room holds other changes under: make the change again under a fresh one); 413 update_too_large or live_changes_too_large; 404 pdf_not_found; 503 room_unavailable. A tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: { type: 'string', format: 'binary' },

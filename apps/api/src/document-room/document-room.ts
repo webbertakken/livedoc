@@ -431,6 +431,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
             this.sequenceMutation(from, op, except, forReaders),
           sendTo: (ws, payload) => this.sendTo(ws, payload),
           position: () => ({ epoch: this.epoch, seq: this.seq }),
+          isHere: (ws) => this.state.getWebSockets().includes(ws),
           // Who wrote what, for a text document's versions and its notification window's removals.
           ...((versions || notices) && kind === TEXT_DOCUMENT_LIVE_TAB
             ? {
@@ -1038,7 +1039,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     await this.content.leaveShares();
     this.closeSockets(() => [DOCUMENT_TRASHED_CLOSE, 'document-purged']);
     this.opLog = [];
-    for (const tabs of this.liveTabs.values()) tabs.letGathered();
+    for (const tabs of this.liveTabs.values()) tabs.forget();
     this.selections.forget();
     if (this.orderRest !== null) clearTimeout(this.orderRest);
     this.orderRest = null;
