@@ -62,8 +62,9 @@ No tab body, tab order, tab stat, image reference by tab, changeset, item, sheet
 - how many tabs the document has;
 - the first tab's element count, which decides an empty row's preview;
 - the document's stats (last mode, elements, comments, bytes), the Details view's columns;
-- whether the document has any content, by the [Empty document clean-up](../013-workspace/empty-document-cleanup.md)'s
-  own test (a tab with an element, an article, a form or a filled dashboard slot).
+- whether any of the document's tabs holds content, by the
+  [Empty document clean-up](../013-workspace/empty-document-cleanup.md#which-documents)'s test. The clean-up moves
+  nothing on this answer alone: it asks the room again, which also looks beside the tabs and in the history;
 - whether it is a spreadsheet (Copy To's picker) and whether it holds a text document (Compare documents' picker,
   [Review](../034-text-documents/review.md#the-dialog)); a document not summarised since reads as neither.
 - where its first tab is a PDF tab, `pdf`: its pages as they stand and whether its stored file is signed, protected or
@@ -72,6 +73,8 @@ No tab body, tab order, tab stat, image reference by tab, changeset, item, sheet
 In a [spreadsheet](../029-sheets/spreadsheet.md) a sheet tab's content is its sheet's filled cells (default):
 
 - a sheet tab counts its filled cells where a tab counts its elements, so a spreadsheet with a cell is never empty;
+- a tab that holds only what no count takes in (a chart over empty cells, a page with a text box) counts one, so the
+  Explorer asks for its preview;
 - its stats count the filled cells as elements and add their stored bytes to the tabs';
 - a cell write marks the document saved, which pushes the summary again.
 
