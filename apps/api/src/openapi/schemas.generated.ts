@@ -8575,7 +8575,6 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         "type": "number"
       },
       "personId": {
-        "description": "Whose it is: a `HomePerson.id` of the same group.",
         "type": "string"
       },
       "verb": {
@@ -8851,7 +8850,6 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         ]
       },
       "id": {
-        "description": "Tells the group's people apart, and means nothing outside it: never an owner id.",
         "type": "string"
       },
       "name": {
