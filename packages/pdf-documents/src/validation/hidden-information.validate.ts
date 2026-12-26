@@ -6,8 +6,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { startReader, type Pdfium } from '../engine/reader';
-import { findHidden, removeHidden } from '../engine/remove-hidden';
+import { createPdfEngine } from '../engine/index';
+import type { PdfEngine } from '../engine-contract';
 import { HiddenInformation, type HiddenKind } from '../hidden-information';
 import { readerWasm } from '../testing/fixtures';
 import { fetchPdfCorpus, fetchedBytes, fetchedFiles, fetchedPath } from './fetched-corpus';
@@ -22,12 +22,12 @@ const MOST_PAGES = 60;
 const WIDTH = 600;
 const HEIGHT = 800;
 
-let pdfium: Pdfium;
+let engine: PdfEngine;
 let folder: string;
 
 beforeAll(async () => {
   fetchPdfCorpus();
-  pdfium = await startReader(readerWasm());
+  engine = await createPdfEngine({ wasm: readerWasm() });
   folder = mkdtempSync(join(tmpdir(), 'livedoc-hidden-'));
 });
 
@@ -35,20 +35,21 @@ describe('a file of the wider corpus rid of what it hides', () => {
   const files = fetchedFiles().filter(({ pages }) => pages !== undefined && pages <= MOST_PAGES);
 
   it.each(files)('is drawn as it was by the second renderer: $file', async (file) => {
-    const password = file.password ?? null;
     const stored = fetchedBytes(file);
+    const opened = await engine.open(stored);
+    // The engine works with the password a file was opened with.
+    if (file.password && !opened.ok) await engine.unlock(file.password);
 
-    const removed = await removeHidden(
-      pdfium,
-      stored,
-      { kinds: UNSEEN, marks: 'remove', keepTitle: true },
-      password,
-    );
+    const removed = await engine.removeHidden(stored, {
+      kinds: UNSEEN,
+      marks: 'remove',
+      keepTitle: true,
+    });
 
     const written = HiddenInformation.file(removed);
     if (!written) {
       // Nothing is handed over of a file that could not be rid of it: it is unreadable, or says pages are not read.
-      const found = await findHidden(pdfium, stored, password);
+      const found = await engine.findHidden(stored);
       expect(found === null || found.unread.count > 0).toBe(true);
       return;
     }
