@@ -56,7 +56,7 @@ export function TextDocumentDroppedNotice({
           {dropped ? droppedChangeNotice(dropped) : ''}
         </p>
         {dropped ? (
-          <div className="flex items-center gap-1">
+          <div className="-mx-3 flex items-center gap-1">
             <span role="status" className="text-supporting">
               {said}
             </span>

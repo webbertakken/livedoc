@@ -451,7 +451,8 @@ export type ClientMessage =
 // ---------------------------------------------------------------------
 
 /** The limit a live tab's refused update would pass (kinds-outside-the-canvas.md "Live state"). */
-export type LiveTabLimitName = 'characters' | 'state';
+export const LIVE_TAB_LIMIT_NAMES = ['characters', 'state'] as const;
+export type LiveTabLimitName = (typeof LIVE_TAB_LIMIT_NAMES)[number];
 /**
  * Why the room refused a live tab's update that passed no limit: its sender's level does not allow what it changes,
  * it changes a PDF's mark its sender does not own, or it was made on something the tab's row no longer names (a
@@ -465,6 +466,9 @@ export const LIVE_TAB_REFUSAL_NAMES = [
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
 /** Why the room refused a live tab's update: the limit it would pass, or the name of another refusal. */
 export type LiveTabRefusal = LiveTabLimitName | LiveTabRefusalName;
+
+export const isLiveTabRefusal = (value: unknown): value is LiveTabRefusal =>
+  [...LIVE_TAB_LIMIT_NAMES, ...LIVE_TAB_REFUSAL_NAMES].some((name) => name === value);
 
 /** Why a PDF document's stored file is replaced (docs/specs/035-pdf-documents/saving.md "When the stored file is replaced"). */
 export const PDF_STORED_REASONS = [

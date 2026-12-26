@@ -3,6 +3,8 @@
 // copy"): one record per document and tab in the kind's own database, apart from Offline Mode's, so it needs no
 // upgrade of that one. Each call opens the database, runs one transaction and closes it, so no tab of the browser
 // holds it between calls. A browser without IndexedDB, or one that refuses, rejects.
+import { isRecord } from '@livedoc/document';
+import { isLiveTabRefusal } from '@livedoc/api-schema';
 import type { DroppedChanges } from './live-tab-settling';
 
 const VERSION = 1;
@@ -69,6 +71,15 @@ async function run<T>(
   }
 }
 
+const isSteps = (steps: unknown): steps is readonly Uint8Array[] =>
+  Array.isArray(steps) && steps.every((step) => step instanceof Uint8Array);
+
+const isDropped = (dropped: unknown): dropped is DroppedChanges =>
+  isRecord(dropped) &&
+  isLiveTabRefusal(dropped.refusal) &&
+  Array.isArray(dropped.words) &&
+  dropped.words.every((words) => typeof words === 'string');
+
 export type LiveTabCopyStore = {
   /** The copy left for this tab, or null. */
   read: (key: CopyKey) => Promise<LiveTabCopy | null>;
@@ -95,6 +106,8 @@ export const liveTabCopies = (database: string): LiveTabCopyStore => ({
       savedAt: copy.savedAt,
       ...(typeof copy.on === 'string' ? { on: copy.on } : {}),
       ...(copy.beyond === undefined ? {} : { beyond: copy.beyond }),
+      ...(isSteps(copy.steps) ? { steps: copy.steps } : {}),
+      ...(isDropped(copy.dropped) ? { dropped: copy.dropped } : {}),
     };
   },
   async write(copy) {
