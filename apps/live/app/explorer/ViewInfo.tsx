@@ -1,4 +1,6 @@
 import { InfoNote } from '@/components/primitives/InfoNote';
+import { useDeletingBrowser } from '@/hooks/ui/useDeletingBrowser';
+import { unvisitedDeletionWords } from '@/lib/this-browser-words';
 
 import type { SelectedNode } from './views';
 
@@ -12,6 +14,11 @@ const VIEW_INFO: Partial<Record<SelectedNode['kind'], string>> = {
 
 export function ViewInfo({ selected }: { selected: SelectedNode }) {
   const text = VIEW_INFO[selected.kind];
+  const deletion = unvisitedDeletionWords(useDeletingBrowser(), 'them');
   if (!text) return null;
-  return <InfoNote className="mb-3">{text}</InfoNote>;
+  return (
+    <InfoNote className="mb-3">
+      {selected.kind === 'offline' && deletion ? `${text} ${deletion}` : text}
+    </InfoNote>
+  );
 }

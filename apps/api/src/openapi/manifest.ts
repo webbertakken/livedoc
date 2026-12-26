@@ -3642,12 +3642,26 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/guest-id',
     segment: 'guest-id',
     tag: 'Account',
-    summary: 'Mint a signed guest owner id (first-party app).',
+    summary:
+      'Give this browser its guest owner id: the one it had, or a new one (first-party app).',
     auth: 'public',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        returningOnly: {
+          type: 'boolean',
+          description: 'Never make a new guest: answer a null id.',
+        },
+      },
+    },
     responseSchema: {
       type: 'object',
-      properties: { ownerId: { type: 'string' }, ownerSig: { type: ['string', 'null'] } },
-      required: ['ownerId'],
+      properties: {
+        ownerId: { type: ['string', 'null'] },
+        ownerSig: { type: ['string', 'null'] },
+        returning: { type: 'boolean', description: 'Whether this browser was this guest before.' },
+      },
+      required: ['ownerId', 'ownerSig', 'returning'],
     },
     statuses: [200],
   },

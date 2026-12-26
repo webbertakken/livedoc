@@ -15,7 +15,7 @@ The canvas always works without signing in. You can land on [a new document](/ne
 
 ## Your per-browser id
 
-The first time you visit, LiveDoc's server issues a unique guest id and your browser keeps it in `localStorage`. Everything of yours on the server as a guest (documents you share or sync, folders, images) is owned by that id, which is how the app knows which content to show you when you come back. The editor sends it with each request; you never see or type it.
+The first time you visit, LiveDoc's server issues a unique guest id and your browser keeps it in `localStorage`, and in a cookie that only our server can read. The cookie is there because Safari, and every browser on an iPhone or iPad, clears `localStorage` after seven days of use without a visit: your browser then gets the same id back, and you still own what you shared or synced. Everything of yours on the server as a guest (documents you share or sync, folders, images) is owned by that id, which is how the app knows which content to show you when you come back. The editor sends it with each request; you never see or type it.
 
 Where sign-in is available, as on docs.nu, new documents you make as a guest start [offline](/help/privacy-and-security/offline-mode/), saved only in this browser, so nothing you try out is sent to our servers until you choose to. To share one, open **Share** and press **Sync Document**: it uploads under your guest id and the Share options appear. A document you create inside a folder or import from the Explorer goes to the server straight away, and on a self-hosted deployment without sign-in, new documents start on the server.
 
@@ -33,6 +33,8 @@ As a guest you still get the core of LiveDoc: saving, share links and real-time 
 ## What this means for your data
 
 Because your guest content is tied to a single browser, clearing that browser's storage, or using private browsing that discards it, deletes your documents in This Browser and means the app can no longer recognise you as the owner of the ones on the server. Those are still there, but nothing in a fresh browser can claim them back. Treat your guest documents as living in that browser.
+
+In Safari, and in every browser on an iPhone or iPad, documents in This Browser are also deleted after seven days of use without a visit. The ones you synced are not. See [Offline Mode](/help/privacy-and-security/offline-mode/).
 
 Share links are the exception: anyone holding one, including you in another browser, can still open that document with the link's role. They just won't be its owner there.
 

@@ -13,6 +13,8 @@ const { authClient } = vi.hoisted(() => ({
   },
 }));
 vi.mock('@/lib/auth-client', () => ({ authClient }));
+const findReturningGuest = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('@/lib/guest-identity', () => ({ findReturningGuest }));
 vi.mock('@/lib/auth-config', () => ({
   useAuthConfig: () => ({
     signIn: 'on',
@@ -57,6 +59,12 @@ afterEach(() => {
 });
 
 describe('AuthFlow', () => {
+  // docs/specs/014-identity/auth-and-guest-access.md "The guest cookie"
+  it('looks for the guest this browser was before, whose documents move on signing in', () => {
+    render(<AuthFlow kind="sign-in" />);
+    expect(findReturningGuest).toHaveBeenCalled();
+  });
+
   it('leaves a signed-in page in place of itself, never pushing it onto history', async () => {
     render(<AuthFlow kind="sign-in" />);
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });

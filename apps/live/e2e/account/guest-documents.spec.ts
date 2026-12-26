@@ -51,6 +51,73 @@ async function accountHeaders(context: BrowserContext): Promise<Record<string, s
   return { Authorization: `Bearer ${token}` };
 }
 
+async function makeServerDocument(page: Page, baseURL: string, name: string): Promise<string> {
+  const id = crypto.randomUUID();
+  const created = await page.request.post('/api/documents', {
+    headers: await guestHeaders(page, baseURL),
+    data: { id, name, tabs: [{ id: crypto.randomUUID(), name: 'Tab 1', elements: [] }] },
+  });
+  expect(created.status()).toBe(201);
+  return id;
+}
+
+// What WebKit leaves of a site after seven days of use without a visit: the cookies the server set, and nothing a
+// script wrote (docs/specs/006-document/offline-mode.md "What WebKit deletes"). Done from a page that runs no app, so
+// nothing is written back.
+async function forgetWhatScriptsWrote(page: Page) {
+  await page.goto('/icon.svg');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    for (const { name } of await indexedDB.databases()) if (name) indexedDB.deleteDatabase(name);
+  });
+}
+
+// docs/specs/014-identity/auth-and-guest-access.md "The guest cookie".
+test('a guest whose browser forgot them still owns what is on the server', async ({
+  page,
+  baseURL,
+  pageErrors,
+}) => {
+  await page.goto('/explorer/recent');
+  await makeServerDocument(page, baseURL!, 'Shared before Safari forgot');
+  const before = await guestHeaders(page, baseURL!);
+
+  await forgetWhatScriptsWrote(page);
+  await page.goto('/explorer/all');
+
+  await expect(
+    page.getByRole('link', { name: 'Shared before Safari forgot' }).first(),
+  ).toBeVisible();
+  expect((await guestHeaders(page, baseURL!))['X-Owner-Id']).toBe(before['X-Owner-Id']);
+  // Out of a script's reach.
+  expect(await page.evaluate(() => document.cookie)).not.toContain('livedoc.guest');
+  expectNoPageErrors(pageErrors);
+});
+
+test('a forgotten guest who signs in at once still brings their documents', async ({
+  page,
+  context,
+  browser,
+  baseURL,
+  pageErrors,
+}) => {
+  const email = await existingAccount(browser, baseURL!, 'Wren Hale');
+  await giveOwnClientAddress(context, baseURL!);
+  await page.goto('/explorer/recent');
+  await makeServerDocument(page, baseURL!, 'Brought along');
+
+  await forgetWhatScriptsWrote(page);
+  await signInThroughPage(page, context, baseURL!, email);
+
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('link', { name: 'Brought along' }).first()).toBeVisible();
+  // The guest ended with the move: their id comes back to nobody.
+  const names = (await context.cookies(`${baseURL}/api/guest-id`)).map((cookie) => cookie.name);
+  expect(names.filter((name) => name.endsWith('livedoc.guest'))).toEqual([]);
+  expectNoPageErrors(pageErrors);
+});
+
 test('a guest’s server document moves into the account they sign in to', async ({
   page,
   context,

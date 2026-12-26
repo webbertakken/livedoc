@@ -6,6 +6,7 @@ import { indexedDbBlobBytes, indexedDbBlobIndex } from '../blob-store/local-blob
 import { opfsBlobBytes } from '../blob-store/local-blob-opfs';
 import { localBlobStore, type LocalBlobBytes } from '../blob-store/local-blob-store';
 import { localBlobs, type LocalBlobs } from '../blob-store/local-blobs';
+import { askToKeepStorage } from '../browser-storage/ask-to-keep';
 import type { OfflineDocumentRecord } from './offline-store';
 
 /**
@@ -28,11 +29,6 @@ export async function offlineNamedBlobKeys(): Promise<Set<BlobKey>> {
   return new Set((await Promise.all(records.map(blobKeysOfRecord))).flat());
 }
 
-const persist = async (): Promise<boolean> => {
-  const storage = typeof navigator === 'undefined' ? undefined : navigator.storage;
-  return typeof storage?.persist === 'function' ? storage.persist() : false;
-};
-
 let blobs: LocalBlobs | null = null;
 
 /** The browser's own store. One a page: where its bytes go is learnt once. */
@@ -45,7 +41,7 @@ export function thisBrowserBlobs(): LocalBlobs {
       index: indexedDbBlobIndex(),
     }),
     named: offlineNamedBlobKeys,
-    persist,
+    persist: askToKeepStorage,
   });
   return blobs;
 }

@@ -20,6 +20,7 @@ import { useAppNavigation } from '@/hooks/navigation/useAppNavigation';
 import { authClient } from '@/lib/auth-client';
 import { useAuthConfig } from '@/lib/auth-config';
 import { authErrorCopy, googleReturnError } from '@/lib/auth-errors';
+import { findReturningGuest } from '@/lib/guest-identity';
 import { askForSignInCode } from '@/lib/sign-in-code-request';
 import {
   AuthCard,
@@ -83,6 +84,12 @@ export function AuthFlow({ kind }: { kind: AuthFlowKind }) {
   useEffect(() => {
     if (alreadySignedIn) router.replace(destination);
   }, [alreadySignedIn, router, destination]);
+
+  // A guest whose browser forgot them is found before they sign in, so their documents move into the account
+  // (docs/specs/014-identity/auth-and-guest-access.md "The guest cookie").
+  useEffect(() => {
+    void findReturningGuest();
+  }, []);
 
   // An error moves focus to itself, so a screen reader hears it and the keyboard starts there.
   useEffect(() => {

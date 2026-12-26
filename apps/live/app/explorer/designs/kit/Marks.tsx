@@ -17,7 +17,9 @@ import {
 } from '@/components/primitives/GeneratedPill';
 import { DriveNoticeMarker } from '@/components/drive/DriveNoticeMarker';
 import { DocumentSyncMark } from '@/components/drive/DocumentSyncMark';
+import { useThisBrowserDescription } from '@/hooks/ui/useDeletingBrowser';
 import { isInThisBrowser } from '@/lib/document-space';
+import { THIS_BROWSER_LABEL } from '@/lib/this-browser-words';
 import { isMirrorable } from '../../document-badges';
 import type { PaneDocument } from '../../views';
 
@@ -40,12 +42,12 @@ export function GeneratedMark({ words = false }: { words?: boolean }) {
 
 type Access = { icon: typeof ShareIcon; label: string; description: string };
 
-function accessOf(doc: PaneDocument): Access | null {
+function accessOf(doc: PaneDocument, thisBrowser: string): Access | null {
   if (isInThisBrowser(doc))
     return {
       icon: ThisBrowserIcon,
-      label: 'This Browser',
-      description: 'Saved in this browser only. It is not in the cloud.',
+      label: THIS_BROWSER_LABEL,
+      description: thisBrowser,
     };
   if (doc.shared || doc.shareCode)
     return { icon: ShareIcon, label: 'Shared', description: 'Anyone with the link can open it.' };
@@ -60,7 +62,7 @@ function accessOf(doc: PaneDocument): Access | null {
 
 /** Who else can open it, or that it lives only here: an icon named by its card. */
 export function AccessMark({ document: doc }: { document: PaneDocument }) {
-  const access = accessOf(doc);
+  const access = accessOf(doc, useThisBrowserDescription());
   if (!access) return null;
   const Icon = access.icon;
   return (

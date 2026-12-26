@@ -138,12 +138,17 @@ describe('sign-in at the front door', () => {
       body: JSON.stringify({ guestOwnerId: guest.ownerId }),
     });
     expect(unsigned.status).toBe(403);
+    // Only a move that succeeds ends the guest in this browser ("The guest cookie").
+    expect(unsigned.headers.get('Set-Cookie')).toBeNull();
     const moved = await call('/api/migrate', {
       method: 'POST',
       headers: bearer,
       body: JSON.stringify({ guestOwnerId: guest.ownerId, guestSignature: guest.ownerSig }),
     });
     expect(moved.status).toBe(200);
+    expect(moved.headers.get('Set-Cookie')).toMatch(
+      /^__Secure-livedoc\.guest=; Max-Age=0; Path=\/api\/guest-id;/,
+    );
     expect(await moved.json()).toMatchObject({ migrated: { folders: 1 } });
 
     const mine = await (
