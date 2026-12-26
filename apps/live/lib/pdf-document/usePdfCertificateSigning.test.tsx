@@ -457,7 +457,7 @@ describe('usePdfCertificateSigning', () => {
     });
   });
 
-  // signing.md "A trusted time stamp": ticked at first where the host names an authority; the authority not answering
+  // signing.md "A time stamp": ticked at first where the host names an authority; the authority not answering
   // leaves Sign (asked again, at the same place) and Sign without it (this computer's time).
   describe('a trusted time stamp', () => {
     const PLACE = { kind: 'box', page: 0, rect: [72, 72, 252, 126] } as const;

@@ -20,18 +20,13 @@ import type { PdfSignaturesRead } from './usePdfSignatures';
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
 const certifying = (permission: number): Signature =>
-  FileSignature.of(
-    {
-      encoding: 'ETSI.CAdES.detached',
-      time: '',
-      reason: '',
-      byteRange: [0, 10, 20, 30],
-      permission,
-    },
-    50,
-    null,
-    'intact',
-  );
+  FileSignature.of({
+    said: { encoding: 'ETSI.CAdES.detached', time: '', reason: '', permission },
+    signedBytes: 50,
+    fileBytes: 50,
+    signer: null,
+    check: 'intact',
+  });
 const ready = (signatures: readonly Signature[]) => ({ phase: 'ready' as const, signatures });
 const highlight = Mark.highlight({
   id: 'm1',

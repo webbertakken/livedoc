@@ -29,8 +29,8 @@ export type Certification = 'no-changes' | 'fields' | 'fields-and-marks';
 export const DOCUMENT_TIME_STAMP = 'ETSI.RFC3161';
 
 /**
- * A signature's trusted time stamp (signing.md "The signatures panel"): checked, with the time it gives and the authority
- * its certificate names; or one that can't be checked, whose time is not shown.
+ * A signature's time stamp (signing.md "The signatures panel"): its token checked, with the time it gives and whom the
+ * certificate it carries names, a claim nobody checked; or one that can't be checked, whose time is not shown.
  */
 export type SignatureTimeStamp =
   | { readonly checked: true; readonly time: number; readonly authority: string }
@@ -51,7 +51,7 @@ export type FileSignature = {
   /** Whom its certificate names; null where its bytes hold no certificate its signer names. */
   readonly signer: SignerCertificate | null;
   readonly check: SignatureCheck;
-  /** Its trusted time stamp; null where it carries none or was not checked yet. */
+  /** Its time stamp; null where it carries none or was not checked yet. */
   readonly timeStamp: SignatureTimeStamp | null;
   /** Whether a DSS in the file names it (signing.md "Which signature, and whether a DSS names it"). */
   readonly verificationInformation: boolean;
@@ -59,15 +59,19 @@ export type FileSignature = {
   readonly field: string | null;
 };
 
-/** A signature as the reader hands it over: the file's own words and numbers, unchecked. */
-export type SignatureRead = {
+/** What a signature's dictionary says of it: the file's own words and numbers, unchecked. */
+export type SignatureSaid = {
   readonly encoding: string;
   readonly time: string;
   readonly reason: string;
-  /** The byte range: a start and a length, twice. */
-  readonly byteRange: readonly number[];
   /** The standard's number for what a certifying signature allows: 1, 2 or 3; anything else certifies nothing. */
   readonly permission: number;
+};
+
+/** A signature as the reader hands it over. Its byte range is a claim: signature-coverage.ts says what it covers. */
+export type SignatureRead = SignatureSaid & {
+  /** The byte range: a start and a length, twice. */
+  readonly byteRange: readonly number[];
 };
 
 const CERTIFICATIONS: Readonly<Record<number, Certification>> = {
@@ -75,25 +79,6 @@ const CERTIFICATIONS: Readonly<Record<number, Certification>> = {
   2: 'fields',
   3: 'fields-and-marks',
 };
-
-/**
- * A byte range's runs, or null: the range is two runs, the first from the file's start, the second after it, both
- * inside the file. Between them sits the signature itself.
- */
-export function byteRangeRuns(
-  range: readonly number[],
-  fileBytes: number,
-): { readonly first: number; readonly second: number; readonly last: number } | null {
-  if (range.length !== 4 || !range.every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
-  const [start, first, second, last] = range as unknown as [number, number, number, number];
-  if (start !== 0 || first === 0 || second < first || second + last > fileBytes) return null;
-  return { first, second, last };
-}
-
-function signedBytesOf(range: readonly number[], fileBytes: number): number | null {
-  const runs = byteRangeRuns(range, fileBytes);
-  return runs ? runs.second + runs.last : null;
-}
 
 /**
  * The file's certification (signing.md "Certified files"): its first certificate signature's, where that one
@@ -111,35 +96,42 @@ export function fileCertification(signatures: readonly FileSignature[]): Certifi
   return first?.certifies ?? null;
 }
 
+/** What is known of a signature once its coverage was read and it was checked. */
+export type FileSignatureRead = {
+  readonly said: SignatureSaid;
+  /** How many bytes the file had when it was signed, as its coverage says; null where it covers more or less. */
+  readonly signedBytes: number | null;
+  readonly fileBytes: number;
+  readonly signer: SignerCertificate | null;
+  readonly check: SignatureCheck;
+  readonly timeStamp?: SignatureTimeStamp | null;
+  readonly verificationInformation?: boolean;
+  readonly field?: string | null;
+};
+
 export const FileSignature = {
-  /** The signature a file of `fileBytes` bytes holds, with whom its certificate names and what its check found. */
-  of: (
-    read: SignatureRead,
-    fileBytes: number,
-    signer: SignerCertificate | null,
-    check: SignatureCheck,
-    timeStamp: SignatureTimeStamp | null = null,
+  /** The signature a file holds, with whom its certificate names and what its check found. */
+  of: ({
+    said,
+    signedBytes,
+    fileBytes,
+    signer,
+    check,
+    timeStamp = null,
     verificationInformation = false,
-    field: string | null = null,
-  ): FileSignature => {
-    const signedBytes = signedBytesOf(read.byteRange, fileBytes);
-    return {
-      encoding: read.encoding.slice(0, PDF_NAME_MAX_CHARS),
-      time: read.time.slice(0, PDF_NAME_MAX_CHARS),
-      reason: read.reason.slice(0, PDF_PROPERTY_MAX_CHARS),
-      covers:
-        signedBytes === null
-          ? 'unknown'
-          : signedBytes === fileBytes
-            ? 'whole-file'
-            : 'earlier-state',
-      signedBytes,
-      certifies: CERTIFICATIONS[read.permission] ?? null,
-      signer,
-      check,
-      timeStamp,
-      verificationInformation,
-      field,
-    };
-  },
+    field = null,
+  }: FileSignatureRead): FileSignature => ({
+    encoding: said.encoding.slice(0, PDF_NAME_MAX_CHARS),
+    time: said.time.slice(0, PDF_NAME_MAX_CHARS),
+    reason: said.reason.slice(0, PDF_PROPERTY_MAX_CHARS),
+    covers:
+      signedBytes === null ? 'unknown' : signedBytes === fileBytes ? 'whole-file' : 'earlier-state',
+    signedBytes,
+    certifies: CERTIFICATIONS[said.permission] ?? null,
+    signer,
+    check,
+    timeStamp,
+    verificationInformation,
+    field,
+  }),
 } as const;
