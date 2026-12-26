@@ -102,7 +102,10 @@ describe('handleTokens — list / create / revoke', () => {
     expect(out.token).toBe('livedoc_abc');
     expect(out.id).toBe('tok_1');
     // The route mints for the CALLER, under the name they gave.
-    expect(db.mintApiToken).toHaveBeenCalledWith({}, { ownerId: 'user_1', name: 'CI' });
+    expect(db.mintApiToken).toHaveBeenCalledWith(
+      {},
+      { ownerId: 'user_1', name: 'CI', madeBy: 'person' },
+    );
   });
 
   // A body cut short is no body (docs/specs/015-api/api.md "Request bodies"): nothing is minted.
@@ -200,7 +203,10 @@ describe('POST /api/tokens — the name the caller asks for', () => {
     // 500 on the JSON parse.
     const res = await handleTokens(makeCtx('POST', '/api/tokens'));
     expect(res.status).toBe(201);
-    expect(db.mintApiToken).toHaveBeenCalledWith({}, { ownerId: 'user_1', name: null });
+    expect(db.mintApiToken).toHaveBeenCalledWith(
+      {},
+      { ownerId: 'user_1', name: null, madeBy: 'person' },
+    );
     expect(await res.json()).toMatchObject({ name: null });
   });
 
@@ -214,15 +220,24 @@ describe('POST /api/tokens — the name the caller asks for', () => {
 
   it('trims the name, and treats a whitespace-only one as unnamed', async () => {
     await handleTokens(makeCtx('POST', '/api/tokens', { body: { name: '  CI  ' } }));
-    expect(db.mintApiToken).toHaveBeenCalledWith({}, { ownerId: 'user_1', name: 'CI' });
+    expect(db.mintApiToken).toHaveBeenCalledWith(
+      {},
+      { ownerId: 'user_1', name: 'CI', madeBy: 'person' },
+    );
     db.mintApiToken.mockClear();
     await handleTokens(makeCtx('POST', '/api/tokens', { body: { name: '   ' } }));
-    expect(db.mintApiToken).toHaveBeenCalledWith({}, { ownerId: 'user_1', name: null });
+    expect(db.mintApiToken).toHaveBeenCalledWith(
+      {},
+      { ownerId: 'user_1', name: null, madeBy: 'person' },
+    );
   });
 
   it('ignores a name that isn’t a string', async () => {
     await handleTokens(makeCtx('POST', '/api/tokens', { body: { name: 42 } }));
-    expect(db.mintApiToken).toHaveBeenCalledWith({}, { ownerId: 'user_1', name: null });
+    expect(db.mintApiToken).toHaveBeenCalledWith(
+      {},
+      { ownerId: 'user_1', name: null, madeBy: 'person' },
+    );
   });
 
   it('gives the feed a readable label for an unnamed token', async () => {

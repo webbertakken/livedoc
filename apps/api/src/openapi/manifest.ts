@@ -553,7 +553,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      'Move a document to the Trash, restorable for 30 days. With permanent=true, delete it for good. 410 when it is already in the Trash (without permanent).',
+      'Move a document to the Trash, restorable for 30 days. With permanent=true, delete it for good, which an approved connection may not. 410 when it is already in the Trash (without permanent).',
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [

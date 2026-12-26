@@ -139,6 +139,10 @@ The bullets above are the document scope. A **workspace** session is confined di
   billing), the account itself, and the AI assistant (the person's agent sits beside the frame).
 - **Never more than the token.** Each request is capped by the minting token's level and by the person's own access
   now, as in the document scope: a view token gives a frame that browses and reads.
+- **Never a document for good, when a connection opened it.** A frame whose token an approval made
+  ([What a connection may delete](../015-api/public-api-and-tokens.md#what-a-connection-may-delete)) moves documents to
+  the Trash and restores them. Deleting one for good and Empty Trash are refused, and the frame says to open the Trash
+  in LiveDoc itself.
 
 ## What renders
 
@@ -267,8 +271,9 @@ What a workbench does to fit this contract (its own documentation holds the deta
   `WORKBENCH_SESSION_TTL_MS`; renewal mints a new ticket with the token, so the ceiling is the token's own life, and
   revoking the token ends every session it opened.
 - **A workspace session is the Explorer's powers, intersected with the token's.** A route the minting token could
-  not call, the session cannot call either; the account routes stay closed to both. So the workspace scope widens
-  what one frame reaches, never what the token reaches, and it is only ever reached through its own approval
+  not call, the session cannot call either; the account routes stay closed to both. One thing is the frame's own: the
+  deletes its approval names, a folder's among them, which a connection's token may not make by itself. So the workspace scope
+  widens what one frame reaches, never what the token reaches, and it is only ever reached through its own approval
   ([Pairing](#pairing)).
 - Sessions are stored hashed; the api logs their id prefix, never the secret.
 

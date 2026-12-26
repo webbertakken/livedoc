@@ -3,6 +3,7 @@
 
 import { AddressError, VerbRefusal } from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
+import { CONNECTION_CANNOT_DELETE } from '@livedoc/api-schema';
 import { CliError, type CliFailure } from './cli-error';
 import { EXIT, exitCodeForStatus } from './exit-codes';
 
@@ -39,6 +40,14 @@ function apiFailure(err: ApiError, host: string): CliFailure {
   const code = err.code ?? `http_${err.status}`;
   const { message, text } = bodyOf(err.body);
   const lines = text ? { lines: text.split('\n') } : {};
+  // The same words end a sync's line about the folder it could not delete, where no hint is printed.
+  if (code === CONNECTION_CANNOT_DELETE)
+    return {
+      exit,
+      code,
+      message: `a sign-in approved in the browser may not delete this; delete it on ${host}, or use a token made in Settings › API Tokens`,
+      hint: 'livedoc auth login --with-token',
+    };
   switch (exit) {
     case EXIT.auth:
       return {

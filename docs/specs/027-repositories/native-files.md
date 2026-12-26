@@ -555,7 +555,9 @@ know the default branch`, in their place).
   `+ <path>  "<name>" · written again: changed in LiveDoc since · rev <a>→<b>`.
 - **A folder goes** when every covered document in it and below it went to the Trash in this sync, no folder is left
   below it, and no file is left in its directory: `- <dir>/  folder "<name>" · its documents deleted here`. Its
-  contents, if any, move up as deleting a folder moves them.
+  contents, if any, move up as deleting a folder moves them. A browser sign-in may not delete a folder
+  ([What a connection may delete](../015-api/public-api-and-tokens.md#what-a-connection-may-delete)): the folder stays,
+  empty, and the line says so: `? <dir>/: folder not deleted: <words>`.
 - **Gone whole** means no file is left under `dir` but those a link generates (`INDEX.md`, outlines, records): no
   recorded native file, no tracked mirror file, no other file. The pass then acts on nothing, INDEX.md included, and
   says

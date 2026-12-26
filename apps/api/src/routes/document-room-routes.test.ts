@@ -320,6 +320,7 @@ describe('POST room-ticket', () => {
           origin: 'https://w.example',
           level: 'view',
           expiresAt: 1,
+          connection: false,
         },
       }),
     );

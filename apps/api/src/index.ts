@@ -64,6 +64,7 @@ import { failedRequestResponse } from './request-failure';
 import { withReadRetry } from './safe-read-retry';
 import { underDatabaseUse, withDatabaseUse, type DatabaseUse } from './read-limit/database-use';
 import { tellOfOverload } from './read-limit/overloaded';
+import { connectionDeleteRefusal } from './auth/connection-deletes';
 import { withReadLimit } from './read-limit/read-limit';
 import { deleteOldDocumentOpens } from './db/document-opens';
 import { clientIp, clientNetwork, clientRateKey } from './client-ip';
@@ -191,7 +192,7 @@ async function routeApiRequest(
   // via the hashed-token lookup, so a token request flows through the same ownership and gate checks as a
   // signed-in one. A bearer that carries the prefix claims to be a token even when it is cut short or mistyped
   // (a copy-paste slip): unknown, revoked or expired, it is refused here (§3.3).
-  let tokenAuth: { ownerId: string; tokenId: string; readOnly: boolean } | null = null;
+  let tokenAuth: Awaited<ReturnType<typeof resolveApiToken>> = null;
   if (bearer?.startsWith(API_TOKEN_PREFIX)) {
     tokenAuth = isApiTokenFormat(bearer) ? await resolveApiToken(env, bearer) : null;
     if (!tokenAuth) {
@@ -324,6 +325,15 @@ async function routeApiRequest(
   if (tokenAuth?.readOnly && isWrite && !isSelfRevoke && !isWorkbenchAsk) {
     return forbidden('read_only_token');
   }
+  // A client that somebody approved deletes what the approval says, and never a document for good
+  // (docs/specs/015-api/public-api-and-tokens.md §3.4).
+  const connection = tokenAuth?.connection
+    ? ({ via: 'key', tokenId: tokenAuth.tokenId } as const)
+    : workbench?.connection
+      ? ({ via: 'frame', tokenId: workbench.tokenId } as const)
+      : null;
+  const deleteRefusal = connection && connectionDeleteRefusal(connection, request, url);
+  if (deleteRefusal) return deleteRefusal;
   // One read is a credential, not content: the share-link list carries every
   // code (edit links included), so a read-only token that could list it could
   // promote itself to edit by opening a link.

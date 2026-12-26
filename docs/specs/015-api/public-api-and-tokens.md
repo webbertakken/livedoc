@@ -202,6 +202,29 @@ scopes system.
 - A test walks every published route with a read-only token, so a new route or method is held without a test of its
   own.
 
+<a id="what-a-connection-may-delete"></a>**What a connection may delete.**
+
+A **connection** is a client that somebody approved in the browser: an AI tool, or the CLI after `auth login`.
+Its approval mints a token as Settings does, and anybody can register a client, so its token does less.
+
+- The token remembers who made it: `api_tokens.connection` is 0 for one its owner made by hand in Settings, else 1.
+- Only `POST /api/tokens`, which takes a signed-in session, makes the first kind.
+- A token whose maker nobody says is a connection's, so a new way to mint one is held to less, never to more.
+- A connection never deletes a document for good: not past the Trash, not out of it, and not by taking it offline.
+- It may delete a document (which moves to the Trash) and what a document holds: a tab, a comment, a sheet, a card and
+  its comments, a form's link, a spreadsheet's link, and its own presence.
+- It may revoke its own token.
+- Every other delete, a folder's included, is refused with `403 connection_cannot_delete`, at the choke point that
+  refuses a read-only token.
+- One module names what it may delete (`apps/api/src/auth/connection-deletes.ts`), and a delete not named there is
+  refused, so a new route stays closed to connections until somebody allows it.
+- A test walks every published delete with such a token (`apps/api/src/openapi/connection-deletes.test.ts`).
+- The CLI is a public client: its id and its loopback address are anybody's to use, so the api cannot tell it from
+  another program on the same machine, and its sign-in is a connection like the others ([CLI](cli.md#authentication)).
+- A token made by hand has no such limit.
+- A workbench frame that a connection opened never deletes a document for good either; the rest of what it may do is
+  what its owner approved for the frame ([Workbench embeds](../013-workspace/workbench-embeds.md)).
+
 **A caller that may only read is told no share code.**
 
 A share code works for whoever holds it, with no token beside it.
