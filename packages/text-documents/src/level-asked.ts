@@ -7,7 +7,13 @@
 // state, the threads, bodies and media before against after.
 import * as Y from 'yjs';
 import { MAX_IMAGE_BYTES } from '@livedoc/api-schema';
-import { ownThreadChange, ownThreadStart, touchedRoots } from '@livedoc/live-updates';
+import {
+  ownThreadChange,
+  ownThreadStart,
+  ThreadPlaces,
+  touchedRoots,
+  type CommentThreadsRoot,
+} from '@livedoc/live-updates';
 import {
   LiveThreads,
   TEXT_DOCUMENT_THREADS_MAX,
@@ -23,7 +29,19 @@ import {
 import { liveTabIds } from './live/live-tabs';
 import { liveStoryIds, STORY_PREFIX } from './live/live-stories';
 import { liveMediaOf } from './live/live-read';
-import { FOOTNOTE, INSERTION_MARK, MEDIA_MAP, PICTURE } from './live/live-names';
+import { LiveShape } from './live/live-shape';
+import { leavesTheirs } from './live/live-suggestions-theirs';
+import {
+  DELETION_MARK,
+  FOOTNOTE,
+  INSERTION_MARK,
+  MEDIA_MAP,
+  PARAGRAPH,
+  PARAGRAPH_FORMAT_CHANGE,
+  PICTURE,
+  TABLE,
+  TABLE_PARTS,
+} from './live/live-names';
 import { TextDocumentState } from './text-document-state';
 
 /** The least level an update needs, or that it stands on changes the stored state lacks and cannot be judged. */
@@ -58,6 +76,8 @@ export function textDocumentLevelAsked(
 ): TextDocumentLevelAsked {
   const doc = TextDocumentState.loadStanding(stored);
   const before = new Map(LiveThreads.read(doc).map((t) => [t.id, t]));
+  const threads: CommentThreadsRoot = doc.getMap(THREADS_MAP);
+  const places = ThreadPlaces.of(threads);
   const bodies = new Set(liveTabIds(doc).map(tabFragmentName)).add(BODY_FRAGMENT);
   const touched = touchedRoots(doc, update);
   if (touched === 'unreadable') return 'unreadable';
@@ -68,10 +88,16 @@ export function textDocumentLevelAsked(
     return 'edit';
   if (adderKey === null) return 'edit';
   if (touched.has(MEDIA_MAP) && !ownMedia(stored, update, doc, bodies, adderKey)) return 'edit';
-  if (touched.has(THREADS_MAP) && !ownThreads(before, LiveThreads.read(doc), adderKey))
+  if (
+    touched.has(THREADS_MAP) &&
+    !(
+      ThreadPlaces.kept(places, threads, adderKey) &&
+      ownThreads(before, LiveThreads.read(doc), adderKey)
+    )
+  )
     return 'edit';
   const writing = [...touched].filter((root) => bodies.has(root));
-  if (writing.length > 0 && !ownSuggestions(stored, doc, writing, adderKey)) return 'edit';
+  if (writing.length > 0 && !ownSuggestions(stored, update, doc, writing, adderKey)) return 'edit';
   return 'participate';
 }
 
@@ -94,53 +120,99 @@ function ownThreads(
 
 /**
  * Whether the writing changed only by the sender's own suggestions (review.md "How a suggestion is kept"): each touched
- * body reads the same with the sender's suggestions rejected before and after, their marks are well formed, and the
- * document holds no more suggestions than it may.
+ * body holds nothing new that is not on the list of what the writing may hold, leaves what is not theirs where it was,
+ * and reads the same before and after once their suggestions are rejected as Reject does it; and the document holds no
+ * more suggestions than it may, none of theirs under the id of somebody else's. Last, since rejecting changes `after`.
  */
 function ownSuggestions(
   stored: readonly Uint8Array[],
+  update: Uint8Array,
   after: ReturnType<typeof TextDocumentState.load>,
   roots: readonly string[],
   adderKey: string,
 ): boolean {
   const before = TextDocumentState.loadStanding(stored);
   const known = new Set(liveStoryIds(before).map((id) => `${STORY_PREFIX}${id}`));
+  const isNewNote = (root: string) => root.startsWith(STORY_PREFIX) && !known.has(root);
+  const writers = new Set(Y.decodeUpdate(update).structs.map((struct) => struct.id.client));
   for (const root of roots) {
+    const was = before.getXmlFragment(root);
     const now = after.getXmlFragment(root);
     if (!LiveSuggestions.ownMarksWellFormed(now, adderKey)) return false;
+    if (bringsFaults(was, now)) return false;
+    if (!leavesTheirs(was, now, adderKey, writers)) return false;
     // A note new in the update, named only by the sender's own suggested footnotes, is theirs whole: what is left with
     // their suggestions rejected is its empty paragraphs (review.md "Headers, footers and notes").
-    if (root.startsWith(STORY_PREFIX) && !known.has(root)) {
-      if (!ownNewNote(after, root.slice(STORY_PREFIX.length), now, adderKey)) return false;
-      continue;
-    }
-    if (
-      LiveSuggestions.ownRejected(before.getXmlFragment(root), adderKey) !==
-      LiveSuggestions.ownRejected(now, adderKey)
-    )
+    if (isNewNote(root) && !ownNewNote(after, root.slice(STORY_PREFIX.length), now, adderKey))
       return false;
   }
+  if (!ownIds(after, adderKey)) return false;
   const count = LiveSuggestions.count(after);
-  return count <= TEXT_DOCUMENT_SUGGESTIONS_MAX || count <= LiveSuggestions.count(before);
+  if (count > TEXT_DOCUMENT_SUGGESTIONS_MAX && count > LiveSuggestions.count(before)) return false;
+  return roots.every((root) => {
+    if (isNewNote(root)) return true;
+    const [was, now] = [before.getXmlFragment(root), after.getXmlFragment(root)];
+    LiveSuggestions.rejectOwn(was, adderKey);
+    LiveSuggestions.rejectOwn(now, adderKey);
+    return LiveSuggestions.reading(was) === LiveSuggestions.reading(now);
+  });
+}
+
+/** Whether a writing holds something not on the list of what it may hold that it did not hold before. */
+function bringsFaults(before: Y.XmlFragment, after: Y.XmlFragment): boolean {
+  const now = LiveShape.faults(after);
+  if (now.length === 0) return false;
+  const held = new Set(LiveShape.faults(before));
+  return now.some((fault) => !held.has(fault));
+}
+
+/** Whether no suggestion's id is carried by the sender's marks and by somebody else's. */
+function ownIds(doc: Y.Doc, adderKey: string): boolean {
+  const own = new Set<string>();
+  const others = new Set<string>();
+  for (const { id, author } of LiveSuggestions.marks(doc))
+    (author.key === adderKey ? own : others).add(id);
+  return [...own].every((id) => !others.has(id));
 }
 
 /**
- * The empty writing: what a new note may leave once its author's suggestions are rejected. Made on first use, never as
- * the module loads: a Y.Doc draws a random client id, which a Worker refuses in its global scope.
+ * Whether what a new note leaves once its author's suggestions are rejected holds no words and nobody's suggestion:
+ * nothing, or one empty paragraph, whatever its look (a note's own size, page-layout.md "Footnotes").
  */
-let emptyNote: readonly string[] | null = null;
-function emptyNoteWritings(): readonly string[] {
-  if (emptyNote) return emptyNote;
-  const doc = new Y.Doc();
-  const fragment = doc.getXmlFragment('note');
-  const paragraph = new Y.XmlElement('paragraph');
-  paragraph.insert(0, [new Y.XmlText()]);
-  fragment.insert(0, [paragraph]);
-  emptyNote = [
-    LiveSuggestions.ownRejected(doc.getXmlFragment('none'), ''),
-    LiveSuggestions.ownRejected(fragment, ''),
-  ];
-  return emptyNote;
+function isEmptyNote(reading: string): boolean {
+  const blocks = JSON.parse(reading) as readonly {
+    element?: string;
+    attributes?: object;
+    children?: unknown[];
+  }[];
+  return blocks.every(
+    ({ element, attributes, children }, index) =>
+      index === 0 &&
+      element === PARAGRAPH &&
+      children?.length === 0 &&
+      ![INSERTION_MARK, DELETION_MARK, PARAGRAPH_FORMAT_CHANGE].some(
+        (mark) => mark in (attributes ?? {}),
+      ),
+  );
+}
+
+/** What is written in plainly where one's own suggestion put it in: a table, its rows and its cells. */
+const WRITTEN_IN_PLAINLY = new Set<string>([TABLE, ...TABLE_PARTS]);
+
+/**
+ * Whether an object in the line is the sender's own suggestion: by its own mark, or, where it carries none, as part of
+ * their own suggested table, row or cell round it (review.md "Inside a suggested block", "Rows and columns").
+ */
+function ownObject(object: Y.XmlElement, adderKey: string): boolean {
+  const mark = object.getAttribute(INSERTION_MARK) as unknown;
+  if (mark !== undefined) return LiveSuggestions.isOwnMark(mark, adderKey);
+  for (let around = object.parent; around instanceof Y.XmlElement; around = around.parent)
+    if (
+      WRITTEN_IN_PLAINLY.has(around.nodeName) &&
+      LiveSuggestions.isOwnMark(around.getAttribute(INSERTION_MARK) as unknown, adderKey)
+    )
+      return true;
+  return false;
 }
 
 /** Whether a note new in the update is named only by the sender's own suggested footnotes and holds only theirs. */
@@ -158,14 +230,8 @@ function ownNewNote(doc: Y.Doc, story: string, note: Y.XmlFragment, adderKey: st
           ),
       ] as Y.XmlElement[],
   );
-  if (marks.length === 0) return false;
-  if (
-    !marks.every((m) =>
-      LiveSuggestions.isOwnMark(m.getAttribute(INSERTION_MARK) as unknown, adderKey),
-    )
-  )
-    return false;
-  return emptyNoteWritings().includes(LiveSuggestions.ownRejected(note, adderKey));
+  if (marks.length === 0 || !marks.every((m) => ownObject(m, adderKey))) return false;
+  return isEmptyNote(LiveSuggestions.ownRejected(note, adderKey));
 }
 
 /** The media keys the pictures of the sender's own suggested insertion name, in the bodies. */
@@ -176,9 +242,8 @@ function ownPictureMedia(doc: Y.Doc, bodies: ReadonlySet<string>, adderKey: stri
       .getXmlFragment(root)
       .createTreeWalker((n) => n instanceof Y.XmlElement && n.nodeName === PICTURE)) {
       const picture = node as Y.XmlElement;
-      const insertion = picture.getAttribute(INSERTION_MARK) as unknown;
       const key = picture.getAttribute('media') as unknown;
-      if (LiveSuggestions.isOwnMark(insertion, adderKey) && typeof key === 'string') keys.add(key);
+      if (ownObject(picture, adderKey) && typeof key === 'string') keys.add(key);
     }
   return keys;
 }

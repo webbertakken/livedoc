@@ -33,7 +33,7 @@ const branchesOf = (els: Element[]) =>
 
 describe('planMindGrowth: a round map keeps its branches where they stand', () => {
   // Thirteen branches in two ranks, some flowers held to the plan for the next direction as they were placed.
-  const ranked = lay(bigMap(13, 7, 5));
+  const ranked = lay(bigMap(13, 3, 3));
   const small = lay(bigMap(6, 3, 3));
 
   it('keeps every node where it stands when Tab grows a new branch from the root', () => {

@@ -3,7 +3,7 @@
 // workspace to whoever presents it. So "who gets to see it" is a security
 // rule, and it gets a suite of its own rather than living inside one route's.
 import { describe, expect, it } from 'vitest';
-import { redactDocumentForReader, redactDocumentForScope } from './redact-document';
+import { redactDocumentForReader } from './redact-document';
 import type { RouteContext, WorkbenchContext } from './routes/context';
 import type { DocumentDTO } from './types';
 
@@ -17,20 +17,26 @@ const liveDoc = {
   shareCode: 'EDITCODE',
 } as DocumentDTO;
 
+const EDITOR = { role: 'edit', tabScope: null } as const;
+const VIEWER = { role: 'view', tabScope: null } as const;
+
 const by = (caller: string | null, told: Partial<RouteContext> = {}) => ({
   resolveOwner: () => caller,
   ...told,
 });
 
-describe('redactDocumentForReader', () => {
+const redacted = (caller: string | null, told: Partial<RouteContext> = {}) =>
+  redactDocumentForReader(liveDoc, by(caller, told), EDITOR);
+
+describe("the owner's credentials", () => {
   it('hands the owner their own id back untouched', () => {
     // Same object, not a copy: the owner path is the hot one (every editor
     // load) and there is nothing to rewrite.
-    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER))).toBe(liveDoc);
+    expect(redacted(GUEST_OWNER)).toBe(liveDoc);
   });
 
   it('blanks it for a share-link visitor', () => {
-    const out = redactDocumentForReader(liveDoc, by('some-other-guest'));
+    const out = redacted('some-other-guest');
     expect(out.ownerId).toBe('');
     // Everything else survives — the visitor still needs the document.
     expect(out.id).toBe('d1');
@@ -40,32 +46,32 @@ describe('redactDocumentForReader', () => {
   // The primary share code is the document's OLDEST link, of any role. Handing
   // it to a view-link visitor handed them an edit link.
   it('withholds the primary share code from a share-link visitor', () => {
-    expect(redactDocumentForReader(liveDoc, by('some-other-guest')).shareCode).toBeNull();
-    expect(redactDocumentForReader(liveDoc, by(null)).shareCode).toBeNull();
+    expect(redacted('some-other-guest').shareCode).toBeNull();
+    expect(redacted(null).shareCode).toBeNull();
   });
 
   it('hands the owner their primary share code', () => {
-    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER)).shareCode).toBe('EDITCODE');
+    expect(redacted(GUEST_OWNER).shareCode).toBe('EDITCODE');
   });
 
   it('withholds it from a caller of the owner that may only read', () => {
     const token = { id: 'tok-1', readOnly: true };
     const workbench = { level: 'view' } as WorkbenchContext;
     for (const told of [{ token }, { workbench }]) {
-      const out = redactDocumentForReader(liveDoc, by(GUEST_OWNER, told));
+      const out = redacted(GUEST_OWNER, told);
       expect(out.shareCode).toBeNull();
       expect(out.ownerId).toBe(GUEST_OWNER);
     }
     const full = { token: { id: 'tok-1', readOnly: false } };
-    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER, full)).shareCode).toBe('EDITCODE');
+    expect(redacted(GUEST_OWNER, full).shareCode).toBe('EDITCODE');
   });
 
   it('blanks it for an unidentified caller', () => {
-    expect(redactDocumentForReader(liveDoc, by(null)).ownerId).toBe('');
+    expect(redacted(null).ownerId).toBe('');
   });
 
   it('never mutates the row it was handed', () => {
-    redactDocumentForReader(liveDoc, by(null));
+    redacted(null);
     expect(liveDoc.ownerId).toBe(GUEST_OWNER);
   });
 
@@ -74,20 +80,20 @@ describe('redactDocumentForReader', () => {
     // read as "this caller is the owner" for a caller with no identity, which
     // a bare `caller === ownerId` would.
     const blanked = { ...liveDoc, ownerId: '' } as DocumentDTO;
-    expect(redactDocumentForReader(blanked, by('')).ownerId).toBe('');
-    expect(redactDocumentForReader(blanked, by(null)).ownerId).toBe('');
+    expect(redactDocumentForReader(blanked, by(''), EDITOR).ownerId).toBe('');
+    expect(redactDocumentForReader(blanked, by(null), EDITOR).ownerId).toBe('');
   });
 
   it('blanks a string that is merely similar', () => {
-    expect(redactDocumentForReader(liveDoc, by(`${GUEST_OWNER} `)).ownerId).toBe('');
-    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER.toUpperCase())).ownerId).toBe('');
+    expect(redacted(`${GUEST_OWNER} `).ownerId).toBe('');
+    expect(redacted(GUEST_OWNER.toUpperCase()).ownerId).toBe('');
   });
 });
 
 // docs/specs/013-workspace/tab-scoped-share-links.md. A scoped visitor's copy of the document keeps every
 // tab in place, so the bar can draw a "Not shared" pill for it, but nothing about a
 // tab outside their scope beyond its id and position.
-describe('redactDocumentForScope', () => {
+describe('a link to one tab', () => {
   const tabs = [
     {
       id: 't1',
@@ -101,9 +107,11 @@ describe('redactDocumentForScope', () => {
     { id: 't2', documentId: 'd1', name: 'Roadmap', orderIndex: 1, updatedAt: 6 },
   ];
   const full = { ...liveDoc, tabs, presentation: '{"slides":[]}' } as DocumentDTO;
+  const scoped = (document: DocumentDTO, tabScope: string | null) =>
+    redactDocumentForReader(document, by(GUEST_OWNER), { role: 'edit', tabScope });
 
   it('marks every tab outside the scope out of scope, keeping only id and position', () => {
-    const out = redactDocumentForScope(full, 't2');
+    const out = scoped(full, 't2');
     expect(out.tabs[0]).toEqual({
       id: 't1',
       documentId: 'd1',
@@ -115,15 +123,15 @@ describe('redactDocumentForScope', () => {
   });
 
   it('leaves the scoped tab as it is', () => {
-    expect(redactDocumentForScope(full, 't2').tabs[1]).toEqual(tabs[1]);
+    expect(scoped(full, 't2').tabs[1]).toEqual(tabs[1]);
   });
 
   it('drops the slide deck, which spans tabs', () => {
-    expect(redactDocumentForScope(full, 't2').presentation).toBeNull();
+    expect(scoped(full, 't2').presentation).toBeNull();
   });
 
   it('hands an unscoped reader the document untouched', () => {
-    expect(redactDocumentForScope(full, null)).toBe(full);
+    expect(scoped(full, null)).toBe(full);
   });
 
   // docs/specs/013-workspace/tab-scoped-share-links.md "Drawing tabs".
@@ -144,7 +152,7 @@ describe('redactDocumentForScope', () => {
       updatedAt: 8,
       drawingOf: 't1',
     };
-    const out = redactDocumentForScope({ ...full, tabs: [...tabs, mine, theirs] }, 't2');
+    const out = scoped({ ...full, tabs: [...tabs, mine, theirs] }, 't2');
     expect(out.tabs[2]).toEqual(mine);
     expect(out.tabs[3]).toEqual({
       id: 'd3',
@@ -155,5 +163,26 @@ describe('redactDocumentForScope', () => {
       outOfScope: true,
       drawingOf: 't1',
     });
+  });
+});
+
+// docs/specs/012-collaboration/presentation-mode.md "Who receives the notes".
+describe('the slide deck', () => {
+  const slide = { id: 's1', tabId: 't1', elementIds: ['e1'] };
+  const deck = JSON.stringify({ decks: [{ slides: [{ ...slide, notes: 'Say it slowly' }] }] });
+  const withDeck = { ...liveDoc, presentation: deck };
+
+  it.each(['view', 'participate'] as const)('keeps its notes from a %s link', (role) => {
+    const out = redactDocumentForReader(withDeck, by('visitor'), { role, tabScope: null });
+    expect(JSON.parse(out.presentation!)).toEqual({ decks: [{ slides: [slide] }] });
+  });
+
+  it('hands an Editor the stored deck byte for byte', () => {
+    expect(redactDocumentForReader(withDeck, by('visitor'), EDITOR).presentation).toBe(deck);
+  });
+
+  it('withholds one it cannot read from who may not edit', () => {
+    const odd = { ...liveDoc, presentation: '{"slides":[{"notes":"Say it slowly"}]}' };
+    expect(redactDocumentForReader(odd, by('visitor'), VIEWER).presentation).toBeNull();
   });
 });

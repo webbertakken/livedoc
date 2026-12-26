@@ -251,6 +251,8 @@ export function clipboardSerializer(read: () => ClipboardHtmlContext): DOMSerial
     // A table of contents reads as its entries elsewhere (links-and-navigation.md "Table of contents").
     table_of_contents: () => ['div', 0],
     kept_inline: () => omitted('span'),
+    undrawn_block: () => omitted('div'),
+    undrawn_inline: () => omitted('span'),
     // A bookmark is a place in this document alone (links-and-navigation.md "Bookmarks").
     bookmark: () => omitted('span'),
     // A table as other editors read one: its columns' widths, its cells' spans and formatting.

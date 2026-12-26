@@ -144,7 +144,10 @@ describe('the card functions outside the editor', () => {
   });
 
   it('read #REF! for a document that is not there', async () => {
-    await nameCards('gone1');
+    // Named while it was there, and deleted for good since.
+    kit.sql.sql.exec(
+      "UPDATE workbook SET settings = json_set(settings, '$.cardsDocument', 'gone1') WHERE document_id = 'book1'",
+    );
     expect(await csv()).toBe('#REF!,#REF!\r\n');
   });
 });

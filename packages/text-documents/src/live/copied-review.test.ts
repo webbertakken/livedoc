@@ -69,9 +69,11 @@ describe('CopiedReview', () => {
     expect(holds(copied, RESOLVED_WORDS)).toBe(false);
   });
 
-  it('keeps the state as it was with both', () => {
+  it('keeps every thread and suggestion with both', () => {
     const state = source();
-    expect(CopiedReview.applied(state, { comments: true, resolved: true })).toBe(state);
+    expect(read(CopiedReview.applied(state, { comments: true, resolved: true }))).toEqual(
+      read(state),
+    );
   });
 
   it('takes resolved as off without comments', () => {

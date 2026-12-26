@@ -31,6 +31,7 @@ function coreWith(selectedId: string | null) {
     addBoxed: vi.fn(),
     addBoxedAt: vi.fn(),
     aiCapable: false,
+    aiProviders: {},
     armConnect,
     canvasTool: 'select',
     commitElements: vi.fn(),

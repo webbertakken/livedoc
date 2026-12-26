@@ -2,7 +2,14 @@ import { deflateRawSync } from 'node:zlib';
 import type { StoredDocument, StoredTab } from './stored';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, expectNoPageErrors, startBlankDocument, test, pageOwnerHeaders } from './fixtures';
+import {
+  expect,
+  expectNoPageErrors,
+  startBlankDocument,
+  test,
+  pageOwnerHeaders,
+  openImport,
+} from './fixtures';
 
 // Shape libraries end to end (docs/specs/013-workspace/shape-libraries.md): a synthesised draw.io
 // library imported from the Explorer becomes a named library, its shapes are placed from the
@@ -83,11 +90,7 @@ test('a draw.io library becomes a shape library, placed from My shapes', async (
   await startBlankDocument(page);
 
   // Import: one library file imports straight away and is named in the report.
-  await page.goto('/explorer/recent');
-  await page
-    .getByRole('toolbar', { name: 'Import from' })
-    .getByRole('button', { name: 'Import from draw.io' })
-    .click();
+  await openImport(page, 'draw.io');
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose files', exact: true }).click();
   await (

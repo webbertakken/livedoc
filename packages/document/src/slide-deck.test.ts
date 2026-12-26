@@ -5,6 +5,7 @@ import {
   firstDeck,
   parseStoredPresentation,
   presentableSlides,
+  presentationForAudience,
   remapPresentationTabs,
   resolveSlide,
   slideFrame,
@@ -190,6 +191,48 @@ describe('deckTabIds', () => {
       slides: [slide({ tabId: 'a' }), slide({ tabId: 'c' }), slide({ tabId: 'a' })],
     };
     expect([...deckTabIds(deck)].sort()).toEqual(['a', 'c']);
+  });
+});
+
+// docs/specs/012-collaboration/presentation-mode.md "Who receives the notes".
+describe('presentationForAudience', () => {
+  const stored = (slides: unknown[]) => JSON.stringify({ decks: [{ slides }] });
+  const forAudience = (slides: unknown[]) =>
+    parseStoredPresentation(presentationForAudience(stored(slides)));
+
+  it('takes the notes and the budget off every slide, and keeps what it shows', () => {
+    const shown = { id: 's1', tabId: 't1', elementIds: ['e1'], name: 'Results' };
+    expect(forAudience([{ ...shown, notes: 'Say it slowly', minutes: 4 }])).toEqual({
+      decks: [{ slides: [shown] }],
+    });
+  });
+
+  it('leaves out the slides that are hidden from the run', () => {
+    const shown = { id: 's2', tabId: 't1', elementIds: ['e2'] };
+    const hidden = { id: 's1', tabId: 't1', elementIds: ['e1'], name: 'Backup', hidden: true };
+    expect(forAudience([hidden, { ...shown, hidden: false }])).toEqual({
+      decks: [{ slides: [shown] }],
+    });
+  });
+
+  it('keeps what makes a slide an item or a page', () => {
+    const item = { id: 's1', tabId: 't1', elementIds: [], itemId: 'i1' };
+    const page = { id: 's2', tabId: 't1', elementIds: [], pageId: 'p1' };
+    expect(forAudience([item, page])).toEqual({ decks: [{ slides: [item, page] }] });
+  });
+
+  it('withholds a field it does not know, on a slide, a deck and the envelope', () => {
+    const slide = { id: 's1', tabId: 't1', elementIds: [], rehearsal: 'SECRET' };
+    const raw = JSON.stringify({ owner: 'SECRET', decks: [{ title: 'SECRET', slides: [slide] }] });
+    expect(presentationForAudience(raw)).not.toContain('SECRET');
+  });
+
+  it('is null when nothing would be shown, or nothing can be read', () => {
+    const hidden = { id: 's1', tabId: 't1', elementIds: [], hidden: true };
+    expect(presentationForAudience(stored([hidden]))).toBeNull();
+    expect(presentationForAudience(null)).toBeNull();
+    expect(presentationForAudience('{"slides":[{"notes":"SECRET"}]}')).toBeNull();
+    expect(presentationForAudience('not json')).toBeNull();
   });
 });
 

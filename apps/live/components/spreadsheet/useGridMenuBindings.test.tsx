@@ -28,7 +28,7 @@ const openCustomFormat = vi.fn();
 const openCustomCurrency = vi.fn();
 const openCustomDateTime = vi.fn();
 const open = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/open-hyperlink', () => ({ openHyperlink: open }));
+vi.mock('@/hooks/sheets/useOpenHyperlink', () => ({ useOpenHyperlink: () => open }));
 
 let cells = new Map<string, object>();
 let recent: readonly string[] = [];
@@ -41,7 +41,7 @@ function bound(
 ) {
   controller = {
     ...roles,
-    workbook: { hyperlinkOf: () => link },
+    workbook: { webLinkOf: () => link && { k: 'web', href: link } },
     setMenu,
     rules: { paint: null },
     selection: {
@@ -154,7 +154,7 @@ describe('useGridMenuBindings', () => {
     b['custom-date-and-time']!.run();
     expect(openCustomDateTime).toHaveBeenCalledOnce();
     b['open-link']!.run();
-    expect(open).toHaveBeenCalledWith('https://example.com/');
+    expect(open).toHaveBeenCalledWith({ k: 'web', href: 'https://example.com/' });
   });
 
   // formatting.md "Number formats" (D194): the open sheet's Custom codes reach the title row.

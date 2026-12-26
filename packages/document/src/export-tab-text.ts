@@ -4,7 +4,7 @@
 import type { Item, ItemTypeCatalogue } from '@livedoc/items';
 import { isBoxed, type ArrowElement, type BoxedElement, type Tab } from './index';
 import { tabExportItems, tabPlanMarkdown, type TabPlanData } from './export-tab-plan';
-import { visibleLayerElements } from './layers';
+import { boardElements, withoutHiddenLayers } from './layers';
 
 // ---------------------------------------------------------------------
 // File (JSON)
@@ -36,6 +36,8 @@ export type ExportedTabEnvelope = {
 // export dialog's view/copy panel (docs/specs/020-import-export/mermaid.md), which shows the same text
 // in an editable box.
 // `plan`: the document's items, so a tab with Plan boards or cards carries them.
+// Hidden layers are in it, as it imports back whole: a caller whose reader may not take them passes the tab through
+// `withoutHiddenLayers` first (docs/specs/006-document/layers.md "Who takes a hidden layer").
 export function tabToJsonText(tab: Tab, plan?: TabPlanData): string {
   const items = plan ? tabExportItems(tab, plan.items) : [];
   const envelope: ExportedTabEnvelope = {
@@ -81,15 +83,9 @@ export function tabToMarkdownText(tab: Tab, plan?: TabPlanData): string {
   // non-shape kind.
   // Hidden layers drop out, as from every other export (docs/specs/006-document/layers.md): what you see is
   // what you export. An arrow pinned to a hidden element goes with it, as in the Mermaid export.
-  const visible = visibleLayerElements(tab.elements, tab.layers);
-  const shown = visible === tab.elements ? null : new Set(visible.map((e) => e.id));
-  const pinnedToHidden = (end: ArrowElement['from']) =>
-    !!shown && end.kind === 'pinned' && !shown.has(end.elementId);
+  const visible = boardElements(withoutHiddenLayers(tab).elements);
   const boxed = visible.filter(isBoxed);
-  const arrows = visible.filter(
-    (e): e is ArrowElement =>
-      e.type === 'arrow' && !pinnedToHidden(e.from) && !pinnedToHidden(e.to),
-  );
+  const arrows = visible.filter((e): e is ArrowElement => e.type === 'arrow');
   const labelledBoxed = boxed.filter((b) => b.label && b.label.trim().length > 0);
   labelledBoxed.sort((a, b) => a.y - b.y || a.x - b.x);
   if (labelledBoxed.length > 0) {

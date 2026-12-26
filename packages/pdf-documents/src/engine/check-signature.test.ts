@@ -11,10 +11,11 @@ import {
   twiceSignedPdf,
   visiblySignedPdf,
 } from '../testing/fixtures';
-import { checkSignature, checkSignatures, signedContent } from './check-signature';
+import { checkSignature, checkSignatures } from './check-signature';
 import { createPdfEngine } from './index';
 import { PdfReader, startReader } from './reader';
 import type { SignatureHeld } from './read-signatures';
+import { signatureCoverage, signedContent } from './signature-coverage';
 
 let reader: PdfReader;
 let signed: Uint8Array<ArrayBuffer>;
@@ -38,7 +39,8 @@ const contentsWith = (change: (data: pkijs.SignedData) => void): Uint8Array => {
   return new Uint8Array(info.toSchema().toBER(false));
 };
 
-const covered = (file: Uint8Array = signed) => signedContent(held.read.byteRange, file)!;
+const covered = (file: Uint8Array = signed) =>
+  signedContent(signatureCoverage(held.read.byteRange, file)!, file);
 
 describe('the content a signature covers', () => {
   it('is its byte range’s two runs, the signature between them left out', () => {
@@ -47,13 +49,6 @@ describe('the content a signature covers', () => {
     expect(content.length).toBe(first + last);
     expect(content.subarray(0, first)).toEqual(signed.subarray(0, first));
     expect(content.subarray(first)).toEqual(signed.subarray(second, second + last));
-  });
-
-  it('is none for a range that is not two runs from the file’s start, inside the file', () => {
-    expect(signedContent([], signed)).toBeNull();
-    expect(signedContent([1, 10, 20, 5], signed)).toBeNull();
-    expect(signedContent([0, 10, 5, 5], signed)).toBeNull();
-    expect(signedContent([0, 10, 20, signed.length], signed)).toBeNull();
   });
 });
 
@@ -101,12 +96,13 @@ describe('checking a signature', () => {
   });
 
   it('can’t be checked for a digest LiveDoc does not know', async () => {
-    const unknown = contentsWith((data) => {
-      data.signerInfos[0]!.digestAlgorithm = new pkijs.AlgorithmIdentifier({
-        algorithmId: '1.2.3.4',
+    // One nobody knows, and one that is known but digests nothing (RSA's own number, as some programs write it).
+    for (const algorithmId of ['1.2.3.4', '1.2.840.113549.1.1.11']) {
+      const unknown = contentsWith((data) => {
+        data.signerInfos[0]!.digestAlgorithm = new pkijs.AlgorithmIdentifier({ algorithmId });
       });
-    });
-    expect(await checkSignature(unknown, covered(), held.read.encoding)).toBe('unchecked');
+      expect(await checkSignature(unknown, covered(), held.read.encoding)).toBe('unchecked');
+    }
   });
 });
 
@@ -186,28 +182,35 @@ describe('the engine’s signatures', () => {
       fieldsFilled: 0,
       signatures: 1,
       pages: false,
+      drawn: [],
+      verification: false,
+      other: false,
     });
     expect(await engine.laterChanges(1)).toBeNull();
     expect(logged.find((line) => line.startsWith('[pdf] later-changes-read'))).toMatch(
-      /^\[pdf\] later-changes-read marks=0 fields=0 signatures=1 pages=false ms=\d+$/,
+      /^\[pdf\] later-changes-read marks=0 fields=0 signatures=1 pages=false drawn=0 verification=false other=false ms=\d+$/,
     );
     await engine.open(await signedThenMarkedPdf());
-    expect(await engine.laterChanges(0)).toMatchObject({ marksAdded: [1], signatures: 0 });
+    expect(await engine.laterChanges(0)).toMatchObject({
+      marksAdded: [1],
+      signatures: 0,
+      drawn: [],
+      other: false,
+    });
   });
 
-  it('reads none for a whole-file signature or none, and says a signed version that doesn’t open is unreadable', async () => {
-    const logged: string[] = [];
-    const engine = await createPdfEngine({ wasm: readerWasm(), log: (line) => logged.push(line) });
+  it('reads none for a whole-file signature or none, or one whose coverage can’t be said', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm() });
     await engine.open(signed);
     expect(await engine.laterChanges(0)).toBeNull();
     expect(await engine.laterChanges(5)).toBeNull();
     await engine.open(signaturesPdf());
-    expect(await engine.laterChanges(0)).toBe('unreadable');
-    // A rewrite after signing: the range ends inside the file, on bytes that are no longer the signed file.
+    expect(await engine.laterChanges(0)).toBeNull();
+    // A rewrite after signing: the signature stands elsewhere than its range says, so it covers nothing that can be
+    // said, and there is no signed version to compare with.
     await engine.open(await signedThenRewrittenPdf());
-    expect((await engine.signatures())[0]?.covers).toBe('earlier-state');
-    expect(await engine.laterChanges(0)).toBe('unreadable');
-    expect(logged.filter((line) => line.startsWith('[pdf] later-changes-unread'))).toHaveLength(2);
+    expect((await engine.signatures())[0]).toMatchObject({ covers: 'unknown', check: 'unchecked' });
+    expect(await engine.laterChanges(0)).toBeNull();
   });
 
   // signing.md "The page button": a field is its signature's where its signature names the same byte range.

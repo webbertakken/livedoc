@@ -2,6 +2,7 @@
 // timestamps) plus the copy operation. Tab content lives in tabs.ts;
 // the read DTO joins owner display info from participants.
 
+import type { DocumentCopy } from '../document-room/document-content';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import { readItemTypeCatalogue, type ItemTypeCatalogue } from '@livedoc/items';
 import { snapshotKeys } from './snapshot-keys';
@@ -29,7 +30,7 @@ import {
 import { readDocumentStats } from './tab-stats';
 import { imageRefIdsFromData } from '../image-refs/extract';
 import { documentRoom } from '../document-room/document-client';
-import type { PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
+import type { AccessLevel, PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
 import { readRecordedIntent, type RecordedIntentRow } from '../document-intent-row';
 import {
   NOTEBOOK_COLS,
@@ -595,6 +596,20 @@ export class CopyUsageExceeded extends Error {
   }
 }
 
+// The copy's content, its spreadsheet naming the cards' document only when the copier may.
+async function withCardsNamed(
+  copy: DocumentCopy,
+  mayName: (cardsDocument: string) => Promise<boolean>,
+): Promise<DocumentCopy> {
+  if (!copy.workbook) return copy;
+  const { cardsDocument, ...settings } = JSON.parse(String(copy.workbook.settings)) as Record<
+    string,
+    unknown
+  >;
+  if (typeof cardsDocument !== 'string' || (await mayName(cardsDocument))) return copy;
+  return { ...copy, workbook: { ...copy.workbook, settings: JSON.stringify(settings) } };
+}
+
 export async function copyDocument(
   env: Env,
   sourceId: string,
@@ -607,18 +622,23 @@ export async function copyDocument(
   // the tab read serves them (redactCommentAuthorIds). An author id is a guest's credential.
   redactAuthorsFor: string | null = null,
   // A Viewer's copy: its text documents carry no comment and no suggestion's author (review.md "What a Viewer receives").
-  viewer = false,
+  // Below Editor, a copy leaves hidden layers out (layers.md "Who takes a hidden layer").
+  copierLevel: AccessLevel = 'edit',
   // The Copy document dialog's choices (docs/specs/034-text-documents/files-and-print.md "Make a copy"): the copier's
   // own folder (any other files the copy at the root), and what a text document keeps of its review (null: all).
   chosen: { folderId?: string | null; review?: CopiedReviewChoice | null } = {},
+  // Whether the copier may open the cards' document a spreadsheet's copy would name (docs/specs/029-sheets/plan-links.md
+  // "Who names the cards' document"); not asked, the copy names none.
+  mayNameCards: (cardsDocument: string) => Promise<boolean> = async () => false,
 ): Promise<DocumentDTO | null> {
-  const content = await documentRoom(env, sourceId).exportCopy(
+  const exported = await documentRoom(env, sourceId).exportCopy(
     onlyTabId,
     redactAuthorsFor,
-    viewer,
+    copierLevel,
     chosen.review ?? null,
   );
-  if (!content) return null;
+  if (!exported) return null;
+  const content = await withCardsNamed(exported, mayNameCards);
   const now = Date.now();
   const images = [...new Set(content.tabs.flatMap((t) => imageRefIdsFromData(t.data)))];
   // The files the copy's tabs name are the copier's too, given as rows, never bytes

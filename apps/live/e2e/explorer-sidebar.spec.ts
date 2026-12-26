@@ -8,6 +8,7 @@ import {
   ownerHeaders,
   test,
   withDocumentsOpen,
+  inClassic,
 } from './fixtures';
 
 // The Explorer sidebar for a guest (docs/specs/013-workspace/explorer-structure.md), in dark
@@ -34,6 +35,9 @@ async function openExplorer(page: Page, path = '/explorer/home') {
   await page.goto(path);
   await expect(row(page, /^Home/)).toBeVisible({ timeout: 30_000 });
 }
+
+// Classic's sidebar; the places of a drawn design are e2e/explorer-designs.spec.ts.
+test.beforeEach(({ page }) => inClassic(page));
 
 test.describe('explorer sidebar', () => {
   test.beforeEach(async ({ page }) => {

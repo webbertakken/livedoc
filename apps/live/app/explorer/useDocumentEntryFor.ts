@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { useExplorer } from './ExplorerContext';
 import type { DocumentEntryProps } from './explorer-view-props';
-import { sharedToPaneDocument, type PaneDocument } from './views';
+import { sharedToPaneDocument, type PaneDocument } from './pane-document';
 
 /** Every document the Explorer has loaded, by id: personal, team, then shared with you. */
 export function useExplorerDocumentsById(): ReadonlyMap<string, PaneDocument> {

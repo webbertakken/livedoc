@@ -40,6 +40,7 @@ export function CanvasAiPanel({
         tabId={aiPanel.tabId}
         tabName={tabName}
         ownerId={aiPanel.ownerId}
+        provider={aiPanel.provider}
         onApplyElements={aiPanel.onApplyElements}
         showSuggestions={settings.aiSuggestedPrompts !== false}
       />

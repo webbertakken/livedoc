@@ -2,8 +2,8 @@
 
 An **Explorer design** is a complete way to draw the Explorer page: its frame, its landing, how it lists documents and
 how it moves.
-There are five: **Classic** ([Explorer structure](explorer-structure.md)), **Daybook**, **Split**, **Index** and
-**Lightbox**.
+There are five: **Split**, which everyone gets, **Classic** ([Explorer structure](explorer-structure.md)),
+**Daybook**, **Index** and **Lightbox**.
 They share one state, one set of routes and one set of actions; only the drawing differs.
 
 ## Why four
@@ -20,14 +20,19 @@ Each design makes one of them the fastest way in, and keeps the other three one 
 
 ## Choosing one
 
-- Classic is the design until a person picks another.
+- **Split** is the design until a person picks another (Webber, 2026-12-25: Split for everyone, Classic stays a choice).
+- A person who picked a design keeps it: the default only draws for a browser that never picked.
 - `?design=<name>` on any Explorer address picks a design for this browser and leaves the address.
-- `?design=classic` goes back.
 - The choice is kept in this browser (`livedoc:v2:explorer-design`), never in the synced preferences (default).
-- Every design but Classic lists the five in its More menu, under **Design**; the pick redraws the page in place.
-- Classic's own chrome never mentions designs (default).
-- A design's code loads only for a person who uses it, so Classic weighs what it weighed.
-- A workspace frame ([Workbench embeds](workbench-embeds.md)) always draws Classic (default).
+- Every design offers all five, so nobody is stuck in one; the pick redraws the page in place.
+  - Under **Design** in a drawn design's More menu.
+  - Behind the **Design** button in Classic's bottom bar (default).
+  - The list opens with Split, then Classic, then the others.
+- **Split's code comes with the page.** Every other design's loads for the person who uses it, asked for as the page
+  starts.
+- A workspace frame ([Workbench embeds](workbench-embeds.md)) always draws Classic (default), and offers no designs.
+- A page that sends its visitor on does so in every design: `/explorer` itself, a retired address
+  ([Explorer filters](explorer-filters.md)), and Invites for someone signed out.
 
 ## Shared rules
 
@@ -57,6 +62,12 @@ These hold in Daybook, Split, Index and Lightbox alike.
 - What other people did in the last 14 days is said on the document's own row, under its name.
 - The documents used most sit first where a design has room for them, under **At Hand**.
 
+### The bar
+
+- Report a Bug stands beside the account in every design's bar, never in More
+  ([Report a Bug entries](../004-interface-design/report-a-bug-entries.md#beside-the-account)).
+- On a phone the logo is the mark alone, so the bar's controls keep to one line at 390 px.
+
 ### Marks
 
 - A row says only what differs from the usual.
@@ -75,6 +86,8 @@ These hold in Daybook, Split, Index and Lightbox alike.
 
 - Selection, its bar and its keys are the Explorer's ([Selection](explorer-selection.md)), except that Space peeks and
   **X** selects.
+- In Split a press shows a document and ticks nothing. The first check box pressed is ticked at once, and one ticked
+  while another document is shown takes that one along.
 - The bar docks over the list, so nothing moves for it.
 - On a phone no check box waits on a row: **Select** in the document's menu begins a selection.
 - In a design with no places on screen, picking up a document raises the **drop shelf** from the bottom edge:
@@ -84,6 +97,7 @@ These hold in Daybook, Split, Index and Lightbox alike.
 ### Moving
 
 - Going to a place inside a design never waits for the network: the page changes in the same frame as the press.
+  Once a newer build is live it loads the page instead ([Stale builds](../016-platform/stale-builds.md)).
 - The address, Back, Forward and the title follow ([Folders: routes](folders.md#explorer-routes)).
 - Motion shows where something went, inside the budget ([Motion](../004-interface-design/motion.md)).
   Each design has one move of its own; everything else is a short fade.

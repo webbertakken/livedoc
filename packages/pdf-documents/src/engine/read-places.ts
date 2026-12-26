@@ -17,10 +17,12 @@ const NONE: PlacesWalked = { places: [], cut: false, skipped: 0, names: new Map(
 export function locationOf(
   file: ReaderFile,
   destination: number,
+  /** How many of the file's pages may be led to: those shown, or the deleted ones hidden after them too. */
+  among = file.count,
 ): { page: PageName; x: number | null; y: number | null } | null {
   const { p } = file;
   const index = p.FPDFDest_GetDestPageIndex(file.doc, destination);
-  if (index < 0 || index >= file.count) return null;
+  if (index < 0 || index >= among) return null;
   // Three flags (whether x, y and zoom are named), then the three numbers.
   const out = file.alloc(24);
   const located = p.FPDFDest_GetLocationInPage(
@@ -121,8 +123,8 @@ export function readPlaces(file: ReaderFile, most = PDF_PLACES_MAX): PlacesWalke
  * Where a destination of a link or a bookmark leads: its page and point, and the place it names where it is the
  * very destination of one; null where its page is not in the file.
  */
-export function placeOf(file: ReaderFile, destination: number): LinkTarget | null {
-  const location = locationOf(file, destination);
+export function placeOf(file: ReaderFile, destination: number, among?: number): LinkTarget | null {
+  const location = locationOf(file, destination, among);
   if (!location) return null;
   const name = readPlaces(file).names.get(destination);
   return name === undefined

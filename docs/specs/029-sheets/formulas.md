@@ -219,6 +219,7 @@ whatever board they are on, as a [plan view](../026-plan/plan-views.md) reads th
 - An unknown field is `#NAME?` (hovering names it); a card number no card has is `#N/A`.
 - A sheet using these functions asks for the cards with the reader's own access; until they arrive the cells show
   **Loading…**. They recalculate as cards change, for everyone ([Plan's links](plan-links.md#the-card-functions)).
+- What is read stays with its reader, as a range's values do ([Who reads what](#who-reads-what)).
 - Outside the editor (exports, images, agents), they read the items the api reads; a named tab's image reads only
   the items that tab shows ([Sheet](sheet.md) "Exports and images").
 
@@ -1531,6 +1532,8 @@ connect these sheets." with **Allow Access** (verified: Google's help).
   tells whether a document is there (default, D76).
 - Google reads with the access of the person who connected, so every Editor of the destination may import from it;
   LiveDoc never widens anyone's access ([Plan's links](plan-links.md#who-may-do-what)), so it reads with the reader's.
+- What is read stays with its reader: it decides nothing the spreadsheet asks of the web, and a link made from it shows
+  its address before it opens ([Imports](imports.md#what-the-web-is-asked)).
 - A source that is no spreadsheet (a diagram, a wiki) reads "Cannot find range or sheet for imported range.".
 
 ### Fresh values

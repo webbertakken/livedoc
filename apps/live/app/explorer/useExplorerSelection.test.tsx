@@ -77,6 +77,20 @@ describe('useExplorerSelection', () => {
     expect(result.current.ids).toEqual(['b', 'd']);
   });
 
+  it('tells a document picked by a gesture of its own from one a press selected on its way', () => {
+    const { result } = setUp();
+    expect(result.current.picked).toBe(false);
+    act(() => result.current.only('b'));
+    expect(result.current.picked).toBe(false);
+    act(() => result.current.toggle('c', 'Pointer'));
+    expect(result.current.picked).toBe(true);
+    act(() => result.current.toggle('c', 'Pointer'));
+    expect(result.current.ids).toEqual(['b']);
+    expect(result.current.picked).toBe(true);
+    act(() => result.current.clear());
+    expect(result.current.picked).toBe(false);
+  });
+
   it('counts a selection that reaches two documents once, by how it got there', () => {
     const { result } = setUp();
     act(() => result.current.only('a'));

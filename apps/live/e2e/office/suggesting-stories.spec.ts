@@ -112,6 +112,24 @@ test('suggestions are written in a header and a note, by an Editor and a Partici
   ).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('suggesting-header-participant.png') });
 
+  // A Participant's own footnote, its note written in: a card for the Editor beside the Editor's own, and the room
+  // kept it, for it is there after the Participant's reload.
+  const added = (who: typeof page) =>
+    who.locator('[data-suggestion-card]').filter({ hasText: 'Add: Footnote' });
+  await expect(added(page)).toHaveCount(1);
+  await peer.locator(BODY).locator(':scope > p').first().click();
+  await peer.keyboard.press('Home');
+  await peer.keyboard.press('Control+Alt+KeyF');
+  const peerNote = peer.locator('[data-note-editing] [role="textbox"]');
+  await expect(peerNote).toBeFocused();
+  await peer.keyboard.type('Says who');
+  await expect(added(page)).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.getByText('Says who').filter({ visible: true }).first()).toBeVisible();
+  await peer.reload();
+  await expect(peer.locator(READY)).toBeVisible();
+  await expect(added(peer)).toHaveCount(2);
+  await expect(peer.getByText('Says who').filter({ visible: true }).first()).toBeVisible();
+
   expectNoPageErrors(pageErrors);
   await ctx.close();
 });

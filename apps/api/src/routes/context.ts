@@ -64,6 +64,9 @@ export type RouteContext = {
   // other caller. How fresh a sign-in is, for deleting the account (docs/specs/014-identity/auth-and-guest-access.md
   // "Sessions"). Optional so unit tests can leave it out.
   sessionAuthTime?: number | null;
+  // When the credential this request shows ends by itself (ms): a session token's, a workbench session's; null for any
+  // other. A room admission never outlasts it (room-admission.ts). Optional so unit tests can leave it out.
+  credentialEndsAt?: number | null;
   // Hybrid identity (docs/specs/014-identity/auth-and-guest-access.md): the verified account id, else the
   // guest X-Owner-Id header, else null. Resolved once in `fetch`.
   resolveOwner: () => string | null;

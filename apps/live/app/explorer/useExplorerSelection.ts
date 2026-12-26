@@ -41,6 +41,8 @@ export type ExplorerSelectionHandle = {
   size: number;
   /** The selected documents still listed, in list order. */
   ids: readonly string[];
+  /** Whether it was picked by a check box, a key, a modifier or a drop: a press selects a document on its way. */
+  picked: boolean;
   select: (ids: Iterable<string>, via?: SelectionVia) => void;
   only: (id: string) => void;
   toggle: (id: string, via: SelectionVia) => void;
@@ -141,11 +143,12 @@ export function useExplorerSelection(
       isSelected: (id: string) => ExplorerSelection.has(selection, id),
       size: ids.length,
       ids,
+      picked: ids.length > 0 && via !== undefined,
       select,
       only,
       toggle,
       range,
       clear,
     };
-  }, [selection, listedIds, select, only, toggle, range, clear]);
+  }, [selection, listedIds, via, select, only, toggle, range, clear]);
 }
