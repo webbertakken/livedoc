@@ -3,6 +3,7 @@
 // document puts copies of them there. A cut pasted elsewhere asks the document it came from to delete them: the
 // surface of that document, open in some tab of this browser, answers and deletes them; where none answers, they stay.
 import { PageName } from '@livedoc/pdf-documents';
+import { PDF_PAGES_HELD_KEY } from '@/lib/account-keepings';
 
 /** Where held pages came from: a PDF document's tab, as its reads name it, and the document's name as shown. */
 export type PdfPagesSource = {
@@ -39,9 +40,6 @@ export type PdfPagesHeld = {
     listener: (held: HeldPages) => void,
   ) => () => void;
 };
-
-/** Where held pages are kept, in this browser's own storage. */
-export const PDF_PAGES_HELD_KEY = 'livedoc:v2:pdf-pages-held';
 
 const CHANNEL = 'livedoc:pdf-pages-held';
 

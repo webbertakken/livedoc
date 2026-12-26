@@ -24,7 +24,7 @@ import {
   PictureDisc,
 } from '@livedoc/ui';
 import { useSignInAvailable } from '@/lib/auth-config';
-import { track } from '@/lib/telemetry';
+import { useSignOut } from '@/hooks/persistence/useSignOut';
 import { useAuthHrefs } from '@/components/chrome/auth-shared';
 import { accountInitial } from '@/lib/account-avatar';
 import {
@@ -52,7 +52,8 @@ type AuthControlsProps = {
 };
 
 function AuthControlsEnabled({ onOpenAccount }: AuthControlsProps) {
-  const { authLoaded, isSignedIn, user, signOut } = useDeferredAuth();
+  const { authLoaded, isSignedIn, user } = useDeferredAuth();
+  const signOut = useSignOut();
   // A menu button (docs/specs/004-interface-design/menus.md): the menu keyboard comes from the hooks.
   const {
     open: menuOpen,
@@ -179,11 +180,10 @@ function AuthControlsEnabled({ onOpenAccount }: AuthControlsProps) {
             tabIndex={-1}
             onClick={() => {
               closeMenu();
-              track('Session', 'SignedOut');
               // Land on the marketing landing page at `/` (router worker
               // serves marketing there). Once you're signed out, the editor
               // is the wrong default, the landing page is.
-              void signOut({ redirectUrl: '/' });
+              void signOut();
             }}
             className="block w-full rounded-control px-3 py-2 text-left text-body text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
           >

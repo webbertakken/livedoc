@@ -1,11 +1,13 @@
 // @vitest-environment node
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { TEXT_DOCUMENT_COPIES_DB, TextDocumentCopies } from './text-document-copies';
+import { LIVE_TAB_COPY_DATABASES } from '@/lib/live-tab/live-tab-copies';
+import { textDocumentCopies } from './text-document-copies';
 
 // docs/specs/034-text-documents/live-editing-and-storage.md "The local copy": one record per document and tab in the
 // `livedoc-text-documents` database's `copies` store.
-describe('TextDocumentCopies', () => {
+describe('textDocumentCopies', () => {
+  const TextDocumentCopies = textDocumentCopies(null);
   const key = { documentId: 'D', tabId: 't1' };
 
   it('keeps one copy per document and tab, replaced by the next, and drops it', async () => {
@@ -30,7 +32,7 @@ describe('TextDocumentCopies', () => {
 
   it('reads a record in another shape as no copy', async () => {
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open(TEXT_DOCUMENT_COPIES_DB, 1);
+      const request = indexedDB.open(LIVE_TAB_COPY_DATABASES.textDocument, 1);
       request.onsuccess = () => {
         const tx = request.result.transaction('copies', 'readwrite');
         tx.objectStore('copies').put({ documentId: 'X', tabId: 'y', update: 'nope' });

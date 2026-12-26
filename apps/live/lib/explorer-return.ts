@@ -1,10 +1,10 @@
 // Where going back from a document lands (docs/specs/013-workspace/explorer-structure.md "Back"): the Explorer place
 // this browser tab showed last, else the document's own place, else Home. The one answer for every way back the app
 // draws: the brand group's Back, the office title row's, and the delete that leaves the editor.
+import { EXPLORER_RETURN_KEY } from './account-keepings';
 import { debugLog } from './debug-log';
 import { EXPLORER_LANDING_PATH } from './explorer-landing';
 
-const KEY = 'livedoc:explorer-return';
 // An Explorer address on this site: a path under /explorer, its query kept, nothing that climbs out of it.
 const EXPLORER_ADDRESS = /^\/explorer(?:\/[\w-]*)*(?:\?[^#]*)?$/;
 
@@ -21,7 +21,7 @@ export function documentExplorerPath({ folderId, teamId, local }: DocumentPlace)
 export function rememberExplorerPlace(path: string): void {
   if (!EXPLORER_ADDRESS.test(path)) return;
   try {
-    window.sessionStorage.setItem(KEY, path);
+    window.sessionStorage.setItem(EXPLORER_RETURN_KEY, path);
   } catch {
     // Storage off: Back goes to the document's own place.
   }
@@ -30,7 +30,7 @@ export function rememberExplorerPlace(path: string): void {
 /** The Explorer place this tab showed last; null when none (or no storage). */
 export function rememberedExplorerPlace(): string | null {
   try {
-    const path = window.sessionStorage.getItem(KEY);
+    const path = window.sessionStorage.getItem(EXPLORER_RETURN_KEY);
     return path !== null && EXPLORER_ADDRESS.test(path) ? path : null;
   } catch {
     return null;

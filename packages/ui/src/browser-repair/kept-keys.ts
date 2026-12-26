@@ -23,6 +23,9 @@ export const REPAIR_KEPT_KEYS: readonly string[] = [
   // browser's answers.
   'livedoc:v2:collab-key',
   'livedoc:v2:collab-secret',
+  // Whose browser this is (apps/live/lib/browser-account.ts): without it a page still open would take its own account
+  // for one that has left, and save no more settings.
+  'livedoc:v2:browser-account',
 ];
 
 /** Key prefixes a repair keeps: the Google Drive mirror's state. */

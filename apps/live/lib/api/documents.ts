@@ -344,7 +344,7 @@ async function _apiListDocumentsWithTeamRecent(ownerId: string): Promise<Documen
     // A document in This Browser has no server snapshot, so it is drawn here from the offline store
     // (lib/local-snapshot.ts, loaded only when one is wanted) rather than asked of the server, where it
     // could only 404 (once per save, since the version is in the key). A guest's documents start local.
-    rememberRecentDiagrams([...documents, ...teamRecent], (id, savedAt) =>
+    rememberRecentDiagrams(ownerId, [...documents, ...teamRecent], (id, savedAt) =>
       offlineIds.has(id)
         ? import('@/lib/local-snapshot').then((m) => m.localSnapshotSvg(id))
         : apiFetchDocumentThumbnailSvg(ownerId, id, { version: savedAt }),

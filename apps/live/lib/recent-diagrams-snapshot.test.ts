@@ -13,6 +13,10 @@ import {
 } from '@livedoc/api-schema';
 import { USER_PREFERENCES_STORAGE_KEY } from '@livedoc/telemetry-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { markBrowserAccount } from './browser-account';
+
+// Whose lists these are: this browser's account.
+const ME = 'acct_me';
 
 // A Cache Storage stand-in: jsdom has none. One map of url → Response per named cache.
 function fakeCaches() {
@@ -57,7 +61,7 @@ function storageEvent(key: string): Event {
 
 let caches: ReturnType<typeof fakeCaches>;
 
-// The module keeps per-page state (forgotten, the latest list, its listeners), so each test loads a
+// The module keeps per-page state (the latest list, its listeners), so each test loads a
 // fresh copy.
 async function load() {
   vi.resetModules();
@@ -71,6 +75,7 @@ async function settled(check: () => void) {
 
 beforeEach(() => {
   localStorage.clear();
+  markBrowserAccount(ME);
   caches = fakeCaches();
   vi.stubGlobal('caches', caches.api);
 });
@@ -91,17 +96,17 @@ describe('rememberRecentDiagrams', () => {
       doc('blank', 99, { empty: true }),
     ];
 
-    rememberRecentDiagrams(docs, async () => '<svg/>');
+    rememberRecentDiagrams(ME, docs, async () => '<svg/>');
 
     expect(note().map((d) => d.id)).toEqual(['d6', 'd5', 'd4', 'd3', 'd2', 'd1']);
   });
 
   it('removes the note when nothing is left to show', async () => {
     const { rememberRecentDiagrams } = await load();
-    rememberRecentDiagrams([doc('a', 1)], async () => null);
+    rememberRecentDiagrams(ME, [doc('a', 1)], async () => null);
     expect(note()).toHaveLength(1);
 
-    rememberRecentDiagrams([doc('a', 1, { empty: true })], async () => null);
+    rememberRecentDiagrams(ME, [doc('a', 1, { empty: true })], async () => null);
 
     expect(localStorage.getItem(RECENT_DIAGRAMS_KEY)).toBeNull();
   });
@@ -110,7 +115,7 @@ describe('rememberRecentDiagrams', () => {
     localStorage.setItem(USER_PREFERENCES_STORAGE_KEY, '{not json');
     const { rememberRecentDiagrams } = await load();
 
-    rememberRecentDiagrams([doc('a', 1)], async () => null);
+    rememberRecentDiagrams(ME, [doc('a', 1)], async () => null);
 
     expect(note().map((d) => d.id)).toEqual(['a']);
   });
@@ -121,7 +126,7 @@ describe('rememberRecentDiagrams', () => {
     const thumbs = await caches.api.open(RECENT_THUMBS_CACHE);
     await thumbs.put(thumbUrl('gone', 1), new Response('<svg/>'));
 
-    rememberRecentDiagrams([doc('a', 2), doc('none', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('a', 2), doc('none', 1)], fetchSvg);
 
     await settled(() => expect(caches.stores.get(RECENT_THUMBS_CACHE)?.size).toBe(2));
     expect(await (await thumbs.match(thumbUrl('a', 2)))?.text()).toBe('<svg id="a"/>');
@@ -137,15 +142,15 @@ describe('rememberRecentDiagrams', () => {
       return '<svg/>';
     });
 
-    rememberRecentDiagrams([doc('a', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('a', 1)], fetchSvg);
     await settled(() => expect(fetchSvg).toHaveBeenCalledTimes(1));
     expect(caches.stores.get(RECENT_THUMBS_CACHE)?.size ?? 0).toBe(0);
 
     online = true;
-    rememberRecentDiagrams([doc('a', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('a', 1)], fetchSvg);
     await settled(() => expect(caches.stores.get(RECENT_THUMBS_CACHE)?.size).toBe(1));
 
-    rememberRecentDiagrams([doc('a', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('a', 1)], fetchSvg);
     await new Promise((r) => setTimeout(r, 20));
     expect(fetchSvg).toHaveBeenCalledTimes(2);
   });
@@ -159,9 +164,9 @@ describe('rememberRecentDiagrams', () => {
       return `<svg id="${id}"/>`;
     });
 
-    rememberRecentDiagrams([doc('a', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('a', 1)], fetchSvg);
     await settled(() => expect(fetchSvg).toHaveBeenCalledWith('a', 1));
-    rememberRecentDiagrams([doc('b', 2), doc('a', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('b', 2), doc('a', 1)], fetchSvg);
     await new Promise((r) => setTimeout(r, 20));
     expect(fetchSvg).not.toHaveBeenCalledWith('b', 2);
 
@@ -177,7 +182,7 @@ describe('rememberRecentDiagrams', () => {
     const { rememberRecentDiagrams } = await load();
     const fetchSvg = vi.fn(async () => '<svg/>');
 
-    rememberRecentDiagrams([doc('a', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('a', 1)], fetchSvg);
     await new Promise((r) => setTimeout(r, 20));
 
     expect(note()).toHaveLength(1);
@@ -188,7 +193,7 @@ describe('rememberRecentDiagrams', () => {
 describe('hiding from Recent', () => {
   it('takes a diagram off the note at once, in this tab or another', async () => {
     const { rememberRecentDiagrams } = await load();
-    rememberRecentDiagrams([doc('a', 2), doc('b', 1)], async () => null);
+    rememberRecentDiagrams(ME, [doc('a', 2), doc('b', 1)], async () => null);
 
     localStorage.setItem(
       USER_PREFERENCES_STORAGE_KEY,
@@ -214,11 +219,12 @@ describe('hiding from Recent', () => {
 describe('forgetRecentDiagrams', () => {
   it('clears the note and the thumbnails, and nothing in flight writes them back', async () => {
     const { forgetRecentDiagrams, rememberRecentDiagrams } = await load();
-    rememberRecentDiagrams([doc('a', 1)], async () => '<svg/>');
+    rememberRecentDiagrams(ME, [doc('a', 1)], async () => '<svg/>');
     await settled(() => expect(caches.stores.get(RECENT_THUMBS_CACHE)?.size).toBe(1));
 
+    markBrowserAccount(null);
     await forgetRecentDiagrams();
-    rememberRecentDiagrams([doc('b', 2)], async () => '<svg/>');
+    rememberRecentDiagrams(ME, [doc('b', 2)], async () => '<svg/>');
     await new Promise((r) => setTimeout(r, 20));
 
     expect(localStorage.getItem(RECENT_DIAGRAMS_KEY)).toBeNull();
@@ -233,13 +239,25 @@ describe('forgetRecentDiagrams', () => {
       await gate;
       return '<svg/>';
     });
-    rememberRecentDiagrams([doc('a', 1)], fetchSvg);
+    rememberRecentDiagrams(ME, [doc('a', 1)], fetchSvg);
     await settled(() => expect(fetchSvg).toHaveBeenCalled());
 
+    markBrowserAccount(null);
     await forgetRecentDiagrams();
     release();
     await new Promise((r) => setTimeout(r, 20));
 
     expect(caches.stores.has(RECENT_THUMBS_CACHE)).toBe(false);
+  });
+
+  it('leaves the next person here a note of their own, without a new page', async () => {
+    const { forgetRecentDiagrams, rememberRecentDiagrams } = await load();
+    rememberRecentDiagrams(ME, [doc('a', 1)], async () => null);
+    markBrowserAccount(null);
+    await forgetRecentDiagrams();
+
+    rememberRecentDiagrams('guest-1', [doc('b', 2)], async () => null);
+
+    expect(note().map((d) => d.id)).toEqual(['b']);
   });
 });

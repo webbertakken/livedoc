@@ -14,6 +14,7 @@ import { PREFERENCES_BODY_MAX } from '@livedoc/api-schema';
 import type { WhiteboardShapeKey } from './whiteboard-shape-catalogue';
 import type { UserPreferences } from './user-preferences';
 import { apiPutPreferences } from './api/preferences';
+import { keptForThisBrowser } from './browser-account';
 import {
   readLocalStorageSafe,
   removeLocalStorageSafe,
@@ -86,6 +87,8 @@ export function preferencesUnsynced(ownerId: string): boolean {
 }
 
 let inFlight = false;
+// Settles once the saves under way have ended, confirmed or not.
+let drained: Promise<void> = Promise.resolve();
 let waiting: { ownerId: string; prefs: UserPreferences } | null = null;
 
 async function drain(): Promise<void> {
@@ -94,10 +97,12 @@ async function drain(): Promise<void> {
     while (waiting) {
       const save = waiting;
       waiting = null;
+      // The account left this browser while its save waited: sent now, it would go up as whoever is here since.
+      if (!keptForThisBrowser(save.ownerId)) continue;
       const ok = await apiPutPreferences(save.ownerId, save.prefs);
       if (!ok) {
         console.warn('[preferences] save-not-confirmed, device copy kept');
-      } else if (!waiting) {
+      } else if (!waiting && preferencesUnsynced(save.ownerId)) {
         removeLocalStorageSafe(PREFERENCES_UNSYNCED_KEY);
       }
     }
@@ -106,12 +111,44 @@ async function drain(): Promise<void> {
   }
 }
 
+// Mark this browser's copy as `ownerId`'s and not confirmed by the server: their next load sends it.
+export function markPreferencesUnsynced(ownerId: string): void {
+  writeLocalStorageSafe(PREFERENCES_UNSYNCED_KEY, ownerId);
+}
+
+// Drop the mark, with the copy it was about (lib/user-preferences forgets that); true when one was set.
+export function dropPreferencesUnsynced(): boolean {
+  const unsynced = readLocalStorageSafe(PREFERENCES_UNSYNCED_KEY) !== null;
+  removeLocalStorageSafe(PREFERENCES_UNSYNCED_KEY);
+  return unsynced;
+}
+
+// How long signing out waits for settings on their way. Safe range: 1 to 10 s.
+export const UNSENT_PREFERENCES_WAIT_MS = 4_000;
+
+// Send what the server has not confirmed of `prefs`, this browser's copy; false when it is still not confirmed after
+// UNSENT_PREFERENCES_WAIT_MS.
+export async function sendUnsentPreferences(
+  ownerId: string,
+  prefs: UserPreferences,
+): Promise<boolean> {
+  if (!preferencesUnsynced(ownerId)) return true;
+  if (!inFlight) savePreferences(ownerId, prefs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, UNSENT_PREFERENCES_WAIT_MS);
+  });
+  await Promise.race([drained, late]);
+  clearTimeout(timer);
+  return !preferencesUnsynced(ownerId);
+}
+
 // Queue the blob for the server. Marked unsynced at once, so a tab closed mid-save still keeps
 // its copy on the next load.
 export function savePreferences(ownerId: string, prefs: UserPreferences): void {
-  writeLocalStorageSafe(PREFERENCES_UNSYNCED_KEY, ownerId);
+  markPreferencesUnsynced(ownerId);
   waiting = { ownerId, prefs };
-  if (!inFlight) void drain();
+  if (!inFlight) drained = drain();
 }
 
 // Test seam: forget any queued save.

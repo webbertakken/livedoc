@@ -28,6 +28,7 @@ import {
   removeLocalStorageSafe,
   writeLocalStorageSafe,
 } from '../local-storage-safe';
+import { LEGACY_SHARE_PASSWORD_PREFIX, SHARE_GRANT_CACHE_PREFIX } from '../account-keepings';
 import { getGuestSelfSig } from '../local-identity';
 import { notifyApiWrite } from './write-signal';
 import { API_BASE } from './base';
@@ -320,10 +321,7 @@ export function getSessionSharePassword(): string | null {
 // never the password: the grant opens this document through its links and nothing else, and reveals nothing a
 // person might reuse elsewhere. Keyed by share code, which the URL carries on arrival (the document id only
 // resolves after the gate). A grant the server refuses (the password changed or went) is cleared by the bootstrap.
-const SHARE_GRANT_CACHE_PREFIX = 'livedoc:share-grant:';
 const SHARE_GRANT_SHAPE = /^spg_[A-Za-z0-9_-]{43}$/;
-// Where browsers kept the password itself before grants: removed on sight, so no copy outlives the change.
-const LEGACY_SHARE_PASSWORD_PREFIX = 'livedoc:share-password:';
 export function readCachedShareGrant(shareCode: string): string | null {
   removeLocalStorageSafe(`${LEGACY_SHARE_PASSWORD_PREFIX}${shareCode}`);
   const raw = readLocalStorageSafe(`${SHARE_GRANT_CACHE_PREFIX}${shareCode}`);

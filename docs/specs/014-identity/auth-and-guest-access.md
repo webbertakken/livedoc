@@ -138,7 +138,8 @@ D1 counts every code when it is asked for, across all locations
   "The open path asks in parallel"); the read alone decides who is signed in. The api verifies it against its own keys, in-process, with no network call. A request that
   carries no cookie cannot be forged from another site, so the api's own routes need no CSRF defence of their own.
 - **Lifetime.** A session lasts 30 days and slides forward at most once a day while used. Signing out ends it at once
-  everywhere the api reads it; an issued session token keeps working until its own 15 minutes run out.
+  everywhere the api reads it; an issued session token keeps working until its own 15 minutes run out. However it ends,
+  the browser [forgets the account](what-a-browser-keeps.md) as soon as it learns of it.
 - **Seeing and ending sessions.** Settings > Account lists this account's signed-in browsers (browser and system,
   from the user agent; last active), marks this one, and offers **Sign out** on each and **Sign out everywhere else**.
   A session signed out there leaves the list at once (every other one, for Sign out everywhere else), while the list
@@ -378,7 +379,7 @@ Settings > Account > Delete Account removes everything, in this order:
 2. **Delete the server data** (`DELETE /api/account`): every owner-keyed row, with the team hand-over and the Drive
    grant revoked at Google ([Owner-keyed data](../015-api/api.md#owner-keyed-data)).
 3. **Delete the identity**: the account, its sign-in methods and every session, in the same request, after the data.
-   The browser is signed out.
+   The browser is signed out, and [forgets the account](what-a-browser-keeps.md), its unsent work included.
 
 The data goes before the identity so that no row outlives the only account able to reach it. Both now live in
 LiveDoc's own D1, so one request does both; a failure between the two leaves an account with no data that can simply

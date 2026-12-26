@@ -131,6 +131,8 @@ cache, cached share passwords, and the stale-build reload guards.
   every document a guest owns;
 - `collab-key` and its secret half `collab-secret`, the per-browser keys that
   past answers and votes are matched against;
+- `browser-account`, whose browser it is ([What a browser keeps](../014-identity/what-a-browser-keeps.md)): without it a
+  page still open would save no more settings;
 - Google Drive mirror state (`livedoc:v2:drive-*`,
   `livedoc:drive-mirror*`);
 - the offline store (IndexedDB `livedoc-offline`): Offline Mode documents

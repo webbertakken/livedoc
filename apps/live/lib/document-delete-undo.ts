@@ -1,5 +1,6 @@
 // A document delete asks nothing first (docs/specs/013-workspace/trash.md "Deleting"): it only moves the document to
 // the Trash, so the "“Roadmap” deleted" toast carries an Undo that restores it from there, the same everywhere.
+import { DELETE_UNDO_HANDOFF_KEY } from '@/lib/account-keepings';
 import { apiRestoreDocument } from '@/lib/api/trash';
 import { track } from '@/lib/telemetry';
 import { toastName } from '@/lib/toast-name';
@@ -98,7 +99,6 @@ export function offerDeletesUndo(
 
 // The open document's delete leaves the editor for the Explorer, so its Undo is handed over: the Explorer offers it
 // on arrival. Held for one page load in sessionStorage, and only for a moment, so a later visit offers nothing.
-const HANDOFF_KEY = 'livedoc:deleted-document';
 const HANDOFF_MAX_AGE_MS = 30_000;
 
 type Handoff = { id: string; name?: string; trash: DeletedTrash; at: number };
@@ -111,7 +111,7 @@ export function handOffDeleteUndo(
 ): void {
   try {
     const handoff: Handoff = { id, trash, at: now, ...(name ? { name } : {}) };
-    window.sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(handoff));
+    window.sessionStorage.setItem(DELETE_UNDO_HANDOFF_KEY, JSON.stringify(handoff));
   } catch {
     // Storage off: the document is still in the Trash.
   }
@@ -122,9 +122,9 @@ export function takeDeleteUndo(
   now = Date.now(),
 ): { id: string; name: string | null; trash: DeletedTrash } | null {
   try {
-    const raw = window.sessionStorage.getItem(HANDOFF_KEY);
+    const raw = window.sessionStorage.getItem(DELETE_UNDO_HANDOFF_KEY);
     if (raw === null) return null;
-    window.sessionStorage.removeItem(HANDOFF_KEY);
+    window.sessionStorage.removeItem(DELETE_UNDO_HANDOFF_KEY);
     const h = JSON.parse(raw) as Partial<Handoff>;
     if (typeof h.id !== 'string' || typeof h.at !== 'number') return null;
     if (h.trash !== 'Personal' && h.trash !== 'Team' && h.trash !== 'Local') return null;

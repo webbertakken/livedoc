@@ -350,7 +350,8 @@ The wizard makes the chosen mode's blank, and the template is picked afterwards 
   [precedence](#precedence) for that entry, else Documents. A Clear is offered.
   - The folder's name comes from this browser's memory of the names of the reader's default
     folders, kept while they were visible. When the browser never saw it, the row reads "A deleted
-    folder, using <place>".
+    folder, using <place>". An account's memory goes when it leaves this browser
+    ([What a browser keeps](../014-identity/what-a-browser-keeps.md)).
 
 ### The default folder picker
 

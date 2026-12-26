@@ -6,9 +6,11 @@
 // token. The provider and the confinement are in place before any child's layout effect runs, so the
 // editor's first request already presents the session (and is judged by the allow-list).
 import { useLayoutEffect, useMemo, type ReactNode, type RefObject } from 'react';
+import { readSignedInHint } from '@livedoc/account-session';
 import type { WorkbenchConfinementSession } from '@livedoc/api-schema';
 import { registerTokenProvider, setWorkbenchConfinement } from '@/lib/api/core';
 import { useLatest } from '@/hooks/ui/useLatest';
+import { settleBrowserAccount } from '@/lib/forget-account';
 import { DeferredAuthContext, type DeferredAuthState } from './deferred-auth';
 import { WorkbenchSessionContext, type WorkbenchSession } from './workbench-session-context';
 
@@ -44,7 +46,7 @@ export function WorkbenchAuthBridge({
         pictureUrl: person.pictureUrl,
       },
       getToken: async () => secretRef.current,
-      signOut: async () => {},
+      signOut: async () => 'signed-out',
       deleteAccount: null,
     }),
     [person, secretRef],
@@ -56,6 +58,7 @@ export function WorkbenchAuthBridge({
         {/* First: siblings' layout effects run in order, and a child's before its parent's, so this
             leaf's run before any in the editor (its bootstrap fetches from one). */}
         <SessionCredentials
+          personId={person.id}
           secretRef={secretRef}
           secret={session.secret}
           confinement={confinement}
@@ -67,14 +70,21 @@ export function WorkbenchAuthBridge({
 }
 
 function SessionCredentials({
+  personId,
   secretRef,
   secret,
   confinement,
 }: {
+  personId: string;
   secretRef: RefObject<string>;
   secret: string;
   confinement: WorkbenchConfinementSession;
 }) {
+  // The frame's storage is the session's person's, apart from the browser's own (docs/specs/014-identity/
+  // what-a-browser-keeps.md). Where a browser does not keep them apart, whoever is signed in there keeps theirs.
+  useLayoutEffect(() => {
+    if (readSignedInHint() !== true) settleBrowserAccount(personId);
+  }, [personId]);
   useLayoutEffect(() => registerTokenProvider(async () => secretRef.current), [secretRef]);
   // Set on mount and on every renewal; never cleared, so a dead bearer keeps refusing locally.
   useLayoutEffect(() => {
