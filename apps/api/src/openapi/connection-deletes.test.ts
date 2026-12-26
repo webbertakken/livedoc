@@ -23,7 +23,7 @@ vi.mock('../auth/account-gate', () => ({ requireAccount: async () => null }));
 
 import worker from '../index';
 
-/** All that a connection may delete: a document into the Trash, what a document holds, and its own key. */
+/** All that a connection may delete: a document into the Trash, what a document holds, a folder, and its own key. */
 const ALLOWED = [
   'DELETE /documents/{id}',
   'DELETE /documents/{id}/items/{itemId}',
@@ -35,6 +35,7 @@ const ALLOWED = [
   'DELETE /documents/{id}/tabs/{tabId}/presence',
   'DELETE /documents/{id}/workbook/link',
   'DELETE /documents/{id}/workbook/sheets/{sheetId}',
+  'DELETE /folders/{id}',
   'DELETE /tokens/current',
 ];
 const REFUSED = { status: 403, error: 'connection_cannot_delete' };
@@ -128,6 +129,13 @@ describe('the key of an approved connection', () => {
     expect(allowed.sort()).toEqual(ALLOWED);
   });
 
+  // docs/specs/013-workspace/folders.md "Deleting a folder": what it held moves up, so nothing ends with it.
+  it('deletes a folder, and its document stays', async () => {
+    db.sql.exec("UPDATE documents SET folder_id = 'folder1' WHERE id = 'live'");
+    expect((await ask(await connectionKey(), 'DELETE', '/folders/folder1')).status).toBe(204);
+    expect([folderCount(), documentState('live')]).toEqual([0, 'live']);
+  });
+
   it('moves a document to the Trash', async () => {
     const answer = await ask(await connectionKey(), 'DELETE', '/documents/live');
     expect(answer.status).toBe(204);
@@ -162,8 +170,8 @@ describe('the key of an approved connection', () => {
   it('stays one whatever the client called itself, and when nobody said who made it', async () => {
     const unsaid = await mintApiToken(db.env, { ownerId: 'acct_ann', name: 'Mine' } as never);
     for (const key of [await connectionKey(), unsaid!.secret])
-      expect(await ask(key, 'DELETE', '/folders/folder1')).toMatchObject(REFUSED);
-    expect(folderCount()).toBe(1);
+      expect(await ask(key, 'DELETE', '/trash/binned')).toMatchObject(REFUSED);
+    expect(documentState('binned')).toBe('in the Trash');
   });
 });
 
@@ -179,9 +187,9 @@ describe('a token made by hand in Settings', () => {
     expect(documentState(id)).toBe('gone');
   });
 
-  it('deletes a folder', async () => {
-    expect((await ask(await handMadeKey(), 'DELETE', '/folders/folder1')).status).toBe(204);
-    expect(folderCount()).toBe(0);
+  it('makes a delete that no connection may', async () => {
+    expect((await ask(await handMadeKey(), 'DELETE', '/favourites/live')).status).toBe(204);
+    expect(await ask(await connectionKey(), 'DELETE', '/favourites/live')).toMatchObject(REFUSED);
   });
 });
 

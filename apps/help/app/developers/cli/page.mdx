@@ -86,7 +86,7 @@ or store it for this machine, reading it from stdin:
 printf %s "$TOKEN" | livedoc auth login --with-token
 ```
 
-A sign-in through the browser or a device code works like any other [connection](/help/account-and-data/connect-ai-mcp/): it moves documents to the Trash, and it never deletes a folder, nor a document for good. `livedoc folder rm` therefore needs a token you made in Settings.
+A sign-in through the browser or a device code works like any other [connection](/help/account-and-data/connect-ai-mcp/): it moves documents to the Trash, and can never delete one for good. Do that in LiveDoc, or with a token you made in Settings.
 
 `LIVEDOC_TOKEN` takes precedence over a stored sign-in. There is deliberately no `--token` flag, because a token on the command line ends up in shell history and transcripts.
 

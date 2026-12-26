@@ -213,8 +213,10 @@ Its approval mints a token as Settings does, and anybody can register a client, 
 - A connection never deletes a document for good: not past the Trash, not out of it, and not by taking it offline.
 - It may delete a document (which moves to the Trash) and what a document holds: a tab, a comment, a sheet, a card and
   its comments, a form's link, a spreadsheet's link, and its own presence.
+- It may delete a folder, since nothing ends with one: what it held moves up
+  ([Folders](../013-workspace/folders.md#deleting-a-folder)).
 - It may revoke its own token.
-- Every other delete, a folder's included, is refused with `403 connection_cannot_delete`, at the choke point that
+- Every other delete is refused with `403 connection_cannot_delete`, at the choke point that
   refuses a read-only token.
 - One module names what it may delete (`apps/api/src/auth/connection-deletes.ts`), and a delete not named there is
   refused, so a new route stays closed to connections until somebody allows it.

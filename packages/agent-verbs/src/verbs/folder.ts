@@ -201,7 +201,7 @@ export const folderRm = defineVerb({
   id: 'folder.rm',
   summary: 'Delete a folder; its contents move up',
   description:
-    'Deletes the folder <folder> names. Its documents and subfolders are never deleted: they move up to its parent, or the top of its library. Needs a token made in Settings, not a browser sign-in. Prints its id and where its contents went.',
+    'Deletes the folder <folder> names. Its documents and subfolders are never deleted: they move up to its parent, or the top of its library. Prints its id and where its contents went.',
   behaviour: 'destructive',
   input: z.object({ folder: z.string().describe('The folder: its id, id prefix or name') }),
   output: z.object({ id: z.string(), parentId: z.string().nullable(), path: z.string() }),

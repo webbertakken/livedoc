@@ -5,7 +5,10 @@
 import { CONNECTION_CANNOT_DELETE, DOCUMENT_CONVERSION_HEADER } from '@livedoc/api-schema';
 import { forbidden } from '../responses';
 
-/** A document into the Trash, what a document holds, and the connection's own key. `*` is any one segment. */
+/**
+ * A document into the Trash, what a document holds, a folder (what is in it moves up), and the connection's own key.
+ * `*` is any one segment.
+ */
 const MAY_DELETE = [
   'documents/*',
   'documents/*/tabs/*',
@@ -17,6 +20,7 @@ const MAY_DELETE = [
   'documents/*/sheets/*',
   'documents/*/workbook/link',
   'documents/*/workbook/sheets/*',
+  'folders/*',
   'tokens/current',
 ].map((path) => path.split('/'));
 
