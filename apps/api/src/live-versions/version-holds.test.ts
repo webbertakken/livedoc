@@ -21,17 +21,22 @@ function kindOver(states: Record<number, readonly Uint8Array[] | null>) {
   return { kind, holdsAt };
 }
 
-function withVersions(...versions: { seq: number; term: number }[]) {
+type Version = { seq: number; term: number };
+
+function withVersions(...versions: Version[]) {
   const db = sqliteD1();
   db.sql.exec("INSERT INTO tabs (id, name, data, updated_at) VALUES ('t1', 'T', '{}', 1)");
-  for (const { seq, term } of versions)
-    db.sql
-      .prepare(
-        `INSERT INTO pdf_versions (tab_id, seq, id, kind, taken_at, state_vector, deletions, editors, deleted_by, bytes, term)
-         VALUES ('t1', ?, ?, 'named', 1, ?, ?, '[]', '{}', 1, ?)`,
-      )
-      .run(seq, `v${seq}`, NOTHING, NO_DELETIONS, term);
+  for (const version of versions) addVersion(db, version);
   return db;
+}
+
+function addVersion(db: ReturnType<typeof sqliteD1>, { seq, term }: Version) {
+  db.sql
+    .prepare(
+      `INSERT INTO pdf_versions (tab_id, seq, id, kind, taken_at, state_vector, deletions, editors, deleted_by, bytes, term)
+       VALUES ('t1', ?, ?, 'named', 1, ?, ?, '[]', '{}', 1, ?)`,
+    )
+    .run(seq, `v${seq}`, NOTHING, NO_DELETIONS, term);
 }
 
 describe('versionsTold', () => {
@@ -44,6 +49,9 @@ describe('versionsTold', () => {
     expect(await versionsTold(db.env, kind, 't1')).toBe(true);
 
     expect(holdsAt).toHaveBeenCalledTimes(2);
+    addVersion(db, { seq: 4, term: 2 });
+    expect(await versionsTold(db.env, kind, 't1')).toBe(true);
+    expect(holdsAt.mock.calls.map(([, versions]) => versions.length)).toEqual([1, 2, 1]);
     expect((await versionHolds(db.env, kind.tables, 't1')).sort()).toEqual(['1-0', '2-0', '2-1']);
   });
 
