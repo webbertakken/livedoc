@@ -53,13 +53,14 @@ The worker uses vanilla `fetch` handlers with segment-based dispatch (`apps/api/
 The route inventory is taken from the worker itself, by probing it:
 
 - **Vocabulary.** For each resource segment in `index.ts`'s dispatch switch, the literals its route modules compare a path position against (`segments[k] === '<literal>'`), read from the source, plus a placeholder standing in for any path parameter.
-- **Probe.** Every `(method, path)` built from that vocabulary, for GET, POST, PUT, DELETE and PATCH, one level deeper than the deepest known path, is sent through the real `fetch` handler as a signed-in caller, with feature gates open and every storage binding (D1, R2, Durable Objects) and outbound `fetch` replaced by a trap that records the touch and throws.
+- **Told apart.** The paths built from the vocabulary and from the words the manifest names are the ones the dispatch can tell apart. A path is asked with the placeholder at every position; a position the dispatch read is asked again with each word it may hold. A position it never read cannot change the answer, so nothing is missed, and the sweep grows with the routes where a cross of every word at every position grows by multiplying (18,797 requests answered as the cross's 2,323,405 did, 2026-12-26). Every route takes its path from `path-segments.ts`, where the test watches the reads.
+- **Probe.** Each of those `(method, path)` pairs, for GET, POST, PUT, DELETE and PATCH, one level deeper than the deepest known path, is sent through the real `fetch` handler as a signed-in caller, with feature gates open and every storage binding (D1, R2, Durable Objects) and outbound `fetch` replaced by a trap that records the touch and throws.
 - **Outcomes.** A clean 404 / 405 without a touch is _not routed_. Any other answer without a touch is _routed_: that exact method and path are served. A touch means the path is served, but not which methods, because most handlers load and authorise the resource before branching on the verb.
 
 What the test then proves:
 
 1. Every manifest entry is served: its `(method, path)` is never _not routed_.
-2. Every path the probe finds served matches a manifest path template.
+2. Every path the probe finds served matches a manifest path template, and the probe finds every documented path by itself.
 3. Every _routed_ `(method, path)` matches a manifest entry with that method.
 4. Every literal the route code discriminates on appears at that position in a manifest template of its segment, so a literal route shadowed by a parameter sibling (`/teams/stats` beside `/teams/{id}`) cannot hide behind the parameter's template.
 5. Every verb a segment's route modules compare `request.method` against is documented for that segment.
