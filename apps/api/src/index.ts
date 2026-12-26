@@ -62,6 +62,7 @@ import type { RequestRows } from './written-rows/request-rows';
 import { noteProbeAnswer, ProbeAnswers } from './worker-issues/probe-answers';
 import { CORS_HEADERS, forbidden, json, notFound, payloadTooLarge, rateLimited } from './responses';
 import { failedRequestResponse } from './request-failure';
+import { pathSegments } from './path-segments';
 import { withReadRetry } from './safe-read-retry';
 import { underDatabaseUse, withDatabaseUse, type DatabaseUse } from './read-limit/database-use';
 import { tellOfOverload } from './read-limit/overloaded';
@@ -179,7 +180,7 @@ async function routeApiRequest(
   }
 
   const url = new URL(request.url);
-  const segments = url.pathname.replace(/^\//, '').split('/');
+  const segments = pathSegments(url);
   if (segments[0] !== 'api') return notFound();
   // Sign-in (docs/specs/014-identity/auth-and-guest-access.md): better-auth's routes authenticate themselves, so
   // they are answered before the api's own identity resolution and gates.
@@ -465,7 +466,7 @@ async function routeApiRequest(
     request: opened,
     env: isWrite ? env : withReadWrites(env, noteNetwork),
     url: openedUrl,
-    segments: openedUrl.pathname.replace(/^\//, '').split('/'),
+    segments: pathSegments(openedUrl),
     sessionAccountId,
     verifiedAccountId,
     accountEmail,

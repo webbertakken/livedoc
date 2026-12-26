@@ -8,7 +8,8 @@ export async function handleBugReports(ctx: RouteContext): Promise<Response> {
   const { segments, request } = ctx;
   if (segments.length === 2)
     return request.method === 'POST' ? submitBugReport(ctx) : methodNotAllowed();
-  if (segments[2] === 'screenshots')
+  // Its key is <tag>/<file>: no other depth names a screenshot.
+  if (segments[2] === 'screenshots' && segments.length === 5)
     return request.method === 'GET' ? serveBugScreenshot(ctx) : methodNotAllowed();
   return notFound();
 }
