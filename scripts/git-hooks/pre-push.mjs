@@ -90,6 +90,17 @@ export function pushedShas(stdin) {
     .map(([, localSha]) => /** @type {string} */ (localSha));
 }
 
+/**
+ * An environment without what git tells a hook about the repository: with `GIT_DIR` set, a test that runs git in a folder
+ * of its own would read this repository, or write to it.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string[]} gitsOwn the variables `git rev-parse --local-env-vars` names
+ * @returns {NodeJS.ProcessEnv}
+ */
+export function withoutGitsOwn(env, gitsOwn) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !gitsOwn.includes(name)));
+}
+
 /** @param {string[]} args */
 function git(...args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -155,13 +166,18 @@ function main() {
     );
   }
   const steps = [secretScanStep(base), ...plan];
+  const env = {
+    ...withoutGitsOwn(process.env, git('rev-parse', '--local-env-vars').split('\n')),
+    TURBO_SCM_BASE: base,
+    TURBO_SCM_HEAD: 'HEAD',
+  };
   const started = Date.now();
   for (const step of steps) {
     console.log(`[pre-push] ${step.label}: ${step.command} ${step.args.slice(0, 6).join(' ')}`);
     const run = spawnSync(step.command, step.args, {
       cwd: ROOT,
       stdio: 'inherit',
-      env: { ...process.env, TURBO_SCM_BASE: base, TURBO_SCM_HEAD: 'HEAD' },
+      env,
     });
     if (
       step.optional &&

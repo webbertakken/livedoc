@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { hooksPathAction } from '../../../scripts/git-hooks/install.mjs';
-import { prePushPlan, pushedShas, secretScanStep } from '../../../scripts/git-hooks/pre-push.mjs';
+import {
+  prePushPlan,
+  pushedShas,
+  secretScanStep,
+  withoutGitsOwn,
+} from '../../../scripts/git-hooks/pre-push.mjs';
 import {
   READS_FILES,
   reachedTestsStep,
@@ -50,7 +55,7 @@ describe('prePushPlan', () => {
   });
 
   it('runs the help guards when a file outside apps/ and packages/ changed, once', () => {
-    expect(labels(['docs/specs/x.md'])).toEqual(expect.arrayContaining(['tests of apps/help']));
+    expect(labels(['docs/README.md'])).toContain('tests of apps/help');
     expect(labels(['README.md'], [LIVE, HELP]).filter((l) => l === 'tests of apps/help')).toEqual([
       'tests of apps/help',
     ]);
@@ -134,6 +139,16 @@ describe('secretScanStep', () => {
 
   it('is skippable where gitleaks is not installed, since CI scans every push', () => {
     expect(secretScanStep(BASE).optional).toBe(true);
+  });
+});
+
+describe('withoutGitsOwn', () => {
+  it('drops what git tells a hook about the repository, so a test that runs git asks about its own folder', () => {
+    const env = { GIT_DIR: '/repo/.git', GIT_PREFIX: '', GIT_EDITOR: 'true', PATH: '/bin' };
+    expect(withoutGitsOwn(env, ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_PREFIX'])).toEqual({
+      GIT_EDITOR: 'true',
+      PATH: '/bin',
+    });
   });
 });
 
