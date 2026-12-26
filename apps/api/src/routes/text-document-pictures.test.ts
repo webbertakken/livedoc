@@ -12,6 +12,7 @@ import {
   type Picture,
 } from '@livedoc/text-documents';
 import { TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER } from '@livedoc/api-schema';
+import { pngMeasuring } from '@livedoc/api-schema/testing-photos';
 import { listZip } from '@livedoc/office-packages';
 import { describe, expect, it } from 'vitest';
 import { testR2, type TestR2 } from '../bug-reports/test-r2';
@@ -21,45 +22,8 @@ import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { handleDocuments } from './documents';
 import { makeTestRouteContext } from './test-route-context';
 
-/** A PNG's signature and header, `width` by `height`: enough for the package and the gallery to know it. */
-const png = (width: number, height: number) =>
-  new Uint8Array([
-    0x89,
-    0x50,
-    0x4e,
-    0x47,
-    0x0d,
-    0x0a,
-    0x1a,
-    0x0a,
-    0,
-    0,
-    0,
-    13,
-    0x49,
-    0x48,
-    0x44,
-    0x52,
-    0,
-    0,
-    0,
-    width,
-    0,
-    0,
-    0,
-    height,
-    8,
-    2,
-    0,
-    0,
-    0,
-    0x5a,
-    0x5a,
-    0x5a,
-  ]);
-
-const RED = png(8, 4);
-const BLUE = png(6, 6);
+const RED = pngMeasuring(8, 4);
+const BLUE = pngMeasuring(6, 6);
 
 async function wordFileWith(...pictures: Uint8Array[]): Promise<Uint8Array> {
   const blank = TextDocument.blank({ format: 'ooxml' });
