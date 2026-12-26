@@ -38,7 +38,8 @@ const placed = (page: Page, name: RegExp) => page.locator(CANVAS).getByRole('img
 async function dragTileOntoCanvas(page: Page, tileName: string, at: { x: number; y: number }) {
   const tile = more(page).getByRole('button', { name: tileName, exact: true }).first();
   await expect(tile).toHaveAttribute('draggable', 'true');
-  await tile.dragTo(page.locator(CANVAS), { targetPosition: at });
+  // A browser says where a drag is over from its second move on, and drops only where it said so.
+  await tile.dragTo(page.locator(CANVAS), { targetPosition: at, steps: 5 });
 }
 
 test.describe('Toolbar strip drag', () => {
