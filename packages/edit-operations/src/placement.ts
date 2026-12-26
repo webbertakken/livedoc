@@ -15,7 +15,7 @@ import {
   type ElementId,
 } from '@livedoc/document';
 import { resolveOne } from './selectors';
-import { currentElements, holdersOf, refsOf, type EditState } from './state';
+import { currentElements, holdersOf, occupiedSpots, refsOf, type EditState } from './state';
 import type { Placement } from './types';
 import { PLACEMENT_GAP } from './vocabulary';
 
@@ -49,12 +49,26 @@ const centre = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-// What a placed box must not land on: boxed elements other than containers and the moving set.
-function occupiers(state: EditState, moving: ReadonlySet<ElementId>): Box[] {
-  return currentElements(state).flatMap((el) => {
+type FirstOverlap = (box: Box) => Box | undefined;
+
+// The boxes nothing may land on: the first one a box overlaps, and all of them.
+type Occupied = { first: FirstOverlap; meeting: (box: Box) => readonly Box[] };
+
+// What a placed box must not land on: boxed elements other than containers and the moving set. With nothing moving
+// (an add) it is kept from one operation to the next (state.ts).
+function occupied(state: EditState, moving: ReadonlySet<ElementId>): Occupied {
+  if (moving.size === 0) {
+    const spots = occupiedSpots(state);
+    return { first: (box) => spots.meeting(box)[0], meeting: spots.meeting };
+  }
+  const taken = currentElements(state).flatMap((el) => {
     const box = boxOf(el);
     return box && !isContainer(el) && !moving.has(el.id) ? [box] : [];
   });
+  return {
+    first: firstOverlapIn(taken),
+    meeting: (box) => taken.filter((b) => overlaps(b, box)),
+  };
 }
 
 // The boxes a new box beside a framed one makes way for: the frame's own contents, at any depth. What lies outside
@@ -82,7 +96,7 @@ function frameOccupiers(
 // The first of `taken` a box overlaps, in their order, found through buckets of ELEMENT_GRID_CELL so a
 // query costs the neighbourhood, not the tab. A box spanning more than ELEMENT_GRID_MAX_CELLS cells sits
 // on a list every query checks; a query box that large checks everything.
-export function firstOverlapIn(taken: readonly Box[]): (box: Box) => Box | undefined {
+export function firstOverlapIn(taken: readonly Box[]): FirstOverlap {
   const cellsOf = (box: Box) => {
     const [x0, x1] = [
       Math.floor(box.x / ELEMENT_GRID_CELL),
@@ -120,9 +134,8 @@ export function firstOverlapIn(taken: readonly Box[]): (box: Box) => Box | undef
 }
 
 // Moves `box` along `side` past each occupier it overlaps, one at a time. The walk only ever moves one
-// way and lands past what it hit, so it meets each occupier at most once: it ends within `taken.length` steps.
-export function nudgeUntilFree(box: Box, side: Side, gap: number, taken: readonly Box[]): Box {
-  const firstOverlap = firstOverlapIn(taken);
+// way and lands past what it hit, so it meets each occupier at most once.
+export function nudgeUntilFree(box: Box, side: Side, gap: number, firstOverlap: FirstOverlap): Box {
   let at = box;
   for (let hit = firstOverlap(at); hit; hit = firstOverlap(at)) {
     at =
@@ -193,21 +206,32 @@ function sideAfter(state: EditState, ref: Element, refBox: Box): Side {
 function insideSlot(
   container: Box,
   size: { width: number; height: number },
-  taken: readonly Box[],
+  taken: Occupied,
   gap: number,
 ) {
   const left = container.x + FRAME_PAD;
   const right = container.x + container.width - FRAME_PAD;
   const top = container.y + FRAME_TOP;
   const bottom = container.y + container.height - FRAME_PAD;
-  const inside = taken.filter((b) => overlaps(b, container));
-  for (let y = top; y + size.height <= bottom; y += gap) {
-    for (let x = left; x + size.width <= right; x += gap) {
+  // The first step from `from` at or past `edge`, and at least one step on from `at`.
+  const past = (edge: number, from: number, at: number) =>
+    from + gap * Math.max(Math.round((at - from) / gap) + 1, Math.ceil((edge - from) / gap));
+  for (let y = top; y + size.height <= bottom;) {
+    // Every spot up to the far edge of what is hit is taken by the same box, and so is every row down to the nearest
+    // foot of what a row hits: both are stepped over at once.
+    let foot = Infinity;
+    for (let x = left; x + size.width <= right;) {
       const box = { x, y, width: size.width, height: size.height };
-      if (!inside.some((b) => overlaps(box, b))) return { box };
+      const hit = taken.first(box);
+      if (!hit) return { box };
+      foot = Math.min(foot, hit.y + hit.height);
+      x = past(hit.x + hit.width, left, x);
     }
+    y = past(foot, top, y);
   }
-  const lowest = inside.reduce((max, b) => Math.max(max, b.y + b.height), top - gap);
+  const lowest = taken
+    .meeting(container)
+    .reduce((max, b) => Math.max(max, b.y + b.height), top - gap);
   const y = lowest + gap;
   return {
     box: { x: left, y, width: size.width, height: size.height },
@@ -230,7 +254,7 @@ export function defaultSpot(
   size: { width: number; height: number },
   moving: ReadonlySet<ElementId>,
 ): Box {
-  const taken = occupiers(state, moving);
+  const taken = occupied(state, moving);
   const last = [...state.created]
     .reverse()
     .map((id) => state.byId.get(id))
@@ -240,7 +264,7 @@ export function defaultSpot(
       beside(boxOf(last)!, 'right-of', size, PLACEMENT_GAP),
       'right-of',
       PLACEMENT_GAP,
-      taken,
+      taken.first,
     );
   const boxes = currentElements(state).flatMap((el) =>
     boxOf(el) && !moving.has(el.id) ? [boxOf(el)!] : [],
@@ -253,7 +277,7 @@ export function defaultSpot(
     { x: right + PLACEMENT_GAP, y: top, width: size.width, height: size.height },
     'right-of',
     PLACEMENT_GAP,
-    taken,
+    taken.first,
   );
 }
 
@@ -304,7 +328,7 @@ export function resolvePlacement(
     if (!inside(ref.id)) return refusal(`is not inside ${placement.within}`);
   }
   const gap = placement.gap ?? PLACEMENT_GAP;
-  const taken = occupiers(state, moving);
+  const taken = occupied(state, moving);
   switch (placement.rel) {
     case 'inside': {
       if (!isContainer(ref)) return refusal('is not a frame or lane');
@@ -339,7 +363,7 @@ export function resolvePlacement(
             ? { ...start, x: c.x - start.width / 2 }
             : { ...start, y: c.y - start.height / 2 };
       }
-      const box = nudgeUntilFree(start, side, gap, among ?? taken);
+      const box = nudgeUntilFree(start, side, gap, among ? firstOverlapIn(among) : taken.first);
       return { x: Math.round(box.x), y: Math.round(box.y), ref };
     }
   }

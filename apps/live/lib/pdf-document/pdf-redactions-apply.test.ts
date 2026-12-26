@@ -11,6 +11,7 @@ import {
   PdfThreads,
   type BakeResult,
   type HiddenRemoved,
+  type HiddenRemovalRefusal,
   type PdfStoredAsking,
   type RedactionsApplied,
 } from '@livedoc/pdf-documents';
@@ -57,7 +58,7 @@ function redacting(over: Partial<PdfRedactDeps> = {}) {
       ...HiddenInformation.none(),
       metadata: { count: 1, pages: [] },
     })),
-    removeHidden: vi.fn(async (): Promise<HiddenRemoved | 'picture-uncut' | null> => ({
+    removeHidden: vi.fn(async (): Promise<HiddenRemoved | HiddenRemovalRefusal | null> => ({
       bytes: CLEAN,
       kinds: ['metadata', 'earlierSaves'],
       flattened: [],
@@ -169,7 +170,7 @@ describe('applyRedactionsAs', () => {
     await applyRedactionsAs(deps, 'copy', true);
     expect(engine.findHidden).toHaveBeenCalledWith(REDACTED);
     expect(engine.removeHidden).toHaveBeenCalledWith(REDACTED, {
-      kinds: new Set(['metadata']),
+      kinds: new Set(['metadata', 'earlierSaves']),
       marks: 'remove',
       keepTitle: true,
     });
@@ -225,6 +226,20 @@ describe('applyRedactionsAs', () => {
       problem: COPY.pictureUncut,
     });
     expect(uncut.deps.storeCopy).not.toHaveBeenCalled();
+    const left = redacting();
+    left.engine.removeHidden.mockResolvedValueOnce('hidden-left');
+    const unread = redacting();
+    unread.engine.findHidden.mockResolvedValueOnce({
+      ...HiddenInformation.none(),
+      unread: { count: 1, pages: [0] },
+    } as never);
+    for (const each of [left, unread]) {
+      expect(await applyRedactionsAs(each.deps, 'copy', true)).toEqual({
+        outcome: 'refused',
+        problem: COPY.hiddenLeft,
+      });
+      expect(each.deps.storeCopy).not.toHaveBeenCalled();
+    }
     let saves = 0;
     const unsaved = redacting({ isSaved: () => (saves += 1) === 1 });
     expect(await applyRedactionsAs(unsaved.deps, 'in-place', false)).toEqual({

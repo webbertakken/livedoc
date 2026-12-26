@@ -110,6 +110,8 @@ export type EditorContextMenuProps = {
   onRemoveImage: (elementId: string) => void;
   // Clear the link off the selected element (docs/specs/009-elements/link-cards.md link-card "Remove Link").
   onRemoveLink: () => void;
+  // Fetch a link card's preview, sending its address to the server.
+  onFetchLinkPreview: (elementId: string) => void;
   onBringToFront: () => void;
   onSendToBack: () => void;
   // Event-storming note menu (docs/specs/021-event-storming/event-storming.md): the notation's own short verb list

@@ -1,8 +1,7 @@
 // The doors into better-auth (docs/specs/014-identity/auth-and-guest-access.md "What sign-in accepts"): only the paths
 // the app uses answer, each takes only the fields the app sends, and every field has a length. So a stranger decides
 // the size of nothing that sign-in keeps, and a new version of better-auth opens nothing by itself.
-import { bytesUpTo } from '../request-body';
-import { isProfilePictureUrl, MAX_PARTICIPANT_NAME_LEN } from '@livedoc/api-schema';
+import { bytesUpTo, isProfilePictureUrl, MAX_PARTICIPANT_NAME_LEN } from '@livedoc/api-schema';
 import { json, notFound } from '../responses';
 
 const AUTH_BASE = '/api/auth';

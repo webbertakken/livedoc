@@ -1,5 +1,5 @@
 // Element link picker + link actions, lifted out of editor-page.tsx.
-// Bundles the picker's open/anchor state with the four handlers that
+// Bundles the picker's open/anchor state with the handlers that
 // read or write an element's `link` field:
 //
 // - `linkPickerOpenForId`: which element's link picker is open (null =
@@ -9,16 +9,21 @@
 // - `applyElementLink`: write a chosen link (tab / document / element /
 //   url) onto the current selection, or remove it when passed null.
 //   History-committed.
+// - `fetchLinkPreview`: a link card's preview, asked for on the card.
 // - `followLink`: navigate — switch tab for tab/element links, full
 //   page-load to another document, or open an external URL in a new tab.
 
 import { useState } from 'react';
 import { listedTabIdFor, type Element, type ElementLink, type Tab } from '@livedoc/document';
 import { apiUnfurl } from '@/lib/api-client';
+import { isOfflineId } from '@/lib/offline/offline-ids';
 import { isSafeFollowUrl } from '@livedoc/document';
+import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 
 type ElementLinksDeps = {
+  // The document open; null until it is known.
+  documentId: string | null;
   // The active selection resolved to ids. The link writers no-op on an
   // empty selection.
   currentSelectionIds: () => Set<string>;
@@ -34,8 +39,21 @@ type ElementLinksDeps = {
   openDocument: (id: string) => void;
 };
 
+// Whether setting a link may send its address to the server by itself: not from a document in This Browser, whose promise
+// is that nothing leaves it unasked (docs/specs/006-document/offline-mode.md), and an address can be a secret of its own.
+async function mayAskServer(documentId: string | null): Promise<boolean> {
+  if (documentId === null) return false;
+  try {
+    return !(await isOfflineId(documentId));
+  } catch (error) {
+    debugLog('[link-card] preview-unasked', String(error));
+    return false;
+  }
+}
+
 export function useElementLinks(deps: ElementLinksDeps) {
   const {
+    documentId,
     currentSelectionIds,
     commit,
     tabs,
@@ -79,41 +97,53 @@ export function useElementLinks(deps: ElementLinksDeps) {
         return { ...el, link };
       }),
     );
-    // Link-card unfurl (docs/specs/009-elements/link-cards.md): when a URL lands on a link-card, fetch its
-    // preview ONCE here (the setter) and cache it on the element; peers get
-    // it via the normal tab sync. Fails soft — the card shows the bare URL. Only a link card draws a preview,
-    // so a URL linked from any other element is never sent to the unfurl endpoint.
-    const linksACard =
-      link?.kind === 'url' &&
-      tabs.some((t) => t.elements.some((el) => ids.has(el.id) && el.type === 'link-card'));
-    if (link?.kind === 'url' && linksACard) {
-      const url = link.url;
-      void apiUnfurl(url).then((meta) => {
-        if (!meta) return;
-        commit((els) =>
-          els.map((el) =>
-            ids.has(el.id) &&
-            el.type === 'link-card' &&
-            el.link?.kind === 'url' &&
-            el.link.url === url
-              ? // Key the cached meta to the REQUESTED url (the one on the
-                // element's link), not the server's final post-redirect url —
-                // otherwise a redirect (trailing slash / https / www, which is
-                // most URLs) makes meta.url !== link.url and LinkCardView
-                // discards the preview, so the card looks like it lost its link.
-                // Cache ONLY the rendered fields — the unfurl response
-                // also carries siteName/description the card never draws,
-                // and spreading them here persisted them into every document.
-                {
-                  ...el,
-                  meta: { url, title: meta.title, image: meta.image, favicon: meta.favicon },
-                }
-              : el,
-          ),
-        );
-        track('Element', 'Changed', 'LinkUnfurled');
+    // Only a link card draws a preview, so a URL linked from any other element is never sent.
+    const cards = cardsAmong(ids);
+    if (link?.kind === 'url' && cards.length > 0)
+      void mayAskServer(documentId).then((may) => {
+        if (may) unfurl(ids, link.url);
       });
-    }
+  };
+
+  const cardsAmong = (ids: Set<string>) =>
+    tabs.flatMap((t) => t.elements.filter((el) => ids.has(el.id) && el.type === 'link-card'));
+
+  // Link-card unfurl (docs/specs/009-elements/link-cards.md): the server fetches the page's preview ONCE, for the
+  // person who set the URL or asked, and it is cached on the element; peers get it via the normal tab sync. Fails
+  // soft: the card shows the bare URL.
+  const unfurl = (ids: Set<string>, url: string) => {
+    void apiUnfurl(url).then((meta) => {
+      if (!meta) return;
+      commit((els) =>
+        els.map((el) =>
+          ids.has(el.id) &&
+          el.type === 'link-card' &&
+          el.link?.kind === 'url' &&
+          el.link.url === url
+            ? // Key the cached meta to the REQUESTED url (the one on the
+              // element's link), not the server's final post-redirect url —
+              // otherwise a redirect (trailing slash / https / www, which is
+              // most URLs) makes meta.url !== link.url and LinkCardView
+              // discards the preview, so the card looks like it lost its link.
+              // Cache ONLY the rendered fields — the unfurl response
+              // also carries siteName/description the card never draws,
+              // and spreading them here persisted them into every document.
+              {
+                ...el,
+                meta: { url, title: meta.title, image: meta.image, favicon: meta.favicon },
+              }
+            : el,
+        ),
+      );
+      track('Element', 'Changed', 'LinkUnfurled');
+    });
+  };
+
+  // Fetch Preview, chosen on the card itself: the person sends the address on purpose, wherever the document lives.
+  const fetchLinkPreview = (elementId: string) => {
+    const ids = new Set([elementId]);
+    const [card] = cardsAmong(ids);
+    if (card?.link?.kind === 'url') unfurl(ids, card.link.url);
   };
 
   const followLink = (link: ElementLink) => {
@@ -153,6 +183,7 @@ export function useElementLinks(deps: ElementLinksDeps) {
     linkPickerInitialMode,
     openLinkPicker,
     applyElementLink,
+    fetchLinkPreview,
     followLink,
   };
 }

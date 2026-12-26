@@ -10,6 +10,7 @@
 import type { ArticleWritingDigest } from '@livedoc/text-documents';
 import type { PagesRoomRun, PagesRunLanding } from '../pages-migration/pages-migration-run';
 import type { PagesRoomRestore } from '../pages-migration/pages-migration-restore';
+import type { AccessLevel } from '@livedoc/api-schema';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import type { ImportAnswer } from '@livedoc/sheets';
 import type { RangeReadQuery } from '../routes/sheet-range-read';
@@ -47,16 +48,14 @@ export type DocumentRoomClient = {
   hasTab(tabId: string): Promise<boolean>;
   placesImage(imageId: string, onlyTabId: string | null): Promise<boolean>;
   image(request: Request, identity: RouteIdentity): Promise<Response>;
-  // `viewer`: the copier is a Viewer, who takes a text document as a Viewer's copy (review.md "What a Viewer receives").
+  // `copierLevel`: a Viewer takes a text document as a Viewer's copy (review.md "What a Viewer receives"), and nobody
+  // below Editor takes a hidden layer (layers.md "Who takes a hidden layer").
   exportCopy(
     onlyTabId: string | null,
     redactAuthorsFor: string | null,
-    viewer?: boolean,
+    copierLevel?: AccessLevel,
     // What a text document's copy keeps of its review (files-and-print.md "Make a copy"); null: all of it.
     review?: CopiedReviewChoice | null,
-    // Whether the copy keeps what is closed: the ideas of a closed box, the picks of a card not revealed
-    // (docs/specs/012-collaboration/idea-box.md "In a copy"). Absent: for anyone but a Viewer.
-    keepsClosed?: boolean,
   ): Promise<DocumentCopy | null>;
   importCopy(copy: DocumentCopy): Promise<ContentSummary>;
   item(itemId: string): Promise<Item | null>;
@@ -168,8 +167,8 @@ export function documentRoom(
     hasTab: (tabId) => room.hasTab(documentId, tabId),
     placesImage: (imageId, onlyTabId) => room.placesImage(documentId, imageId, onlyTabId),
     image: (request, identity) => room.image(documentId, request, identity),
-    exportCopy: (onlyTabId, redact, viewer, review, keepsClosed) =>
-      room.exportCopy(documentId, onlyTabId, redact, viewer, review, keepsClosed),
+    exportCopy: (onlyTabId, redact, copierLevel, review) =>
+      room.exportCopy(documentId, onlyTabId, redact, copierLevel, review),
     importCopy: async (copy) => {
       // A copy is asked for in a few bytes and written in full.
       await reserveRows(weighValue(copy));

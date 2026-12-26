@@ -105,7 +105,8 @@ export async function resolveDocumentGrant(
   };
 }
 
-const FULL_EDIT: DocumentGrant = { role: 'edit', tabScope: null, shareCode: null };
+// What the owner and a joined team member hold, and what a passed `gateEdit` with no tab named proves.
+export const FULL_EDIT: DocumentGrant = { role: 'edit', tabScope: null, shareCode: null };
 
 // The two boolean gates. `targetTabId` names the tab the request touches;
 // omitted, the request is document-level, and a tab-scoped link grants

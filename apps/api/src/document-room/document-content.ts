@@ -3,7 +3,14 @@
 // copy's two halves. Runs inside the document's room, on `env.DOCUMENT_DB`; the worker reaches it through the room's
 // RPCs (document-rpc.ts).
 
-import { withoutWhatIsClosed, withTabLinksRemapped, type Element } from '@livedoc/document';
+import { levelAtLeast, parseStoredLevel, type AccessLevel } from '@livedoc/api-schema';
+import {
+  withoutHiddenLayers,
+  withoutWhatIsClosed,
+  withTabLinksRemapped,
+  type Element,
+  type Tab,
+} from '@livedoc/document';
 import type { WorkbookRecord } from '@livedoc/sheets';
 import { keptBytes, type KeptContent, type StoredAt } from '@livedoc/sheets/files';
 import { workbookFromRow, WORKBOOK_COLUMNS, type WorkbookRow } from '../db/workbook';
@@ -143,17 +150,37 @@ function elementsOf(data: string): Element[] {
   }
 }
 
-function dataForCopier(
+// A stored tab's body without its hidden layers, with its count: a copy is its maker's to edit, so a layer hidden in it
+// is one press of the eye away (docs/specs/006-document/layers.md "Who takes a hidden layer").
+function tabDataWithoutHiddenLayers(
   data: string,
-  redactAuthorsFor: string | null,
-  keepsClosed: boolean,
-): string {
-  const own = redactAuthorsFor === null ? data : redactTabDataAuthors(data, redactAuthorsFor);
-  if (keepsClosed || !(own.includes('"idea-box"') || own.includes('"estimate"'))) return own;
-  return JSON.stringify({
-    ...(JSON.parse(own) as object),
-    elements: withoutWhatIsClosed(elementsOf(own)),
-  });
+  elementCount: number | null,
+): { data: string; elementCount: number | null } {
+  if (!data.includes('"visible"')) return { data, elementCount };
+  try {
+    const body = JSON.parse(data) as Pick<Tab, 'elements' | 'layers'>;
+    if (!Array.isArray(body.elements) || !Array.isArray(body.layers)) return { data, elementCount };
+    const shown = withoutHiddenLayers(body);
+    if (shown === body) return { data, elementCount };
+    return { data: JSON.stringify(shown), elementCount: shown.elements.length };
+  } catch {
+    // The copy of a body nobody can read is as unreadable as its source.
+    return { data, elementCount };
+  }
+}
+
+// A stored tab's body with its idea boxes and its unrevealed estimate cards empty: in a copy of their own, whoever may not
+// open them here may (docs/specs/012-collaboration/idea-box.md "In a copy").
+function tabDataWithoutWhatIsClosed(data: string): string {
+  if (!(data.includes('"idea-box"') || data.includes('"estimate"'))) return data;
+  try {
+    const body = JSON.parse(data) as Pick<Tab, 'elements'>;
+    if (!Array.isArray(body.elements)) return data;
+    return JSON.stringify({ ...body, elements: withoutWhatIsClosed(body.elements) });
+  } catch {
+    // The copy of a body nobody can read is as unreadable as its source.
+    return data;
+  }
 }
 
 // The source's half: every tab (or a tab-scoped visitor's one tab), its comments redacted for a copier other than the
@@ -165,12 +192,12 @@ export async function exportDocumentCopy(
   documentId: string,
   onlyTabId: string | null,
   redactAuthorsFor: string | null,
-  viewer = false,
+  copierLevel: AccessLevel = 'edit',
   review: CopiedReviewChoice | null = null,
-  // Whoever may not open an idea box or reveal a card may in a copy of their own, so theirs leaves both empty.
-  keepsClosed = !viewer,
 ): Promise<DocumentCopy | null> {
   const db = env.DOCUMENT_DB;
+  const level = parseStoredLevel(copierLevel);
+  const viewer = level === 'view';
   const tabRows = (
     await db
       .prepare(
@@ -191,11 +218,16 @@ export async function exportDocumentCopy(
       }>()
   ).results;
   if (onlyTabId !== null && tabRows.length === 0) return null;
+  const bodyFor = (data: string, elementCount: number | null) => {
+    const told = redactAuthorsFor === null ? data : redactTabDataAuthors(data, redactAuthorsFor);
+    return levelAtLeast(level, 'edit')
+      ? { data: told, elementCount }
+      : tabDataWithoutHiddenLayers(tabDataWithoutWhatIsClosed(told), elementCount);
+  };
   const tabs = tabRows.map((row) => ({
     id: row.id,
     name: row.name,
-    data: dataForCopier(row.data, redactAuthorsFor, keepsClosed),
-    elementCount: row.element_count,
+    ...bodyFor(row.data, row.element_count),
     kind: row.kind,
     drawingOf: row.drawing_of,
     orderIndex: row.order_index,

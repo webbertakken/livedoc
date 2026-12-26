@@ -151,3 +151,27 @@ describe('a face\'s words under Sketch (docs/specs/008-canvas/finish.md "Letteri
     expect(svg).not.toContain('Caveat');
   });
 });
+
+// An SVG is XML: one group closed too often, and no program opens the file.
+describe('a sketched export', () => {
+  const unclosed = (svg: string): string[] => {
+    const open: string[] = [];
+    for (const [, close, name, self] of svg.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) {
+      if (self) continue;
+      if (!close) open.push(name!);
+      else if (open.pop() !== name) return [`</${name}>`];
+    }
+    return open;
+  };
+
+  it('closes every group once, a hand-drawn body with groups of its own inside a face too', () => {
+    const person = {
+      ...createShape('mind-node', 0, 0),
+      id: 'p',
+      label: 'Maya Chen\nChief Executive',
+      mindLook: 'person',
+    } as Element;
+    const card = { ...createShape('card', 300, 0), id: 'c', label: 'Ship it' } as Element;
+    expect(unclosed(renderElementsToSvg(tabOf([person, card], 'sketch')))).toEqual([]);
+  });
+});

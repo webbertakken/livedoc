@@ -30,7 +30,7 @@ import {
 import { readDocumentStats } from './tab-stats';
 import { imageRefIdsFromData } from '../image-refs/extract';
 import { documentRoom } from '../document-room/document-client';
-import type { PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
+import type { AccessLevel, PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
 import { readRecordedIntent, type RecordedIntentRow } from '../document-intent-row';
 import {
   NOTEBOOK_COLS,
@@ -622,15 +622,11 @@ export async function copyDocument(
   // the tab read serves them (redactCommentAuthorIds). An author id is a guest's credential.
   redactAuthorsFor: string | null = null,
   // A Viewer's copy: its text documents carry no comment and no suggestion's author (review.md "What a Viewer receives").
-  viewer = false,
+  // Below Editor, a copy leaves hidden layers out (layers.md "Who takes a hidden layer").
+  copierLevel: AccessLevel = 'edit',
   // The Copy document dialog's choices (docs/specs/034-text-documents/files-and-print.md "Make a copy"): the copier's
   // own folder (any other files the copy at the root), and what a text document keeps of its review (null: all).
-  // `keepsClosed`: whether the copier may open an idea box and reveal a card in the source, so may have what they hold.
-  chosen: {
-    folderId?: string | null;
-    review?: CopiedReviewChoice | null;
-    keepsClosed?: boolean;
-  } = {},
+  chosen: { folderId?: string | null; review?: CopiedReviewChoice | null } = {},
   // Whether the copier may open the cards' document a spreadsheet's copy would name (docs/specs/029-sheets/plan-links.md
   // "Who names the cards' document"); not asked, the copy names none.
   mayNameCards: (cardsDocument: string) => Promise<boolean> = async () => false,
@@ -638,9 +634,8 @@ export async function copyDocument(
   const exported = await documentRoom(env, sourceId).exportCopy(
     onlyTabId,
     redactAuthorsFor,
-    viewer,
+    copierLevel,
     chosen.review ?? null,
-    chosen.keepsClosed ?? !viewer,
   );
   if (!exported) return null;
   const content = await withCardsNamed(exported, mayNameCards);
