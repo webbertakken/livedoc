@@ -99,6 +99,8 @@ export type RoomContentHooks = {
   prepare: (documentId: string) => Promise<void>;
   // Before a write of the document's: a wait while many rows written here are not counted yet (room-rows.ts), or null.
   beforeWrite: () => Promise<void> | null;
+  // Runs what lays the room's own tables, whose bytes nobody pays for (room-rows.ts).
+  layTables: <T>(lay: () => T) => T;
 };
 
 export class RoomContent {
@@ -556,7 +558,7 @@ export class RoomContent {
   private ensureSchema(): void {
     if (this.migrated) return;
     const sql = this.state.storage.sql;
-    const { from, to } = migrateDocumentSchema((q) => sql.exec(q));
+    const { from, to } = this.hooks.layTables(() => migrateDocumentSchema((q) => sql.exec(q)));
     this.migrated = true;
     this.schemaReady = true;
     if (from !== to)

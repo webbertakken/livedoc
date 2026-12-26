@@ -2,10 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHEET_CELLS_MAX, SHEET_WRITE_CELLS_MAX } from '@livedoc/sheets';
 import { WRITES_PAUSED_UNTIL_HEADER } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
-import { PAYER_ROWS_PER_DAY } from './ceilings';
+import { createWsTicket } from '../db';
+import { nodeDocumentSql } from '../test-document-sql';
+import { PAYER_GRACE_ROWS, PAYER_ROWS_PER_DAY } from './ceilings';
 import { EVERYONE } from './ledger';
 import { guestPayer, Payer } from './payer';
+import { ROOM_HOLDS_ROWS } from './room-rows';
 import { docsNu, planWithSheet, SHEET, typing, type Caller } from './test-visitors';
+import { rowsToKeep } from './weigh';
 
 // docs/specs/016-platform/written-rows.md "Ceilings", on the real worker, its real rooms and its real counters.
 
@@ -19,6 +23,9 @@ afterEach(() => void vi.restoreAllMocks());
 
 const cellsOf = (site: ReturnType<typeof docsNu>, id: string): number =>
   Number(site.net.room(id).sql.prepare('SELECT COUNT(*) AS n FROM sheet_cells').get()!.n);
+
+const bytesOf = (site: ReturnType<typeof docsNu>, id: string): number =>
+  nodeDocumentSql(site.net.room(id).sql).databaseSize;
 
 /** The network at `ip` has written so much today that `left` rows remain. */
 async function leave(site: ReturnType<typeof docsNu>, ip: string, left: number): Promise<string> {
@@ -41,13 +48,15 @@ describe('what one network writes in a day', () => {
     const { cells } = await planWithSheet(site, who, 'plan');
     const payer = await leave(site, IP, 500_000);
     const before = site.net.rows.used(payer);
+    const held = bytesOf(site, 'plan');
 
     expect((await write(site, who, 'plan', cells(1_000, 1))).status).toBe(200);
     await site.settle();
 
-    // Each cell, its tab once in the outbox, and nothing of what was reserved before it ran.
-    expect(site.net.rows.used(payer) - before).toBeGreaterThanOrEqual(1_000);
-    expect(site.net.rows.used(payer) - before).toBeLessThan(1_200);
+    // Each cell, its tab once in the outbox, what the room holds more, and nothing of what was reserved before it ran.
+    const rows = site.net.rows.used(payer) - before - rowsToKeep(bytesOf(site, 'plan') - held);
+    expect(rows).toBeGreaterThanOrEqual(1_000);
+    expect(rows).toBeLessThan(1_050);
   });
 
   it('refuses a write past the ceiling, whole, and says until when', async () => {
@@ -161,6 +170,30 @@ describe('what one network writes in a day', () => {
     expect((await site.call(who, 'DELETE', '/documents/plan')).status).toBeLessThan(300);
   });
 
+  it('keeps nobody out of a room whose own day has not ended', async () => {
+    const site = docsNu();
+    await planWithSheet(site, await site.guest(IP), 'plan');
+    const ticket = await createWsTicket(site.net.env, 'plan', {
+      ...{ role: 'edit', tabScope: null, shareCode: null, account: true, personTag: 'p' },
+      ...{ workbenchPairing: null, adderKey: null, owner: false, payer: 'account:a' },
+    });
+    await leave(site, IP, -PAYER_GRACE_ROWS);
+    // Node makes no socket: a room that is asked and cannot answer says that he was let in.
+    site.net.offline.add('plan.fetch');
+    const join = async () =>
+      (
+        await site.call(
+          { ip: IP, headers: { Upgrade: 'websocket' } },
+          'GET',
+          `/documents/plan/ws?t=${ticket}`,
+        )
+      ).status;
+
+    expect(await join()).toBe(500);
+    expect(await join()).toBe(403);
+    expect(site.net.rows.used(Payer.write(Payer.house))).toBeGreaterThan(0);
+  });
+
   it('is far above the largest sheet a person imports', async () => {
     const site = docsNu();
     const who = await site.guest(IP);
@@ -182,6 +215,45 @@ describe('what one network writes in a day', () => {
     expect(cellsOf(site, 'plan')).toBe(SHEET_WRITE_CELLS_MAX);
     // Cloudflare counts the index entries too: at most twice this.
     expect(each * parts * 2).toBeLessThan(PAYER_ROWS_PER_DAY.guest / 4);
+  });
+});
+
+describe('what one open document keeps', () => {
+  it('is paid for by its size, and an update that does not fit in the day is refused', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const tabs = [{ id: 't', name: 'T', orderIndex: 0, kind: 'text-document', elements: [] }];
+    await site.call(who, 'POST', '/documents', { id: 'text', name: 'Text', tabs });
+    const [first, second] = typing('a'.repeat(400_000), 'b'.repeat(400_000));
+    const cost = rowsToKeep(400_000);
+    const payer = await leave(site, IP, 2 * cost + ROOM_HOLDS_ROWS - 100);
+    const send = (update: Uint8Array) =>
+      site.call(who, 'POST', '/documents/text/text-documents/t/updates', update);
+    const before = site.net.rows.used(payer);
+
+    expect((await send(first!)).status).toBe(204);
+    await site.settle();
+    // But for a page or two the room held before and has paid for.
+    expect(site.net.rows.used(payer) - before).toBeGreaterThan(cost - 25);
+    expect(site.net.rows.used(payer) - before).toBeLessThan(cost + 50);
+
+    await leave(site, IP, cost - 1);
+    const refused = await send(second!);
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get(WRITES_PAUSED_UNTIL_HEADER))).toBeGreaterThan(Date.now());
+    const stored = 'SELECT COUNT(*) AS n FROM text_document_updates';
+    expect(Number(site.net.room('text').sql.prepare(stored).get()!.n)).toBe(1);
+  });
+
+  it('costs no more to begin with than the few rows a new document writes', async () => {
+    const site = docsNu();
+    const who = await site.guest(IP);
+    const payer = await leave(site, IP, 500_000);
+    const before = site.net.rows.used(payer);
+    const tabs = [{ id: 't', name: 'T', orderIndex: 0, kind: 'text-document', elements: [] }];
+    await site.call(who, 'POST', '/documents', { id: 'text', name: 'Text', tabs });
+    await site.settle();
+    expect(site.net.rows.used(payer) - before).toBeLessThan(100);
   });
 });
 
