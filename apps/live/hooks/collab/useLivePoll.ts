@@ -19,14 +19,16 @@ import {
 import { pollStyleUsesRoster } from '@livedoc/document';
 import { pollCollaboratorOptions, type PollCandidate } from '@/lib/poll-collaborators';
 import { ensureCollabSecret } from '@/lib/local-identity';
+import { forgetOwnAnswer, ownAnswerName, rememberOwnAnswer } from '@/lib/poll-own-answer';
 import { track } from '@/lib/telemetry';
 
 type RoomHandle = { send: (msg: RoomOutgoing) => void };
 
-// One participant's answer, keyed by the room's sender id. The key is used
-// ONLY to make a person changing their mind replace their earlier answer;
-// it is never rendered (docs/specs/012-collaboration/live-poll.md — results carry no identity).
+// Each answer by the random name the room gave it, so a person changing their mind replaces their earlier answer. The
+// name stands beside nobody (docs/specs/012-collaboration/live-poll.md "Anonymity").
 type PollAnswers = Map<string, string | null>;
+// Our own answer, until the room has said what it is called.
+const UNNAMED = 'unnamed';
 
 // Who may end the poll and sees its host controls (docs/specs/012-collaboration/facilitator.md "Poll: start, end"):
 // its starter, unless somebody else has since taken the baton (the room would refuse the end), and the facilitator
@@ -64,10 +66,20 @@ export function useLivePoll(deps: {
   // hydrates after this hook, and its handlers must stay stable.
   const selfKey = useCallback(() => selfKeyRef?.current || 'self', [selfKeyRef]);
   const [poll, setPoll] = useState<LivePoll | null>(null);
-  const [answers, setAnswers] = useState<PollAnswers>(() => new Map());
+  const [answers, setAnswersState] = useState<PollAnswers>(() => new Map());
+  const answersRef = useRef<PollAnswers>(answers);
+  const setAnswers = useCallback((next: PollAnswers) => {
+    answersRef.current = next;
+    setAnswersState(next);
+  }, []);
   // Have we responded yet? Answering or skipping both count, and both
   // unlock the results panel. null = not responded.
-  const [myAnswer, setMyAnswer] = useState<{ value: string | null } | null>(null);
+  const [myAnswer, setMyAnswerState] = useState<{ value: string | null } | null>(null);
+  const myAnswerRef = useRef<{ value: string | null } | null>(null);
+  const setMyAnswer = useCallback((next: { value: string | null } | null) => {
+    myAnswerRef.current = next;
+    setMyAnswerState(next);
+  }, []);
   // Local-only hide, so a participant isn't stuck with a panel when the
   // host disconnects without ending the poll.
   const [dismissed, setDismissed] = useState(false);
@@ -95,12 +107,13 @@ export function useLivePoll(deps: {
   // a peer's poll-end) so a stale answer set can never bleed into the
   // next poll.
   const clearPoll = useCallback(() => {
+    forgetOwnAnswer();
     setActivePoll(null);
     setAnswers(new Map());
     setMyAnswer(null);
     setDismissed(false);
     setHostedPollId(null);
-  }, [setActivePoll]);
+  }, [setActivePoll, setAnswers, setMyAnswer]);
 
   // A poll arrived from a peer (or we opened our own). Replaces whatever
   // was on screen — one poll at a time per document, like one timer per tab.
@@ -111,7 +124,19 @@ export function useLivePoll(deps: {
       setMyAnswer(null);
       setDismissed(false);
     },
-    [setActivePoll],
+    [setActivePoll, setAnswers, setMyAnswer],
+  );
+
+  // Our answer, keyed by our collab key: the room knows it for ours by the proof, relays neither, and answers with the
+  // name it gave it (docs/specs/012-collaboration/vote-integrity.md).
+  const sendAnswer = useCallback(
+    (pollId: string, value: string | null) => {
+      roomRef.current?.send({
+        kind: 'op',
+        op: { kind: 'poll-answer', pollId, value, key: selfKey(), proof: ensureCollabSecret() },
+      });
+    },
+    [roomRef, selfKey],
   );
 
   const receivePoll = useCallback(
@@ -124,30 +149,49 @@ export function useLivePoll(deps: {
       // hello, docs/specs/012-collaboration/collab-race-hardening.md): keep its answers. And when two polls start at once,
       // the rule the room and every peer share picks the one we stay on;
       // otherwise the starter of one ends up answering the other.
-      if (!pollSupersedes(clean, pollRef.current)) return;
+      if (!pollSupersedes(clean, pollRef.current)) {
+        // Back in the room before it named our answer: asked again, or it would stand beside its own replay.
+        const mine = myAnswerRef.current;
+        if (mine && clean.id === pollRef.current?.id && !ownAnswerName(clean.id))
+          sendAnswer(clean.id, mine.value);
+        return;
+      }
       setHostedPollId(clean.hostKey && clean.hostKey === selfKey() ? clean.id : null);
       openPoll(clean);
     },
-    [openPoll, selfKey],
+    [openPoll, selfKey, sendAnswer],
   );
 
-  // One participant answered. Keyed by WHO answered (their collab key), so
-  // re-answering replaces their earlier answer instead of stacking a second
-  // one, including across a reconnect, which mints a new presence id (docs/specs/012-collaboration/collab-race-hardening.md).
-  // The sender id is only the fallback for a client too old to send a key.
+  // One participant answered, or changed their mind: the room calls their answer the same each time.
   const receiveAnswer = useCallback(
-    (from: string, pollId: string, value: string | null, key?: string) => {
+    (pollId: string, value: string | null, name: string) => {
       const current = pollRef.current;
       // Ignore an answer for a poll we don't have, or a stale one aimed at a
       // poll that's already been replaced.
       if (!current || current.id !== pollId) return;
       const clean = sanitisePollAnswer(current, value);
-      const who = key ?? from;
-      setAnswers((prev) => new Map(prev).set(who, clean));
+      setAnswers(new Map(answersRef.current).set(name, clean));
       // Our own answer, coming back in the room's replay after a refresh.
-      if (who === selfKey()) setMyAnswer({ value: clean });
+      if (name === ownAnswerName(pollId)) setMyAnswer({ value: clean });
     },
-    [selfKey],
+    [setAnswers, setMyAnswer],
+  );
+
+  // The room says what our own answer is called: the one we just gave, or the one our account gave elsewhere.
+  const receiveOwnAnswerName = useCallback(
+    (pollId: string, name: string) => {
+      if (pollRef.current?.id !== pollId) return;
+      rememberOwnAnswer(pollId, name);
+      const mine = myAnswerRef.current;
+      if (mine) {
+        const next = new Map(answersRef.current);
+        next.delete(UNNAMED);
+        setAnswers(next.set(name, mine.value));
+      } else if (answersRef.current.has(name)) {
+        setMyAnswer({ value: answersRef.current.get(name) ?? null });
+      }
+    },
+    [setAnswers, setMyAnswer],
   );
 
   const receivePollEnd = useCallback(
@@ -191,33 +235,22 @@ export function useLivePoll(deps: {
     [roomRef, openPoll, sessionBlockedRef, collaboratorsRef, selfKey],
   );
 
-  // Answer (or skip, with `null`). Applied locally under our own key: the room
-  // fans ops out to peers but not back to the sender, so our own answer would
-  // otherwise be missing from our own tally.
+  // Answer (or skip, with `null`). Applied locally at once: the room fans ops out to peers but not back to the
+  // sender, so our own answer would otherwise be missing from our own tally.
   const answerPoll = useCallback(
     (value: string | null) => {
       const current = pollRef.current;
       if (!current) return;
       const clean = sanitisePollAnswer(current, value);
       setMyAnswer({ value: clean });
-      setAnswers((prev) => new Map(prev).set(selfKey(), clean));
-      roomRef.current?.send({
-        kind: 'op',
-        // `proof` lets the room know the key is ours; it never relays it (docs/specs/012-collaboration/vote-integrity.md).
-        op: {
-          kind: 'poll-answer',
-          pollId: current.id,
-          value: clean,
-          key: selfKey(),
-          proof: ensureCollabSecret(),
-        },
-      });
+      setAnswers(new Map(answersRef.current).set(ownAnswerName(current.id) ?? UNNAMED, clean));
+      sendAnswer(current.id, clean);
       if (countedPollRef.current !== current.id) {
         countedPollRef.current = current.id;
         track('Tab', 'Voted', 'Poll');
       }
     },
-    [roomRef, selfKey],
+    [sendAnswer, setAnswers, setMyAnswer],
   );
 
   const endPoll = useCallback(() => {
@@ -246,6 +279,7 @@ export function useLivePoll(deps: {
     // Inbound handlers, handed to useRoomConnection.
     receivePoll,
     receiveAnswer,
+    receiveOwnAnswerName,
     receivePollEnd,
   };
 }

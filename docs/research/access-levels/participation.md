@@ -173,12 +173,9 @@ holds today and what a Participant level would expose.
    [Share password](../../specs/013-workspace/share-password.md)), and revoking closes its sockets. What is missing,
    compared with Kahoot or Slido, is **removing one participant** without revoking everybody's link. A true Viewer
    level (looks only) shrinks the blast radius of a leaked look-only link to nothing writable.
-5. **Anonymity is against the room, not the wire.** Polls say "not shown against names", never "anonymous", because
-   the relay carries the sender's presence id ([Live poll](../../specs/012-collaboration/live-poll.md#anonymity--what-is-and-isnt-guaranteed));
-   the idea box's `el` op carries `from` ([Idea box](../../specs/012-collaboration/idea-box.md#the-limit-stated-plainly)).
-   Slido, by contrast, states its anonymous mode is "truly anonymous"
-   ([Participant privacy](https://community.slido.com/setting-up-a-slido-event-82/participant-privacy-set-anonymous-or-named-questions-and-poll-votes-by-default-1609)).
-   Nothing about levels changes this; it should not be promised more strongly when participation widens.
+5. **Anonymity holds on the wire too.** A poll answer and an idea leave the room without their sender
+   ([Unsigned contributions](../../specs/012-collaboration/unsigned-contributions.md)), at whatever level they were
+   sent, so widening participation costs nobody theirs.
 6. **Agents stuffing a session.** An API token holds no socket ("The agent holds no socket", in the agent-cli worktree's
    `docs/specs/024-agents/agent-presence.md`), so it cannot send `poll-answer`, `vote` or deltas.
    It **can** call REST, so a comment-or-above token could post and upvote Q&A notes. The agent-presence draft
