@@ -22,6 +22,11 @@ describe('DesignButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Design' }));
     const choices = screen.getAllByRole('menuitemcheckbox').map((row) => row.textContent);
     expect(choices).toEqual(['Split', 'Classic', 'Daybook', 'Index', 'Lightbox']);
+    // Ticked for the eye as well as for a screen reader.
+    const ticked = screen
+      .getAllByRole('menuitemcheckbox')
+      .filter((row) => row.querySelector('svg'));
+    expect(ticked.map((row) => row.textContent)).toEqual(['Classic']);
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Split' }));
     expect(currentExplorerDesign()).toBe('split');
     expect(screen.queryByRole('menu')).toBeNull();

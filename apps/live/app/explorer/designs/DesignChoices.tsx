@@ -3,7 +3,7 @@
 // The designs to choose from (docs/specs/013-workspace/explorer-designs.md "Choosing one"), as a menu's rows: under
 // More in a drawn design, behind a button of its own in Classic's bottom bar.
 import { useState } from 'react';
-import { HoverCard } from '@livedoc/ui';
+import { CheckIcon, HoverCard } from '@livedoc/ui';
 import { useChromeButtonClass } from '@/components/chrome/chrome-button';
 import { ShapesIcon } from '@/components/primitives/explorer-icons';
 import { MenuActionRow, PortalMenu } from '@/components/primitives/PortalMenu';
@@ -19,7 +19,13 @@ export function DesignChoices({ onPicked }: { onPicked: () => void }) {
   return EXPLORER_DESIGNS.map((choice) => (
     <MenuActionRow
       key={choice}
-      icon={null}
+      icon={
+        choice === design ? (
+          <span className="flex text-brand-700 dark:text-brand-300">
+            <CheckIcon />
+          </span>
+        ) : null
+      }
       label={DESIGN_LABELS[choice]}
       checked={choice === design}
       onClick={() => {
