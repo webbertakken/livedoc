@@ -79,4 +79,9 @@ describe('lastStaleOnly', () => {
       stale(4, 'a'),
     ]);
   });
+
+  it('passes an op that is no object as it is', () => {
+    const ops = [{ op: null }, { op: undefined }, { op: 'ping' }];
+    expect(lastStaleOnly(ops)).toEqual(ops);
+  });
 });
