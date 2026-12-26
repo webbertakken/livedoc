@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { Env } from '../types';
 import { fakeD1 } from '../test-d1';
@@ -49,9 +51,13 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
   it('refuses once the owner is at the cap, and writes nothing', async () => {
     const db = sqliteD1();
     for (let i = 0; i < MAX_API_TOKENS_PER_OWNER; i++) {
-      expect(await mintApiToken(db.env, { ownerId: 'u1', name: `t${i}` })).not.toBeNull();
+      expect(
+        await mintApiToken(db.env, { ownerId: 'u1', name: `t${i}`, madeBy: 'person' }),
+      ).not.toBeNull();
     }
-    expect(await mintApiToken(db.env, { ownerId: 'u1', name: 'one too many' })).toBeNull();
+    expect(
+      await mintApiToken(db.env, { ownerId: 'u1', name: 'one too many', madeBy: 'person' }),
+    ).toBeNull();
     // Null is not enough on its own: a mint that refused but still inserted
     // would hand the caller a 409 for a token that exists.
     const rows = db.sql.prepare("SELECT COUNT(*) AS n FROM api_tokens WHERE owner_id = 'u1'").get();
@@ -63,7 +69,7 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
     const db = sqliteD1();
     const results = await Promise.all(
       Array.from({ length: MAX_API_TOKENS_PER_OWNER + 5 }, (_, i) =>
-        mintApiToken(db.env, { ownerId: 'u1', name: `t${i}` }),
+        mintApiToken(db.env, { ownerId: 'u1', name: `t${i}`, madeBy: 'person' }),
       ),
     );
     expect(results.filter((r) => r !== null)).toHaveLength(MAX_API_TOKENS_PER_OWNER);
@@ -74,24 +80,30 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
   it('counts only live tokens towards the cap, and only the owner’s own', async () => {
     const db = sqliteD1();
     for (let i = 0; i < MAX_API_TOKENS_PER_OWNER; i++) {
-      await mintApiToken(db.env, { ownerId: 'u1', name: `t${i}` });
+      await mintApiToken(db.env, { ownerId: 'u1', name: `t${i}`, madeBy: 'person' });
     }
     // Someone else's full set does not block u2.
-    expect(await mintApiToken(db.env, { ownerId: 'u2', name: 'mine' })).not.toBeNull();
+    expect(
+      await mintApiToken(db.env, { ownerId: 'u2', name: 'mine', madeBy: 'person' }),
+    ).not.toBeNull();
     // A revoked token and an expired one each free a slot.
     const ids = db.sql.prepare("SELECT id FROM api_tokens WHERE owner_id = 'u1' LIMIT 2").all() as {
       id: string;
     }[];
     db.sql.prepare('UPDATE api_tokens SET revoked = 1 WHERE id = ?').run(ids[0]!.id);
     db.sql.prepare('UPDATE api_tokens SET expires_at = 1 WHERE id = ?').run(ids[1]!.id);
-    expect(await mintApiToken(db.env, { ownerId: 'u1', name: 'a' })).not.toBeNull();
-    expect(await mintApiToken(db.env, { ownerId: 'u1', name: 'b' })).not.toBeNull();
-    expect(await mintApiToken(db.env, { ownerId: 'u1', name: 'c' })).toBeNull();
+    expect(
+      await mintApiToken(db.env, { ownerId: 'u1', name: 'a', madeBy: 'person' }),
+    ).not.toBeNull();
+    expect(
+      await mintApiToken(db.env, { ownerId: 'u1', name: 'b', madeBy: 'person' }),
+    ).not.toBeNull();
+    expect(await mintApiToken(db.env, { ownerId: 'u1', name: 'c', madeBy: 'person' })).toBeNull();
   });
 
   it('mints below the cap', async () => {
     const { env, writes } = envWithTokenCount(MAX_API_TOKENS_PER_OWNER - 1);
-    const minted = await mintApiToken(env, { ownerId: 'u1', name: 'CI' });
+    const minted = await mintApiToken(env, { ownerId: 'u1', name: 'CI', madeBy: 'person' });
     expect(minted).not.toBeNull();
     expect(insert(writes)).toBeDefined();
   });
@@ -100,7 +112,7 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
     // The whole security posture of docs/specs/015-api/public-api-and-tokens.md: the plaintext leaves once, in the
     // return value, and the row keeps only a digest of it.
     const { env, writes } = envWithTokenCount(0);
-    const minted = await mintApiToken(env, { ownerId: 'u1', name: 'CI' });
+    const minted = await mintApiToken(env, { ownerId: 'u1', name: 'CI', madeBy: 'person' });
     const bound = insert(writes)!.bindings.map(String);
     expect(bound).not.toContain(minted!.secret);
     expect(bound.some((b) => /^[0-9a-f]{64}$/.test(b))).toBe(true);
@@ -110,7 +122,7 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
     // docs/specs/015-api/public-api-and-tokens.md: `expires_at` is never null. A token that never expires is the
     // one thing the design refuses.
     const { env } = envWithTokenCount(0);
-    const minted = await mintApiToken(env, { ownerId: 'u1', name: null });
+    const minted = await mintApiToken(env, { ownerId: 'u1', name: null, madeBy: 'person' });
     expect(minted!.expiresAt).toBeGreaterThan(Date.now());
   });
 
@@ -121,7 +133,7 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
       [true, 1],
     ] as const) {
       const { env, writes } = envWithTokenCount(0);
-      await mintApiToken(env, { ownerId: 'u1', name: null, readOnly });
+      await mintApiToken(env, { ownerId: 'u1', name: null, readOnly, madeBy: 'person' });
       // The seventh binding is read_only in the INSERT's column order (the cap's bindings follow it).
       expect(insert(writes)!.bindings[6], `readOnly=${String(readOnly)}`).toBe(expected);
     }
@@ -129,8 +141,8 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
 
   it('gives each token its own id and secret', async () => {
     const { env } = envWithTokenCount(0);
-    const a = await mintApiToken(env, { ownerId: 'u1', name: null });
-    const b = await mintApiToken(env, { ownerId: 'u1', name: null });
+    const a = await mintApiToken(env, { ownerId: 'u1', name: null, madeBy: 'person' });
+    const b = await mintApiToken(env, { ownerId: 'u1', name: null, madeBy: 'person' });
     expect(a!.id).not.toBe(b!.id);
     expect(a!.secret).not.toBe(b!.secret);
   });
@@ -139,7 +151,7 @@ describe('mintApiToken (docs/specs/015-api/public-api-and-tokens.md)', () => {
     // An INSERT that may not have written must not hand back a secret: the
     // caller would show a token that cannot authenticate anything.
     const db = fakeD1();
-    expect(await mintApiToken(db.env, { ownerId: 'u1', name: null })).toBeNull();
+    expect(await mintApiToken(db.env, { ownerId: 'u1', name: null, madeBy: 'person' })).toBeNull();
     expect(db.one('INSERT INTO api_tokens').method).toBe('run');
   });
 });
@@ -192,12 +204,15 @@ describe('listApiTokensByOwner (docs/specs/015-api/public-api-and-tokens.md)', (
 describe('resolveApiToken (the auth hot path, docs/specs/015-api/public-api-and-tokens.md)', () => {
   it('resolves a live token to its owner and stamps last_used_at', async () => {
     const db = fakeD1(({ sql }) =>
-      sql.includes('SELECT') ? { first: { id: 't1', owner_id: 'u1', read_only: 0 } } : {},
+      sql.includes('SELECT')
+        ? { first: { id: 't1', owner_id: 'u1', read_only: 0, connection: 0 } }
+        : {},
     );
     expect(await resolveApiToken(db.env, 'ld_secret')).toEqual({
       ownerId: 'u1',
       tokenId: 't1',
       readOnly: false,
+      connection: false,
     });
     expect(db.one('UPDATE api_tokens SET last_used_at').bindings[1]).toBe('t1');
   });
@@ -215,7 +230,7 @@ describe('resolveApiToken (the auth hot path, docs/specs/015-api/public-api-and-
 
   it('stamps once per window against a real table, however many requests land', async () => {
     const db = sqliteD1();
-    const owner = { ownerId: 'u1', name: 'CI' };
+    const owner = { ownerId: 'u1', name: 'CI', madeBy: 'person' } as const;
     const minted = (await mintApiToken(db.env, owner))!;
     const lastUsed = () =>
       (
@@ -331,5 +346,32 @@ describe('markApiTokenExpiryWarned (docs/specs/014-identity/transactional-email.
     const db = fakeD1();
     await markApiTokenExpiryWarned(db.env, 't1');
     expect(db.one('expiry_warned_at = ?').bindings[1]).toBe('t1');
+  });
+});
+
+// docs/specs/015-api/public-api-and-tokens.md §3.4 "What a connection may delete": a token from before the mark.
+describe('migration 0157', () => {
+  it('leaves as made by hand only the tokens whose making is on the Timeline', () => {
+    const { sql } = sqliteD1();
+    const token = (id: string) =>
+      sql.exec(`INSERT INTO api_tokens (id, owner_id, token_hash, created_at, expires_at)
+                  VALUES ('${id}', 'u1', 'hash-${id}', 1, 2)`);
+    const event = (id: string, type: string) =>
+      sql.exec(`INSERT INTO timeline_events
+                    (id, source_type, source_id, event_type, title, occurred_at, snapshot, created_at)
+                  VALUES ('event-${id}', 'account', '${id}', '${type}', '', 1, '{}', 1)`);
+    for (const id of ['settings', 'approved', 'approved-expiring']) token(id);
+    event('settings', 'token_created');
+    event('approved-expiring', 'token_expiring');
+    const path = new URL('../../migrations/0157_api_token_connection.sql', import.meta.url).href;
+    const [, marks] = readFileSync(fileURLToPath(path), 'utf8').split('ALTER TABLE');
+
+    sql.exec(marks!.slice(marks!.indexOf('UPDATE')));
+
+    expect(sql.prepare('SELECT id, connection FROM api_tokens ORDER BY id').all()).toEqual([
+      { id: 'approved', connection: 1 },
+      { id: 'approved-expiring', connection: 1 },
+      { id: 'settings', connection: 0 },
+    ]);
   });
 });

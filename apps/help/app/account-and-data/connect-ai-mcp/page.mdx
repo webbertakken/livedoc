@@ -71,7 +71,7 @@ The AI does the thinking; LiveDoc validates, lays out, saves, and renders what i
 
 By default the token behind a connection has full read and write access to your documents, including the documents in your teams' shared libraries, so only connect tools you trust, and revoke the token if you stop using one. If you'd rather a tool could look but not change anything, switch on **Read-only access** on the approval page when you connect it: the connection can then find and read your documents (and list your Trash) but can't create, edit, share, rename, delete or restore anything. The block is enforced by our server, not just the tool. Its token shows a **Read-only** badge in the [API Tokens](/help/account-and-data/api-tokens/) list.
 
-Either way, a connection can't manage your teams or your account: inviting members, changing roles, and deleting things other than documents stay in the app. It can never delete a document for good either; that stays with you, in the Trash. (A tab it deletes is gone for good.)
+Either way, a connection can't manage your teams or your account: inviting members, changing roles, and deleting anything but documents, what is in them, and [folders](/help/explorer/folders/) stay in the app. (Deleting a folder deletes no document: what was in it moves up.) It can never delete a document for good either; that stays with you, in the Trash. LiveDoc refuses these to the connection itself, whatever the tool asks for. (A tab it deletes is gone for good.)
 
 Approving a connection creates a token, so it fails if you already have ten tokens that haven't expired; revoke one in **API Tokens** first. Some tools list each document tool twice, once under an older _diagram_ name marked deprecated: they do the same thing.
 

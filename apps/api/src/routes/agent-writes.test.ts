@@ -88,6 +88,25 @@ describe('agent writes (#343)', () => {
     expect(storedIds(db, 't1')).toEqual(['a']);
   });
 
+  it('refuses a token that makes a document again over the tab it holds, and adds a new one', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const db = await personalDocument(roomRecorder());
+    const again = (tabId: string) =>
+      call(db, 'agent', 'POST', '/api/documents', {
+        id: 'D',
+        name: 'Board',
+        tabs: [{ id: tabId, name: 'Board', elements: [] }],
+      });
+
+    const over = await again('t1');
+    const added = await again('t2');
+
+    expect(over.status).toBe(405);
+    expect(await over.json()).toMatchObject({ error: 'use_changesets' });
+    expect(added.status).toBe(201);
+    expect([storedIds(db, 't1'), storedIds(db, 't2')]).toEqual([['a'], []]);
+  });
+
   it("relays an agent's changeset to a personal document's room", async () => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     const room = roomRecorder();

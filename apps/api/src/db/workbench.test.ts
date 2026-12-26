@@ -493,6 +493,7 @@ describe('sessions', () => {
       ...session(),
       tokenRevoked: false,
       tokenReadOnly: false,
+      tokenConnection: true,
       tokenExpiresAt: NOW + 1e9,
     });
     expect(await readWorkbenchSession(db.env, 'nope')).toBeNull();

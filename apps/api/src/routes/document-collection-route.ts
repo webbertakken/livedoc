@@ -82,6 +82,7 @@ import type { DocumentDTO } from '../types';
 import { ownsDocument, requireOwner, type RouteContext, readBody } from './context';
 import { answerNotebookListing, readNotebookRecord } from './notebook-origin-route';
 import { answerRemarkableSyncedListing } from './remarkable-synced-route';
+import { refuseTokenWholeTab } from './tab-put-route';
 
 export async function handleDocumentCollection(ctx: RouteContext): Promise<Response> {
   const { request, env, segments } = ctx;
@@ -253,6 +254,9 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
             ),
           }))
         : null;
+      const rewritten = incomingTabs?.find((tab) => clash?.tabs.some((held) => held.id === tab.id));
+      const wholeTab = rewritten && refuseTokenWholeTab(ctx, body.id, rewritten.id);
+      if (wholeTab) return wholeTab;
       // An id in the Trash is taken just the same (docs/specs/013-workspace/trash.md):
       // its owner hears the deleted state, anyone else the same refusal.
       const binned = clash ? null : await getTrashedDocumentMeta(env, body.id);

@@ -595,6 +595,7 @@ export { base64ToBytes, bytesToBase64, bytesToBase64Url, randomBase64Url } from 
 // workers render tabs with, and the header size it budgets pixels by (see ./image-sniff.ts, ./embed-images.ts,
 // ./image-size.ts).
 export { sniffImageType } from './image-sniff';
+export { CONNECTION_CANNOT_DELETE } from './connection';
 export { imagePixelSize } from './image-size';
 export { embedTabImages, tabImageIds, type EmbedImageSource } from './embed-images';
 

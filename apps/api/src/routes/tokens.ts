@@ -49,7 +49,11 @@ export async function handleTokens(ctx: RouteContext): Promise<Response> {
       if (body instanceof Response) return body;
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       if (name.length > MAX_NAME_LEN) return badRequest('name too long');
-      const minted = await mintApiToken(env, { ownerId: owner, name: name || null });
+      const minted = await mintApiToken(env, {
+        ownerId: owner,
+        name: name || null,
+        madeBy: 'person',
+      });
       // Null means the per-account cap (docs/specs/015-api/public-api-and-tokens.md) is already reached.
       if (!minted) return conflict('token_limit_reached');
       ctx.waitUntil?.(recordTokenCreated(env, { id: minted.id, name: name || 'API token' }, owner));
