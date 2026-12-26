@@ -75,7 +75,8 @@ what (`sealed-picks.ts` in `@livedoc/document`): the pick's value is empty.
   picker's own page remembers it for its session, so their card is still the lifted one after a refresh. On another
   device the card shows that they picked, not what.
 - **A save** by a page that was told only sealed picks gets the real ones back from the store and the room's ledger, so
-  no save loses a pick.
+  no save loses a pick. An agent's changeset gets them back from the store.
+- **An agent's changeset** shows no pick: not in its answer, a conflict, its record or its revert.
 - **At the reveal** the room tells everyone what was picked, once for a round. A card whose pick has not arrived yet stays
   face down, and the spread waits for the last.
 - **A copy** by whoever may not reveal the card (below Editor) has no picks. An Editor's copy keeps them, held as before.
