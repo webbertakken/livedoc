@@ -1167,7 +1167,7 @@ export function pdfEngineOver(
       if (applied.ok) {
         log('[pdf] redaction-verified text-left=0');
         log(
-          `[pdf] redactions applied=${applied.applied} widened=${applied.widened} pages=${applied.pages}`,
+          `[pdf] redactions applied=${applied.applied} widened=${applied.widened} names=${applied.names} pages=${applied.pages}`,
         );
       } else if (applied.why === 'text-left')
         log(`[pdf] redaction-verified text-left=${applied.textLeft}`);

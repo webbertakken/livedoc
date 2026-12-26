@@ -13,7 +13,7 @@ afterEach(cleanup);
 function shown(phase: RedactPhase | null, widened = 0, over: Partial<PdfRedactionsApplying> = {}) {
   const applying: PdfRedactionsApplying = {
     phase,
-    checked: phase === 'checking' ? null : { ok: true, applied: 14, pages: 6, widened },
+    checked: phase === 'checking' ? null : { ok: true, applied: 14, pages: 6, widened, names: 0 },
     way: null,
     documentName: 'Lease',
     invalidating: null,
@@ -49,6 +49,14 @@ describe('PdfRedactionsApplyDialog', () => {
   it('says how many remove more than was marked', () => {
     shown('choosing', 2);
     expect(screen.getByText(COPY.widened(2))).toBeTruthy();
+  });
+
+  it('says how many names that repeat the marked text change, and nothing where none does', () => {
+    shown('choosing', 0, { checked: { ok: true, applied: 14, pages: 6, widened: 0, names: 2 } });
+    expect(screen.getByText(COPY.names(2))).toBeTruthy();
+    cleanup();
+    shown('choosing');
+    expect(screen.queryByText(COPY.names(0))).toBeNull();
   });
 
   it('makes a redacted copy, or redacts this PDF, with the tick as it is', () => {

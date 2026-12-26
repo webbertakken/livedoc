@@ -28,7 +28,7 @@ const DEPS = {
   doc: PdfLiveChanges.load(),
   documentName: 'Lease',
 } as unknown as PdfRedactDeps;
-const CHECKED = { ok: true, applied: 3, pages: 2, widened: 0 } as const;
+const CHECKED = { ok: true, applied: 3, pages: 2, widened: 0, names: 0 } as const;
 
 function applying(deps: PdfRedactDeps | null = DEPS) {
   const onProblem = vi.fn();

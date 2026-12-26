@@ -28,6 +28,19 @@ export const PageView = {
       e * B + f * D + F,
     ];
   },
+  /** The matrix that undoes another; null where none does. */
+  undone: ([a, b, c, d, e, f]: PageMatrix): PageMatrix | null => {
+    const size = a * d - b * c;
+    if (!Number.isFinite(1 / size)) return null;
+    return [
+      d / size,
+      -b / size,
+      -c / size,
+      a / size,
+      (c * f - d * e) / size,
+      (b * e - a * f) / size,
+    ];
+  },
   /** A quad's four corners in view space, in the quad's own order. */
   quadToView: (matrix: PageMatrix, quad: Quad): readonly PagePoint[] =>
     [0, 2, 4, 6].map((at) => PageView.toView(matrix, { x: quad[at]!, y: quad[at + 1]! })),

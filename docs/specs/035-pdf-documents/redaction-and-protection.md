@@ -175,19 +175,29 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 - A tick, on by default: **Also remove hidden information** ([below](#removing-hidden-information)). It removes
   the rows Remove hidden information ticks first, marks removed, the title kept.
 - The dialog `(default)`: "Checking the redactions…" while every redaction is applied to the bake to count them; then
-  the question, each way and its consequences, any widened count, the tick and the copies it never reaches, read
-  before the buttons **Cancel** (where focus starts), **Redact this PDF** (outlined in the error colour) and **Make a
+  the question, each way and its consequences, any widened count, any names changed, the tick and the copies it never
+  reaches, read before the buttons **Cancel** (where focus starts), **Redact this PDF** (outlined in the error colour) and **Make a
   redacted copy** (the primary). A redacted copy made is opened; this PDF redacted stays open, its marks gone.
 - Nothing to apply says "This PDF has no redactions to apply." and opens no dialog.
-- **What applying does to the content**: the text under a mark is removed from the page's content, not covered; the part
-  of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut: a path the page draws
-  keeps only its outline's runs and its inside's area outside every mark, in its colours, width and dashes, a curve a
-  mark meets followed in short straight runs; a path within a form the page draws is left to the fill `(default)`;
-  marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
-  pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`; the
-  text under each mark, `PDF_REDACTION_PHRASE_MIN_CHARS` characters or more, is taken out of every bookmark's title and
-  every structure element's alternative text, actual text and expansion `(default)`; recognised text under a mark goes
-  as any text does. The fill and overlay text are then drawn.
+- **What applying does to the content**: nothing that draws under a mark is left in the file, whatever draws it: the page
+  itself, a form it draws, a form within that, a pattern, a soft mask, or a glyph drawn as a picture is.
+  - Text under a mark is removed from the content, not covered; recognised text goes as any text does.
+  - The part of a picture under a mark is replaced in the picture's own pixels, and in its masks'.
+  - A path keeps only its outline's runs and its inside's area outside every mark, in its colours, width and dashes; a
+    curve a mark meets is followed in short straight runs. A path that clips, or that paints nothing, is cut alike.
+  - A plain fill whose edges no mark meets stays whole: it says nothing of what lies under the mark `(default)`.
+  - A line that runs beside a mark is cut where its width reaches more than `PDF_REDACTION_STROKE_SLACK_PT` under it.
+  - A form, a pattern, a mask or a picture drawn more than once loses what lies under a mark only in the drawing that
+    does: that drawing gets a copy of its own. What nothing draws any more is emptied.
+  - A pattern's cell loses every part that a mark hides, unless a repeat shows the same part whole in the open.
+  - What cannot be cut exactly goes whole, and its marks count as widened: a shading that may be a picture, a form that
+    cannot be read, an operator no reader knows.
+  - Words said in the place of content (actual text, alternative text, an expansion) go where part of it lay under a mark.
+  - Marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
+    pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`.
+  - The page's small picture of itself and what programs wrote about it go.
+  - The fill and overlay text are then drawn. A mark that is slanted covers its upright bounds.
+- **Names that repeat the words** ([below](#names-that-repeat-the-words)) are changed with them.
 - **The test of a redaction** is the file, not the page: text extracted from a redacted area of the baked file is
   empty, a search of the file's bytes for the removed text finds nothing, and the picture's removed pixels are gone
   from its stream.
@@ -196,9 +206,33 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 - Glyphs are removed by their boxes, whatever their font's character map: a glyph a mark only touches is removed
   whole, so a mark can remove more than it covers. A page that loses text outside every mark counts its marks as
   widened, and the dialog says so before applying: "2 redactions remove more than was marked, to be safe."
-- The check after applying reads the written file again: a character whose middle falls under a mark, the overlay
-  words aside, is text left.
+- **The check after applying** reads the written file again, everything its pages draw, by a list of what it
+  understands; a mark's own drawing aside, the file is refused, and nothing is changed, where under a mark is left:
+  - a character whose middle falls there, on the page or in a form, a pattern or a mask;
+  - a path, a clip, a shading that may be a picture, a glyph drawn as one, or an annotation;
+  - a picture whose pixels there are not all alike, or cannot be read;
+  - anything the check does not know, or cannot read.
+- A file whose marks ask for more than `PDF_REDACTION_DRAWINGS_MAX` drawings to be read is refused.
 - Applying is refused while anyone else has unconfirmed changes to the document, and while a bake is being made.
+
+### Names that repeat the words
+
+A file says its headings again: in bookmarks, in the names of places. What lay under each mark, all of it and, for a mark
+of at most `PDF_REDACTION_PHRASE_LINES` lines, each line, is compared with every such name `(default)`.
+
+- **Compared**: bookmarks' titles; structure elements' title, alternative text, actual text, expansion and table summary;
+  named places; page labels; layers' names; fields' tooltips; and the document's title, subject and keywords, in its
+  information and its XMP. Its file name and author are not.
+- **How**: by letters and digits alone, whatever the capitals, spaces, hyphens, soft hyphens and accents' form, a number
+  before a heading left out ("3.", "2.1", "IV.").
+- **Both ways**: words marked are taken out of a name that holds them, whole words, or
+  `PDF_REDACTION_NAME_INSIDE_MIN_CHARS` letters or more; a name that is itself among the words marked goes whole.
+- Shorter than `PDF_REDACTION_PHRASE_MIN_CHARS` letters and digits, neither is compared.
+- **A bookmark that leads to a mark**, to its place or up to `PDF_REDACTION_PLACE_ABOVE_PT` above it, goes whole where it
+  shares a word with what was marked; one that leads into a mark no text was read under goes whatever it says.
+- **A name with no letters left** becomes "Redacted", so that the tree it is in stays valid; actual text and an expansion
+  become empty; a place becomes "redacted-1", and all that leads to it follows.
+- **The dialog says how many**: "2 names that repeat the marked text are changed too, like bookmarks and layers."
 
 ## What applying removes
 
@@ -437,7 +471,14 @@ Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and it
 | `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200        | `(default)` A redaction's overlay text                                     |
 | `PDF_REDACTION_OUTLINE_PT`              | 1.5        | `(default)` A redaction mark's outline, in points                          |
 | `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10         | `(default)` A redaction's overlay words until chosen, in points            |
-| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3          | `(default)` The shortest text under a mark taken out of titles too         |
+| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3          | `(default)` The shortest text under a mark taken out of names too          |
+| `PDF_REDACTION_NAME_INSIDE_MIN_CHARS`   | 6          | `(default)` The shortest taken out of the middle of a word                 |
+| `PDF_REDACTION_PHRASE_LINES`            | 3          | `(default)` The most lines of a mark each compared alone                   |
+| `PDF_REDACTION_PLACE_ABOVE_PT`          | 24         | `(default)` How far above a mark a bookmark's place is still at it         |
+| `PDF_REDACTION_STROKE_SLACK_PT`         | 1          | `(default)` A line's width under a mark it runs beside before it is cut    |
+| `PDF_REDACTION_CHECK_SLACK_PT`          | 0.05       | `(default)` How far within a mark the check looks: a file's rounding       |
+| `PDF_REDACTION_TILES_MAX`               | 64         | `(default)` A pattern's repeats under marks; with more its cell goes whole |
+| `PDF_REDACTION_DRAWINGS_MAX`            | 20,000     | `(default)` Forms, patterns, masks and glyphs read for one file            |
 
 ## Share roles
 
@@ -459,10 +500,10 @@ Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and it
 - `Pdf · Added · RedactionMark.<Text|Area|Page|Found>`, `Pdf · Changed · RedactionsApplied`,
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
-- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`,
-  `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`,
+- Fingerprints: `[pdf] redactions applied=<n> widened=<n> names=<n> pages=<n>`,
+  `[pdf] redactions-failed why=<none|unreadable|unwritten|content-left|too-much>`, `[pdf] redactions-refused why=<name>`,
   `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count
-  fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
+  fails the apply and nothing is stored), `[pdf] redactions-cut <kind>=<n>`, `[pdf] redaction-left <kind>=<n>` (fails it too), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
   `[pdf] pictures-cut count=<n>`, `[pdf] picture-cut-failed why=<unread|undecoded|too-large|see-through|unwritten>`,
   `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`,
   `[pdf] protection set open=<bool> permissions=<bool>`, `[pdf] protection removed`,

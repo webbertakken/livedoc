@@ -4,9 +4,10 @@ Files other software made, read by `src/engine/corpus.test.ts` and, in CI, by `s
 ([Opening](../../../docs/specs/035-pdf-documents/opening.md), [Saving](../../../docs/specs/035-pdf-documents/saving.md#the-validators-claim)).
 Each opens with the pages `manifest.json` says, or is refused by the name it says; none is changed by being read.
 
-| Folder    | From                                                                                               | Licence                                      |
-| --------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `pdfium/` | PDFium's `testing/resources`, as they are: the smallest file of each thing a reader meets in a PDF | BSD-3-Clause, its notice in `pdfium/LICENSE` |
+| Folder    | From                                                                                                                                                                                                                         | Licence                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `pdfium/` | PDFium's `testing/resources`, as they are: the smallest file of each thing a reader meets in a PDF                                                                                                                           | BSD-3-Clause, its notice in `pdfium/LICENSE` |
+| `made/`   | LiveDoc's own, of made-up words: a chart LibreOffice exported, and a page Chromium printed with a repeating picture, a gradient, a shadow and a mask; read by `src/engine/redaction-real-files.test.ts`, not in the manifest | MIT                                          |
 
 - `manifest.json` names each file with what it holds, its SHA-256 and size, its pages or the refusal it is met with,
   its open password where it has one, whether it opens only by being repaired, and whether the writer cannot open

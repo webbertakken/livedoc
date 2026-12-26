@@ -46,15 +46,8 @@ const MATRIX_DIGITS = 10;
 const isIdentity = (matrix: PageMatrix): boolean =>
   matrix.every((value, at) => Math.abs(value - IDENTITY[at]!) < 1e-9);
 
-/** The matrix that undoes another; null where none does. */
-function undone([a, b, c, d, e, f]: PageMatrix): PageMatrix | null {
-  const size = a * d - b * c;
-  if (!Number.isFinite(1 / size)) return null;
-  return [d / size, -b / size, -c / size, a / size, (c * f - d * e) / size, (b * e - a * f) / size];
-}
-
 /** The operator that sets a matrix, exact enough that one and the one that undoes it leave the page where it was. */
-const cm = (matrix: PageMatrix): string =>
+export const cm = (matrix: PageMatrix): string =>
   `${matrix.map((value) => value.toFixed(MATRIX_DIGITS).replace(/\.?0+$/, '')).join(' ')} cm`;
 
 /** `content` with each state it names made whole; null where every state is whole as it stands. */
@@ -103,7 +96,7 @@ export function wholeStates<V>(content: Uint8Array, held: StatesHeld<V>): Uint8A
         continue;
       }
       const set = `/${held.named(entries)} gs`;
-      const back = masked && !inText ? undone(state.matrix) : null;
+      const back = masked && !inText ? PageView.undone(state.matrix) : null;
       replaced.put(
         operation,
         `${operators}${back ? `${cm(back)} ${set} ${cm(state.matrix)}` : set}`,

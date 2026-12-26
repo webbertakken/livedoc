@@ -736,6 +736,16 @@ export const PDF_PICTURE_CUT_MARGIN_PX = 1;
 export const PDF_PICTURE_CUT_JPEG_QUALITY = 95;
 /** (default) The most pixels a picture is decoded to be cut: 2^26, 256 MB as RGBA. 2^24 to 2^27. */
 export const PDF_PICTURE_CUT_MAX_PIXELS = 67_108_864;
+/** (default) Drawings of forms, patterns, masks and glyphs read for the redactions of one file (redaction-and-protection.md
+ *  "What applying does to the content"); more is refused. 1,000 to 100,000. */
+export const PDF_REDACTION_DRAWINGS_MAX = 20_000;
+/** (default) A pattern's repeats under redactions its cell is cut by; with more, the whole cell goes. 9 to 400. */
+export const PDF_REDACTION_TILES_MAX = 64;
+/** (default) How far a line's own width may reach under a redaction it runs beside, in points, before its run is cut: a
+ *  table's rule at the edge of a mark stays. 0 to 2. */
+export const PDF_REDACTION_STROKE_SLACK_PT = 1;
+/** (default) How far within a redaction the check after applying looks, in points: what a file's numbers round by. 0.01 to 0.5. */
+export const PDF_REDACTION_CHECK_SLACK_PT = 0.05;
 /** (default) A redaction's overlay words, in characters (redaction-and-protection.md "A redaction mark"). 20 to 1000. */
 export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
 /**
@@ -744,6 +754,16 @@ export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
  * title. 2 to 10.
  */
 export const PDF_REDACTION_PHRASE_MIN_CHARS = 3;
+/** (default) The shortest text under a redaction, by its letters and digits, that is taken out of the middle of a word of
+ *  a name written another way (redaction-and-protection.md "Names that repeat the words"): shorter, "Ann" would leave
+ *  "ual report". 4 to 12. */
+export const PDF_REDACTION_NAME_INSIDE_MIN_CHARS = 6;
+/** (default) The most lines of a redaction each also compared alone with the names of a file: a heading and what stands
+ *  under it. 1 to 10. */
+export const PDF_REDACTION_PHRASE_LINES = 3;
+/** (default) How far above a redaction a bookmark's place still is at what it covers, in points: a line of a heading.
+ *  0 to 72. */
+export const PDF_REDACTION_PLACE_ABOVE_PT = 24;
 /** (default) A redaction mark's outline, in points (redaction-and-protection.md "A redaction mark"). 0.5 to 4. */
 export const PDF_REDACTION_OUTLINE_PT = 1.5;
 /** (default) A redaction's overlay words until a size is chosen, in points (redaction-and-protection.md). 6 to 24. */
