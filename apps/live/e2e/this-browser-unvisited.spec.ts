@@ -37,7 +37,7 @@ test.describe('in Safari', () => {
     await badge(page).hover();
     const legend = page.locator('[data-visibility-legend]');
     await expect(legend).toContainText(DELETES);
-    await page.screenshot({ path: test.info().outputPath('legend.png') });
+    await expect(legend).toBeInViewport({ ratio: 1 });
     await legend.getByText('Sync Document', { exact: true }).click();
     await expect(
       page.getByRole('dialog').getByRole('button', { name: 'Sync Document' }),
