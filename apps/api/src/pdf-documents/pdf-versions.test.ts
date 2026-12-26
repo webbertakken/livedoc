@@ -19,6 +19,7 @@ import { getTab, heldBlob } from '../db';
 import { storedUpdates } from '../live-tabs/live-tab-store';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { RoomLiveTabVersions } from '../live-versions/room-live-tab-versions';
+import { versionHolds, versionsTold } from '../live-versions/version-holds';
 import { versionReadParts, versionRows } from '../live-versions/version-rows';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { PDF_LIVE_TAB } from './pdf-live-tab';
@@ -27,6 +28,7 @@ import { previousStoredFiles } from './pdf-previous';
 import { makePdfDocument, storeBlob } from './pdf-room-test-kit';
 import { currentPdfTerm, keptPdfChanges, PDF_VERSION_TABLES } from './pdf-terms';
 import { parsePdfStored } from './pdf-replacement';
+import { PDF_VERSION_HOLDS } from './pdf-version-holds';
 import { restoreEarlierPdfVersion } from './pdf-version-restore';
 import { PDF_VERSIONED } from './pdf-versions';
 
@@ -392,7 +394,8 @@ describe('a picture only a version names', () => {
   const PICTURE = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
   const DAY = 86_400_000;
 
-  it('is kept for its restore, read by who may read versions, and goes with the version', async () => {
+  /** A stamp's picture in the version named "Paid", its stamp taken off again; and whether a sweep days on keeps it. */
+  async function pictureInAVersion() {
     const r = room();
     const picture = await storeBlob(db.env, PICTURE);
     await r.change(first, (doc) => {
@@ -419,6 +422,11 @@ describe('a picture only a version names', () => {
       await sweepBlobs(db.env, Date.now() + days * DAY);
       return (await heldBlob(db.env, 'ada', picture)) !== null;
     };
+    return { r, picture, kept };
+  }
+
+  it('is kept for its restore, read by who may read versions, and goes with the version', async () => {
+    const { r, picture, kept } = await pictureInAVersion();
     const readBy = (versions: boolean) =>
       documentBlobHold(db.env, 'D', picture, { tabScope: null, versions });
 
@@ -434,6 +442,24 @@ describe('a picture only a version names', () => {
     db.sql.exec('DELETE FROM pdf_versions');
     expect(await kept(0)).toBe(true);
     expect(await kept(2)).toBe(false);
+  });
+
+  it('is kept by a version first asked after its file was replaced', async () => {
+    const { r, picture, kept } = await pictureInAVersion();
+    expect(await r.replace('budget')).toMatchObject({ ok: true });
+    // Taken before versions said what they hold: the row does not say yet.
+    db.sql.exec('UPDATE pdf_versions SET holds = NULL');
+    expect(await kept(400)).toBe(true);
+    expect(await versionHolds(db.env, PDF_VERSION_TABLES, 't1')).toEqual([picture]);
+  });
+
+  it('is held by no version whose term kept no changes, which no restore reads either', async () => {
+    const { r } = await pictureInAVersion();
+    expect(await r.replace('budget')).toMatchObject({ ok: true });
+    db.sql.exec('DELETE FROM pdf_previous_changes; UPDATE pdf_versions SET holds = NULL');
+    expect(await versionsTold(db.env, PDF_VERSION_HOLDS, 't1')).toBe(true);
+    expect(await versionHolds(db.env, PDF_VERSION_TABLES, 't1')).toEqual([]);
+    expect(await r.versions.restore(PLACE, 'v1', ADA)).toMatchObject({ ok: false });
   });
 });
 
