@@ -379,6 +379,9 @@ copy** while it has Viewers (`ViewerCopy` in `@livedoc/text-documents`, `RoomVie
   suggestion mark's author replaced by `{ key: 'viewer:<suggestion id>', name: 'Someone', colour: '#5f6368' }`
   (default), made from the suggestion's id alone. No item, client id, comment key or author of the real state is in
   it, so nothing of them can be read back from its bytes.
+- **Bytes are one value**: a kept part or a picture not yet in the gallery is taken over as it is and compared as
+  bytes, never walked or spelt out as text, so the copy weighs what the document weighs. The `source` map is read as
+  one and copied without its comments and names ([Undrawn content](review.md#undrawn-content)).
 - **How it follows**: each update the room stores is applied to a mirror of the real state; the types it changed are
   copied over, and Viewers receive only what the copy gained, as the same `text-document` op with its `viewerCopy`
   id. A Viewer never writes to it. A Viewer's catch-up replay gets the tab's `stale` in place of the real updates.

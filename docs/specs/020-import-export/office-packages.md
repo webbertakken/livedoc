@@ -75,6 +75,8 @@ bytes.
 - **Metadata**: one `DocumentMetadata` for both formats (ODF `meta.xml`, OOXML `docProps/core.xml` and `app.xml`),
   whose unmapped children are kept: title (the document's name), creator, creation and modification dates, language, the generator
   `LiveDoc/<version>`, statistics (pages, paragraphs, words, characters).
+- **Rewriting**: XML edited in place while it is read as a stream (`rewriteXml`): elements taken out, their text
+  replaced or attributes changed, by namespace; every other character stays as the file wrote it, and no tree is built.
 - **Styles**: font declarations, named styles and defaults, automatic styles (ODF) and direct formatting (OOXML), with
   inheritance resolved by parent (ODF `style:parent-style-name`, OOXML `w:basedOn`).
 - **Embedded files**: pictures (PNG, JPEG, GIF, SVG, WebP, EMF and WMF kept as bytes with their fallback picture),

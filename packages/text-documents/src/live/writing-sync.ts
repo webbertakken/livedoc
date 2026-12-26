@@ -4,7 +4,7 @@
 // out or cloned in. An editor bound to the target sees only what changed, so what it shows, where it is scrolled and
 // what is selected stay put. Pure Yjs.
 import * as Y from 'yjs';
-import { isObject } from './live-suggestion-marks';
+import { isObject, sameValue } from './live-values';
 
 /** A text run's formatting as the target keeps it: as it is, or redacted. */
 export type TextAttributesMap = (
@@ -22,7 +22,7 @@ type Run = { insert: unknown; attributes: Record<string, unknown> | undefined };
 
 const asItIs: TextAttributesMap = (attributes) => attributes;
 
-/** A value as JSON with every object's keys sorted. */
+/** A value as JSON with every object's keys sorted: a key to match by. Two values are compared by `sameValue`. */
 export const canonical = (value: unknown): string =>
   JSON.stringify(value, (_key, v: unknown) =>
     isObject(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
@@ -120,9 +120,7 @@ const lengthOf = (units: readonly Unit[]): number =>
 const sameContent = (a: readonly Unit[], b: readonly Unit[]): boolean =>
   a.length === b.length &&
   a.every((u, i) =>
-    typeof u.insert === 'string'
-      ? u.insert === b[i]!.insert
-      : canonical(u.insert) === canonical(b[i]!.insert),
+    typeof u.insert === 'string' ? u.insert === b[i]!.insert : sameValue(u.insert, b[i]!.insert),
   );
 
 /** The retains that format `had` as `want`, unit for unit: a unit already formatted so is only retained. */
@@ -170,8 +168,7 @@ function syncAttributes(source: Y.XmlElement, target: Y.XmlElement): void {
   const want: Record<string, unknown> = source.getAttributes();
   const have: Record<string, unknown> = target.getAttributes();
   for (const [name, value] of Object.entries(want))
-    if (!(name in have) || canonical(value) !== canonical(have[name]))
-      target.setAttribute(name, value as never);
+    if (!(name in have) || !sameValue(value, have[name])) target.setAttribute(name, value as never);
   for (const name of Object.keys(have)) if (!(name in want)) target.removeAttribute(name);
 }
 

@@ -7,18 +7,20 @@
 // type, and Viewers receive only what the copy gained. A Viewer never writes, so the copy is theirs alone to read.
 // What stays, the stated limit: where suggestions are, their ids and times, and the text a pending one would add.
 import * as Y from 'yjs';
-import { THREADS_MAP } from '../live/live-names';
+import { SOURCE_MAP, THREADS_MAP } from '../live/live-names';
 import { BODY_FRAGMENT, TAB_FRAGMENT_PREFIX } from '../live/live-root';
+import { readSource, syncSource } from '../live/live-source';
 import { STORY_PREFIX } from '../live/live-stories';
-import { isObject } from '../live/live-suggestion-marks';
-import { canonical, syncText, textUnits, unitRuns } from '../live/writing-sync';
+import { isObject, sameValue } from '../live/live-values';
+import { NOBODY_NAMED, UndrawnReview } from '../live/undrawn-review';
+import { syncText, textUnits, unitRuns } from '../live/writing-sync';
 import { TEXT_DOCUMENT_SEED_CLIENT, TextDocumentState } from '../text-document-state';
 import type { TextDocumentCommentAuthor } from '../live/live-threads';
 
 /** The prefix of an anonymous author's key; the rest is the suggestion's id. */
 export const VIEWER_AUTHOR_KEY_PREFIX = 'viewer:';
 /** An anonymous author's name and colour: the same for every suggestion (default). */
-export const VIEWER_AUTHOR_NAME = 'Someone';
+export const VIEWER_AUTHOR_NAME = NOBODY_NAMED;
 export const VIEWER_AUTHOR_COLOUR = '#5f6368';
 
 /** The Yjs types a text document's state holds. */
@@ -44,7 +46,7 @@ export const anonymousAuthor = (suggestionId: string): TextDocumentCommentAuthor
 /**
  * A value with every suggestion's author in it anonymised, at any depth: whatever carries an id and an author (a
  * suggestion's mark, on whatever format, attribute or key it rides) is taken as a suggestion, so no key the copy does
- * not know of can carry a name through.
+ * not know of can carry a name through. Bytes are one value, handed on as they are.
  */
 function anonymised(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(anonymised);
@@ -231,7 +233,7 @@ export class ViewerCopy {
     const real = this.real.getMap<unknown>(name);
     const copy = this.doc.getMap<unknown>(name);
     this.link(real, copy);
-    for (const key of real.keys()) this.syncKey(real, copy, key);
+    this.syncMap(real, copy);
   }
 
   private link(real: Shared, copy: Shared): void {
@@ -260,9 +262,8 @@ export class ViewerCopy {
         this.syncChildren(type, twin);
       } else if (type instanceof Y.XmlFragment && twin instanceof Y.XmlFragment)
         this.syncChildren(type, twin);
-      else if (type instanceof Y.Map && twin instanceof Y.Map) {
-        for (const key of new Set([...type.keys(), ...twin.keys()])) this.syncKey(type, twin, key);
-      } else if (type instanceof Y.Array && twin instanceof Y.Array) this.syncArray(type, twin);
+      else if (type instanceof Y.Map && twin instanceof Y.Map) this.syncMap(type, twin);
+      else if (type instanceof Y.Array && twin instanceof Y.Array) this.syncArray(type, twin);
     }
   }
 
@@ -272,9 +273,19 @@ export class ViewerCopy {
     for (const [name, value] of Object.entries(want)) {
       const next = anonymised(value);
       // Yjs types an attribute's value as a string; the live state keeps objects there.
-      if (canonical(next) !== canonical(have[name])) copy.setAttribute(name, next as never);
+      if (!sameValue(next, have[name])) copy.setAttribute(name, next as never);
     }
     for (const name of Object.keys(have)) if (!(name in want)) copy.removeAttribute(name);
+  }
+
+  private syncMap(real: Y.Map<unknown>, copy: Y.Map<unknown>): void {
+    if (real === sharedOf(this.real.share.get(SOURCE_MAP))) {
+      // Read as one: a part left out goes with whatever names it.
+      const source = readSource(real);
+      syncSource(copy, source && UndrawnReview.withoutSource(source));
+      return;
+    }
+    for (const key of new Set([...real.keys(), ...copy.keys()])) this.syncKey(real, copy, key);
   }
 
   private syncKey(real: Y.Map<unknown>, copy: Y.Map<unknown>, key: string): void {
@@ -292,7 +303,7 @@ export class ViewerCopy {
       return;
     }
     const next = anonymised(value);
-    if (!copy.has(key) || canonical(next) !== canonical(copy.get(key))) copy.set(key, next);
+    if (!copy.has(key) || !sameValue(next, copy.get(key))) copy.set(key, next);
   }
 
   /** A list of children made to match: twins kept in order, what went taken out, what came cloned in. */
@@ -328,7 +339,7 @@ export class ViewerCopy {
 
   private syncArray(real: Y.Array<unknown>, copy: Y.Array<unknown>): void {
     const want = real.toArray();
-    if (canonical(anonymised(real.toJSON())) === canonical(copy.toJSON())) return;
+    if (sameValue(anonymised(real.toJSON()), copy.toJSON())) return;
     copy.delete(0, copy.length);
     copy.insert(
       0,

@@ -794,6 +794,15 @@ tools read them, so the room never sends them:
   ([A Viewer's copy](live-editing-and-storage.md#a-viewers-copy)). A Viewer's connection, the state door, the file
   door and a copy of the document a Viewer makes all answer from it; an Editor and a Participant get the document
   itself.
+- <a id="undrawn-content"></a>**Undrawn content** (a file's parts LiveDoc does not draw: its theme, settings, fonts,
+  endnotes, a chart's workbook) is in a Viewer's copy as the file brought it, byte for byte, but for its review
+  (`UndrawnReview`):
+  - A comment goes out whole, with its marks. So does every part that holds comments or lists who commented, with what
+    names it: Word's `comments*.xml` and `people.xml`, the versions LibreOffice saves in the file.
+  - A tracked change stays, its writer replaced by "Someone" and its date taken out; an OpenDocument one, which has to
+    have a date, reads 1 January 1970, and what its writer said of it goes (default).
+  - What may hold a review and cannot be read is left out: XML that names comments or writers and does not parse. A file
+    inside the file that may hold one (a workbook with comments, a Word file) is emptied, its place kept (default).
 - **Nothing else carries them**: a Viewer gets no Inbox rows and no email for the document's comments, mentions or
   assignments, and a text document's search text holds its writing, never its comments
   ([Content search](../013-workspace/content-search.md#what-is-searched)).

@@ -3,6 +3,7 @@
 // that hold them. Shared by settling suggestions and by the room's judge reading.
 import * as Y from 'yjs';
 import { TABLE, TABLE_ROW } from './live-names';
+import { isObject } from './live-values';
 import type { TextDocumentCommentAuthor } from './live-threads';
 
 /** The most suggestions one document holds (review.md "How a suggestion is kept", (default)). */
@@ -28,9 +29,6 @@ export type FormatChangeMark = SuggestionMark & {
 export type ParagraphFormatChangeMark = SuggestionMark & {
   readonly before: { readonly style: unknown; readonly props: unknown; readonly list: unknown };
 };
-
-export const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Whether a value reads as a suggestion's mark: an id, a time and an author with a name. */
 export function isSuggestionMark(value: unknown): value is SuggestionMark {

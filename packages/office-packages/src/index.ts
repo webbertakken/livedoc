@@ -48,6 +48,7 @@ export {
   startTagBindings,
   type KeptXml,
 } from './xml/kept-xml';
+export { rewriteXml, type XmlEdit, type XmlEditOf, type XmlName } from './xml/rewrite-xml';
 export { isElementNamed, textContent, type XmlBindings, type XmlParsed } from './xml/xml-tree';
 export { readPackageEntries, startsWithZip } from './zip/package-entries';
 export {
