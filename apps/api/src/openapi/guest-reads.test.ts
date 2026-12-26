@@ -39,7 +39,9 @@ const CODE = 'VIEWCODE000001';
 
 /** Everybody else in the document: two accounts with a picture, and a guest, whose id is their credential. */
 const OTHERS = { owner: 'acct_owner', mate: 'acct_mate', guest: 'guest-of-cleo' };
-const pictureOf = (id: string) => `https://lh3.googleusercontent.com/a/${id}-in-person=s96-c`;
+/** In the address of every planted picture, and nowhere else. */
+const PICTURE_MARK = '-in-person';
+const pictureOf = (id: string) => `https://lh3.googleusercontent.com/a/${id}${PICTURE_MARK}=s96-c`;
 
 let db: SqliteD1;
 
@@ -156,7 +158,7 @@ async function told(): Promise<string[]> {
   for (const path of reads.flatMap((route) => addresses(route.path))) {
     const res = await worker.fetch(new Request(`https://api.test/api${path}`, { headers }), db.env);
     const said = (await res.text()) + JSON.stringify([...res.headers]);
-    if (said.includes('googleusercontent.com')) out.push(`${path}: a picture`);
+    if (said.includes(PICTURE_MARK)) out.push(`${path}: a picture`);
     for (const [name, id] of Object.entries(OTHERS))
       if (!path.includes(id) && said.includes(id)) out.push(`${path}: the id of the ${name}`);
   }
