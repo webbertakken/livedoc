@@ -63,7 +63,7 @@ async function storedBytes(
 async function answered<T>(
   work: () => Promise<T>,
 ): Promise<T | NotRead<'pdf_asks_too_much' | 'pdf_reader_failed' | 'files_unavailable'>> {
-  const { PdfAsksTooMuch } = await import('@livedoc/pdf-documents/agent-engine');
+  const { PdfAsksTooMuch } = await import('@livedoc/pdf-documents/server-engine');
   const { forgetWorkerReader } = await import('@livedoc/pdf-documents/worker-reader');
   try {
     return await work();
@@ -84,14 +84,15 @@ async function onEngine<T>(
 ): Promise<T> {
   const { workerReader } = await import('@livedoc/pdf-documents/worker-reader');
   const entry = await import('@livedoc/pdf-documents/agent-engine');
-  const engine = await entry.serverEngine(workerReader, pages);
+  const { PdfAsksTooMuch, serverEngine } = await import('@livedoc/pdf-documents/server-engine');
+  const engine = await serverEngine(workerReader, pages);
   try {
     const answer = await work(engine, entry);
     await engine.close();
     return answer;
   } catch (error) {
     // A page it does not draw leaves the engine sound; whatever else was thrown under it does not.
-    if (error instanceof entry.PdfAsksTooMuch) await engine.close();
+    if (error instanceof PdfAsksTooMuch) await engine.close();
     throw error;
   }
 }
@@ -108,7 +109,7 @@ async function bakeOf(
     const object = await objectOf(key);
     return object === null ? null : blobBytes(files, object);
   };
-  const { heldToAsks } = await import('@livedoc/pdf-documents/agent-engine');
+  const { heldToAsks } = await import('@livedoc/pdf-documents/server-engine');
   heldToAsks(stored);
   const pictures = new Map<string, Uint8Array>();
   for (const key of pdfDigest(live).blobKeys) {

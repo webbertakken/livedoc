@@ -22,6 +22,7 @@
     "./signing": "./src/engine/certificate-signing.ts",
     "./room": "./src/engine/room-bake.ts",
     "./agent-engine": "./src/engine/agent-engine.ts",
+    "./server-engine": "./src/engine/server-engine.ts",
     "./time-stamp": "./src/engine/time-stamp-query.ts",
     "./worker-harfbuzz": "./src/engine/worker-harfbuzz.ts",
     "./worker-reader": "./src/engine/worker-reader.ts",
