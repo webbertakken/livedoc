@@ -311,6 +311,9 @@ importers:
       jose:
         specifier: ^6.2.12
         version: 6.2.18
+      yjs:
+        specifier: ^13.6.33
+        version: 13.6.33(patch_hash=8e87a7800395db1eb56ae1adba43b525918ee29d0be95fe7c6f4d57dda502e1c)
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261007.1

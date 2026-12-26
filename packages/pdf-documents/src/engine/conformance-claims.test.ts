@@ -1,6 +1,7 @@
 // saving.md "Conformance claims": an unchanged file keeps its claims; a file written otherwise than the stored one
 // makes none, the rest of its metadata as it was, whichever way it is written and whatever it is made into.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { madeWithout } from '../comments-taken';
 import type { PdfEngine } from '../engine-contract';
 import { HiddenInformation } from '../hidden-information';
 import { PdfLiveChanges } from '../live-changes';
@@ -98,8 +99,8 @@ describe('a file’s conformance claims', () => {
   it('leave with every file made from an unchanged one', async () => {
     const bytes = claimingPdf();
     const made: Record<string, Uint8Array | null | undefined> = {
-      flattened: (await engine.flatten(bytes, 'both'))?.bytes,
-      withoutComments: await engine.withoutComments(bytes),
+      flattened: madeWithout(await engine.flatten(bytes, 'both'))?.bytes,
+      withoutComments: madeWithout(await engine.withoutComments(bytes)),
       kept: await engine.keepPages(bytes, [0]),
       cut: await engine.cutPages(bytes, [0]),
       appended: await engine.appendPdf(bytes, await textPdf(1)),

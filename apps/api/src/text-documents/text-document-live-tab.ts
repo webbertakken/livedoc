@@ -14,6 +14,10 @@ import {
 import { LivePast } from '@livedoc/live-updates';
 import { liveTabKind } from '../live-tabs/live-tab-kind';
 
+// live-editing-and-storage.md "Thinning": below it a state loads in a fraction of the room's memory (default).
+// Safe up to about 16 MB, which loads in half of it.
+export const TEXT_DOCUMENT_THIN_FROM_BYTES = 4_000_000;
+
 export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
   tabKind: 'text-document',
   frame: 'text-document',
@@ -33,9 +37,15 @@ export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
     decodes: (update) => TextDocumentState.decodes(update),
     insertedCharacters: (update) => TextDocumentState.insertedCharacters(update),
     digest: (updates) => textDocumentDigest(TextDocumentState.loadStanding(updates)),
+    everWritten: (updates) => TextDocumentState.everWritten(updates),
     placedImages: (update) => TextDocumentState.galleryImagesWritten(update),
     // review.md "How a comment is kept": a Participant's update is judged by what it touches, its own comments alone.
     asks: (stored, update, _tab, sender) => textDocumentLevelAsked(stored, update, sender.adderKey),
+  },
+  thinning: {
+    fromBytes: TEXT_DOCUMENT_THIN_FROM_BYTES,
+    versions: 'text_document_versions',
+    windows: 'text_document_notice_baselines',
   },
   sizes: {
     chunkBytes: TEXT_DOCUMENT_CHUNK_BYTES,

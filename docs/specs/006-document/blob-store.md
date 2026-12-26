@@ -146,8 +146,9 @@ a cloud document's once they were read whole.
   `(default)`. A key is held once its bytes are written whole; bytes whose size is not the index's are not there.
 - **Read whole** `(default)`: the engine is handed every byte, as from LiveDoc's servers. A read by range from the
   engine's worker joins when the engine reads by range at all ([Opening](../035-pdf-documents/opening.md#what-is-read)).
-- `navigator.storage.persist()` is asked for when the first blob of a This Browser document is kept, as offline
-  documents ask.
+- `navigator.storage.persist()` is asked for when the first blob of a This Browser document is kept, by the one ask
+  offline documents share ([Offline Mode](../006-document/offline-mode.md#where-offline-documents-live) "Durability
+  honesty"). The bytes are kept without waiting for the answer.
 - **A browser that refuses the bytes says so by name**: `local_store_full` (its quota is met, after every forgettable
   blob was forgotten) and `local_store_unavailable` (no origin private file system and no IndexedDB, or one that
   fails). Nothing is half kept.
@@ -158,7 +159,7 @@ a cloud document's once they were read whole.
     read of the file alone, so a key in this browser opens nothing by itself.
   - **Signing out forgets them** `(default)`, so a shared browser keeps no file of an account that left it.
 - **Bytes of This Browser documents are never forgotten**: a key any offline record names, in the local Trash too, is
-  kept whatever the store weighs. Nor is a key kept within `FILE_LOCAL_FRESH_MS`, so bytes kept a moment before
+  kept whatever the store weighs; so is the picture of a custom stamp or drawn signature kept in this browser. Nor is a key kept within `FILE_LOCAL_FRESH_MS`, so bytes kept a moment before
   their document is written are still there for it.
 - **A key no record names any more** (its document purged from the local Trash, or deleted for good) is forgotten
   with it, unless another This Browser document names it. A document synced to LiveDoc leaves its bytes as a cloud

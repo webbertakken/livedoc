@@ -27,6 +27,10 @@ export type PdfDownload =
 /** "This PDF couldn't be written. Your changes are safe." (saving.md "Errors"). */
 export const BAKE_FAILED_COPY = "This PDF couldn't be written. Your changes are safe.";
 
+/** A copy that was to hold no comment still said one (files-print-and-sync.md "Taken out of the file", default). */
+export const COMMENTS_LEFT_COPY =
+  "A comment couldn't be taken out of this PDF, so it wasn't written. Your changes are safe.";
+
 /** A mark's face did not load (marks.md "Loading"). */
 export const FACES_FAILED_COPY =
   "Some of this PDF's marks need a font that didn't load. Check your connection, then try again. Your changes are safe.";

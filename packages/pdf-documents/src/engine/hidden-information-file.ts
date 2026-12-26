@@ -22,6 +22,7 @@ import { withoutJpegAsides } from './jpeg-asides';
 import { leftBehind } from './left-behind';
 import { readSecurity } from './properties-tabs-file';
 import { dropScripts, fieldsOf, treePairs } from './reduce-discards';
+import { annotationsHeld, takeOutAnnotations } from './take-out-annotations';
 
 /** The rows this module reads. */
 export type FileHiddenKind = Extract<
@@ -158,26 +159,10 @@ export function findFileHidden(
   };
 }
 
-/** Takes away the annotations `drop` names from every page, with the pop-ups of those taken. */
+/** Takes the annotations `drop` names out of the file, wherever it leads to them. */
 function dropAnnotations(pdf: PDF, drop: (annotation: PdfDict) => boolean): void {
-  for (const page of pdf.getPages()) {
-    const list = resolved(pdf, page.dict.get('Annots'));
-    if (!(list instanceof PdfArray)) continue;
-    const gone = new Set<PdfDict>();
-    for (const each of list.toArray()) {
-      const dict = dictOf(pdf, each);
-      if (dict && drop(dict)) gone.add(dict);
-    }
-    if (gone.size === 0) continue;
-    const kept = list.toArray().filter((each) => {
-      const dict = dictOf(pdf, each);
-      if (!dict) return true;
-      if (gone.has(dict)) return false;
-      return !(subtypeOf(dict) === 'Popup' && gone.has(dictOf(pdf, dict.get('Parent'))!));
-    });
-    if (kept.length === 0) page.dict.delete('Annots');
-    else page.dict.set('Annots', new PdfArray(kept));
-  }
+  const held = annotationsHeld(pdf);
+  takeOutAnnotations(pdf, [...held.keys()].filter(drop), { held });
 }
 
 /** The information dictionary emptied but its title where kept. */

@@ -1,6 +1,7 @@
 'use client';
 
-import { ThisBrowserPill, THIS_BROWSER_DESCRIPTION } from '@/components/primitives/ThisBrowserPill';
+import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
+import { useThisBrowserDescription } from '@/hooks/ui/useDeletingBrowser';
 import { GeneratedPill, isGenerated } from '@/components/primitives/GeneratedPill';
 import { FavouriteMarker } from '@/app/explorer/document-badges';
 import { useDocumentTags } from '@/components/tags/DocumentTagsProvider';
@@ -32,6 +33,7 @@ export function PanelDocumentItem({
 }) {
   const tree = usePanelTree();
   const menu = usePaneDocumentMenu(doc);
+  const thisBrowser = useThisBrowserDescription();
   const name = doc.name || 'Untitled document';
   const local = isInThisBrowser(doc);
   const shareCode = doc.shared?.shareCode;
@@ -64,7 +66,7 @@ export function PanelDocumentItem({
           <DocumentTagDots tags={tags} />
         </span>
       }
-      label={local ? `${name}. ${THIS_BROWSER_DESCRIPTION}` : name}
+      label={local ? `${name}. ${thisBrowser}` : name}
       meta={`Updated ${relativeSince(doc.savedAt, now)}`}
       current={current}
       onActivate={open}

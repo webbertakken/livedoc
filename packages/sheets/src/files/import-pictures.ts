@@ -128,14 +128,22 @@ export type PicturesPlaced = { sheets: SheetFromFile[]; placed: number; left: nu
 
 /**
  * The sheets with each picture `store` took placed over their cells, after their other objects, in the file's order;
- * the same bytes are stored once, and every picture not taken is named in `losses`.
+ * the same bytes are stored once, and every picture not taken is named in `losses`. No `store`: the spreadsheet holds
+ * no pictures (one in This Browser), so each is left out.
  */
 export async function picturesPlaced(
   sheets: readonly SheetFromFile[],
   pictures: readonly PictureToPlace[],
-  store: PictureStore,
+  store: PictureStore | null,
   losses: FileLoss[],
 ): Promise<PicturesPlaced> {
+  if (!store) {
+    for (const { id, title } of sheets) {
+      const count = pictures.filter((p) => p.sheetId === id).length;
+      if (count > 0) losses.push({ k: 'pictures_left', sheet: title, count });
+    }
+    return { sheets: [...sheets], placed: 0, left: pictures.length };
+  }
   const stored = new Map<Uint8Array, Promise<PictureStored>>();
   const answers = await Promise.all(
     pictures.map((p) => {

@@ -8,8 +8,10 @@ import {
   TextDocumentState,
 } from '@livedoc/text-documents';
 import type { PdfEngine } from '@livedoc/pdf-documents';
-import { ApiError, apiCreateDocument } from '@/lib/api-client';
+import { ApiError } from '@/lib/api-client';
 import { createIdsFor } from '@/lib/new-document/create-failure';
+import { makeDocument } from '@/lib/new-document/make-document';
+import type { SaveLocationId } from '@/lib/save-locations';
 import { debugLog } from '@/lib/debug-log';
 import { keepImportReport } from '@/lib/office/import-report-handoff';
 import { PDF_REFUSAL_COPY } from '@/lib/pdf-document/pdf-refusals';
@@ -48,6 +50,8 @@ export async function importPdfFile(
   ownerId: string,
   file: File,
   name: string,
+  // Where the new document is stored (docs/specs/006-document/offline-mode.md "What is made from a document").
+  where: SaveLocationId,
   startEngine: () => Promise<PdfImportEngine>,
   // The folder it is made in; none: the person's default place (docs/specs/013-workspace/explorer-file-drop.md).
   place: { folderId?: string } = {},
@@ -75,13 +79,17 @@ export async function importPdfFile(
     const { documentId, tabId } = createIdsFor(null);
     const state = TextDocumentState.fromDocument(read.document, importRecordOf('pdf', read.report));
     // An import is born in OpenDocument (fork C5).
-    await apiCreateDocument(ownerId, {
-      id: documentId,
-      name,
-      tabs: [newTextDocumentTab(tabId, name, 'odf')],
-      textDocuments: [{ tabId, state: base64OfBytes(state) }],
-      ...(place.folderId === undefined ? {} : { folderId: place.folderId }),
-    });
+    await makeDocument(
+      ownerId,
+      {
+        id: documentId,
+        name,
+        tabs: [newTextDocumentTab(tabId, name, 'odf')],
+        textDocuments: [{ tabId, state: base64OfBytes(state) }],
+        ...(place.folderId === undefined ? {} : { folderId: place.folderId }),
+      },
+      where,
+    );
     track('Tab', 'Imported', 'Pdf');
     keepImportReport(documentId, { name, lines: [] });
     debugLog('[text-document] pdf import', {

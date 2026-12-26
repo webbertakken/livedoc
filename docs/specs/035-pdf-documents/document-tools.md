@@ -661,6 +661,12 @@ Read only, for everyone who reads the document `(default)`:
   `(default)` ([Live editing and storage](live-editing-and-storage.md#replacing-here)).
 - What is written is what the page shows `(default)`: a hidden mark or field is removed, not written; links stay
   links; a mark's replies and pop-up note leave with it and are never drawn.
+- A mark drawn, a field flattened and what they said are
+  [taken out of the file](files-print-and-sync.md#taken-out-of-the-file), its tags and actions too.
+- A recorded comment (`Sound`) is flattened as any mark: its look is drawn and its recording goes `(default)`.
+- A redaction not yet applied stays a redaction, with its replies `(default)`: drawn, it would cover what it was to
+  remove. In Download's **PDF, flattened** it loses its comment, as in
+  [PDF without comments](files-print-and-sync.md#pdf-without-comments).
 - A file's own mark with no drawing of its own, which few files hold, is removed `(default)`.
 - A signature field is flattened with the rest `(default)`: its face stays on the page, the signature is gone.
 - "Only what prints", ticked, leaves a mark or field set not to print as it is, with its replies `(default)`.

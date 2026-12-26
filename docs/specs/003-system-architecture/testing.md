@@ -189,9 +189,10 @@ the "decides who may see this" or "decides what may be deleted" set.
 ## CI
 
 CI runs parallel jobs (`.github/workflows/ci.yml`): **Checks** runs lint →
-format → typecheck; **Tests** runs **test** → **coverage thresholds**, each
-suite exactly once (a workspace with `test:coverage` runs only that), for every
-workspace but the editor; **Editor unit tests i/4** run the editor's suite
+format → typecheck; **API unit tests** runs the api's suite under coverage, holding its
+thresholds, and **Package unit tests** every other workspace's but the editor's: **test** →
+**coverage thresholds**, each suite exactly once (a workspace with `test:coverage` runs only
+that); **Tests** is green once both passed, and is the check a pull request waits for; **Editor unit tests i/4** run the editor's suite
 (`apps/live`, most of the repository's tests) under coverage, a quarter of its
 files each (`vitest run --shard=i/4`); **Build** runs the build and the deploy
 config check (`pnpm deploy:check`); **Secrets** scans the whole history with gitleaks
@@ -217,9 +218,13 @@ shards that finish inside Checks: four, since runners grew slower and three ran 
 (Webber, 2026-12-21), each about a quarter of the files under coverage, with about 30 seconds of setup.
 The E2E suite sizes its shards the same way ([End-to-end tests](e2e-smoke.md#when-it-runs)).
 
+The api's suite is not sharded: its thresholds need the coverage of the whole suite. It runs in a job of its own,
+beside the packages' suites. A job that slows down is first read for one slow file, before it is split: a single test
+once took half of the api's eleven minutes.
+
 ### Coverage report
 
-Tests and each Editor unit tests job upload their `lcov` reports to
+Tests, with the reports of both jobs it stands for, and each Editor unit tests job upload their `lcov` reports to
 [Codecov](https://app.codecov.io/gh/webbertakken/livedoc), which merges the five uploads
 of a commit into one report (`codecov.yml`). It informs; it never gates: its statuses are
 informational, and the enforced bar stays the thresholds above. The upload authenticates with

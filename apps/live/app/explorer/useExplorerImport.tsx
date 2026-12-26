@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo, type ReactNode } from 'react';
 import type { ImportScenes } from '@/hooks/persistence/useMsWhiteboardImport';
+import { saveLocationOfNew } from '@/lib/new-document/new-document-location';
+import { isOfflineLocation } from '@/lib/save-locations';
 import { useMsWhiteboardImportLauncher } from '@/hooks/persistence/useMsWhiteboardImportLauncher';
 import { useExcalidrawImportLauncher } from '@/hooks/persistence/useExcalidrawImportLauncher';
 import { useDrawioImportLauncher } from '@/hooks/persistence/useDrawioImportLauncher';
@@ -14,6 +16,11 @@ import type {
 import { useShapeLibraries } from '@/components/primitives/ShapeLibraryProvider';
 import { ImportFromToolbar } from './ImportFromToolbar';
 import { IMPORT_SOURCES, type ImportSourceId, type ImportSource } from './import-sources';
+
+// A guest's import stays in this browser, as a new document of theirs does, unless it goes into a folder, a place on the
+// server (docs/specs/006-document/save-locations.md "The default depends on who is creating").
+export const importStaysHere = (ownerId: string, folderId: string | null): boolean =>
+  !folderId && isOfflineLocation(saveLocationOfNew(ownerId, false));
 
 /**
  * The Explorer page's imports (docs/specs/013-workspace/folders.md "Import from"): the header's
@@ -37,7 +44,7 @@ export function useExplorerImport(opts: {
       const { importBoardsAsDocuments } = await import('@/lib/board-scene-import');
       return importBoardsAsDocuments(scenes, {
         ownerId: ownerId!,
-        offline: false,
+        offline: importStaysHere(ownerId!, folderId),
         folderId,
         ...(onProgress ? { onProgress } : {}),
         onDocumentsCreated,
@@ -52,10 +59,15 @@ export function useExplorerImport(opts: {
         import('@/lib/drawio/new-document'),
       ]);
       return importDocuments(
-        files.map((file) => drawioDocumentSource(file, { ownerId: ownerId!, offline: false })),
+        files.map((file) =>
+          drawioDocumentSource(file, {
+            ownerId: ownerId!,
+            offline: importStaysHere(ownerId!, folderId),
+          }),
+        ),
         {
           ownerId: ownerId!,
-          offline: false,
+          offline: importStaysHere(ownerId!, folderId),
           folderId,
           ...(onProgress ? { onProgress } : {}),
           onDocumentsCreated,
@@ -72,11 +84,14 @@ export function useExplorerImport(opts: {
       ]);
       return importDocuments(
         notebooks.map((notebook) =>
-          remarkableDocumentSource(notebook, { ownerId: ownerId!, offline: false }),
+          remarkableDocumentSource(notebook, {
+            ownerId: ownerId!,
+            offline: importStaysHere(ownerId!, folderId),
+          }),
         ),
         {
           ownerId: ownerId!,
-          offline: false,
+          offline: importStaysHere(ownerId!, folderId),
           folderId,
           ...(onProgress ? { onProgress } : {}),
           onDocumentsCreated,

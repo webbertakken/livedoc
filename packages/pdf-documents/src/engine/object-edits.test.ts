@@ -108,7 +108,7 @@ describe('a page’s pictures and shapes', () => {
   });
 
   // editing-text.md "Guards": a colour set in no space, which the reader draws and writes none of, within the shape's box.
-  it('refuses a shape moved whose colour the reader would not write, naming its page', async () => {
+  it('moves a shape whose colour names no space in the grey it is drawn in', async () => {
     const unnamed = rawPdf([
       '<< /Type /Catalog /Pages 2 0 R >>',
       '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -116,15 +116,16 @@ describe('a page’s pictures and shapes', () => {
       stream('', '0.9 0.2 0.2 scn 72 600 100 50 re f'),
     ]);
     const [page] = await pageNamesOf(unnamed);
-    const logged: string[] = [];
     const written = await rewriteTextBoxes(pdfium, unnamed, [], {
       password: null,
       faces: null,
       objects: [{ page: page!, object: ObjectName.of(0), place: { moveX: 20 } }],
-      log: (line) => logged.push(line),
     });
-    expect(written).toEqual({ guardFailed: { page: 1, reason: 'colours', share: 0 } });
-    expect(logged).toContain('[pdf] edit-guard failed reason=colours share=0');
+    if (!written || !('bytes' in written)) throw new Error('not written');
+    reader.open(written.bytes);
+    const [shape] = reader.pageObjects(0)!.objects;
+    reader.close();
+    expect(shape).toMatchObject({ kind: 'shape', look: { fill: '#e6e6e6' } });
   });
 
   it('writes a turned, sized and flipped picture about its middle', async () => {

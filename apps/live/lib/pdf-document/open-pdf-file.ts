@@ -128,8 +128,8 @@ export type PdfFiling = string | null | undefined | { readonly beside: string };
 export async function openPdfFile(
   ownerId: string,
   file: Pick<File, 'name' | 'size' | 'arrayBuffer'>,
-  filing?: PdfFiling,
-  where: SaveLocationId = 'livedoc',
+  filing: PdfFiling,
+  where: SaveLocationId,
   // How far it is, 0 to 1, in steps: read and hashed, sent, made (explorer-file-drop.md "The upload list").
   onProgress: (share: number) => void = () => {},
 ): Promise<OpenedPdf> {

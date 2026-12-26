@@ -375,6 +375,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         ? new RoomLiveTabVersions({
             env: roomEnv,
             versioned: frame === 'pdf' ? PDF_VERSIONED : TEXT_DOCUMENT_VERSIONED,
+            kv: () => this.state.storage.kv,
             storedUpdates: (tabId) =>
               storedUpdates(
                 roomEnv,
@@ -2013,6 +2014,12 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Never through `rpc`, whose gate may move content or take a handover: the read leaves the room's storage as it was.
   async contentSummary(documentId: string): Promise<ContentSummary> {
     return this.content.summaryWithoutWriting(documentId);
+  }
+
+  // The empty document clean-up's question (docs/specs/013-workspace/empty-document-cleanup.md "The sweep"): read as the
+  // summaries' refresh reads, never through `rpc`.
+  async recountContent(documentId: string): Promise<ContentSummary> {
+    return this.content.recountWithoutWriting(documentId);
   }
 
   // The Pages migration's dry run (docs/specs/034-text-documents/migration.md "Running it"): counts, read as the

@@ -364,11 +364,11 @@ describe('Recent activity', () => {
       ['Sam', false],
     ]);
     expect(team!.actions.map((a) => [a.verb, a.personId, a.detail])).toEqual([
-      ['assigned_you', 'user_priya', 'Wire webhooks'],
-      ['replied', ME, 'Mine'],
-      ['edited', 'user_sam', null],
-      ['commented', 'user_priya', 'Looks good'],
-      ['shared', 'user_sam', 'Platform'],
+      ['assigned_you', '1', 'Wire webhooks'],
+      ['replied', '2', 'Mine'],
+      ['edited', '3', null],
+      ['commented', '1', 'Looks good'],
+      ['shared', '3', 'Platform'],
     ]);
     expect(shared).toMatchObject({
       summary: false,
@@ -398,11 +398,11 @@ describe('Recent activity', () => {
     at(NOW);
     const [team] = (await home()).recentActivity;
     expect(team!.actions.map((a) => [a.personId, a.verb])).toEqual([
-      ['user_priya', 'edited'],
-      ['user_sam', 'edited'],
+      ['1', 'edited'],
+      ['2', 'edited'],
     ]);
     // The agent is never a separate actor.
-    expect(team!.people.map((p) => p.id)).toEqual(['user_priya', 'user_sam']);
+    expect(team!.people.map((p) => p.name)).toEqual(['Priya', 'Sam']);
   });
 
   it("never shows anyone else the person's opens", async () => {

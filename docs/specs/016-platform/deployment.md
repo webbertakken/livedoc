@@ -23,7 +23,11 @@ The marketing worker serves files from `apps/marketing/out/` (`output: 'export'`
 
 ## Toolchain
 
-- **Node:** `>=22` (Wrangler 4 requires it). The workflows run Node 26.
+- **Node:** `>=22` (Wrangler 4 requires it). The workflows run Node 26, from 26.15.1 on (`node-version: ^26.15.1`).
+  Before it, `process.exit()` can wait for ever on one of Node's own threads
+  ([nodejs/node#67596](https://github.com/nodejs/node/issues/67596)): a build whose work was done never ended.
+  A bare `26` settles for the Node the runner brings, whichever it is.
+  `apps/help/lib/ci-node-version.test.ts` fails on a workflow that asks for an older one.
 - **pnpm:** the root `package.json` `packageManager` pins it; `pnpm/action-setup` reads it from there, never its own `version`.
 - **Wrangler:** `^4.40.0` across all workspaces.
 - **Asset size:** Workers Static Assets refuses any file over 25 MiB, and only at deploy. The editor's `build` ends with `scripts/asset-size-gate.mjs`, which fails the build on any file in `out/` over the limit, so CI catches it first. `@huggingface/transformers` stays on 3.x for this reason: 4.3.0 ships a 25.6 MiB onnxruntime wasm, and Dependabot ignores its majors.
@@ -32,10 +36,12 @@ The marketing worker serves files from `apps/marketing/out/` (`output: 'export'`
 
 `.github/workflows/ci.yml` runs on **every PR** and **every push to `main`**.
 
-Three jobs run in parallel, each after its own `pnpm install --frozen-lockfile`, so a PR waits for the slowest rather than their sum:
+These jobs run in parallel, each after its own `pnpm install --frozen-lockfile`, so a PR waits for the slowest rather than their sum:
 
 - **Checks**: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`.
-- **Tests**: `pnpm turbo run test --concurrency=2` for every workspace without `test:coverage`, then `pnpm turbo run test:coverage --concurrency=2 --filter=!@livedoc/live` for those with it (enforcing the per-file coverage thresholds), and uploads their coverage to Codecov.
+- **API unit tests**: the api worker's suite under coverage, enforcing its per-file coverage thresholds.
+- **Package unit tests**: `pnpm turbo run test --concurrency=2` for every workspace without `test:coverage`, then `test:coverage` for those with it, but for the api and the editor.
+- **Tests**: green once the two above passed, so one check stands for both; it uploads their coverage to Codecov.
 - **Editor unit tests i/4**: the editor's suite (`apps/live`) under coverage, a quarter of its files per job (`vitest run --shard=i/4`), each uploading its coverage to Codecov ([Coverage report](../003-system-architecture/testing.md#coverage-report)). Each suite runs exactly once; `scripts/ci-test-filters.mjs` derives the exclusions from the manifests, so adding or removing a coverage script needs no CI edit.
 - **Build**: `pnpm build`, then `pnpm deploy:check`.
 - **Downloads in CI**: a tool a workflow fetches from an outside host (gitleaks, mcp-publisher) is fetched with `curl -fsSL --retry 5 --retry-all-errors` into a file, never piped, so a brief outage of that host retries instead of turning `main` red, and a failure stops the step with its HTTP error. `apps/help/lib/ci-downloads.test.ts` fails on any `curl` in `.github/workflows/` that lacks them.

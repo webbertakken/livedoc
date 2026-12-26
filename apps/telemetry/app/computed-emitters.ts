@@ -155,7 +155,7 @@ const DRIVE_INBOUND_TYPES = tokensAfter(
   ';',
 );
 const DRIVE_OPEN_WITH_TYPES = tokensAfter(
-  read('live/lib/drive/open-with.ts'),
+  read('live/lib/drive/open-with-state.ts'),
   'export function openWithTelemetryType',
   '{',
 );

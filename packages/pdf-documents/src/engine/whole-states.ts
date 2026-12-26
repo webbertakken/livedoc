@@ -46,9 +46,12 @@ const MATRIX_DIGITS = 10;
 const isIdentity = (matrix: PageMatrix): boolean =>
   matrix.every((value, at) => Math.abs(value - IDENTITY[at]!) < 1e-9);
 
+/** A matrix's numbers as content writes them, more exact than a reader keeps. */
+export const numbersOfMatrix = (matrix: PageMatrix): string =>
+  matrix.map((value) => value.toFixed(MATRIX_DIGITS).replace(/\.?0+$/, '')).join(' ');
+
 /** The operator that sets a matrix, exact enough that one and the one that undoes it leave the page where it was. */
-export const cm = (matrix: PageMatrix): string =>
-  `${matrix.map((value) => value.toFixed(MATRIX_DIGITS).replace(/\.?0+$/, '')).join(' ')} cm`;
+export const cm = (matrix: PageMatrix): string => `${numbersOfMatrix(matrix)} cm`;
 
 /** `content` with each state it names made whole; null where every state is whole as it stands. */
 export function wholeStates<V>(content: Uint8Array, held: StatesHeld<V>): Uint8Array | null {

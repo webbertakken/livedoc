@@ -221,7 +221,8 @@ A document holds one or more tabs, so deleting its last tab deletes the document
 - That confirmation is a warning, never a danger: its warning line wears the amber warning tone with a warning mark, and
   **Delete Document** is the popover's primary button, never red ([Destructive actions](../004-interface-design/destructive-actions.md)).
 - A tab **holds content** by the [empty document clean-up](../013-workspace/empty-document-cleanup.md#which-documents)
-  test: an element, an article, a form or a filled dashboard slot (`tabHoldsContent`, `@livedoc/document`).
+  test (`tabMayHoldContent`, `@livedoc/document`). A text document's writing and a sheet's cells are not on the tab, so
+  such a last tab always asks first.
 - That covers every tab kind: a Diagram or Event Storming tab (Structured, Sketch, Pages and Slides alike) by its
   elements and articles, a Board or Sheet tab by its board or sheet element, a Form tab by its form, a Dashboard
   tab by its slots.

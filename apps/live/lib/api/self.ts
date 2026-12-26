@@ -176,27 +176,43 @@ export async function apiMigrateGuestData(
   return body.migrated;
 }
 
-// Mint a SERVER-signed guest identity (docs/specs/014-identity/auth-and-guest-access.md). The worker generates the
-// id — so a caller can only ever hold a signature for an id it was handed,
-// never for one observed in someone else's DTO / presence — and returns
-// its HMAC signature (`ownerSig` is null when the worker has no
-// GUEST_ID_HMAC_SECRET configured). Returns null on a network failure so
-// the caller can fall back to a local unsigned id.
-export async function apiMintGuestId(): Promise<{
-  ownerId: string;
-  ownerSig: string | null;
-} | null> {
+/** Which guest the api says this browser is; `returning` when it was that guest before. */
+export type GuestAnswer = { ownerId: string; ownerSig: string | null; returning: boolean };
+
+// Ask the api which guest this browser is (docs/specs/014-identity/auth-and-guest-access.md "The guest cookie"): the one
+// `heldId` and its signature prove, else the one the cookie proves, else a new one, whose id the SERVER makes, so a
+// caller can only ever hold a signature for an id it was handed. `ownerSig` is null on a host that signs nothing.
+// Null when the api did not answer, so the caller can fall back to a local unsigned id.
+export async function apiAskGuestId(heldId: string | null): Promise<GuestAnswer | null> {
+  const answer = await askGuestId(heldId, {});
+  if (!answer?.ownerId) return null;
+  const returning = answer.returning === true;
+  if (!returning) mintedHere.add(answer.ownerId);
+  return { ownerId: answer.ownerId, ownerSig: answer.ownerSig, returning };
+}
+
+/** The guest this browser was before, making nobody new; null for none, or when the api did not answer. */
+export async function apiAskReturningGuestId(): Promise<GuestAnswer | null> {
+  const answer = await askGuestId(null, { returningOnly: true });
+  if (!answer?.ownerId || answer.returning !== true) return null;
+  return { ownerId: answer.ownerId, ownerSig: answer.ownerSig, returning: true };
+}
+
+type GuestIdBody = { ownerId: string | null; ownerSig: string | null; returning?: boolean };
+
+async function askGuestId(
+  heldId: string | null,
+  body: { returningOnly?: true },
+): Promise<GuestIdBody | null> {
   try {
     const res = await apiFetch(`${API_BASE}/guest-id`, {
       method: 'POST',
-      headers: await apiHeaders('', { body: true }),
-      body: '{}',
+      headers: await apiHeaders(heldId ?? '', { body: true }),
+      body: JSON.stringify(body),
     });
-    await reportServerError(res, 'mint guest id');
+    await reportServerError(res, 'ask guest id');
     if (!res.ok) return null;
-    const minted = (await res.json()) as { ownerId: string; ownerSig: string | null };
-    mintedHere.add(minted.ownerId);
-    return minted;
+    return (await res.json()) as GuestIdBody;
   } catch {
     return null;
   }

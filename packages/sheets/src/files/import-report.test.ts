@@ -73,6 +73,7 @@ describe('importReport', () => {
       { k: 'sheets_cut', kept: 200, had: 203 },
       { k: 'cells_only', sheets: 1, parts: ['merges'] },
       { k: 'threads_left', sheet: 'Data', count: 2 },
+      { k: 'pictures_left', sheet: 'Data', count: 3 },
       { k: 'workbook_left', parts: ['named functions'] },
       { k: 'name_taken', name: 'Rate' },
     ];
@@ -118,6 +119,7 @@ describe('importReport', () => {
       { k: 'sheet_renamed', count: 1, names: [{ from: 'Data', to: 'Data (2)' }] },
       { k: 'name_taken', count: 1, names: ['Rate'] },
       { k: 'workbook_left', count: 1, names: ['named functions'] },
+      { k: 'pictures_left', count: 3, names: ['Data'] },
       { k: 'threads_left', count: 2, names: ['Data'] },
       { k: 'cells_only', count: 2, names: ['1 other sheet', 'merges'] },
     ]);

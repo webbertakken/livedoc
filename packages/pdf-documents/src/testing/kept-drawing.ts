@@ -161,4 +161,26 @@ export const LOST_ANEW: Readonly<Record<string, Case>> = {
     'q 1.5 0 0 1.5 100 100 cm /G gs 1 0 0 rg 0 0 30 60 re f /H gs 30 0 30 60 re f Q',
     [maskGroup('1 g 0 0 45 30 re f')],
   ],
+  'a colour set in no space': ['<< >>', `0.3 0.8 0.1 SCN 6 w ${SQUARE} S`],
+  'a drawing clipped to words': [
+    '<< /Font << /T 6 0 R >> >>',
+    `q BT /T 48 Tf 7 Tr 100 110 Td (Wave) Tj ET 1 0 0 rg ${SQUARE} f Q`,
+    [TIMES],
+  ],
+  'a drawing clipped to the words it stands on': [
+    '<< /Font << /T 6 0 R >> >>',
+    `q 0 1 0 rg BT /T 48 Tf 4 Tr 100 110 Td (Wave) Tj ET 1 0 0 rg 100 100 80 24 re f Q`,
+    [TIMES],
+  ],
+  'a drawing clipped to words on a scaled part of the page': [
+    '<< /Font << /T 6 0 R >> /ExtGState << /G << /ca 0.5 >> >> >>',
+    `q 2 0 0 2 40 40 cm BT /T 24 Tf 7 Tr 30 35 Td (Wa) Tj 24 0 Td (ve) Tj ET
+      /G gs 1 0 0 rg 30 30 40 40 re f Q`,
+    [TIMES],
+  ],
+  'outlined words on a scaled part of the page': [
+    '<< /Font << /T 6 0 R >> >>',
+    'q 0.1 0 0 0.1 0 0 cm BT /T 400 Tf 1 Tr 20 w 1000 1100 Td (Wave) Tj ET Q',
+    [TIMES],
+  ],
 };

@@ -3,7 +3,9 @@
 import { useId } from 'react';
 import { HoverCard } from '@livedoc/ui';
 import { ThisBrowserIcon } from '@/components/primitives/explorer-icons';
+import { useThisBrowserDescription } from '@/hooks/ui/useDeletingBrowser';
 import { helpArticleHref } from '@/lib/help-articles';
+import { THIS_BROWSER_LABEL } from '@/lib/this-browser-words';
 import { trackHelpArticle } from '@/components/primitives/HelpArticleLink';
 
 // The This Browser pill (docs/specs/006-document/offline-mode.md#this-browser-pill): every row and
@@ -11,10 +13,6 @@ import { trackHelpArticle } from '@/components/primitives/HelpArticleLink';
 // alone; what it means on hover, on focus and to a screen reader; and a link to the Offline
 // Mode guide. Inside a single control (a search result) it is a plain label carrying the same
 // sentence, since a link cannot sit inside a button.
-
-export const THIS_BROWSER_LABEL = 'This Browser';
-export const THIS_BROWSER_DESCRIPTION =
-  "Lives only in this browser. Clearing this browser's site data deletes it.";
 
 // Amber, the offline tone: the words meet 4.5:1 on the fill, the ring 3:1 against the row. Shared
 // with the editor header's This Browser badge.
@@ -32,6 +30,7 @@ export function ThisBrowserPill({
   tabbable?: boolean;
 }) {
   const descriptionId = useId();
+  const description = useThisBrowserDescription();
   const face = (
     <>
       <ThisBrowserIcon size={10} />
@@ -40,16 +39,16 @@ export function ThisBrowserPill({
   );
   if (asLabel) {
     return (
-      <HoverCard title={THIS_BROWSER_LABEL} description={THIS_BROWSER_DESCRIPTION}>
+      <HoverCard title={THIS_BROWSER_LABEL} description={description}>
         <span className={PILL}>
           {face}
-          <span className="sr-only">{THIS_BROWSER_DESCRIPTION}</span>
+          <span className="sr-only">{description}</span>
         </span>
       </HoverCard>
     );
   }
   return (
-    <HoverCard title={THIS_BROWSER_LABEL} description={THIS_BROWSER_DESCRIPTION}>
+    <HoverCard title={THIS_BROWSER_LABEL} description={description}>
       <a
         href={helpArticleHref('offlineMode')}
         target="_blank"
@@ -66,7 +65,7 @@ export function ThisBrowserPill({
         {face}
       </a>
       <span id={descriptionId} className="sr-only">
-        {THIS_BROWSER_DESCRIPTION}
+        {description}
       </span>
     </HoverCard>
   );

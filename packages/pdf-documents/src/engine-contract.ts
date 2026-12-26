@@ -1,6 +1,7 @@
 // The one interface a PDF is read, drawn and written through (docs/specs/035-pdf-documents/security.md "The
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
+import type { CommentsLeft } from './comments-taken';
 import type { PageTabs } from './field-tab-order';
 import type { FaceStyle, GlyphAnswer } from './box-faces';
 import type { LinkLook } from './link-look';
@@ -837,9 +838,10 @@ export type PdfEngine = {
   keepPages(bytes: Uint8Array, indexes: readonly number[]): Promise<Uint8Array<ArrayBuffer> | null>;
   /**
    * `bytes` (a bake of the open file) with its comments taken out, LiveDoc's and the file's own, as a new file; null
-   * where it cannot be read or written (files-print-and-sync.md "PDF without comments").
+   * where it cannot be read or written, `comments-left` where the file written still said one (files-print-and-sync.md
+   * "PDF without comments", "Taken out of the file").
    */
-  withoutComments(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer> | null>;
+  withoutComments(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer> | CommentsLeft | null>;
   /**
    * A file to combine read with `password`: its pages, or the password it asks first (organising-pages.md "Combining
    * files"). Any file, not the one open.
@@ -857,13 +859,14 @@ export type PdfEngine = {
   combinePdfs(sources: readonly CombineSource[], name: string): Promise<PdfsCombined>;
   /**
    * `bytes` (the open file, or a bake of it) with `target` written into the page content, as a new file; null where
-   * it cannot be read or written, or a page asked for is not there (document-tools.md "Flattening").
+   * it cannot be read or written, or a page asked for is not there, `comments-left` where the file written still said
+   * a comment of a mark drawn (document-tools.md "Flattening").
    */
   flatten(
     bytes: Uint8Array,
     target: FlattenTarget,
     options?: FlattenOptions,
-  ): Promise<Flattened | null>;
+  ): Promise<Flattened | CommentsLeft | null>;
   /**
    * `bytes` (a bake of the open file) with the content of the pages of `scaled` drawn at its new scale, their marks,
    * fields and links with it, as a new file; `changes`, live changes written into it after, at their own size: a header

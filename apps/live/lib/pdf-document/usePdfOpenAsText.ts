@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/ui/useToast';
 import { assignAppLocation } from '@/lib/app-location';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import type { SaveLocationId } from '@/lib/save-locations';
 import { track } from '@/lib/telemetry';
 import type { ImportedPdf } from '@/lib/text-document/import-pdf-file';
 import { BAKE_FAILED_COPY, bakeForDownload, bakeProblemOf, type ReadPicture } from './download-pdf';
@@ -25,14 +26,19 @@ export const AS_TEXT_IN_THIS_BROWSER =
   'A text document copy needs a PDF document stored on LiveDoc.';
 
 /** The text document's import of a PDF file: the copy's id, or what to say. */
-export type ImportAsText = (ownerId: string, file: File, name: string) => Promise<ImportedPdf>;
+export type ImportAsText = (
+  ownerId: string,
+  file: File,
+  name: string,
+  where: SaveLocationId,
+) => Promise<ImportedPdf>;
 
-const importAsText: ImportAsText = async (ownerId, file, name) => {
+const importAsText: ImportAsText = async (ownerId, file, name, where) => {
   const [{ importPdfFile }, { startPdfEngineWorker }] = await Promise.all([
     import('@/lib/text-document/import-pdf-file'),
     import('./pdf-engine-client'),
   ]);
-  return importPdfFile(ownerId, file, name, async () => startPdfEngineWorker());
+  return importPdfFile(ownerId, file, name, where, async () => startPdfEngineWorker());
 };
 
 export function usePdfOpenAsText({
@@ -93,7 +99,7 @@ export function usePdfOpenAsText({
       }
       const name = documentName.trim() || UNTITLED_PDF;
       const file = new File([baked.bytes], baked.fileName, { type: 'application/pdf' });
-      const copy = await read(ownerId, file, name);
+      const copy = await read(ownerId, file, name, home === 'room' ? 'livedoc' : 'browser');
       done(copy.ok);
       if (!copy.ok) {
         onProblem(copy.message);

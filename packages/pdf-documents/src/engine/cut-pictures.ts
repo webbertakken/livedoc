@@ -7,6 +7,7 @@ import type { PdfEngineLog } from '../engine-contract';
 import { PDF_PICTURE_CUT_JPEG_QUALITY, PDF_PICTURE_CUT_MAX_PIXELS } from '../limits';
 import { PictureSamples } from '../picture-samples';
 import { deflated } from './deflated';
+import { noteDrawn, writtenAlike, type PagesDrawn } from './drawn-alike';
 import {
   filtersOf,
   isPartly,
@@ -199,11 +200,15 @@ async function opened(
   return pdf && read && read.unread === 0 ? { pdf, bytes, partly: holdingMore(pdf, read) } : null;
 }
 
-/** `bytes` with the pictures drawn at `places` from within the pages' content made objects; null where one was not. */
+/**
+ * `bytes` with the pictures drawn at `places` from within the pages' content made objects; null where one was not, or a
+ * page would no longer draw what it did.
+ */
 async function lifted(
   pdfium: Pdfium,
   { bytes, partly }: Opened,
   password: string | null,
+  log: PdfEngineLog,
 ): Promise<Uint8Array | null> {
   const places = [...partly.values()].flatMap((picture) => picture.places);
   const pages = new Set(places.map(({ page }) => page));
@@ -212,10 +217,16 @@ async function lifted(
     password,
     anew: (index) => pages.has(index),
   });
-  const written = withReaderFile(pdfium, kept.bytes, password, (reader) =>
-    liftInline(reader, places) ? reader.writtenWhole() : null,
+  const written = writtenAlike(pdfium, password, log, () =>
+    withReaderFile(pdfium, kept.bytes, password, (reader) => {
+      const drawn: PagesDrawn = new Map();
+      const isLifted = liftInline(reader, places, (index, page) =>
+        noteDrawn(drawn, reader, index, page),
+      );
+      return isLifted ? { bytes: reader.writtenWhole(), drawn } : null;
+    }),
   );
-  return written && kept.restored(written);
+  return written && written !== 'lost' ? kept.restored(written) : null;
 }
 
 /**
@@ -238,7 +249,7 @@ export async function openCut(
   const second = await opened(pdfium, cut.bytes, password, log);
   if (!second) return { ok: false, why: 'unread' };
   if (second.partly.size === 0) return { ok: true, pdf: second.pdf, count: cut.count };
-  const own = await lifted(pdfium, second, password);
+  const own = await lifted(pdfium, second, password, log);
   const third = own && (await opened(pdfium, own, password, log));
   if (!third) return { ok: false, why: 'unread' };
   const again = await cutPictures(pdfium, third, password, jpeg);
