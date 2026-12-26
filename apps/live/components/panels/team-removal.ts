@@ -61,14 +61,21 @@ type TeamRemovalCopy = {
 
 // `memberLabel` is the resolved display name (or the invite email's local part
 // for someone who has never signed in); unused for the self case, where the
-// subject is "you". `expired` tells a rejected row's two causes apart.
+// subject is "you". `expired` tells a rejected row's two causes apart. `inviteLinkOn`: the api turns the team's invite
+// link off with a member an Admin removes (docs/specs/013-workspace/teams.md "Shareable invite link").
 export function teamRemovalCopy(
   kind: TeamRemovalKind,
   {
     memberLabel,
     teamName,
     expired = false,
-  }: { memberLabel: string | null; teamName: string | undefined; expired?: boolean },
+    inviteLinkOn = false,
+  }: {
+    memberLabel: string | null;
+    teamName: string | undefined;
+    expired?: boolean;
+    inviteLinkOn?: boolean;
+  },
 ): TeamRemovalCopy {
   if (kind === 'self') {
     return {
@@ -97,9 +104,12 @@ export function teamRemovalCopy(
       failureNotice: 'Could not remove the invite. Try again.',
     };
   }
+  const link = inviteLinkOn
+    ? ' The invite link is turned off too. You can make a new one with Invite by Link.'
+    : '';
   return {
     title: 'Remove Member?',
-    message: `${memberLabel} will be removed from "${teamName}".`,
+    message: `${memberLabel} will be removed from "${teamName}".${link}`,
     confirmLabel: 'Remove',
     failureNotice: 'Could not remove the member. Try again.',
   };

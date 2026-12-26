@@ -3773,7 +3773,8 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/teams/{id}',
     segment: 'teams',
     tag: 'Teams',
-    summary: 'Get a team with its members and (for admins) its invite link.',
+    summary:
+      'Get a team with its members and (for admins) its invite link. An invited caller gets their own row alone.',
     auth: 'session',
     tokenUsable: true,
     responseSchema: { type: 'object' },

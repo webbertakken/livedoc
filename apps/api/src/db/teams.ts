@@ -264,19 +264,34 @@ export async function updateTeamMemberRoleKeepingAdmin(
  * row the same user holds in that team goes with it, in the same batch and only once the guarded row
  * is gone, so a duplicate left over from before the unique (team_id, user_id) index (migration 0083)
  * cannot keep a removed person in the team.
+ *
+ * An Admin's removal of somebody inside turns the invite link off with it, since they know its address
+ * (docs/specs/013-workspace/teams.md "Shareable invite link"). Decided on the row as the batch finds it and before the
+ * row goes, so an invite accepted a moment ago counts as inside.
  */
 export async function removeTeamMemberKeepingAdmin(
   env: Env,
   member: { id: string; teamId: string; userId: string | null },
-): Promise<boolean> {
-  const [removed] = await env.DB.batch<unknown>([
+  { byAdmin }: { byAdmin: boolean },
+): Promise<{ removed: boolean; inviteLinkTurnedOff: boolean }> {
+  const now = Date.now();
+  const [link, removed] = await env.DB.batch<unknown>([
+    env.DB.prepare(
+      `UPDATE teams SET invite_link_token = NULL, invite_link_expires_at = NULL, updated_at = ?1
+        WHERE id = ?2 AND ?3 = 1 AND invite_link_token IS NOT NULL AND invite_link_expires_at > ?1
+          AND EXISTS (SELECT 1 FROM team_members
+                       WHERE id = ?4 AND team_id = ?2 AND status = 'joined' AND ${KEEPS_AN_ADMIN})`,
+    ).bind(now, member.teamId, byAdmin ? 1 : 0, member.id),
     env.DB.prepare(`DELETE FROM team_members WHERE id = ? AND ${KEEPS_AN_ADMIN}`).bind(member.id),
     env.DB.prepare(
       `DELETE FROM team_members WHERE team_id = ?1 AND user_id = ?2
           AND NOT EXISTS (SELECT 1 FROM team_members WHERE id = ?3)`,
     ).bind(member.teamId, member.userId, member.id),
   ]);
-  return (removed?.meta.changes ?? 0) > 0;
+  return {
+    removed: (removed?.meta.changes ?? 0) > 0,
+    inviteLinkTurnedOff: (link?.meta.changes ?? 0) > 0,
+  };
 }
 
 // The last-admin guard's input (docs/specs/013-workspace/teams.md): how many JOINED admin rows

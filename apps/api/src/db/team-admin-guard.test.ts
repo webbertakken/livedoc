@@ -25,6 +25,7 @@ const admins = (db: ReturnType<typeof team>) =>
   ).n;
 
 const row = (id: string, userId: string) => ({ id, teamId: 't', userId });
+const BY_ADMIN = { byAdmin: true };
 
 describe('the last-admin guard in the write', () => {
   it('lets one of two admins be demoted, then refuses the other', async () => {
@@ -38,9 +39,15 @@ describe('the last-admin guard in the write', () => {
 
   it('lets one of two admins go, then refuses the last, and always lets a member go', async () => {
     const db = team(2);
-    expect(await removeTeamMemberKeepingAdmin(db.env, row('a0', 'u0'))).toBe(true);
-    expect(await removeTeamMemberKeepingAdmin(db.env, row('a1', 'u1'))).toBe(false);
+    expect(await removeTeamMemberKeepingAdmin(db.env, row('a0', 'u0'), BY_ADMIN)).toMatchObject({
+      removed: true,
+    });
+    expect(await removeTeamMemberKeepingAdmin(db.env, row('a1', 'u1'), BY_ADMIN)).toMatchObject({
+      removed: false,
+    });
     expect(admins(db)).toBe(1);
-    expect(await removeTeamMemberKeepingAdmin(db.env, row('m', 'um'))).toBe(true);
+    expect(await removeTeamMemberKeepingAdmin(db.env, row('m', 'um'), BY_ADMIN)).toMatchObject({
+      removed: true,
+    });
   });
 });

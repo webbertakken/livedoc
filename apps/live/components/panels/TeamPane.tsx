@@ -177,7 +177,7 @@ export function TeamPane({
     );
   }
 
-  const { team, members, myRole } = detail;
+  const { team, members, memberCount, myRole } = detail;
   // A workspace frame reaches no team administration (WB62): the team's documents only.
   const administration = explorerSurfaceFlags(surface).administration;
   const isAdmin = myRole === 'admin' && administration;
@@ -189,12 +189,11 @@ export function TeamPane({
   const isLastAdmin = lastAdminPinner(members);
   const canLeave = administration && selfRow !== null && !isLastAdmin(selfRow);
 
-  const joinedCount = members.filter((m) => m.status === 'joined').length;
   // Pending only: a rejected row is a record of an answer, not an invitation still out.
   const invitedCount = members.filter((m) => m.status === 'invited').length;
   const headline = [
     team.organisation,
-    `${joinedCount} ${joinedCount === 1 ? 'member' : 'members'}`,
+    `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`,
     invitedCount > 0 ? `${invitedCount} invited` : null,
   ]
     .filter(Boolean)
