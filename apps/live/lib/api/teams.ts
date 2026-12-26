@@ -28,7 +28,10 @@ import { reportServerError } from './error-report';
 type TeamResponse = { team: Team };
 export type TeamDetailResponse = {
   team: Team;
+  // The whole list for a member; only the caller's own row while they have not accepted.
   members: TeamMember[];
+  // How many have joined.
+  memberCount: number;
   myRole: TeamRole;
   // The shareable invite link, admin-only and null when off / expired
   // (docs/specs/013-workspace/teams.md). Non-admins always receive null.

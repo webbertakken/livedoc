@@ -27,7 +27,10 @@ const { db } = vi.hoisted(() => ({
     listFoldersByTeam: vi.fn(),
     listTeamMembers: vi.fn(),
     listTeamsByUser: vi.fn(),
-    removeTeamMemberKeepingAdmin: vi.fn(async () => true),
+    removeTeamMemberKeepingAdmin: vi.fn(async () => ({
+      removed: true,
+      inviteLinkTurnedOff: false,
+    })),
     handTeamWorkToHeir: vi.fn(),
     setTeamInviteLink: vi.fn(),
     teamHasEmail: vi.fn(),
@@ -117,7 +120,7 @@ beforeEach(() => {
   // `db` also holds a non-fn constant (TEAM_INVITE_LINK_TTL_MS) now.
   for (const fn of Object.values(db)) if (typeof fn === 'function') fn.mockReset();
   // The guarded writes land unless a case says another admin changed first.
-  db.removeTeamMemberKeepingAdmin.mockResolvedValue(true);
+  db.removeTeamMemberKeepingAdmin.mockResolvedValue({ removed: true, inviteLinkTurnedOff: false });
   db.updateTeamMemberRoleKeepingAdmin.mockResolvedValue(true);
 });
 
@@ -637,7 +640,10 @@ describe('DELETE /api/teams/:id/members/:memberId (remove / leave)', () => {
     db.getMembership.mockResolvedValue(member());
     db.getTeamMember.mockResolvedValue(member({ id: 'm2', userId: 'user-2', role: 'admin' }));
     db.countTeamAdmins.mockResolvedValue(2);
-    db.removeTeamMemberKeepingAdmin.mockResolvedValue(false);
+    db.removeTeamMemberKeepingAdmin.mockResolvedValue({
+      removed: false,
+      inviteLinkTurnedOff: false,
+    });
     const res = await handleTeams(makeCtx('DELETE', '/api/teams/t1/members/m2'));
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'last_admin' });
@@ -651,6 +657,7 @@ describe('DELETE /api/teams/:id/members/:memberId (remove / leave)', () => {
     expect(db.removeTeamMemberKeepingAdmin).toHaveBeenCalledWith(
       {},
       expect.objectContaining({ id: 'm2' }),
+      { byAdmin: true },
     );
   });
 
