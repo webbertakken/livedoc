@@ -92,7 +92,7 @@ describe('GET /api/documents/:id/shared-tabs', () => {
       });
     const open = async (db: SqliteD1) => {
       const res = await get(db, { owner: 'owner' });
-      const { sharedTabs } = await res!.json<{ sharedTabs: SharedTabsSummary }>();
+      const { sharedTabs } = await res.json<{ sharedTabs: SharedTabsSummary }>();
       return sharedTabs.open!.map((o) => [o.tabId, o.documentName, o.teamName, o.link]);
     };
 

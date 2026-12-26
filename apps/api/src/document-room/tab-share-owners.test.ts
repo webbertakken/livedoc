@@ -10,7 +10,6 @@ import {
   tabSeed,
   type RoomNetwork,
 } from '../test-room-network';
-import type { DocumentEnv } from '../types';
 import { FLUSH_IDLE_MS, FLUSH_RETRY_MS } from './room-content';
 import type { ShareMessage } from './tab-shares';
 
@@ -121,8 +120,8 @@ async function worker(
     ...(body === undefined ? {} : { body }),
     waitUntil: (p: Promise<unknown>) => void pending.push(p),
   });
-  const res = await handle({ ...context, env: net.env as DocumentEnv });
-  return { status: res!.status, finish: () => Promise.all(pending) };
+  const res = await handle({ ...context, env: net.env });
+  return { status: res.status, finish: () => Promise.all(pending) };
 }
 const leaveTeam = (net: RoomNetwork, who: string) =>
   worker(net, handleTeams, who, 'DELETE', `/api/teams/team/members/row-${ANN}`);
