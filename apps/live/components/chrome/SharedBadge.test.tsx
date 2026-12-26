@@ -102,6 +102,27 @@ describe('a private document with a tab that others can open elsewhere', () => {
 // docs/specs/006-document/offline-mode.md "The visibility legend": the reach scale, the hover preview and
 // Change Who Can See This.
 describe('SharedBadge legend', () => {
+  it('opens towards the middle of the window: over an icon on the bottom line, under one at the top', () => {
+    const at = (top: number) =>
+      vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(0, top, 28, 28));
+    const side = () => {
+      render(<SharedBadge look="icon" shareable={false} />);
+      fireEvent.focus(screen.getByLabelText('Private'));
+      const legend = document.querySelector('[data-visibility-legend]')!;
+      const opens = legend.className.includes('bottom-full') ? 'over' : 'under';
+      cleanup();
+      return opens;
+    };
+    const low = at(window.innerHeight - 40);
+    expect(side()).toBe('over');
+    low.mockRestore();
+    const high = at(10);
+    expect(side()).toBe('under');
+    high.mockRestore();
+  });
+
   it('marks the current audience on the scale', () => {
     render(<SharedBadge shareable />);
     fireEvent.focus(screen.getByText('Shared').closest('[tabindex]')!);

@@ -88,12 +88,17 @@ export function SharedBadge({
   const state: ShareState = offline ? 'offline' : shareable ? 'shared' : team ? 'team' : 'private';
   const meta = SHARE_STATE_META[state];
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLSpanElement>(null);
   const descriptionId = useId();
   const reach = useSharedTabsReach(reachOf, open);
   // Leaving closes after a short grace, so a pointer slipping off the legend's edge does not snap it shut.
   const closeTimer = useRef<number | undefined>(undefined);
+  // Towards the middle of the window: the icon stands on the bottom line, where a legend under it would be off screen.
+  const [above, setAbove] = useState(false);
   const show = () => {
     window.clearTimeout(closeTimer.current);
+    const r = anchorRef.current?.getBoundingClientRect();
+    if (r) setAbove(r.top + r.height / 2 > window.innerHeight / 2);
     setOpen(true);
   };
   const hide = () => {
@@ -101,7 +106,6 @@ export function SharedBadge({
     closeTimer.current = window.setTimeout(() => setOpen(false), LEGEND_CLOSE_GRACE_MS);
   };
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-  const anchorRef = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   useEffect(() => {
     if (!portal || !open) return;
@@ -160,7 +164,7 @@ export function SharedBadge({
         {open ? reachLines(reach).join(' ') : ''}
       </span>
       {/* The badge legend (docs/specs/006-document/offline-mode.md follow-up): every visibility state with its
-          meaning, current row highlighted. Anchored below the pill; the header
+          meaning, current row highlighted. Anchored to the pill; the header
           creates its own stacking context and doesn't clip overflow (the
           AuthControls menu relies on the same), so no portal is needed. */}
       {/* Every visibility state with its meaning, the current one marked (VisibilityLegend). */}
@@ -169,6 +173,7 @@ export function SharedBadge({
           current={state}
           onManage={manage}
           align={look === 'icon' ? 'title' : 'center'}
+          above={above}
           reach={reach}
         />
       ) : null}

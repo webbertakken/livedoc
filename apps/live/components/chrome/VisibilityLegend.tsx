@@ -285,6 +285,7 @@ export function VisibilityLegend({
   current,
   onManage,
   align = 'center',
+  above = false,
   reach = [],
 }: {
   current: ShareState;
@@ -292,6 +293,8 @@ export function VisibilityLegend({
   // where the icon sits beside the brand, centred from `sm` up), or laid out by a host that places it (`floating`: the
   // Explorer's card portals it over the panel, whose scroll would clip it).
   align?: 'center' | 'title' | 'floating';
+  // Over the pill rather than under it (a host that places it itself says nothing).
+  above?: boolean;
   // Opens Share; absent where the reader may not change who can see the document.
   onManage?: () => void;
   // Where somebody else can open one of its tabs (docs/specs/006-document/tab-document-many-to-many.md "Who else can
@@ -302,16 +305,16 @@ export function VisibilityLegend({
   const [peek, setPeek] = useState<ShareState | null>(null);
   const shown = peek ?? current;
   return (
-    // The top padding bridges the gap to the pill, so the pointer can cross into the legend.
+    // The padding bridges the gap to the pill, so the pointer can cross into the legend.
     <div
       aria-hidden
       data-visibility-legend=""
-      className={`w-[20rem] max-w-[calc(100vw-2rem)] pt-2 text-left ${
+      className={`w-[20rem] max-w-[calc(100vw-2rem)] text-left ${above ? 'bottom-full pb-2' : 'top-full pt-2'} ${
         align === 'floating'
           ? ''
           : align === 'title'
-            ? 'absolute top-full z-10 -left-2 sm:left-1/2 sm:-translate-x-1/2'
-            : 'absolute top-full z-10 left-1/2 -translate-x-1/2'
+            ? 'absolute z-10 -left-2 sm:left-1/2 sm:-translate-x-1/2'
+            : 'absolute z-10 left-1/2 -translate-x-1/2'
       }`}
     >
       <div className="animate-dialog-in overflow-hidden rounded-surface border border-slate-200 bg-white pb-3 shadow-2xl shadow-slate-900/15 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/50">

@@ -64,8 +64,8 @@ bottom right (the editor has no top bar, [Toolbar layout](toolbar-layout.md#the-
     [Team shared documents](../013-workspace/team-shared-documents.md)) and **This Browser** (an app window: saved only
     in this browser, [Offline mode](../006-document/offline-mode.md)). It is a 28 px round button in the state's tone
     (slate, emerald, brand, amber), named by its state, its target 44 px on a touch screen.
-  - **Pointing at or focusing the icon** shows the [visibility legend](../013-workspace/share-roles.md) under it:
-    every state with its meaning, the current one marked, as the badge it replaces did.
+  - **Pointing at or focusing the icon** shows the [visibility legend](../013-workspace/share-roles.md), over it on
+    the bottom line and under it at the top of the window, so it is never off screen: every state with its meaning, the current one marked, as the badge it replaces did.
   - **Activating the icon opens Share** (the share dialog) for anyone who may share the document. For anyone who may
     not, it opens nothing: it stays the legend's anchor, still focusable and named.
   - **Activating the name renames it in place** for anyone who may rename the document (the owner and an Editor); the
