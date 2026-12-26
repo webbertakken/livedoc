@@ -112,7 +112,7 @@ export function DaybookFolders({ list }: { list: DesignList }) {
 }
 
 function FolderBlock({ folder, inner }: { folder: ListedFolder; inner: Inner[] }) {
-  const { root, isDragOver, rename, menuButton, menu } = useDesignFolder(folder);
+  const { root, isDragOver, rename, marks, menuButton, menu } = useDesignFolder(folder);
   return (
     <li
       {...root}
@@ -137,6 +137,7 @@ function FolderBlock({ folder, inner }: { folder: ListedFolder; inner: Inner[] }
             </span>
           </button>
         )}
+        {marks}
         {menuButton}
       </div>
       {inner.length > 0 ? (

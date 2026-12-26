@@ -104,7 +104,7 @@ test('a PDF is taken offline with its file and changes, changed in This Browser,
     page.getByRole('button', { name: `Menu for ${copyName}`, exact: true }).first(),
   ).toBeVisible({ timeout: 30_000 });
   expect(await keptFiles(page)).toEqual([key]);
-  await page.getByText(copyName, { exact: true }).first().click();
+  await page.getByText(copyName, { exact: true }).first().dblclick();
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
   expect(new URL(page.url()).pathname.split('/')[2]).not.toBe(id);

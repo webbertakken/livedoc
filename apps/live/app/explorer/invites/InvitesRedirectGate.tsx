@@ -14,11 +14,12 @@ import { ExplorerPane } from '../ExplorerPane';
 // email the app forwards (no link to claim). Hosts without sign-in
 // (a self-host with no keys) have no teams, so we leave the pane be there.
 export function InvitesRedirectGate() {
-  const { authLoaded, accountId } = useExplorer();
+  const { authLoaded, accountId, selected } = useExplorer();
   const signInAvailable = useSignInAvailable();
   // Full page loads once a newer build is live (docs/specs/016-platform/stale-builds.md).
   const router = useAppNavigation();
-  const signedOut = authLoaded && !accountId && signInAvailable;
+  // A drawn design moves on from here without another page, which leaves this one mounted.
+  const signedOut = authLoaded && !accountId && signInAvailable && selected.kind === 'invites';
 
   useEffect(() => {
     if (signedOut) {

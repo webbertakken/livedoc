@@ -29,15 +29,18 @@ export function generatedBy(doc: Pick<PaneDocument, 'source'>): string | null {
   return isGeneratedSource(doc.source) && doc.source ? TOOLS[doc.source] : null;
 }
 
-/** "42 elements, 3 comments", or null for a document not counted yet. */
-export function contentsLine(doc: Pick<PaneDocument, 'stats' | 'empty' | 'pdf'>): string | null {
+/** "42 elements, 3 comments", in the unit its kind is counted in; null for a document not counted yet. */
+export function contentsLine(
+  doc: Pick<PaneDocument, 'stats' | 'empty' | 'pdf' | 'textDocument' | 'spreadsheet'>,
+): string | null {
   if (doc.empty) return 'Nothing drawn yet';
-  if (doc.pdf) return count(doc.pdf.pages, 'page');
+  if (doc.pdf?.protected) return 'Protected by a password';
+  if (doc.pdf) return doc.pdf.pages > 0 ? count(doc.pdf.pages, 'page') : null;
   if (!doc.stats) return null;
   const { elements, comments } = doc.stats;
-  return comments > 0
-    ? `${count(elements, 'element')}, ${count(comments, 'comment')}`
-    : count(elements, 'element');
+  const unit = doc.textDocument ? 'character' : doc.spreadsheet ? 'cell' : 'element';
+  const held = count(elements, unit);
+  return comments > 0 ? `${held}, ${count(comments, 'comment')}` : held;
 }
 
 const count = (n: number, noun: string) =>

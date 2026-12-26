@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { apiBase, darkVisitor } from './audit-screens';
 import { auditContrast } from './contrast';
@@ -81,6 +82,11 @@ for (const design of ['daybook', 'split', 'index', 'lightbox'] as const) {
 
     const audit = await auditContrast(page);
     expect(audit.failures, `text under AA in ${design}`).toEqual([]);
+    // The mark behind the row shown is no ancestor of its text: axe reads what is painted under it.
+    const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(
+      violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.message}`)),
+    ).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`${design}.png`) });
 
     // Another place, with no page load; the choice outlives one.
@@ -115,3 +121,50 @@ for (const design of ['daybook', 'split', 'index', 'lightbox'] as const) {
     expectNoPageErrors(pageErrors);
   });
 }
+
+test('everyone gets Split; Classic is a choice, with a way back', async ({
+  page,
+  pageErrors,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const owner = await mintSignedGuest(page.request);
+  await darkVisitor(page, owner);
+  await seed(page, owner, new URL(baseURL!).origin);
+  const root = page.locator('html');
+
+  // The Explorer's own address leads to Home, whatever draws it.
+  await page.goto('/explorer');
+  await expect(page).toHaveURL(/\/explorer\/home$/);
+  await expect(root).toHaveAttribute('data-explorer-design', 'split');
+  await expect(entry(page, HAND[0]!)).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menu').getByText('Design', { exact: true }).click();
+  await page.getByRole('menu').getByText('Classic', { exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Jump Back In' })).toBeVisible();
+  await expect(root).not.toHaveAttribute('data-explorer-design');
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Jump Back In' })).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await page.getByRole('menu').getByText('Split', { exact: true }).click();
+  await expect(root).toHaveAttribute('data-explorer-design', 'split');
+  await expect(entry(page, HAND[0]!)).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});
+
+test('a retired address is sent on in Split', async ({ page, pageErrors, baseURL }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const owner = await mintSignedGuest(page.request);
+  await darkVisitor(page, owner);
+  await seed(page, owner, new URL(baseURL!).origin);
+  await page.goto('/explorer/generated');
+  await expect(page).toHaveURL(/\/explorer\/search\?q=made-by(:|%3A)ai$/);
+  for (const name of TOOL) await expect(entry(page, name)).toBeVisible({ timeout: 30_000 });
+  for (const name of HAND) await expect(entry(page, name)).toHaveCount(0);
+  await page.goto('/explorer/activity');
+  await expect(page).toHaveURL(/\/explorer\/inbox$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});

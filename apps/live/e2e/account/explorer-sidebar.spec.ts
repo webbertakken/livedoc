@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, expectNoPageErrors } from '../fixtures';
+import { test, expect, expectNoPageErrors, inClassic } from '../fixtures';
 import { signIn, type Account } from './sign-in';
 
 // The Explorer sidebar on a deployment with sign-in (docs/specs/013-workspace/explorer-structure.md):
@@ -23,6 +23,9 @@ async function asMember(page: Page, member: Account, path: string, data: unknown
   });
   expect(res.ok(), `${path} failed: ${res.status()}`).toBe(true);
 }
+
+// Classic's sidebar; in Split, New Team is in the More menu.
+test.beforeEach(({ page }) => inClassic(page));
 
 test('a signed-in member sees teams as root folders and New Team last', async ({
   page,

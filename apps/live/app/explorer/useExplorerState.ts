@@ -42,6 +42,7 @@ import { useTimelineUnread } from './useTimelineUnread';
 import { useActivityFeed } from './useActivityFeed';
 import { useExplorerMoves } from './useExplorerMoves';
 import { useExplorerPane } from './useExplorerPane';
+import { useTeamFolders } from './useTeamFolders';
 import { useSidebarExpansion } from './sidebar/useSidebarExpansion';
 import { MY_DOCUMENTS_EXPAND_KEY } from './sidebar/sidebar-structure';
 import type { SelectedNode } from './views';
@@ -364,7 +365,8 @@ export function useExplorerState() {
 
   const commitRenameFolder = (id: string, name: string) => {
     setRenamingFolderId(null);
-    renameFolder(id, name);
+    if (teamFolders.some((f) => f.id === id)) void teamFolderTree.rename(id, name);
+    else renameFolder(id, name);
   };
 
   // Document-row + Shared-row mutations come from the shared
@@ -562,6 +564,17 @@ export function useExplorerState() {
     },
   });
 
+  const teamFolderTree = useTeamFolders({
+    ownerId,
+    folders: teamFolders,
+    refresh: refreshTeamLibraries,
+    confirm,
+    defaultsFor: defaultFolders.forFolder,
+    startRename: setRenamingFolderId,
+    startMove: ({ id, teamId }) => setMoveTarget({ kind: 'team-folder', id, teamId }),
+    open: router.push,
+  });
+
   return {
     // Identity / auth
     authLoaded,
@@ -629,6 +642,9 @@ export function useExplorerState() {
     openSettingsOn,
     // Folder + document actions
     folderActions,
+    teamFolderActions: teamFolderTree.actions,
+    createTeamFolder: teamFolderTree.create,
+    moveTeamFolder: teamFolderTree.move,
     createFolder,
     commitRenameFolder,
     renamingFolderId,

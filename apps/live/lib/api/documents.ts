@@ -79,6 +79,9 @@ export type DocumentListItem = Pick<
   stats?: DocumentSummary['stats'];
   // A PDF document's pages and its stored file's state (docs/specs/035-pdf-documents/starting-and-finding.md).
   pdf?: DocumentSummary['pdf'];
+  // A text document counts characters and a spreadsheet cells where any other counts elements.
+  textDocument?: DocumentSummary['textDocument'];
+  spreadsheet?: DocumentSummary['spreadsheet'];
 };
 
 // Deduped on `${ownerId}|${id}`: the editor mounts and React Strict

@@ -4,6 +4,7 @@
 // its neighbours' style, all opening the one form. Every entry carries `data-bug-report-entry`, so a screenshot
 // leaves it out, and names the dialog it opens.
 import { BugIcon, Button, HoverCard, type ButtonSize } from '@livedoc/ui';
+import { BAR_BUTTON } from '@/components/chrome/bar-button';
 import { ChromeLabel, useChromeButtonClass } from '@/components/chrome/chrome-button';
 import {
   HEADER_ACTION_BTN,
@@ -17,12 +18,14 @@ import { useOpenBugReport } from './BugReportProvider';
 // The bar the icon button stands in, drawn in the style of the controls beside it:
 // - `chrome`: the chrome controls' button (ChromeControls, a toolbar group's flat button inside one);
 // - `header`: the Explorer header's full-height action, the glyph over its name;
-// - `office`: the office title row's round icon button.
-export type ReportBugLook = 'chrome' | 'header' | 'office';
+// - `office`: the office title row's round icon button;
+// - `bar`: a drawn Explorer design's bar, an icon button like More beside it.
+export type ReportBugLook = 'chrome' | 'header' | 'office' | 'bar';
 
 // The header glyphs' size (SignInIcon's), and the office title row's (OfficeSettingsIcon's).
 const HEADER_GLYPH_PX = 13;
 const OFFICE_GLYPH_PX = 20;
+const BAR_GLYPH_PX = 18;
 
 export function ReportBugButton({
   labelled = false,
@@ -38,7 +41,9 @@ export function ReportBugButton({
       ? `${HEADER_ACTION_BTN} ${HEADER_ACTION_TONE}`
       : look === 'office'
         ? OFFICE_ICON_BUTTON
-        : chromeClass;
+        : look === 'bar'
+          ? BAR_BUTTON
+          : chromeClass;
   return (
     <HoverCard title={COPY.name} description={COPY.entryDescription}>
       <button
@@ -58,6 +63,8 @@ export function ReportBugButton({
           </>
         ) : look === 'office' ? (
           <BugIcon size={OFFICE_GLYPH_PX} />
+        ) : look === 'bar' ? (
+          <BugIcon size={BAR_GLYPH_PX} />
         ) : (
           <>
             <BugIcon />

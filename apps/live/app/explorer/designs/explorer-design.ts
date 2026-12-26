@@ -1,21 +1,25 @@
 'use client';
 
-// Which design draws the Explorer (docs/specs/013-workspace/explorer-designs.md "Choosing one"): Classic until the
+// Which design draws the Explorer (docs/specs/013-workspace/explorer-designs.md "Choosing one"): Split until the
 // person picks another, kept in this browser. `?design=<name>` picks one and leaves the address.
 import { useEffect, useSyncExternalStore } from 'react';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { useExplorerSurface } from '../explorer-surface';
 
-export const EXPLORER_DESIGNS = ['classic', 'daybook', 'split', 'index', 'lightbox'] as const;
+/** As the menus list them: the default, the one before it, then the others. */
+export const EXPLORER_DESIGNS = ['split', 'classic', 'daybook', 'index', 'lightbox'] as const;
 export type ExplorerDesign = (typeof EXPLORER_DESIGNS)[number];
 /** The designs that draw the whole surface themselves. */
 export type DrawnDesign = Exclude<ExplorerDesign, 'classic'>;
 
+/** What draws the Explorer until a person picks another. */
+export const DEFAULT_DESIGN = 'split' as const satisfies ExplorerDesign;
+
 export const DESIGN_LABELS: Readonly<Record<ExplorerDesign, string>> = {
+  split: 'Split',
   classic: 'Classic',
   daybook: 'Daybook',
-  split: 'Split',
   index: 'Index',
   lightbox: 'Lightbox',
 };
@@ -30,11 +34,11 @@ export function isExplorerDesign(value: unknown): value is ExplorerDesign {
 function readStored(): ExplorerDesign {
   try {
     const stored = window.localStorage.getItem(DESIGN_STORAGE_KEY);
-    return isExplorerDesign(stored) ? stored : 'classic';
+    return isExplorerDesign(stored) ? stored : DEFAULT_DESIGN;
   } catch (error) {
     // Storage refused (a private window): the design lasts as long as the page.
     console.warn('[explorer-design] not readable', error);
-    return 'classic';
+    return DEFAULT_DESIGN;
   }
 }
 
@@ -89,7 +93,7 @@ function subscribe(listener: () => void): () => void {
 
 /** The design that draws this page; a workspace frame always draws Classic. */
 export function useExplorerDesign(): ExplorerDesign {
-  const design = useSyncExternalStore(subscribe, currentExplorerDesign, () => 'classic' as const);
+  const design = useSyncExternalStore(subscribe, currentExplorerDesign, () => DEFAULT_DESIGN);
   useEffect(settleAddress, []);
   return useExplorerSurface() === 'workbench' ? 'classic' : design;
 }

@@ -17,7 +17,7 @@ export function IndexFolders({ list }: { list: DesignList }) {
 }
 
 function FolderLink({ folder }: { folder: ListedFolder }) {
-  const { root, isDragOver, rename, menuButton, menu } = useDesignFolder(folder);
+  const { root, isDragOver, rename, marks, menuButton, menu } = useDesignFolder(folder);
   return (
     <li
       {...root}
@@ -38,6 +38,7 @@ function FolderLink({ folder }: { folder: ListedFolder }) {
           </span>
         </button>
       )}
+      {marks}
       <span className="w-6">{menuButton}</span>
       {menu}
     </li>
