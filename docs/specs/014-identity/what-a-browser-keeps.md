@@ -27,6 +27,7 @@ One function forgets (`forgetAccount` in `apps/live/lib/forget-account.ts`), and
   refused token. It ended in another browser, expired or was revoked.
 
 An api that cannot be reached is no ending, and neither is being offline: nothing is forgotten then.
+The code that forgets loads with every page, about 2 KiB: code fetched only at the ending could fail to arrive then.
 The landing page asks the server nothing, so it learns of an ending elsewhere only once the app itself was opened.
 
 ## What goes
