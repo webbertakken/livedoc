@@ -104,6 +104,18 @@ export function openRoomStream(deps: Deps): RoomStream {
       if (roomFull) cancelSettle = io.timer(ROOM_FULL_SETTLE_MS, rejoined);
       else rejoined();
     });
+    // The room asks a stream to show its access again (docs/specs/015-api/api.md "An admission has an end"). Unanswered
+    // or refused, the room closes the socket, and the reconnect's ticket says which it was.
+    const renew = (ask: string) =>
+      api
+        .json(`/documents/${encodeURIComponent(documentId)}/room-ticket`, {
+          method: 'POST',
+          body: JSON.stringify({ renew: ask }),
+        })
+        .then(
+          () => log('room access renewed'),
+          (err: unknown) => log(`room access not renewed ${String(err)}`),
+        );
     ws.onMessage((data) => {
       let frame: unknown;
       try {
@@ -112,14 +124,10 @@ export function openRoomStream(deps: Deps): RoomStream {
         log('room frame not JSON');
         return;
       }
-      if (
-        typeof frame === 'object' &&
-        frame !== null &&
-        'kind' in frame &&
-        frame.kind === 'op' &&
-        'op' in frame
-      )
-        deps.onOp(frame.op);
+      if (typeof frame !== 'object' || frame === null || !('kind' in frame)) return;
+      if (frame.kind === 'op' && 'op' in frame) deps.onOp(frame.op);
+      if (frame.kind === 'renew' && 'ask' in frame && typeof frame.ask === 'string')
+        void renew(frame.ask);
     });
     ws.onClose((code) => {
       log(`room closed ${code}`);
