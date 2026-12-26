@@ -34,6 +34,19 @@ describe('facts', () => {
     expect(contentsLine({ stats: null, empty: true })).toBe('Nothing drawn yet');
   });
 
+  it('name what a text document and a spreadsheet count, never elements', () => {
+    const stats = { mode: 'diagram' as const, elements: 1200, comments: 0, bytes: 1 };
+    expect(contentsLine({ stats, empty: false, textDocument: true })).toBe('1,200 characters');
+    expect(
+      contentsLine({ stats: { ...stats, elements: 1 }, empty: false, spreadsheet: true }),
+    ).toBe('1 cell');
+  });
+
+  it('say nothing of a PDF whose pages are not read', () => {
+    const pdf = { pages: 0, unreadable: true } as NonNullable<PaneDocument['pdf']>;
+    expect(contentsLine({ stats: null, empty: false, pdf })).toBeNull();
+  });
+
   it('count a PDF’s pages, and say so of one whose pages a password keeps', () => {
     const pdf = { bytes: 1_000, pages: 3 } as NonNullable<PaneDocument['pdf']>;
     expect(contentsLine({ stats: null, empty: false, pdf })).toBe('3 pages');
