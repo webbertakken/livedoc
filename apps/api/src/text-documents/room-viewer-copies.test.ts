@@ -119,6 +119,16 @@ const viewerText = (...updates: Uint8Array[]) =>
   TextDocumentState.paragraphs(TextDocumentState.load(updates)).map((p) => p.text);
 afterEach(() => vi.restoreAllMocks());
 
+type LiveDoc = ReturnType<typeof TextDocumentState.load>;
+
+/** An image watermark with its media under `m1`: media the document names nowhere is in no Viewer's copy. */
+function placePicture(doc: LiveDoc, media: Record<string, unknown>): void {
+  doc.getMap('media').set('m1', media);
+  doc
+    .getMap('document')
+    .set('watermark', { kind: 'image', media: 'm1', width: 9, height: 9, scale: 1, faded: true });
+}
+
 describe('RoomViewerCopies', () => {
   it('answers a Viewer from a copy without threads or authors, made once and kept', async () => {
     const r = await room();
@@ -219,9 +229,7 @@ describe('RoomViewerCopies', () => {
   it('keeps a copy longer than a row over several, and takes it up again whole', async () => {
     const r = await room({ rowBytes: 1000 });
     const bytes = new Uint8Array(4500).map((_, i) => (i * 7) % 251);
-    await r.store(() =>
-      r.browser.getMap('media').set('m1', { mediaType: 'image/png', bytes, part: 'p' }),
-    );
+    await r.store(() => placePicture(r.browser, { mediaType: 'image/png', bytes, part: 'p' }));
     const read = await r.make().state(PLACE);
     if (!read.ok) throw new Error('no copy');
     expect(await r.rows()).toBeGreaterThan(4);
@@ -247,9 +255,7 @@ describe('RoomViewerCopies', () => {
     const withPicture = async (limits: Partial<ViewerCopyLimits>) => {
       const r = await room(limits);
       await r.store(() =>
-        r.browser
-          .getMap('media')
-          .set('m1', { mediaType: 'image/png', bytes: new Uint8Array(9000) }),
+        placePicture(r.browser, { mediaType: 'image/png', bytes: new Uint8Array(9000) }),
       );
       return (await r.make().state(PLACE)).ok;
     };

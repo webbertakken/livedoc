@@ -219,7 +219,8 @@ kind**. The room stores each one the same way, the kind declaring only what is i
     someone edit gives them its past too. A document whose past must not go along is shared as a copy.
   - **A reader who sees the versions and is no Editor** (a PDF document's Participant) receives the state without what
     was deleted in the roots no version shows; an earlier term's version comes without those roots.
-  - **Everybody else** receives the state with nothing deleted in it.
+  - **Everybody else** receives the state with nothing deleted in it, nor the parts of a text document's file that only
+    something deleted named ([What the document no longer names](../034-text-documents/review.md#no-longer-named)).
   - Every id stays, so the state vector is the room's own, a catch-up by `since` reads the same state, and what such a
     reader writes, undoes or receives merges with the whole state the room keeps.
   - **A relayed update** reaches everybody but an Editor without what it deletes of its own writing: one made offline

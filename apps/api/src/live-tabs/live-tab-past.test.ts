@@ -2,7 +2,7 @@
 // deleted unless they may see the version history, and a copy never holds it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { LivePast, VersionSnapshots } from '@livedoc/live-updates';
+import { VersionSnapshots } from '@livedoc/live-updates';
 import { Mark, PageName, PdfLiveChanges, PdfThreads, PdfVersions } from '@livedoc/pdf-documents';
 import { base64OfBytes, LiveThreads, TextDocumentState } from '@livedoc/text-documents';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
@@ -196,7 +196,7 @@ describe('a cleared state', () => {
 
   it('is made once while its tab does not change, and again once it does', async () => {
     const doc = await writtenText();
-    const clear = vi.spyOn(LivePast, 'cleared');
+    const clear = vi.spyOn(TEXT_DOCUMENT_LIVE_TAB.state.past, 'cleared');
 
     const first = await read();
     expect((await read()).state).toBe(first.state);
@@ -216,7 +216,9 @@ describe('a cleared state', () => {
   it('gives way to the next once the room keeps too many bytes of them, and is not kept when too large', async () => {
     await writtenText();
     const size = (bytes: number) =>
-      vi.spyOn(LivePast, 'cleared').mockImplementationOnce(() => new Uint8Array(bytes));
+      vi
+        .spyOn(TEXT_DOCUMENT_LIVE_TAB.state.past, 'cleared')
+        .mockImplementationOnce(() => new Uint8Array(bytes));
     const clear = size(CLEARED_STATES_MAX_BYTES);
     await read('a');
     await read('a');

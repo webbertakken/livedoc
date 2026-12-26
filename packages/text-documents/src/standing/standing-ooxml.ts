@@ -138,7 +138,7 @@ class Standing {
     this.#trimShared();
     this.#visit('');
     for (const part of anchors.texts.keys()) this.#visit(part);
-    for (const part of own?.parts ?? []) this.#visit(part);
+    for (const part of own?.parts ?? this.#neverNamed()) this.#visit(part);
   }
 
   get #notesPart(): string {
@@ -151,6 +151,21 @@ class Standing {
 
   #targetOf(from: string, { target, external }: Relationship): string | undefined {
     return external ? undefined : resolvePartName(from, target);
+  }
+
+  /** The parts no relationship leads to, whatever stands: no object can have named them. */
+  #neverNamed(): string[] {
+    const led = new Set<string>();
+    const queue = ['', ...this.#anchors.texts.keys(), this.#source.mainPart];
+    for (let from = queue.pop(); from !== undefined; from = queue.pop()) {
+      if (led.has(from)) continue;
+      led.add(from);
+      for (const relationship of this.#relationships(from)) {
+        const target = this.#targetOf(from, relationship);
+        if (target !== undefined) queue.push(target);
+      }
+    }
+    return [...this.#byName.keys()].filter((name) => !led.has(name));
   }
 
   /** The kept footnotes that stand: the separators, and those a kept mark names. */

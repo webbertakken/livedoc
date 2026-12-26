@@ -9,11 +9,12 @@
 import * as Y from 'yjs';
 import { MEDIA_MAP, SOURCE_MAP, THREADS_MAP } from '../live/live-names';
 import { BODY_FRAGMENT, TAB_FRAGMENT_PREFIX } from '../live/live-root';
-import { readSource, syncSource } from '../live/live-source';
+import { syncSource } from '../live/live-source';
 import { STORY_PREFIX } from '../live/live-stories';
 import { isObject, sameValue } from '../live/live-values';
 import { NOBODY_NAMED, UndrawnReview } from '../live/undrawn-review';
 import { syncText, textUnits, unitRuns } from '../live/writing-sync';
+import { mayRename, NamedParts } from './named-parts';
 import { TEXT_DOCUMENT_SEED_CLIENT, TextDocumentState } from '../text-document-state';
 import type { TextDocumentCommentAuthor } from '../live/live-threads';
 
@@ -91,9 +92,12 @@ export class ViewerCopy {
   // Each real type's copy, and each copy's real type; let go with the types.
   private readonly twins = new WeakMap<Shared, Shared>();
   private readonly owners = new WeakMap<Shared, Shared>();
+  /** What the real state names of its stories, its pictures and its file: the rest is not copied. */
+  private readonly named: NamedParts;
 
   private constructor(real: Y.Doc, kept?: Y.Doc) {
     this.real = real;
+    this.named = new NamedParts(real);
     this.doc = kept ?? new Y.Doc({ gc: true });
     if (kept) return;
     // Every state stands on the seed, the copy too: its items are the same in both, so they are twins.
@@ -183,7 +187,11 @@ export class ViewerCopy {
     const changed = new Set<Shared>();
     // A root an update makes is not yet a map or a fragment: it is named, and made one as it is copied.
     const roots = new Set<string>();
+    let deletes = false;
+    let renames = false;
     const note = (transaction: Y.Transaction) => {
+      deletes ||= transaction.deleteSet.clients.size > 0;
+      renames ||= mayRename(transaction);
       for (const type of transaction.changed.keys()) {
         const known = sharedOf(type);
         if (known) changed.add(known);
@@ -197,6 +205,7 @@ export class ViewerCopy {
     } finally {
       this.real.off('afterTransaction', note);
     }
+    const renamed = this.named.follow({ renames, deletes });
     let gained: Uint8Array | null = null;
     const take = (written: Uint8Array) => {
       gained = written;
@@ -206,6 +215,7 @@ export class ViewerCopy {
       this.doc.transact(() => {
         for (const name of roots) this.root(name);
         this.sync([...changed]);
+        if (renamed) this.syncNamed();
       });
     } finally {
       this.doc.off('update', take);
@@ -249,6 +259,13 @@ export class ViewerCopy {
     const copy = this.doc.getMap<unknown>(name);
     this.link(real, copy);
     this.syncMap(real, copy);
+  }
+
+  /** The roots that hold what the document names, made to match what it names now. */
+  private syncNamed(): void {
+    for (const name of this.real.share.keys())
+      if (name === SOURCE_MAP || name === MEDIA_MAP || name.startsWith(STORY_PREFIX))
+        this.root(name);
   }
 
   private link(real: Shared, copy: Shared): void {
@@ -296,8 +313,14 @@ export class ViewerCopy {
   private syncMap(real: Y.Map<unknown>, copy: Y.Map<unknown>): void {
     if (real === sharedOf(this.real.share.get(SOURCE_MAP))) {
       // Read as one: a part left out goes with whatever names it.
-      const source = readSource(real);
+      const { source } = this.named;
       syncSource(copy, source && UndrawnReview.withoutSource(source));
+      return;
+    }
+    if (real === sharedOf(this.real.share.get(MEDIA_MAP))) {
+      for (const key of new Set([...real.keys(), ...copy.keys()]))
+        if (this.named.media.has(key)) this.syncKey(real, copy, key);
+        else if (copy.has(key)) copy.delete(key);
       return;
     }
     for (const key of new Set([...real.keys(), ...copy.keys()])) this.syncKey(real, copy, key);
@@ -323,7 +346,7 @@ export class ViewerCopy {
 
   /** A list of children made to match: twins kept in order, what went taken out, what came cloned in. */
   private syncChildren(real: Container, copy: Container): void {
-    const want = real.toArray().map(sharedOf);
+    const want = this.childrenOf(real).map(sharedOf);
     const wanted = new Set(want);
     let index = 0;
     // What went: the copy's children whose real twin is no longer a child.
@@ -350,6 +373,11 @@ export class ViewerCopy {
         at += 1;
       }
     }
+  }
+
+  /** A container's children; none of a story that nothing names. */
+  private childrenOf(real: Container): ReturnType<Container['toArray']> {
+    return this.named.isUnnamedStory(real) ? [] : real.toArray();
   }
 
   private syncArray(real: Y.Array<unknown>, copy: Y.Array<unknown>): void {
@@ -442,7 +470,8 @@ export class ViewerCopy {
     this.link(real, copy);
     if (real instanceof Y.XmlElement && (copy as Y.XmlElement).nodeName !== real.nodeName) refuse();
     if (real instanceof Y.XmlFragment || real instanceof Y.Array) {
-      const want: unknown[] = real.toArray();
+      const want: unknown[] =
+        real instanceof Y.XmlFragment ? this.childrenOf(real) : real.toArray();
       const have = (copy as Container | Y.Array<unknown>).toArray();
       if (want.length !== have.length) refuse();
       want.forEach((child, i) => {
