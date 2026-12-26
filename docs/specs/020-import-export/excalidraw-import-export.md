@@ -332,7 +332,8 @@ The editor's tab-scoped Import dialog card, paste and drop stay as they are.
 
 ## Export degradation table (Tab → `.excalidraw`)
 
-Every element exports (nothing is dropped), but only geometry, colours, label
+Every element the canvas shows exports: what is on a hidden layer stays out, with the arrows pinned to it
+([Who takes a hidden layer](../006-document/layers.md#who-takes-a-hidden-layer)). Only geometry, colours, label
 text, links, rotation, opacity and lock survive (`groupIds` is always empty); livedoc-only
 behaviour (animations, markers, notes, comments, actions, non-URL links,
 layers: the list flattens) does not. Export emits `version: 2` with

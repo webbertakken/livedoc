@@ -158,7 +158,8 @@ while that load runs the button reads **Starting** and is disabled. Its hover ca
   phone (below `sm`, where presenting is not offered), during the welcome flow, or before the
   document has hydrated. Nothing to present means no button, never a disabled one.
 - **Every role**, as presenting itself is: an Editor, a Participant and a Viewer on a share link
-  all see it, because presenting changes nothing.
+  all see it, because presenting changes nothing. A Participant and a Viewer present without the notes
+  ([Who receives the notes](#who-receives-the-notes)).
 - Telemetry `UI · Opened · HeaderPresent` on the press, before `start()` logs
   `UI · Started · Presentation`.
 
@@ -302,6 +303,27 @@ They are deliberately NOT the elements' existing `note?` field ([Document struct
 
 - Plain text in v1, not rich text. It is a script you read off, and the rich-text editor is a surface to maintain for something nobody will bold.
 - During a presentation they live behind the HUD's notes button, opened on demand. See The HUD above.
+
+### Who receives the notes
+
+**The notes are for those who edit the document**: its owner, a joined team member and an Editor on a link.
+Whoever holds less may present the deck, and receives it as its audience does.
+
+- **Withheld from a Viewer and a Participant**: every slide's notes, every slide's budget, and every slide hidden from
+  the run, name included.
+- **Withheld by the server**, not hidden on the page: `redactDocumentForReader` (`apps/api/src/redact-document.ts`) is
+  the one door a document leaves by, and it takes the caller's level.
+  Everything made from what a link receives (an export, an embed, the MCP server or the CLI with a link) is without
+  them for the same reason.
+- **Named, not struck out**: what an audience receives of a slide is a list of fields (`deckForAudience`), so a field
+  added to a slide stays with those who edit until it joins the list.
+- **No notes button**: a slide without notes has none, so nobody below Editor is offered one.
+- **Make a copy carries no deck**, whoever makes it.
+- **A deck that is not whole is never written back**: only a session that may edit every tab changes the deck, and a
+  changed link reloads the page, which receives the deck again at the new level.
+  An owner who opens their own Viewer or Participant link edits all the same, so that open reads their own deck first.
+- **An Editor previewing a lower role** runs the deck as that role receives it.
+- **A read-only token or workbench is its owner's**, so it receives the owner's deck whole (default).
 
 ## Realtime: presenting is local, and that is the design
 

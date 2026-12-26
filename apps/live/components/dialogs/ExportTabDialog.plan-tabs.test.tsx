@@ -52,6 +52,7 @@ const open = (tab: Tab, documentTabs?: Tab[]) =>
   render(
     <PlanProvider value={plan}>
       <ExportTabDialog
+        mayTakeHiddenLayers
         tab={tab}
         documentName="Doc"
         onClose={vi.fn()}

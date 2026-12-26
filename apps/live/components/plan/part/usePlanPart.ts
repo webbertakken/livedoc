@@ -214,7 +214,7 @@ export function usePlanPart(core: DocumentCore) {
     commitTabs,
     select: setSelectedId,
     announce,
-    addItemSlide: slideDeck.newItemSlide,
+    addItemSlide: isStructureReadOnly ? undefined : slideDeck.newItemSlide,
     statusNames: statuses.names,
     statusPhases: statuses.phases,
     statusTypes: statuses.types,

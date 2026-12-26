@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { listedTabs } from '@livedoc/document';
+import { hiddenLayersHoldElements, listedTabs } from '@livedoc/document';
 import { useSelectionOf } from '@/hooks/canvas/useSelectionStore';
 import { EMPTY_SELECTION, type Selection } from '@/lib/selection-store';
 import dynamic from 'next/dynamic';
@@ -102,7 +102,12 @@ export function EditorTabDialogs() {
           documentTabs={tabs}
           loadTabs={loadAllTabs}
           imageContext={imageContext}
-          offerHiddenLayers={panelEnabled(userPreferences, 'layersPanelEnabled')}
+          // Hidden layers are an Editor's, as the Layers panel is (docs/specs/006-document/layers.md "Who takes a
+          // hidden layer").
+          mayTakeHiddenLayers={can.level === 'edit'}
+          offerHiddenLayers={
+            can.level === 'edit' && panelEnabled(userPreferences, 'layersPanelEnabled')
+          }
           {...(documentId
             ? { keepPlace: { ownerId: selfParticipant.id, documentId, local: isOffline } }
             : {})}
@@ -128,7 +133,12 @@ export function EditorTabDialogs() {
           sharePasswordSet={sharePasswordSet}
           shareUrlFor={shareUrlFor}
           // A share's tab scope never offers a drawing tab (docs/specs/034-text-documents/objects.md "Not listed").
-          tabs={listedTabs(tabs)}
+          tabs={listedTabs(tabs).map((t) => ({
+            id: t.id,
+            name: t.name,
+            kind: t.kind,
+            hiddenContent: hiddenLayersHoldElements(t),
+          }))}
           // Signed-in with an account → name is locked to the account
           // display name (same rule as the welcome modal, docs/specs/014-identity/auth-and-guest-access.md).
           // Guests pass undefined so the input + shuffle stay live.

@@ -163,6 +163,12 @@ Deleting a document's last tab deletes the document, so it is theirs too: an Edi
   copy without them ([What a Viewer receives](../034-text-documents/review.md#what-a-viewer-receives)). The stated
   limit: where suggestions are, their ids and times, and the text a pending one would add still reach a Viewer's
   browser, drawn hidden; developer tools can read that text, and the share dialog says so when a Viewer's pass is made.
+- **A Viewer and a Participant present the slide deck without its private parts**: no notes, no budgets, no slide hidden
+  from the run. The server leaves them out of the document it answers with
+  ([Who receives the notes](../012-collaboration/presentation-mode.md#who-receives-the-notes)).
+- **A Viewer and a Participant take no hidden layer out of a document**, in no export format and in no copy
+  ([Who takes a hidden layer](../006-document/layers.md#who-takes-a-hidden-layer)). The stated limit: the hidden
+  layer still reaches their browser, where developer tools can read it, and the share dialog says so.
 - **A text document's comment carries its author's adder key**
   ([Review](../034-text-documents/review.md#how-a-comment-is-kept)), so the ticket carries one for an Editor as for a
   Participant: an Editor's comments are theirs to edit too. The canvas still stamps `addedBy` on a Participant's

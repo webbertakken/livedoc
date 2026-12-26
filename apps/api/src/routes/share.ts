@@ -19,7 +19,7 @@ import {
   sharePasswordStatus,
   type SharePasswordAttempt,
 } from '../auth/share-access';
-import { redactDocumentForReader, redactDocumentForScope } from '../redact-document';
+import { redactDocumentForReader } from '../redact-document';
 import {
   readsCountAsOwners,
   sharePasswordOf,
@@ -122,10 +122,8 @@ export async function handleShare(ctx: RouteContext): Promise<Response> {
       // owner: the guest header is unproven on this route, so a harvested
       // owner id would otherwise turn a view link into that edit link. The
       // visitor already holds the code they arrived with.
-      const liveDoc = redactDocumentForScope(
-        { ...redactDocumentForReader(d, ctx), shareCode: null },
-        link.tabId,
-      );
+      const reach = { role: link.role, tabScope: link.tabId };
+      const liveDoc = { ...redactDocumentForReader(d, ctx, reach), shareCode: null };
       // A protected document's grant, for the browser to keep instead of the password it typed.
       const shareGrant = await shareGrantOf(env, d.id);
       // The editor's open of the link carries the tab it opens first and the visitor's own row (share-open.ts).

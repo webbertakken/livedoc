@@ -14,6 +14,7 @@ export function TextExportPanel({
   formatTitle,
   initialText,
   blurb,
+  note,
   downloadLabel,
   onDownload,
   onCopied,
@@ -23,6 +24,8 @@ export function TextExportPanel({
   formatTitle: string;
   initialText: string;
   blurb: string;
+  // What the file holds that the canvas does not show, when it holds any.
+  note?: string;
   downloadLabel: string;
   // Save the current textarea content as a file. The parent owns the blob
   // download + filename + telemetry so this stays a dumb view.
@@ -52,7 +55,10 @@ export function TextExportPanel({
           uses — not a small text link buried in the footer beside the
           commit button, where the way back sat next to the way forward. */}
       <BackBar label="All formats" current={formatTitle} onClick={onBack} />
-      <p className="mb-3 text-supporting text-slate-500 dark:text-slate-400">{blurb}</p>
+      <p className="mb-3 text-supporting text-slate-500 dark:text-slate-400">
+        {blurb}
+        {note ? ` ${note}` : null}
+      </p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}

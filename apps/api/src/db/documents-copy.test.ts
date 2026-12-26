@@ -153,7 +153,7 @@ describe('copyDocument', () => {
     );
     await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 't3', TextDocumentState.encode(doc));
     vi.spyOn(console, 'info').mockImplementation(() => {});
-    await copyDocument(db.env, 'd1', 'd2', 'me', 'Copy', null, 'me', true);
+    await copyDocument(db.env, 'd1', 'd2', 'me', 'Copy', null, 'me', 'view');
     const copied = tabsOf(db, 'd2').find((t) => t.name === 'Notes')!;
     const state = await readLiveTabState(db.env, TEXT_DOCUMENT_LIVE_TAB, copied.id);
     const bytes = new TextDecoder('latin1').decode(state);
@@ -172,14 +172,14 @@ describe('copyDocument', () => {
       VALUES ('mine', 'me', NULL, 'Plans', 1, 1), ('theirs', 'o', NULL, 'Theirs', 1, 1)`);
     expect(
       (
-        await copyDocument(db.env, 'd1', 'd2', 'me', 'Copy', null, null, false, {
+        await copyDocument(db.env, 'd1', 'd2', 'me', 'Copy', null, null, 'edit', {
           folderId: 'mine',
         })
       )?.folderId,
     ).toBe('mine');
     expect(
       (
-        await copyDocument(db.env, 'd1', 'd3', 'me', 'Copy', null, null, false, {
+        await copyDocument(db.env, 'd1', 'd3', 'me', 'Copy', null, null, 'edit', {
           folderId: 'theirs',
         })
       )?.folderId,
@@ -213,7 +213,7 @@ describe('copyDocument', () => {
       'test',
     );
     await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 't3', TextDocumentState.encode(doc));
-    await copyDocument(db.env, 'd1', 'd2', 'o', 'Copy', null, null, false, {
+    await copyDocument(db.env, 'd1', 'd2', 'o', 'Copy', null, null, 'edit', {
       review: { comments: false, resolved: false },
     });
     const copied = tabsOf(db, 'd2').find((t) => t.name === 'Notes')!;
@@ -245,7 +245,7 @@ describe('copyDocument', () => {
     PdfThreads.begin(doc, 'm2', remark('c2'), null);
     PdfThreads.resolve(doc, 'm2', true, null);
     await appendLiveTabUpdate(db.env, PDF_LIVE_TAB, 't4', PdfLiveChanges.encode(doc));
-    await copyDocument(db.env, 'd1', 'd2', 'o', 'Copy', null, null, false, {
+    await copyDocument(db.env, 'd1', 'd2', 'o', 'Copy', null, null, 'edit', {
       review: { comments: true, resolved: false },
     });
     const copied = tabsOf(db, 'd2').find((t) => t.name === 'Lease')!;
@@ -271,9 +271,9 @@ describe('copyDocument', () => {
     vi.spyOn(ViewerCopy, 'redacted').mockImplementationOnce(() => {
       throw new Error('broken');
     });
-    await expect(copyDocument(db.env, 'd1', 'd2', 'me', 'Copy', null, 'me', true)).rejects.toThrow(
-      'viewer_copy_unavailable',
-    );
+    await expect(
+      copyDocument(db.env, 'd1', 'd2', 'me', 'Copy', null, 'me', 'view'),
+    ).rejects.toThrow('viewer_copy_unavailable');
     vi.restoreAllMocks();
   });
 

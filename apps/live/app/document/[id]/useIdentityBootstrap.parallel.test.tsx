@@ -196,6 +196,19 @@ describe('useIdentityBootstrap open path', () => {
     expect(seed).toHaveBeenCalledWith('guest-1', shared, 'CODE2345', null, opened);
   });
 
+  // docs/specs/012-collaboration/presentation-mode.md "Who receives the notes".
+  it('seeds an owner on their own Viewer link with their whole deck', async () => {
+    window.history.replaceState(null, '', '/document/shared?s=CODE2345');
+    api.apiLoadSelf.mockResolvedValue(GUEST);
+    const shared = { ...DOC, presentation: 'for-audience' };
+    api.apiLoadShared.mockResolvedValue({ document: shared, role: 'view', tabId: null });
+    api.apiLoadDocument.mockResolvedValue({ ...DOC, presentation: 'whole' });
+    render();
+    await vi.advanceTimersByTimeAsync(0);
+    const whole = { ...DOC, presentation: 'whole' };
+    expect(seed).toHaveBeenCalledWith('guest-1', whole, null, null, undefined);
+  });
+
   it('follows an embed share link plainly, as its read is not an open', async () => {
     window.history.replaceState(null, '', '/document/shared?s=CODE2345');
     heldSelf();
