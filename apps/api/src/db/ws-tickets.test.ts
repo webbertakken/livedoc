@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import worker from '../index';
 import { fakeD1 } from '../test-d1';
+import { sqliteD1 } from '../test-sqlite-d1';
 import { consumeWsTicket, createWsTicket } from './ws-tickets';
 
 const EDIT = {
@@ -135,12 +137,11 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
     expect(first).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('sweeps expired tickets on the way past', async () => {
-    // The table would otherwise grow a row per room join forever; nothing else
-    // ever deletes an unused ticket.
+  // docs/specs/016-platform/written-rows.md "Who pays": whoever mints next would pay for everybody's old ones.
+  it('writes its own row and nothing else', async () => {
     const db = fakeD1();
     await createWsTicket(db.env, 'diag-1', EDIT, 1_000_000);
-    expect(db.one('DELETE FROM ws_tickets WHERE expires_at').bindings).toEqual([1_000_000]);
+    expect(db.calls).toHaveLength(1);
   });
 });
 
@@ -214,5 +215,26 @@ describe('consumeWsTicket (docs/specs/007-editor/live-app.md room auth)', () => 
     // handed to the room as if it were 'edit'.
     const db = fakeD1(() => ({ first: { role: 'admin' } }));
     expect(await consumeWsTicket(db.env, 'tkt', 'diag-1')).toBeNull();
+  });
+});
+
+describe('a ticket nobody used', () => {
+  it('is gone a minute after it ends', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { env, sql } = sqliteD1({});
+    const now = Date.now();
+    await createWsTicket(env, 'diag-1', EDIT, now - 60_000);
+    const live = await createWsTicket(env, 'diag-1', EDIT, now);
+
+    const work: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (job: Promise<unknown>) => void work.push(job) };
+    await worker.scheduled(
+      { cron: '* * * * *', scheduledTime: now, noRetry() {} },
+      env,
+      ctx as unknown as ExecutionContext,
+    );
+    await Promise.all(work);
+
+    expect(sql.prepare('SELECT ticket FROM ws_tickets').all()).toEqual([{ ticket: live }]);
   });
 });

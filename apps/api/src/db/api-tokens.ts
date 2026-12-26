@@ -6,6 +6,12 @@ import { apiTokenExpiry, generateApiToken, hashApiToken } from '../auth/api-toke
 import { rowToApiToken, type ApiTokenRow } from '../api-token-row';
 import type { ApiTokenDTO, Env } from '../types';
 
+/**
+ * Who made a token: its owner, by hand in Settings, or an approval, for a client that asked for a connection
+ * (docs/specs/015-api/public-api-and-tokens.md §3.4 "What a connection may delete").
+ */
+export type TokenMaker = 'person' | 'connection';
+
 const COLS =
   'id, owner_id, token_hash, name, created_at, last_used_at, expires_at, revoked, read_only';
 
@@ -37,11 +43,13 @@ async function insertApiTokenUnderCap(
     // Read-only token (docs/specs/015-api/mcp-server.md §4.11): may only GET/HEAD. Defaults to full
     // read+write when omitted.
     readOnly?: boolean;
+    madeBy: TokenMaker;
   },
 ): Promise<boolean> {
   const res = await env.DB.prepare(
-    `INSERT INTO api_tokens (id, owner_id, token_hash, name, created_at, last_used_at, expires_at, revoked, read_only)
-     SELECT ?, ?, ?, ?, ?, NULL, ?, 0, ?
+    `INSERT INTO api_tokens (id, owner_id, token_hash, name, created_at, last_used_at, expires_at, revoked, read_only,
+                             connection)
+     SELECT ?, ?, ?, ?, ?, NULL, ?, 0, ?, ?
      WHERE (SELECT COUNT(*) FROM api_tokens WHERE owner_id = ? AND revoked = 0 AND expires_at > ?) < ?`,
   )
     .bind(
@@ -52,6 +60,8 @@ async function insertApiTokenUnderCap(
       t.createdAt,
       t.expiresAt,
       t.readOnly ? 1 : 0,
+      // A maker nobody named counts as a connection, which may do less.
+      t.madeBy === 'person' ? 0 : 1,
       t.ownerId,
       t.createdAt,
       MAX_API_TOKENS_PER_OWNER,
@@ -78,7 +88,7 @@ async function insertApiTokenUnderCap(
  */
 export async function mintApiToken(
   env: Env,
-  t: { ownerId: string; name: string | null; readOnly?: boolean },
+  t: { ownerId: string; name: string | null; readOnly?: boolean; madeBy: TokenMaker },
 ): Promise<{ secret: string; id: string; expiresAt: number } | null> {
   const secret = generateApiToken();
   const now = Date.now();
@@ -92,6 +102,7 @@ export async function mintApiToken(
     createdAt: now,
     expiresAt,
     readOnly: t.readOnly,
+    madeBy: t.madeBy,
   });
   if (!inserted) {
     console.info('[api-tokens] mint refused: owner at the token cap');
@@ -108,7 +119,7 @@ export const LAST_USED_STAMP_WINDOW_MS = 60_000;
 
 // Resolve a presented token to its owner + token id — the auth hot path.
 // Hashes the token, looks up a LIVE (non-revoked, unexpired) row, and stamps
-// `last_used_at` when it is older than LAST_USED_STAMP_WINDOW_MS. Returns `{ ownerId, tokenId }`, or null when no live token
+// `last_used_at` when it is older than LAST_USED_STAMP_WINDOW_MS. Returns null when no live token
 // matches (revoked / expired / unknown all collapse to "not authenticated").
 // The tokenId lets the request rate-limit on the specific token (docs/specs/015-api/public-api-and-tokens.md §3.5)
 // rather than the owner, so one runaway integration can't burn the owner's
@@ -116,14 +127,26 @@ export const LAST_USED_STAMP_WINDOW_MS = 60_000;
 export async function resolveApiToken(
   env: Env,
   token: string,
-): Promise<{ ownerId: string; tokenId: string; readOnly: boolean } | null> {
+): Promise<{
+  ownerId: string;
+  tokenId: string;
+  readOnly: boolean;
+  connection: boolean;
+} | null> {
   const hash = await hashApiToken(token);
   const now = Date.now();
   const row = await env.DB.prepare(
-    'SELECT id, owner_id, read_only, last_used_at FROM api_tokens WHERE token_hash = ? AND revoked = 0 AND expires_at > ?',
+    `SELECT id, owner_id, read_only, connection, last_used_at FROM api_tokens
+      WHERE token_hash = ? AND revoked = 0 AND expires_at > ?`,
   )
     .bind(hash, now)
-    .first<{ id: string; owner_id: string; read_only: number; last_used_at: number | null }>();
+    .first<{
+      id: string;
+      owner_id: string;
+      read_only: number;
+      connection: number;
+      last_used_at: number | null;
+    }>();
   if (!row) return null;
   const staleBefore = now - LAST_USED_STAMP_WINDOW_MS;
   if ((row.last_used_at ?? 0) < staleBefore) {
@@ -134,7 +157,12 @@ export async function resolveApiToken(
       .bind(now, row.id, staleBefore)
       .run();
   }
-  return { ownerId: row.owner_id, tokenId: row.id, readOnly: row.read_only === 1 };
+  return {
+    ownerId: row.owner_id,
+    tokenId: row.id,
+    readOnly: row.read_only === 1,
+    connection: row.connection !== 0,
+  };
 }
 
 // Revoke one of the owner's own tokens. Scoped by owner_id so a caller can

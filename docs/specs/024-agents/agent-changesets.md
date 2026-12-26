@@ -110,6 +110,8 @@ drag previews stay for documents with an audience.
 
 - A tab `PUT` presented with an API token is refused `405 use_changesets`, its message naming the changeset route.
   The CLI and the MCP server never do whole-tab saves.
+- So is `POST /api/documents` with a token, an id that exists and a tab the document holds: it would write the tab over
+  with no changeset to look back at. A tab the document lacks is added.
 - A [workbench session](../013-workspace/workbench-embeds.md) is a person's editor, not a token: its saves are
   whole-tab `PUT`s, it writes no agent changesets, its selection holds as a person's does, and its Undo on a toast
   is a person's revert.

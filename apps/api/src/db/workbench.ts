@@ -411,6 +411,7 @@ export async function insertWorkbenchSession(env: Env, row: WorkbenchSessionRow)
 type WorkbenchSessionRead = WorkbenchSessionRow & {
   tokenRevoked: boolean;
   tokenReadOnly: boolean;
+  tokenConnection: boolean;
   tokenExpiresAt: number;
 };
 
@@ -422,7 +423,8 @@ export async function readWorkbenchSession(
   const row = await env.DB.prepare(
     `SELECT s.id, s.secret_hash, s.owner_id, s.token_id, s.pairing_id, s.scope, s.document_id, s.folder_id, s.tab_id,
             s.origin, s.role, s.created_at, s.expires_at,
-            t.revoked AS token_revoked, t.read_only AS token_read_only, t.expires_at AS token_expires_at
+            t.revoked AS token_revoked, t.read_only AS token_read_only, t.connection AS token_connection,
+            t.expires_at AS token_expires_at
        FROM workbench_sessions s JOIN api_tokens t ON t.id = s.token_id
       WHERE s.secret_hash = ?`,
   )
@@ -441,6 +443,7 @@ export async function readWorkbenchSession(
         expires_at: number;
         token_revoked: number;
         token_read_only: number;
+        token_connection: number;
         token_expires_at: number;
       } & ReachColumns
     >();
@@ -459,6 +462,7 @@ export async function readWorkbenchSession(
     expiresAt: row.expires_at,
     tokenRevoked: row.token_revoked === 1,
     tokenReadOnly: row.token_read_only === 1,
+    tokenConnection: row.token_connection !== 0,
     tokenExpiresAt: row.token_expires_at,
   };
 }

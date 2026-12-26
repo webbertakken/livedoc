@@ -1,242 +1,151 @@
 // The rows of Remove hidden information drawn on pages (docs/specs/035-pdf-documents/redaction-and-protection.md "What
-// each row reads and removes"), read from the page objects of the page's own content: what is in a layer off, hidden
-// text, recognised text, cropped-off content, and text a picture or shape overlaps. Each object is judged once, by the
-// first of those it is; the ones ticked are taken out of the page, whose content is then written again. An object
-// inside a form is judged with its form: the form is the page's object.
-import type { HiddenKind } from '../hidden-information';
-import { PDF_HIDDEN_WHITE_LEVEL } from '../limits';
-import type { Box } from '../mark';
-import { LAYER_OFF_KEY } from './hidden-layers-file';
-import { clipBoxOf } from './object-crop';
+// each row reads and removes"): what is in a layer off, hidden text, recognised text, content cropped off or not to be
+// seen, and text something lies over. Every text and picture is judged where it shows, down through the forms a page
+// draws (page-leaves.ts), by the judge of that page (page-judge.ts); what one content draws is hidden where
+// it is hidden at every place that content is drawn. What patterns and masks draw is judged on pages of its own
+// (laid-contents.ts). What is ticked is then taken out by the operators that draw it.
+import type { PDF, PdfDict } from '@libpdf/core';
+import type { PageMatrix } from '../engine-contract';
+import { withoutDrawn, type Taken } from './drawn-operations';
+import { glyphsShownBy, movedBetween } from './glyph-places';
 import { shownBox } from './page-boxes-read';
+import { PageJudge, type PageHiddenKind, type Verdict } from './page-judge';
+import { leavesOf, type Content, type Contents } from './page-leaves';
 import type { ReaderFile } from './reader-file';
 
-/** The rows read from the pages' objects. */
-export type PageHiddenKind = Extract<
-  HiddenKind,
-  'hiddenLayers' | 'hiddenText' | 'recognisedText' | 'croppedContent' | 'overlapping'
->;
+/** What an object of a content is hidden as, at every place it is drawn, and those places. */
+export type HiddenObject = Verdict & { readonly pages: readonly number[] };
 
-export const PAGE_HIDDEN_KINDS: readonly PageHiddenKind[] = [
-  'hiddenLayers',
-  'hiddenText',
-  'recognisedText',
-  'croppedContent',
-  'overlapping',
-];
-
-// FPDF_PAGEOBJ_TEXT, FPDF_PAGEOBJ_PATH and FPDF_PAGEOBJ_IMAGE.
-const OBJECT_TEXT = 1;
-const OBJECT_PATH = 2;
-const OBJECT_IMAGE = 3;
-// FPDF_TEXTRENDERMODE_INVISIBLE; and the modes that stroke the glyphs without filling them.
-const TEXT_INVISIBLE = 3;
-const TEXT_STROKED_ONLY: ReadonlySet<number> = new Set([1, 5]);
-// FPDF_OBJECT_UNKNOWN: a mark's parameter that is not there.
-const PARAM_NONE = 0;
-
-/** One object of the page as judged: its kind, what it draws, and the box of what it shows, if anything. */
-type Fact = {
-  readonly type: number;
-  /** In a layer, or a membership of layers, that is off. */
-  readonly off: boolean;
-  /** Whether it draws anything: invisible text and a path neither filled nor stroked do not. */
-  readonly draws: boolean;
-  /** A path filled, or a picture: what covers what is under it. */
-  readonly covers: boolean;
-  /** Text in white. */
-  readonly white: boolean;
-  /** Its bounds cut by its clip; empty where its clip leaves nothing; null where the reader gives no bounds. */
-  readonly box: Box | 'clipped' | null;
+/** What a content draws hidden, by its objects' places in it, and what taking them out of it goes by. */
+export type HiddenIn = {
+  readonly content: Content;
+  readonly objects: ReadonlyMap<number, HiddenObject>;
+  /** Each text's own matrix, from its space to its content's. */
+  readonly matrices: ReadonlyMap<number, PageMatrix>;
 };
 
-/** Whether an object shows a box: one clipped away, or the reader gave no bounds of, does not. */
-export const shows = (box: Fact['box']): box is Box => box !== null && box !== 'clipped';
+/** What the pages hide, a content at a time, and the pages that were not read to the end. */
+export type PagesJudged = {
+  readonly contents: readonly HiddenIn[];
+  readonly unread: readonly number[];
+  /** The words taken by a row that hides them, as they read. */
+  readonly words: readonly string[];
+};
 
-export const overlaps = (a: Box, b: Box): boolean =>
-  a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+/** A page to judge: the page whose content it is, and what it stands on. */
+export type JudgedPage = {
+  readonly holder: PdfDict;
+  /** Where a finding on it is said to be: a page of the file; null for none. */
+  readonly page: number | null;
+  /** Whether what it draws stands on paper: not so for a pattern or a mask, whose surroundings are not known. */
+  readonly paper: boolean;
+};
 
-const contains = (outer: Box, inner: Box): boolean =>
-  outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3];
-
-/** Whether an object is in content marked off: a mark whose layer or membership carries `LAYER_OFF_KEY`. */
-function isOff(file: ReaderFile, object: number): boolean {
-  const { p } = file;
-  for (let at = p.FPDFPageObj_CountMarks(object) - 1; at >= 0; at -= 1) {
-    const mark = p.FPDFPageObj_GetMark(object, at);
-    if (mark && p.FPDFPageObjMark_GetParamValueType(mark, LAYER_OFF_KEY) !== PARAM_NONE)
-      return true;
-  }
-  return false;
-}
-
-/** The box of what an object shows: its bounds cut by its clip. */
-export function boxOf(file: ReaderFile, object: number, at: number): Fact['box'] {
-  if (!file.p.FPDFPageObj_GetBounds(object, at, at + 4, at + 8, at + 12)) return null;
-  const [left, bottom, right, top] = [0, 4, 8, 12].map((offset) =>
-    file.held(file.runtime.getValue(at + offset, 'float')),
-  ) as [number, number, number, number];
-  const clip = clipBoxOf(file, object);
-  if (!clip) return [left, bottom, right, top];
-  const box: Box = [
-    Math.max(left, clip[0]),
-    Math.max(bottom, clip[1]),
-    Math.min(right, clip[2]),
-    Math.min(top, clip[3]),
-  ];
-  return box[2] > box[0] && box[3] > box[1] ? box : 'clipped';
-}
-
-/** Whether every channel of a colour the reader reads is white enough; false where it reads none (a pattern). */
-function isWhite(
-  file: ReaderFile,
-  object: number,
-  at: number,
-  read: (object: number, r: number, g: number, b: number, a: number) => boolean,
-): boolean {
-  if (!read(object, at, at + 4, at + 8, at + 12)) return false;
-  return [0, 4, 8].every(
-    (offset) => file.runtime.getValue(at + offset, 'i32') >>> 0 >= PDF_HIDDEN_WHITE_LEVEL,
+/** What stays hidden of an object at two places it is drawn: what both hide. */
+function together(one: Verdict | null, other: Verdict | null): Verdict | null {
+  if (!one || !other) return null;
+  // Something that only lies over a text hides none of it.
+  if (one.kind === 'overlapping' || other.kind === 'overlapping')
+    return { kind: 'overlapping', taken: 'whole' };
+  if (one.taken === 'whole') return { kind: one.kind, taken: other.taken };
+  const both = new Set(
+    [...one.taken].filter((at) => other.taken === 'whole' || other.taken.has(at)),
   );
+  return both.size > 0 ? { kind: one.kind, taken: both } : null;
 }
 
-function factOf(file: ReaderFile, object: number, at: number): Fact {
-  const { p } = file;
-  const type = p.FPDFPageObj_GetType(object);
-  const off = isOff(file, object);
-  const box = boxOf(file, object, at);
-  if (type === OBJECT_TEXT) {
-    const mode = p.FPDFTextObj_GetTextRenderMode(object);
-    const colour = TEXT_STROKED_ONLY.has(mode)
-      ? p.FPDFPageObj_GetStrokeColor
-      : p.FPDFPageObj_GetFillColor;
-    return {
-      type,
-      off,
-      draws: mode !== TEXT_INVISIBLE,
-      covers: false,
-      white: isWhite(file, object, at, colour),
-      box,
-    };
-  }
-  if (type === OBJECT_PATH) {
-    const read = p.FPDFPath_GetDrawMode(object, at, at + 4);
-    const filled = read && file.runtime.getValue(at, 'i32') !== 0;
-    const stroked = read && file.runtime.getValue(at + 4, 'i32') !== 0;
-    return { type, off, draws: filled || stroked, covers: filled, white: false, box };
-  }
-  return { type, off, draws: true, covers: type === OBJECT_IMAGE, white: false, box };
-}
-
-/** Text that is hidden: wholly off the shown page, white over nothing drawn, or wholly under a later picture. */
-function textHidden(facts: readonly Fact[], index: number, shown: Box): boolean {
-  const fact = facts[index]!;
-  if (fact.box === 'clipped') return true;
-  if (!fact.box) return false;
-  const box = fact.box;
-  if (!overlaps(box, shown)) return true;
-  const drawn = (other: Fact): other is Fact & { box: Box } =>
-    !other.off && other.draws && shows(other.box) && overlaps(other.box, box);
-  if (fact.white && !facts.slice(0, index).some(drawn)) return true;
-  return facts
-    .slice(index + 1)
-    .some((other) => drawn(other) && other.type === OBJECT_IMAGE && contains(other.box, box));
-}
-
-/** Text partly under a picture or a filled shape drawn after it. */
-function textOverlapped(facts: readonly Fact[], index: number): boolean {
-  const box = facts[index]!.box;
-  if (!shows(box)) return false;
-  return facts
-    .slice(index + 1)
-    .some((other) => !other.off && other.covers && shows(other.box) && overlaps(other.box, box));
-}
-
-/** What each object of the page loaded as `page` is hidden as, by its index; an object not hidden is not named. */
-export function judgePage(file: ReaderFile, page: number): Map<number, PageHiddenKind> {
-  const { p } = file;
-  const at = file.alloc(16);
-  const facts: Fact[] = [];
-  try {
-    const count = p.FPDFPage_CountObjects(page);
-    for (let index = 0; index < count; index += 1)
-      facts.push(factOf(file, p.FPDFPage_GetObject(page, index), at));
-  } finally {
-    file.free(at);
-  }
-  const shown = shownBox(file, page);
-  const shownDrawn = facts.filter((fact) => !fact.off && fact.draws);
-  // A scan: the one thing the page draws is a picture, and its text is invisible.
-  const onePicture = shownDrawn.length === 1 && shownDrawn[0]!.type === OBJECT_IMAGE;
-  const judged = new Map<number, PageHiddenKind>();
-  facts.forEach((fact, index) => {
-    const kind = ((): PageHiddenKind | null => {
-      if (fact.off) return 'hiddenLayers';
-      if (fact.type === OBJECT_TEXT) {
-        if (!fact.draws) return onePicture ? 'recognisedText' : 'hiddenText';
-        if (shown && textHidden(facts, index, shown)) return 'hiddenText';
-        return textOverlapped(facts, index) ? 'overlapping' : null;
+/** What the pages of a file hide, `pages` in the reader's order, each content judged by every place it is drawn. */
+export function judgePages(
+  file: ReaderFile,
+  pdf: PDF,
+  contents: Contents,
+  pages: readonly JudgedPage[],
+  onPage: () => void = () => {},
+): PagesJudged {
+  type Held = {
+    content: Content;
+    verdicts: Map<number, { verdict: Verdict | null; pages: Set<number>; words: string }>;
+    matrices: Map<number, PageMatrix>;
+  };
+  const held = new Map<PdfDict, Held>();
+  const unread = new Set<number>();
+  pages.forEach(({ holder, page: place, paper }, index) => {
+    const isRead = file.withPage(index, (page) => {
+      const shown = shownBox(file, page);
+      if (!shown || !(shown[2] > shown[0] && shown[3] > shown[1])) return true;
+      const leaves = leavesOf(file, page, contents, holder);
+      if (!leaves) return false;
+      const judge = new PageJudge(file, page, pdf, { leaves, shown, paper });
+      try {
+        const verdicts = judge.verdicts();
+        if (!verdicts) return false;
+        for (const [leaf, verdict] of verdicts) {
+          const { content, at } = leaf;
+          const own: Held = held.get(content.holder) ?? {
+            ...{ content, verdicts: new Map(), matrices: new Map() },
+          };
+          held.set(content.holder, own);
+          const before = own.verdicts.get(at);
+          const joined = before ? together(before.verdict, verdict) : verdict;
+          const on = before?.pages ?? new Set<number>();
+          if (place !== null) on.add(place);
+          const words =
+            before?.words ?? (verdict && leaf.kind === 'text' ? judge.wordsOf(leaf).trim() : '');
+          own.verdicts.set(at, { verdict: joined, pages: on, words });
+          const matrix = leaf.kind === 'text' ? judge.matrixOf(leaf) : null;
+          if (matrix) own.matrices.set(at, matrix);
+        }
+        return true;
+      } finally {
+        judge.close();
       }
-      if (!fact.draws) return null;
-      if (fact.box === 'clipped') return 'croppedContent';
-      return shown && fact.box && !overlaps(fact.box, shown) ? 'croppedContent' : null;
-    })();
-    if (kind) judged.set(index, kind);
+    });
+    if (!isRead) unread.add(place ?? 0);
+    onPage();
   });
-  return judged;
+  const judged = [...held.values()].map(({ content, verdicts, matrices }): HiddenIn => ({
+    ...{ content, matrices },
+    objects: new Map(
+      [...verdicts].flatMap(([at, { verdict, pages: on }]) =>
+        verdict ? [[at, { ...verdict, pages: [...on].toSorted((a, b) => a - b) }] as const] : [],
+      ),
+    ),
+  }));
+  return {
+    contents: judged.filter(({ objects }) => objects.size > 0),
+    unread: [...unread].toSorted((a, b) => a - b),
+    words: [...held.values()].flatMap(({ verdicts }) =>
+      [...verdicts.values()].flatMap(({ verdict, words }) =>
+        verdict && verdict.taken === 'whole' && verdict.kind !== 'overlapping' && words !== ''
+          ? verdict.kind === 'recognisedText'
+            ? []
+            : [words]
+          : [],
+      ),
+    ),
+  };
 }
-
-/** How many objects of each row every page holds, by the page's index. */
-export function findPageHidden(file: ReaderFile): Record<PageHiddenKind, number[]> {
-  const found = Object.fromEntries(
-    PAGE_HIDDEN_KINDS.map((kind): [PageHiddenKind, number[]] => [kind, []]),
-  ) as Record<PageHiddenKind, number[]>;
-  for (let index = 0; index < file.count; index += 1) {
-    const judged: ReadonlyMap<number, PageHiddenKind> =
-      file.withPage(index, (page) => judgePage(file, page)) ?? new Map();
-    for (const kind of PAGE_HIDDEN_KINDS) found[kind][index] = 0;
-    for (const kind of judged.values()) found[kind][index]! += 1;
-  }
-  return found;
-}
-
-/** Each page's objects to take out, the last drawn first, by the page's place. */
-export type ObjectsToTake = ReadonlyMap<number, readonly number[]>;
 
 /**
- * The objects of the rows `kinds` on every page that has any; overlapping objects are listed only, never taken. Null
- * where a page does not load.
+ * A content without what the rows `kinds` hide in it, or only what is hidden whole; null where one could not be taken
+ * by itself.
  */
-export function objectsToTake(
-  file: ReaderFile,
+export function withoutHidden(
+  pdf: PDF,
+  { content, objects, matrices }: HiddenIn,
   kinds: ReadonlySet<PageHiddenKind>,
-): ObjectsToTake | null {
-  const all = new Map<number, readonly number[]>();
-  for (let index = 0; index < file.count; index += 1) {
-    const gone = file.withPage(index, (page) =>
-      [...judgePage(file, page)]
-        .filter(([, kind]) => kind !== 'overlapping' && kinds.has(kind))
-        .map(([object]) => object)
-        .toSorted((a, b) => b - a),
-    );
-    if (!gone) return null;
-    if (gone.length > 0) all.set(index, gone);
-  }
-  return all;
-}
-
-/** Takes objects out of their pages and writes each page again; false where one could not be. */
-export function takeObjects(file: ReaderFile, objects: ObjectsToTake): boolean {
-  const { p } = file;
-  return [...objects].every(
-    ([index, gone]) =>
-      file.withPage(index, (page) => {
-        for (const object of gone) {
-          const handle = p.FPDFPage_GetObject(page, object);
-          if (!handle || !p.FPDFPage_RemoveObject(page, handle)) return false;
-          p.FPDFPageObj_Destroy(handle);
-        }
-        return p.FPDFPage_GenerateContent(page);
-      }) === true,
-  );
+  wholeOnly = false,
+): Uint8Array | null {
+  const taken = new Map<number, Taken>();
+  for (const [at, { kind, taken: how }] of objects)
+    if (kind !== 'overlapping' && kinds.has(kind) && !(wholeOnly && how !== 'whole'))
+      taken.set(at, how);
+  if (taken.size === 0) return content.bytes;
+  return withoutDrawn(content.bytes, content.drawn, taken, {
+    glyphs: (at) => glyphsShownBy(pdf, content, at),
+    between: (from, at) => {
+      const [one, other] = [matrices.get(from), matrices.get(at)];
+      return one && other ? movedBetween(one, other, content.drawn[at]!.setting!.size) : null;
+    },
+  });
 }

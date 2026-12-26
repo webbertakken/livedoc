@@ -3,7 +3,7 @@
 import { PdfDict } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
 import { rawPdf } from '../testing/fixtures';
-import { LAYER_OFF_KEY, flattenLayersOff, markLayersOff } from './hidden-layers-file';
+import { LAYER_OFF_KEY, flattenLayers, markLayersOff } from './hidden-layers-file';
 import { openWriter } from './writer';
 
 // Object 4 is the layer "On", shown; object 5 the layer "Off", hidden.
@@ -80,7 +80,7 @@ describe('markLayersOff', () => {
   it('marks nothing in a file whose layers are all on, and flattening takes every layer away', async () => {
     const pdf = await membershipsOf([OFF], true);
     expect(markLayersOff(pdf)).toEqual({ count: 0, perPage: [0] });
-    flattenLayersOff(pdf);
+    flattenLayers(pdf);
     expect(pdf.getLayers()).toEqual([]);
   });
 });

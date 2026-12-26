@@ -21,6 +21,7 @@ import {
   type ParticipantWriteResult,
 } from './participant-write';
 import type { DocumentEnv } from './types';
+import type { RoomTimer } from './written-rows/room-rows';
 
 // How soon a Participant's answers reach D1 (SR9).
 export const ANSWERS_FLUSH_MS = 1500;
@@ -30,6 +31,7 @@ export const PARTICIPANT_PENDING_MAX = 64;
 
 type ParticipantRoomHooks = {
   env: DocumentEnv | undefined;
+  after: RoomTimer;
   // Run one step on the room's tab write queue, after every step before it.
   enqueue: <T>(step: () => Promise<T>) => Promise<T>;
   // Sequence one mutation into the ordered stream; answers its seq.
@@ -62,7 +64,8 @@ function sameOp(a: unknown, b: unknown): boolean {
 }
 
 export class RoomParticipantWrites {
-  private flushes = new Map<string, { documentId: string; timer: ReturnType<typeof setTimeout> }>();
+  // The tabs whose answers are written soon.
+  private readonly flushes = new Set<string>();
 
   private readonly hooks: ParticipantRoomHooks;
 
@@ -148,11 +151,11 @@ export class RoomParticipantWrites {
   // A Participant's dot, response or idea has just entered the ledger: write the tab's answers soon.
   scheduleAnswers(documentId: string | null, tabId: unknown): void {
     if (!documentId || typeof tabId !== 'string' || this.flushes.has(tabId)) return;
-    const timer = setTimeout(() => {
+    this.flushes.add(tabId);
+    this.hooks.after(ANSWERS_FLUSH_MS, () => {
       this.flushes.delete(tabId);
       void this.flushAnswers(documentId, tabId);
-    }, ANSWERS_FLUSH_MS);
-    this.flushes.set(tabId, { documentId, timer });
+    });
   }
 
   async flushAnswers(documentId: string, tabId: string): Promise<void> {
