@@ -35,10 +35,12 @@ The marketing worker serves files from `apps/marketing/out/` (`output: 'export'`
 
 `.github/workflows/ci.yml` runs on **every PR** and **every push to `main`**.
 
-Three jobs run in parallel, each after its own `pnpm install --frozen-lockfile`, so a PR waits for the slowest rather than their sum:
+These jobs run in parallel, each after its own `pnpm install --frozen-lockfile`, so a PR waits for the slowest rather than their sum:
 
 - **Checks**: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`.
-- **Tests**: `pnpm turbo run test --concurrency=2` for every workspace without `test:coverage`, then `pnpm turbo run test:coverage --concurrency=2 --filter=!@livedoc/live` for those with it (enforcing the per-file coverage thresholds), and uploads their coverage to Codecov.
+- **API unit tests**: the api worker's suite under coverage, enforcing its per-file coverage thresholds.
+- **Package unit tests**: `pnpm turbo run test --concurrency=2` for every workspace without `test:coverage`, then `test:coverage` for those with it, but for the api and the editor.
+- **Tests**: green once the two above passed, so one check stands for both; it uploads their coverage to Codecov.
 - **Editor unit tests i/4**: the editor's suite (`apps/live`) under coverage, a quarter of its files per job (`vitest run --shard=i/4`), each uploading its coverage to Codecov ([Coverage report](../003-system-architecture/testing.md#coverage-report)). Each suite runs exactly once; `scripts/ci-test-filters.mjs` derives the exclusions from the manifests, so adding or removing a coverage script needs no CI edit.
 - **Build**: `pnpm build`, then `pnpm deploy:check`.
 - **Downloads in CI**: a tool a workflow fetches from an outside host (gitleaks, mcp-publisher) is fetched with `curl -fsSL --retry 5 --retry-all-errors` into a file, never piped, so a brief outage of that host retries instead of turning `main` red, and a failure stops the step with its HTTP error. `apps/help/lib/ci-downloads.test.ts` fails on any `curl` in `.github/workflows/` that lacks them.
