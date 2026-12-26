@@ -280,7 +280,7 @@ describe('reverting a text document changeset', () => {
   // live-editing-and-storage.md "Thinning": text thinned away cannot be written again, and the revert says so.
   it('changes nothing once the deleted text is no longer kept', async () => {
     const { changeset } = await (
-      await submit({ ops: 'edit "Hello" "Hi"' })
+      await submit({ ops: 'edit "Hello world" "Hi"' })
     ).json<{ changeset: { id: string } }>();
     const state = await readLiveTabState(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
     await db.env.DOCUMENT_DB.batch(
@@ -298,7 +298,7 @@ describe('reverting a text document changeset', () => {
     });
 
     expect(await revert.json()).toMatchObject({ changeset: null });
-    expect(await texts()).toEqual(['Hi world', 'Second line']);
+    expect(await texts()).toEqual(['Hi', 'Second line']);
   });
 
   it('undoes exactly that changeset, once, and keeps what was written since', async () => {

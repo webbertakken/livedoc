@@ -150,6 +150,13 @@ describe('textNoLongerKept', () => {
     expect(textNoLongerKept(thinned(doc, whole), step)).toBe(true);
   });
 
+  it('is true where a later change took the paragraph the text stood in, and that was dropped', () => {
+    const { doc, step } = change();
+    write(doc, 'later still');
+
+    expect(textNoLongerKept(thinned(doc, TextDocumentState.encode(doc)), step)).toBe(true);
+  });
+
   it('is false for a change that deleted nothing of what stood before it', () => {
     const { doc } = change();
     const state = TextDocumentState.encode(doc);

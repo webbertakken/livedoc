@@ -62,7 +62,11 @@ export function textNoLongerKept(state: Uint8Array, step: UndoStep): boolean {
   Y.convertUpdateFormat(
     state,
     (struct) => {
-      if (struct instanceof Y.Item && struct.content instanceof Y.ContentDeleted) {
+      // Dropped text is an item holding its length alone, or, inside a dropped element, a collected range.
+      if (
+        struct instanceof Y.GC ||
+        (struct instanceof Y.Item && struct.content instanceof Y.ContentDeleted)
+      ) {
         const { client, clock } = struct.id;
         gone ||= (wanted.clients.get(client) ?? []).some(
           (range) => clock < range.clock + range.len && range.clock < clock + struct.length,
