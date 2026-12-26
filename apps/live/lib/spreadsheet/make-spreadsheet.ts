@@ -9,6 +9,7 @@ import {
   type SheetTemplateId,
 } from '@livedoc/sheets';
 import { debugLog } from '@/lib/debug-log';
+import type { SaveLocationId } from '@/lib/save-locations';
 import {
   createSpreadsheet,
   SPREADSHEET_NAME_MAX,
@@ -36,17 +37,22 @@ export function startSheet(
 }
 
 /**
- * A spreadsheet from `start`, named `name` (a file keeps its own), in `place`. Never throws: a failure is logged and
+ * A spreadsheet from `start`, named `name` (a file keeps its own), in `place`, stored `where`. Never throws: a failure is logged and
  * answered with the words to show; a file's refusal its own (files-and-print.md "Import").
  */
 export async function makeSpreadsheet(
   ownerId: string,
-  { start, name, place }: { start: SpreadsheetStart; name: string; place: SpreadsheetPlace },
+  {
+    start,
+    name,
+    place,
+    where,
+  }: { start: SpreadsheetStart; name: string; place: SpreadsheetPlace; where: SaveLocationId },
 ): Promise<MadeSpreadsheet> {
   try {
     if (start.kind === 'file') {
       const { openSpreadsheetFile, spreadsheetNameFor } = await import('./open-spreadsheet-file');
-      const opened = await openSpreadsheetFile(ownerId, start.file, undefined, place);
+      const opened = await openSpreadsheetFile(ownerId, start.file, where, undefined, place);
       if (!opened.ok) {
         console.warn('[sheets] spreadsheet.make_refused', { from: 'Import' });
         return opened;
@@ -62,7 +68,7 @@ export async function makeSpreadsheet(
     }
     const sheet = startSheet(start, Date.now());
     if (!sheet) throw new Error('template design unreadable');
-    const documentId = await createSpreadsheet(ownerId, { name, sheet, place });
+    const documentId = await createSpreadsheet(ownerId, { name, sheet, place, where });
     const from = start.kind === 'blank' ? 'Blank' : 'Template';
     debugLog('[sheets] spreadsheet.made', { from });
     return { ok: true, documentId, name: name.slice(0, SPREADSHEET_NAME_MAX), from };

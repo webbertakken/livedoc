@@ -1,11 +1,13 @@
 // Their stamps (docs/specs/035-pdf-documents/custom-stamps.md "Where they are kept", "Placing one"): an owner's custom
-// stamps, read from LiveDoc once a PDF offers them, newest first, held for the page so every PDF open shares one
+// stamps, those kept in this browser and those LiveDoc keeps, read once a PDF offers them, newest first, held for the page so every PDF open shares one
 // read; a stamp made here joins them at once. Their categories, in the order of their newest stamp, are the Stamp
 // control's sections; a stamp's picture is read from this browser where it was kept, else from LiveDoc, and kept.
 import { useEffect, useSyncExternalStore } from 'react';
 import type { CustomStampRecord } from '@livedoc/pdf-documents';
 import { apiListCustomStamps, apiReadCustomStampPicture } from '@/lib/api/custom-stamps';
 import { debugLog } from '@/lib/debug-log';
+import { ApiError } from '@/lib/api/core';
+import { isOfflineStamp, offlineStamps } from '@/lib/offline/offline-stamps';
 import { createListeners } from '@/lib/listeners';
 import { thisBrowserBlobs } from '@/lib/offline/offline-blobs';
 
@@ -28,19 +30,28 @@ const set = (ownerId: string, read: CustomStampsRead) => {
 
 export const customStampsOf = (ownerId: string): CustomStampsRead => reads.get(ownerId) ?? IDLE;
 
-/** Reads an owner's stamps from LiveDoc, once; a read that failed is tried again by the next call. */
+// Those kept in this browser beside those LiveDoc answered.
+const withThoseHere = (stamps: readonly CustomStampRecord[]): readonly CustomStampRecord[] => {
+  const here = offlineStamps();
+  const ids = new Set(here.map((stamp) => stamp.id));
+  return [...here, ...stamps.filter((stamp) => !ids.has(stamp.id))].sort(
+    (a, b) => b.createdAt - a.createdAt,
+  );
+};
+
+/** Reads an owner's stamps from this browser and LiveDoc, once; a read that failed is tried again by the next call. */
 export function loadCustomStamps(ownerId: string): void {
   const phase = customStampsOf(ownerId).phase;
   if (phase === 'loading' || phase === 'ready') return;
-  set(ownerId, { phase: 'loading', stamps: customStampsOf(ownerId).stamps });
+  set(ownerId, { phase: 'loading', stamps: withThoseHere(customStampsOf(ownerId).stamps) });
   apiListCustomStamps(ownerId).then(
     (stamps) => {
       debugLog(`[pdf] custom-stamps-read count=${stamps.length}`);
-      set(ownerId, { phase: 'ready', stamps });
+      set(ownerId, { phase: 'ready', stamps: withThoseHere(stamps) });
     },
     (error: unknown) => {
       debugLog('[pdf] custom-stamp-failed reason=list', String(error));
-      set(ownerId, { phase: 'failed', stamps: [] });
+      set(ownerId, { phase: 'failed', stamps: withThoseHere([]) });
     },
   );
 }
@@ -54,9 +65,9 @@ export function rememberCustomStamp(ownerId: string, stamp: CustomStampRecord): 
   });
 }
 
-/** Their stamps as LiveDoc answered a change with them all. */
+/** Their stamps as LiveDoc answered a change with them all, beside those kept here. */
 export function replaceCustomStamps(ownerId: string, stamps: readonly CustomStampRecord[]): void {
-  set(ownerId, { phase: 'ready', stamps });
+  set(ownerId, { phase: 'ready', stamps: withThoseHere(stamps) });
 }
 
 /** One of their stamps as changed, in its place; one deleted (null), gone. */
@@ -119,6 +130,8 @@ export async function customStampPicture(
   const blobs = thisBrowserBlobs();
   const kept = await blobs.readKept(stamp.picture.key);
   if (kept) return kept;
+  // Kept in this browser alone: LiveDoc was never sent it.
+  if (isOfflineStamp(stamp.id)) throw new ApiError('stamp picture', 404, 'blob_missing');
   const bytes = await apiReadCustomStampPicture(ownerId, stamp.id);
   await blobs.keepRead(stamp.picture.key, bytes);
   return bytes;

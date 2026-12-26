@@ -73,7 +73,7 @@ let send: ReturnType<typeof vi.fn<PdfCustomStampsHome['send']>>;
 
 function signTool({
   inHand = 'select',
-  home = { ownerId: 'ada', send },
+  home = { ownerId: 'ada', keeps: 'livedoc', send },
   offered = true,
   fields = [],
 }: {

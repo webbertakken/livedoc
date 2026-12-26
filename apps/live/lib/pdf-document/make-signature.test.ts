@@ -54,7 +54,12 @@ beforeEach(() => {
 
 describe('makeSignature', () => {
   it('keeps one ticked as a custom stamp marked for signing, at its natural size', async () => {
-    const made = await makeSignature('ada', { kind: 'signature', picture, keep: true }, ID);
+    const made = await makeSignature(
+      'ada',
+      { kind: 'signature', picture, keep: true },
+      'livedoc',
+      ID,
+    );
     expect(made).toMatchObject({
       ok: true,
       stamp: {
@@ -72,7 +77,12 @@ describe('makeSignature', () => {
   });
 
   it('never sends one not kept: it is placed once, its picture held here', async () => {
-    const made = await makeSignature('ada', { kind: 'initials', picture, keep: false }, ID);
+    const made = await makeSignature(
+      'ada',
+      { kind: 'initials', picture, keep: false },
+      'livedoc',
+      ID,
+    );
     expect(made).toMatchObject({
       ok: true,
       stamp: { id: ID, name: 'Initials', category: 'Initials', signing: 'initials' },
@@ -90,7 +100,7 @@ describe('makeSignature', () => {
     ['server_error', 'signature', SIGNATURE_COPY.failed],
   ] as const)('says %s for %s in the spec’s words', async (code, kind, problem) => {
     api.apiCreateCustomStamp.mockRejectedValue(new ApiError('create custom stamp', 409, code));
-    const made = await makeSignature('ada', { kind, picture, keep: true }, ID);
+    const made = await makeSignature('ada', { kind, picture, keep: true }, 'livedoc', ID);
     expect(made).toEqual({ ok: false, problem });
     expect(logged.debugLog).toHaveBeenCalledWith(
       expect.stringMatching(/^\[pdf\] signature-refused reason=/),
@@ -119,7 +129,7 @@ describe('removeSignature', () => {
   it('deletes it for the owner and drops it from their stamps', async () => {
     rememberCustomStamp('ada', kept);
     expect(await removeSignature('ada', kept)).toEqual({ ok: true });
-    expect(api.apiDeleteCustomStamp).toHaveBeenCalledWith('ada', ID);
+    expect(api.apiDeleteCustomStamp).toHaveBeenCalledWith('ada', 'livedoc', ID);
     expect(customStampsOf('ada').stamps).toEqual([]);
     expect(logged.debugLog).toHaveBeenCalledWith('[pdf] signature-removed kind=initials');
   });

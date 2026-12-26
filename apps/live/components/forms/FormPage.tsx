@@ -154,6 +154,7 @@ export function FormPage({
     formTabId: tab.id,
     ownerId,
     canEdit,
+    connects: online,
     place: responsesFolderId === undefined ? {} : { folderId: responsesFolderId },
     setSheet,
   });

@@ -2,7 +2,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook, render, screen, fireEvent } from '@testing-library/react';
-import { useExplorerImport } from './useExplorerImport';
+import { publishSignInAvailability, resetAuthConfigForTests } from '@/lib/auth-config';
+import { importStaysHere, useExplorerImport } from './useExplorerImport';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -24,6 +25,17 @@ describe('useExplorerImport', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Import from Microsoft Whiteboard' }));
     rerender();
     expect(result.current.dialogs).not.toBeNull();
+  });
+});
+
+// docs/specs/006-document/offline-mode.md "What is made from a document".
+describe('importStaysHere', () => {
+  it('keeps a guest’s import in this browser, unless a folder or a signed-in person takes it', () => {
+    publishSignInAvailability(true);
+    expect(importStaysHere('0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a', null)).toBe(true);
+    expect(importStaysHere('0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a', 'f1')).toBe(false);
+    expect(importStaysHere('acct_abcdefghijklmnopqrstuvwx', null)).toBe(false);
+    resetAuthConfigForTests();
   });
 });
 

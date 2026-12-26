@@ -1,9 +1,11 @@
 // A PDF taken from inside an open document (docs/specs/035-pdf-documents/files-print-and-sync.md "From an open PDF
 // document", "Opening"): File > Open's Upload in a PDF document or a spreadsheet, or a PDF dropped on a PDF's pages
 // and opened as a new document. It becomes a new PDF document filed beside the one open, kept where that one is, and
-// opens in its place. What reads, hashes and sends the file loads with the first PDF taken.
+// opens in its place; a guest's stays in this browser wherever the one open is (docs/specs/006-document/
+// offline-mode.md "What is made from a document"). What reads, hashes and sends the file loads with the first PDF taken.
 import { assignAppLocation } from '@/lib/app-location';
 import { debugLog } from '@/lib/debug-log';
+import { saveLocationOfNew } from '@/lib/new-document/new-document-location';
 import { track } from '@/lib/telemetry';
 import { PDF_TAB_ACCEPT } from './pdf-tab-from-file';
 
@@ -39,7 +41,7 @@ export async function openPdfAsDocument(
       from.ownerId,
       file,
       { beside: from.documentId },
-      from.thisBrowser ? 'browser' : 'livedoc',
+      saveLocationOfNew(from.ownerId, from.thisBrowser),
     );
     debugLog(`[pdf] opened-from way=${way} ok=${opened.ok}`);
     if (!opened.ok) return PDF_ARRIVAL_COPY[opened.refusal];

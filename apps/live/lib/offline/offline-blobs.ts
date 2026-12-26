@@ -21,11 +21,17 @@ export async function blobKeysOfRecord(
   return [...rec.tabs.flatMap((tab) => pdfTabOf(tab)?.blob ?? []), ...pictures];
 }
 
-/** Every key a This Browser document names, in the local Trash too. The records' code loads when it is asked. */
+/** Every key a This Browser document names, in the local Trash too, or a stamp kept here does. The records' code loads when it is asked. */
 export async function offlineNamedBlobKeys(): Promise<Set<BlobKey>> {
-  const { offlineBackend } = await import('./offline-store');
+  const [{ offlineBackend }, { offlineStamps }] = await Promise.all([
+    import('./offline-store'),
+    import('./offline-stamps'),
+  ]);
   const records = await offlineBackend().all();
-  return new Set((await Promise.all(records.map(blobKeysOfRecord))).flat());
+  return new Set([
+    ...(await Promise.all(records.map(blobKeysOfRecord))).flat(),
+    ...offlineStamps().map((stamp) => stamp.picture.key),
+  ]);
 }
 
 const persist = async (): Promise<boolean> => {

@@ -34,6 +34,42 @@ Nobody is asked when creating a document; the default decides:
 No global "offline mode" switch: the choice is **per document**, so a person can
 have cloud documents and offline documents side by side.
 
+## What is made from a document
+
+Someone working in This Browser is never shown a server on the way, so nothing they bring or make there goes to one.
+One rule says where a document made while another is open is stored:
+
+- **What a person brings** (a file opened from the computer, a signature or stamp they keep): in This Browser when the
+  open document is there, whoever they are, since a signed-in person took it offline on purpose. Else where a new
+  document of theirs starts ([Save Locations](save-locations.md#the-default-depends-on-who-is-creating)): a guest's
+  stays in This Browser, also when the open document is on LiveDoc; a signed-in person's lands in their account.
+- **What is made of a document's own content** (a sheet copied out, a Plan's spreadsheet, a comparison, a version's
+  copy): with that document.
+- **An import on the Explorer** (a board, a drawing, a notebook) is a new document of theirs, stored as one: a guest's
+  in This Browser, unless it goes into a folder, a place on the server.
+
+| Made by                                                         | From a document in This Browser                                |
+| --------------------------------------------------------------- | -------------------------------------------------------------- |
+| File > Open in a text document, a spreadsheet or a PDF document | A document in This Browser, its file read here                 |
+| File > Import, **Create New Spreadsheet**                       | A spreadsheet in This Browser                                  |
+| **Copy To > New Spreadsheet**                                   | A spreadsheet in This Browser                                  |
+| **Copy To > Existing Spreadsheet**                              | Goes to LiveDoc: the picker says so before one is picked       |
+| Plan's spreadsheet starts, a `.csv` dropped on a Plan tab       | A spreadsheet in This Browser, which the Plan reads from there |
+| A form's responses spreadsheet, **Create a New Form**           | Not offered: a form in This Browser takes no responses         |
+| **Open as a text document** in a PDF document                   | Not offered ([PDF][pdf-as-text])                               |
+| A PDF's attachment opened, its pages extracted or split         | PDF documents in This Browser                                  |
+
+- **A file is read in the browser** under the guards the api reads it with, and refused in the same words. A
+  spreadsheet in This Browser holds no pictures and no comments, so a file's are left out and named in the import
+  report. A text document's pictures stay in its state.
+- **One maker** stores what is made (`makeDocument` in `apps/live/lib/new-document/make-document.ts`), and its location
+  is an argument no caller can leave out. Only the location `livedoc` sends; one that went missing keeps the document
+  here. `make-document.guard.test.ts` names the few modules that may call the api's create.
+- **Linked documents** keep their ids through a Sync Document, so a Plan and its spreadsheet still find each other once
+  both are synced; until the spreadsheet is, only this browser reads it.
+
+[pdf-as-text]: ../035-pdf-documents/files-print-and-sync.md#other-kinds-meeting-a-pdf
+
 ## Where offline documents live
 
 - Stored in **IndexedDB** in the browser (roomy + async; `localStorage`'s ~5 MB
@@ -527,7 +563,8 @@ target:
 - **Create is the one caller-decided branch**, because there is no registered id
   to dispatch on yet: the New Document wizard calls `offlineCreateDocument`
   directly when the location is This Browser (picked, or a guest's default), and
-  that call is what registers the id every later operation routes on.
+  that call is what registers the id every later operation routes on. What is made from
+  another document goes through `makeDocument` ([above](#what-is-made-from-a-document)).
 - Only the document/tab CRUD path needs the local store; server-only endpoints
   (share, teams, room ticket, thumbnails) are simply never called for an offline
   document (the UI gates them).

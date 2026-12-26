@@ -26,8 +26,12 @@ export const CONNECT_REFUSED =
   'Responses can only go to a spreadsheet you can edit. Choose another, or make a new one.';
 export const CONNECT_FAILED = 'The form couldn’t be connected to that spreadsheet. Try again.';
 export const MAKE_FAILED = SPREADSHEET_MAKE_FAILED;
+/** Said on a form in This Browser, which takes no responses, so none can go to a spreadsheet (default). */
+export const CONNECT_NEEDS_SYNC = 'Sync this document to send responses to a spreadsheet.';
 
 export type FormSpreadsheet = {
+  // Whether a form here can answer into a spreadsheet: not one in This Browser, which takes no responses.
+  connects: boolean;
   // The spreadsheet's read while the form sends to one; null otherwise.
   read: LinkedRead | null;
   // "<Sheet> · <Spreadsheet>" once read.
@@ -66,6 +70,7 @@ export function useFormSpreadsheet({
   formTabId,
   ownerId,
   canEdit,
+  connects,
   place,
   setSheet,
 }: {
@@ -74,6 +79,7 @@ export function useFormSpreadsheet({
   formTabId: string;
   ownerId: string;
   canEdit: boolean;
+  connects: boolean;
   // Where a new spreadsheet goes: the form's folder when the person keeps it, else their default folder.
   place: Place;
   setSheet: (to: FormSpreadsheetSheet) => void;
@@ -179,6 +185,7 @@ export function useFormSpreadsheet({
       : null;
   return useMemo(
     () => ({
+      connects,
       read: shown,
       name,
       problem: spreadsheetProblem(shown),
@@ -187,6 +194,6 @@ export function useFormSpreadsheet({
       choose,
       makeNew,
     }),
-    [shown, name, busy, failure, choose, makeNew],
+    [connects, shown, name, busy, failure, choose, makeNew],
   );
 }

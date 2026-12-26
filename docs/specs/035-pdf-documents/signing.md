@@ -35,7 +35,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   Drawn and typed ones are cropped to their ink `(default)`.
 - **Kept for reuse**, where the person ticks **Keep this signature** (ticked `(default)`): a kept drawn signature is a
   [custom stamp](custom-stamps.md) marked for signing (`signing`: `signature` or `initials`), kept and owned as
-  custom stamps are: in this browser for a guest, with the account when signed in. At most `PDF_KEPT_SIGNATURES`
+  custom stamps are ([Where they are kept](custom-stamps.md#where-they-are-kept)): in this browser for a guest and from a
+  document in This Browser, with the account otherwise, which the dialog says beside the tick. At most `PDF_KEPT_SIGNATURES`
   signatures and as many initials; the sixth of a kind is refused (`too_many_kept_signatures`): "You keep the most
   signatures LiveDoc keeps (5). Remove one in Manage signatures first.", or "initials" for initials, whose tick reads
   **Keep these initials**. Its name is "Signature" or "Initials" and its

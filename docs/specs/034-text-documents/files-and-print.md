@@ -59,7 +59,10 @@ Both ODF and OOXML are native (fork C1, ruled): a file keeps the format it arriv
   picture limit is left out and reported (default). A password-protected PDF, or one the engine refuses, is refused with
   the PDF document's words; past `TEXT_DOCUMENT_MAX_CHARS` it refuses `document_too_large`.
 - An import that drops something a reader would miss shows the **import report** once ([below](#import-report)).
-- An opened file rides the new document's create (default): `POST /api/documents` names the text document tab and its
+- **Where it is stored**: [What is made from a document](../006-document/offline-mode.md#what-is-made-from-a-document).
+  In This Browser the file is read in the browser, under the same guards and refused in the same words, and no request
+  carries it.
+- On LiveDoc, an opened file rides the new document's create (default): `POST /api/documents` names the text document tab and its
   file (`textDocuments: [{ tabId, file }]`, base64; a copy's `{ tabId, state }` carries a live state instead,
   [Copies](live-editing-and-storage.md#copies)); the room reads it with the package's guards and stores its body as
   the tab's first update (an import names its `type`, `txt`, `md`, `html` or `rtf`), or answers the package's rejection (413 `package_too_large`, 415 `package_wrong_type`, 400

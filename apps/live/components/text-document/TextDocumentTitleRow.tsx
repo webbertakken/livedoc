@@ -36,6 +36,7 @@ import type { OfficeFontFamily } from '@/components/office/OfficeFontMenu';
 import type { OfficeColours } from '@/components/office/OfficeColourControl';
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import type { OfficeModeChoice } from '@/components/office/OfficeModeSwitch';
+import { saveLocationOfNewFrom } from '@/lib/new-document/new-document-location';
 import { openTextDocumentFile } from '@/lib/text-document/open-text-document-file';
 import { COMMENTS_PANEL } from '@/lib/text-document/text-document-panels';
 
@@ -226,10 +227,12 @@ export function TextDocumentTitleRow({
       dialog: { ownerId: scope.ownerId, currentId: scope.documentId, formats: OPEN_FORMATS },
       onFile: (file: File) => {
         setProblem(null);
-        void openTextDocumentFile(scope.ownerId, file).then((opened) => {
-          if (opened.ok) window.location.assign(`/document/${opened.documentId}`);
-          else setProblem(opened.message);
-        });
+        void saveLocationOfNewFrom(scope.ownerId, scope.documentId)
+          .then((where) => openTextDocumentFile(scope.ownerId, file, where))
+          .then((opened) => {
+            if (opened.ok) window.location.assign(`/document/${opened.documentId}`);
+            else setProblem(opened.message);
+          });
       },
     }),
     [scope.ownerId, scope.documentId],

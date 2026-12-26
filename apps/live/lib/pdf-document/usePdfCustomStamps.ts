@@ -17,6 +17,7 @@ import type {
 } from '@livedoc/pdf-documents';
 import type { OfficeGridCell, OfficeGridSection } from '@/components/office/OfficeChoiceGrid';
 import { debugLog } from '@/lib/debug-log';
+import type { SaveLocationId } from '@/lib/save-locations';
 import { track } from '@/lib/telemetry';
 import { customStampPicture, customStampSections, useCustomStamps } from './custom-stamps';
 import { CUSTOM_STAMP_COPY } from './make-custom-stamp';
@@ -34,6 +35,8 @@ type Ready = Pick<
 export type PdfCustomStampsHome = {
   // The person: whose stamps they are.
   readonly ownerId: string;
+  // Where a stamp or a signature they keep from now on is kept (custom-stamps.md "Where they are kept").
+  readonly keeps: SaveLocationId;
   // Sends a picture's bytes for the open document, held before the mark names them (pdf-home.ts `pdfBlobSendOf`).
   readonly send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
 };
@@ -45,6 +48,7 @@ export const CREATE_CUSTOM_STAMP_CELL = 'stamp-custom-create';
 export type CustomStampDialogProps = {
   readonly open: boolean;
   readonly ownerId: string;
+  readonly keeps: SaveLocationId;
   readonly categories: readonly string[];
   readonly onClose: () => void;
   readonly onMade: (stamp: CustomStampRecord) => void;
@@ -85,6 +89,7 @@ export function usePdfCustomStamps({
 }) {
   const enabled = home !== null && offered;
   const ownerId = home?.ownerId ?? '';
+  const keeps = home?.keeps ?? 'browser';
   // A kept drawn signature is no stamp here (custom-stamps.md "Where they are kept"): the Sign tool's.
   const all = useCustomStamps(ownerId, enabled);
   const stamps = useMemo(() => all.filter((stamp) => !stamp.signing), [all]);
@@ -182,6 +187,7 @@ export function usePdfCustomStamps({
     () => ({
       open: creating && enabled,
       ownerId,
+      keeps,
       categories: sections.map((section) => section.category),
       onClose: () => setCreating(false),
       onMade: (stamp) => {
@@ -189,7 +195,7 @@ export function usePdfCustomStamps({
         take(stamp.id);
       },
     }),
-    [creating, enabled, ownerId, sections, take],
+    [creating, enabled, ownerId, keeps, sections, take],
   );
 
   const manageDialog = useMemo<ManageStampsDialogProps>(

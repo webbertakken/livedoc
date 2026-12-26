@@ -45,7 +45,8 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   - Sheets past the spreadsheet's 200 are left out and listed; a part the api refuses takes every sheet the import
     added back out and says the file could not be imported.
   - The sheets added are one undo step: Undo takes them all back out.
-  - In a spreadsheet in This Browser, a file's comments are left out and listed, as such a spreadsheet holds none.
+  - In a spreadsheet in This Browser, a file's pictures and comments are left out and listed, as such a spreadsheet holds
+    none; so in one made there by File › Open or Create New Spreadsheet.
 - **Replace Spreadsheet** puts the file's sheets in place of every sheet, as Insert New Sheet(s) adds them, then
   deletes the sheets that were there; each file sheet keeps its own name (default, D592):
   - The workbook takes the file's format, as Convert would; a CSV or TSV leaves it as it is.
@@ -66,8 +67,8 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   - What the file holds beyond those cells is left out and listed in one line ("Only cells" below).
 - Telemetry: `Spreadsheet · Imported · <Format>`, and `Spreadsheet · Imported · <Location>`
   (`NewSpreadsheet`, `InsertSheets`, `ReplaceSpreadsheet`, `ReplaceSheet`, `AppendRows`, `AtSelectedCell`).
-- File › Import is an Editor's; in a spreadsheet in This Browser, Create New Spreadsheet makes one on LiveDoc, as
-  File › Open does.
+- File › Import is an Editor's; Create New Spreadsheet stores what it makes where File › Open does
+  ([What is made from a document](../006-document/offline-mode.md#what-is-made-from-a-document)).
 - Files: `.ods`, `.fods`, `.xlsx`, `.xlsm` (an XLSX workbook, its macros dropped and reported, never run:
   [D85](standard-mapping.md#defaults)), `.xls` is refused ("Save it as .xlsx first", default), `.csv`, `.tsv`, `.txt`
   (as TSV).
@@ -157,6 +158,7 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
     (Insert New Sheet(s), Replace Spreadsheet).
   - **Workbook parts**: "The file's named functions and kept content stay behind, as its sheets join this
     spreadsheet" (Insert New Sheet(s), Replace Spreadsheet).
+  - **Pictures**: "2 pictures are left out, as a spreadsheet in This Browser holds none: Data".
   - **Comments**: "3 comments are left out, as a spreadsheet in This Browser holds none: Data".
   - **Only cells**: "Only the first sheet's cells are imported: 2 other sheets, merges and charts are left out",
     naming up to three of other sheets, merges, sizes, charts and pictures, filters, rules, tables, named ranges,

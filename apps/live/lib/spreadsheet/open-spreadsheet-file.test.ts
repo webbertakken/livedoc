@@ -9,6 +9,8 @@ import { sendKept } from '@/lib/api/workbook-kept';
 import { PACKAGE_MAX_BYTES } from '@livedoc/office-packages';
 import { createBrowserImportImageSession } from '@/lib/import-images/browser';
 import { keepImportReport } from '@/lib/office/import-report-handoff';
+import { __setOfflineBackend } from '@/lib/offline/offline-store';
+import { memBackend } from '@/lib/offline/offline-test-utils';
 import { openingNotice, openSpreadsheetFile, spreadsheetNameFor } from './open-spreadsheet-file';
 
 vi.mock('@/lib/api-client', async (real) => ({
@@ -38,7 +40,7 @@ describe('openSpreadsheetFile', () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
     vi.mocked(writeSheet).mockResolvedValue({} as never);
     const progress: number[] = [];
-    const opened = await openSpreadsheetFile('me', xlsxFile('Q3.xlsx', 1200), (s) =>
+    const opened = await openSpreadsheetFile('me', xlsxFile('Q3.xlsx', 1200), 'livedoc', (s) =>
       progress.push(s),
     );
     expect(opened).toMatchObject({ ok: true, format: 'xlsx' });
@@ -61,7 +63,7 @@ describe('openSpreadsheetFile', () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
     vi.mocked(writeSheet).mockRejectedValue(new ApiError('sheet write', 413, 'workbook_full'));
     vi.mocked(apiDeleteDocument).mockRejectedValue(new Error('offline'));
-    const opened = await openSpreadsheetFile('me', xlsxFile('Big.xlsx', 1200));
+    const opened = await openSpreadsheetFile('me', xlsxFile('Big.xlsx', 1200), 'livedoc');
     expect(opened).toEqual({ ok: false, message: 'The file could not be opened. Try again.' });
     const id = vi.mocked(apiCreateDocument).mock.calls[0]![1].id;
     expect(apiDeleteDocument).toHaveBeenCalledWith('me', id);
@@ -69,7 +71,7 @@ describe('openSpreadsheetFile', () => {
 
   it('refuses a file of no sheets, and opens one whose sheet is renamed', async () => {
     const none = new File([writeXlsx({ sheets: [] }, '').data], 'None.xlsx');
-    expect(await openSpreadsheetFile('me', none)).toEqual({
+    expect(await openSpreadsheetFile('me', none, 'livedoc')).toEqual({
       ok: false,
       message: 'This file holds no sheets to open.',
     });
@@ -78,7 +80,7 @@ describe('openSpreadsheetFile', () => {
       [writeXlsx({ sheets: [{ name: '', rows: 0, cols: 0, cells: [] }] }, '').data],
       'B.xlsx',
     );
-    expect(await openSpreadsheetFile('me', blank)).toMatchObject({ ok: true });
+    expect(await openSpreadsheetFile('me', blank, 'livedoc')).toMatchObject({ ok: true });
     const created = vi.mocked(apiCreateDocument).mock.calls[0]![1];
     expect(created.sheets![0]!.title).toBe('Sheet1');
     expect(keepImportReport).toHaveBeenCalledWith(created.id, {
@@ -91,7 +93,7 @@ describe('openSpreadsheetFile', () => {
     const huge = new File(['x'], 'Huge.xlsx');
     Object.defineProperty(huge, 'size', { value: PACKAGE_MAX_BYTES + 1 });
     const read = vi.spyOn(huge, 'arrayBuffer');
-    expect(await openSpreadsheetFile('me', huge)).toEqual({
+    expect(await openSpreadsheetFile('me', huge, 'livedoc')).toEqual({
       ok: false,
       message: 'This file is too large to open.',
     });
@@ -100,9 +102,13 @@ describe('openSpreadsheetFile', () => {
 
   it('bins nothing when the create itself is refused, and says why a file is refused', async () => {
     vi.mocked(apiCreateDocument).mockRejectedValue(new Error('down'));
-    expect(await openSpreadsheetFile('me', xlsxFile('A.xlsx', 1))).toMatchObject({ ok: false });
+    expect(await openSpreadsheetFile('me', xlsxFile('A.xlsx', 1), 'livedoc')).toMatchObject({
+      ok: false,
+    });
     expect(apiDeleteDocument).not.toHaveBeenCalled();
-    expect(await openSpreadsheetFile('me', new File([new Uint8Array([1, 2])], 'x.ods'))).toEqual({
+    expect(
+      await openSpreadsheetFile('me', new File([new Uint8Array([1, 2])], 'x.ods'), 'livedoc'),
+    ).toEqual({
       ok: false,
       message: 'This file is damaged and could not be opened.',
     });
@@ -134,7 +140,7 @@ describe('a file’s kept content', () => {
   it('is sent after the create, its items as the file wrote them', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
     vi.mocked(sendKept).mockResolvedValue(1);
-    expect(await openSpreadsheetFile('me', withKept())).toMatchObject({ ok: true });
+    expect(await openSpreadsheetFile('me', withKept(), 'livedoc')).toMatchObject({ ok: true });
     // What the spreadsheet could not store is in the report.
     expect(vi.mocked(keepImportReport).mock.calls[0]![1]).toEqual({
       name: 'K',
@@ -151,10 +157,12 @@ describe('a file’s kept content', () => {
       new ApiError('keep file content', 400, 'kept_item_invalid'),
     );
     vi.mocked(apiDeleteDocument).mockResolvedValue(undefined);
-    expect(await openSpreadsheetFile('me', withKept())).toMatchObject({ ok: false });
+    expect(await openSpreadsheetFile('me', withKept(), 'livedoc')).toMatchObject({ ok: false });
     expect(apiDeleteDocument).toHaveBeenCalled();
     vi.mocked(sendKept).mockClear();
-    expect(await openSpreadsheetFile('me', xlsxFile('Plain.xlsx', 1))).toMatchObject({ ok: true });
+    expect(await openSpreadsheetFile('me', xlsxFile('Plain.xlsx', 1), 'livedoc')).toMatchObject({
+      ok: true,
+    });
     expect(sendKept).not.toHaveBeenCalled();
   });
 });
@@ -178,7 +186,7 @@ describe('a CSV or TSV opened', () => {
     'makes %s one sheet named after it, in a new spreadsheet’s format',
     async (name, text, imported) => {
       vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
-      const opened = await openSpreadsheetFile('me', new File([text], name));
+      const opened = await openSpreadsheetFile('me', new File([text], name), 'livedoc');
       expect(opened).toMatchObject({ ok: true, format: 'ods', imported });
       const created = vi.mocked(apiCreateDocument).mock.calls[0]![1];
       expect(created.workbook).toMatchObject({ format: 'ods' });
@@ -240,7 +248,7 @@ describe('a file’s pictures over the cells', () => {
       kind: 'uploaded' as const,
     }));
     vi.mocked(createBrowserImportImageSession).mockReturnValue({ store });
-    expect(await openSpreadsheetFile('me', withPicture())).toMatchObject({ ok: true });
+    expect(await openSpreadsheetFile('me', withPicture(), 'livedoc')).toMatchObject({ ok: true });
     expect(createBrowserImportImageSession).toHaveBeenCalledWith({
       ownerId: 'me',
       documentId: null,
@@ -248,5 +256,18 @@ describe('a file’s pictures over the cells', () => {
     });
     expect(store).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(vi.mocked(writeSheet).mock.calls)).toContain('"imageId":"g1"');
+  });
+
+  // offline-mode.md "What is made from a document": a spreadsheet in This Browser holds no pictures.
+  it('leaves them out of a spreadsheet kept in this browser, and says so', async () => {
+    __setOfflineBackend(memBackend());
+    expect(await openSpreadsheetFile('me', withPicture(), 'browser')).toMatchObject({ ok: true });
+    expect(createBrowserImportImageSession).not.toHaveBeenCalled();
+    expect(apiCreateDocument).not.toHaveBeenCalled();
+    expect(sendKept).not.toHaveBeenCalled();
+    expect(vi.mocked(keepImportReport).mock.calls[0]![1].lines).toContain(
+      '1 picture is left out, as a spreadsheet in This Browser holds none: Data',
+    );
+    __setOfflineBackend(null);
   });
 });

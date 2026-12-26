@@ -31,6 +31,7 @@ describe('makeSpreadsheet', () => {
       start: { kind: 'blank' },
       name: 'Launch',
       place: {},
+      where: 'livedoc',
     });
     expect(made).toMatchObject({ ok: true, name: 'Launch', from: 'Blank' });
     const body = created();
@@ -48,6 +49,7 @@ describe('makeSpreadsheet', () => {
       start: { kind: 'template', template: 'budget' },
       name: 'Budget',
       place: { folderId: 'f1' },
+      where: 'livedoc',
     });
     expect(made).toMatchObject({ ok: true, from: 'Template' });
     const body = created();
@@ -62,16 +64,26 @@ describe('makeSpreadsheet', () => {
 
   it('cuts a long name to the api’s cap', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
-    await makeSpreadsheet('me', { start: { kind: 'blank' }, name: 'x'.repeat(100), place: {} });
+    await makeSpreadsheet('me', {
+      start: { kind: 'blank' },
+      name: 'x'.repeat(100),
+      place: {},
+      where: 'livedoc',
+    });
     expect(created().name).toHaveLength(80);
   });
 
   it('answers a refused create with words, never throwing', async () => {
     vi.mocked(apiCreateDocument).mockRejectedValue(new Error('offline'));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(await makeSpreadsheet('me', { start: { kind: 'blank' }, name: 'A', place: {} })).toEqual(
-      { ok: false, message: SPREADSHEET_MAKE_FAILED },
-    );
+    expect(
+      await makeSpreadsheet('me', {
+        start: { kind: 'blank' },
+        name: 'A',
+        place: {},
+        where: 'livedoc',
+      }),
+    ).toEqual({ ok: false, message: SPREADSHEET_MAKE_FAILED });
     expect(warn).toHaveBeenCalledWith('[sheets] spreadsheet.make_failed', expect.any(Object));
   });
 
@@ -88,13 +100,19 @@ describe('makeSpreadsheet', () => {
         start: { kind: 'file', file },
         name: 'x',
         place: { folderId: 'f' },
+        where: 'livedoc',
       }),
     ).toEqual({ ok: true, documentId: 'd1', name: 'Q3 sales', from: 'Import', imported: 'csv' });
     expect(openSpreadsheetFile).toHaveBeenCalledWith('me', file, undefined, { folderId: 'f' });
     vi.mocked(openSpreadsheetFile).mockResolvedValueOnce({ ok: false, message: 'Too big' });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(
-      await makeSpreadsheet('me', { start: { kind: 'file', file }, name: 'x', place: {} }),
+      await makeSpreadsheet('me', {
+        start: { kind: 'file', file },
+        name: 'x',
+        place: {},
+        where: 'livedoc',
+      }),
     ).toEqual({ ok: false, message: 'Too big' });
   });
 });

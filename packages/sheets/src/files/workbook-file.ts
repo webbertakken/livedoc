@@ -285,10 +285,12 @@ export type FileLoss =
   | { k: 'pivot_changed'; sheet: string }
   | { k: 'pivot_unread'; sheet: string }
   // A file imported into a spreadsheet (files-and-print.md "Import", D591-D593): a named range whose name the
-  // spreadsheet has; what the file holds for the whole workbook; comments a spreadsheet in This Browser cannot hold;
+  // spreadsheet has; what the file holds for the whole workbook; pictures and comments, none of which a spreadsheet in
+  // This Browser holds;
   // and, for the locations that take cells alone, the other sheets and the sheet's parts left out.
   | { k: 'name_taken'; name: string }
   | { k: 'workbook_left'; parts: WorkbookPartLeft[] }
+  | { k: 'pictures_left'; sheet: string; count: number }
   | { k: 'threads_left'; sheet: string; count: number }
   | { k: 'cells_only'; sheets: number; parts: SheetPartLeft[] };
 

@@ -360,7 +360,7 @@ describe('custom stamps', () => {
     URL.revokeObjectURL = vi.fn();
   });
   const withCustom = (inHand: PdfPageTool = 'select') =>
-    stampTool({ inHand, custom: { ownerId: 'ada', send } });
+    stampTool({ inHand, custom: { ownerId: 'ada', keeps: 'livedoc', send } });
 
   it('offers none, nor Create custom stamp…, without file storage', () => {
     const { hook } = stampTool();

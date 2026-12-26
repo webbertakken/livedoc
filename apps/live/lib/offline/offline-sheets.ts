@@ -27,6 +27,7 @@ import {
   type SheetNameRefusal,
   type SheetPerson,
 } from '@livedoc/sheets';
+import type { KeptContent, StoredAt } from '@livedoc/sheets/files';
 import { ApiError } from '../api/core';
 import {
   offlineGetRecord,
@@ -234,6 +235,26 @@ function gridCheck(sheets: readonly SheetJson[], action: string): void {
     sheets.map((s) => ({ rows: s.layout.rows.length, cols: s.layout.cols.length })),
   );
   if (refusal) throw new ApiError(action, 413, refusal);
+}
+
+/**
+ * An opened file's kept content on the spreadsheet's own record (sheet-store.md "Offline documents"), fitted to the
+ * sizes a spreadsheet stores (D113), so a Sync Document carries all of it. Answers how many of its items were left out.
+ */
+export async function offlineKeepContent(
+  documentId: string,
+  kept: KeptContent<StoredAt>,
+): Promise<number> {
+  const { keptWithinSizes } = await import('@livedoc/sheets/files');
+  const fitted = keptWithinSizes(kept);
+  await serializeOfflineWrite(() =>
+    offlineUpdateRecord(documentId, (rec) => {
+      if (!rec) throw new ApiError('keep file content', 404, 'workbook_not_found');
+      return { ...rec, kept: fitted.kept };
+    }),
+  );
+  debugLog('[workbook] kept here', { left: fitted.left });
+  return fitted.left;
 }
 
 // An offline document has no reference index: the editor deletes a sheet with its element only once it has found

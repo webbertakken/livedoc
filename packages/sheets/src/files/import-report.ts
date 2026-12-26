@@ -50,6 +50,7 @@ export const REPORTED_KINDS = [
   'sheet_renamed',
   'name_taken',
   'workbook_left',
+  'pictures_left',
   'threads_left',
   'cells_only',
 ] as const;
@@ -134,8 +135,9 @@ function entriesOf(loss: FileLoss): Entry[] {
     // Counted by what is named, so the line names each (D591, D593).
     case 'workbook_left':
       return [['workbook_left', loss.parts.length, ...loss.parts]];
+    case 'pictures_left':
     case 'threads_left':
-      return [['threads_left', loss.count, loss.sheet]];
+      return [[loss.k, loss.count, loss.sheet]];
     case 'cells_only': {
       const sheets =
         loss.sheets > 0 ? [`${loss.sheets} other ${loss.sheets === 1 ? 'sheet' : 'sheets'}`] : [];

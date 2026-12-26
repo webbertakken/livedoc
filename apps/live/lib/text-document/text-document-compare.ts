@@ -13,7 +13,9 @@ import {
   versionDocument,
   type TextDocument,
 } from '@livedoc/text-documents';
-import { apiCreateDocument, apiLoadDocument } from '@/lib/api/documents';
+import { apiLoadDocument } from '@/lib/api/documents';
+import { makeDocument } from '@/lib/new-document/make-document';
+import { saveLocationBeside } from '@/lib/new-document/new-document-location';
 import { apiLoadTextDocumentState } from '@/lib/api/text-documents';
 import { apiReadTextDocumentVersion } from '@/lib/api/text-document-versions';
 import { bytesOfBase64 } from '@livedoc/office-packages';
@@ -52,7 +54,7 @@ export type CompareApi = {
     tabId: string;
     shareCode: null;
   }) => Promise<Uint8Array>;
-  create: (ownerId: string, request: Parameters<typeof apiCreateDocument>[1]) => Promise<unknown>;
+  create: typeof makeDocument;
   /** One of the primary's versions, whose snapshot the room's state is read at. */
   readVersion: typeof apiReadTextDocumentVersion;
 };
@@ -60,7 +62,7 @@ export type CompareApi = {
 const COMPARE_API: CompareApi = {
   loadDocument: apiLoadDocument,
   loadState: apiLoadTextDocumentState,
-  create: apiCreateDocument,
+  create: makeDocument,
   readVersion: apiReadTextDocumentVersion,
 };
 
@@ -170,16 +172,21 @@ export async function makeComparison(
   const name = comparisonName(primary.name, request.selected.name);
   const state = base64OfBytes(TextDocumentState.fromDocument(result.document));
   try {
+    const where = await saveLocationBeside(primary.documentId);
     await createBeside(
       (place) =>
-        api.create(request.ownerId, {
-          id: documentId,
-          name,
-          tabs: [newTextDocumentTab(tabId, name, primary.format)],
-          teamId: place.teamId,
-          folderId: place.folderId,
-          textDocuments: [{ tabId, state }],
-        }),
+        api.create(
+          request.ownerId,
+          {
+            id: documentId,
+            name,
+            tabs: [newTextDocumentTab(tabId, name, primary.format)],
+            teamId: place.teamId,
+            folderId: place.folderId,
+            textDocuments: [{ tabId, state }],
+          },
+          where,
+        ),
       await placementOf(api.loadDocument, request.ownerId, primary.documentId),
     );
   } catch (error) {

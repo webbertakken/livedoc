@@ -108,4 +108,13 @@ describe('picturesPlaced', () => {
     ]);
     expect(out.sheets[1]).toBe(sheets[1]);
   });
+
+  it('leaves every picture out, counted by its sheet, where the spreadsheet holds none', async () => {
+    const sheets = [sheet('a'), sheet('b')];
+    const losses: FileLoss[] = [];
+    const toPlace = [...picturesToPlace(sheets[0]!, [picture(0, 0), picture(1, 1)], rand, losses)];
+    const out = await picturesPlaced(sheets, toPlace, null, losses);
+    expect(out).toEqual({ sheets, placed: 0, left: 2 });
+    expect(losses).toEqual([{ k: 'pictures_left', sheet: 'a', count: 2 }]);
+  });
 });

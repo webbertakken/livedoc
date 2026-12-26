@@ -52,6 +52,7 @@ import { SPREADSHEET_SHORTCUTS } from '@/lib/spreadsheet/spreadsheet-shortcuts';
 import { SPREADSHEET_COMMENTS_PANEL } from '@/lib/spreadsheet/spreadsheet-panels';
 import { SPREADSHEET_TOOLBAR } from '@/lib/spreadsheet/spreadsheet-toolbar';
 import { zoomBindings } from '@/lib/spreadsheet/spreadsheet-zoom';
+import { saveLocationOfNewFrom } from '@/lib/new-document/new-document-location';
 import { track } from '@/lib/telemetry';
 import { ConversionDialog } from './ConversionDialog';
 import { SpreadsheetSettings } from './SpreadsheetSettings';
@@ -324,7 +325,8 @@ export function SpreadsheetTitleRow({
     }
     const name = spreadsheetNameFor(file.name);
     setOpening(openingNotice(name, 0));
-    const opened = await openSpreadsheetFile(scope.ownerId, file, (share) =>
+    const where = await saveLocationOfNewFrom(scope.ownerId, scope.documentId);
+    const opened = await openSpreadsheetFile(scope.ownerId, file, where, (share) =>
       setOpening(openingNotice(name, share)),
     );
     setOpening(null);

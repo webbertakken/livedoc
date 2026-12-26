@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('openPdfFile', () => {
   it('stores the bytes, then makes a document with one PDF tab naming them', async () => {
-    const opened = await openPdfFile('ada', file(PDF), 'folder-1');
+    const opened = await openPdfFile('ada', file(PDF), 'folder-1', 'livedoc');
     expect(opened.ok && opened.held).toBe(false);
     const key = await blobKeyOf(PDF);
     expect(api.apiStoreBlob).toHaveBeenCalledWith('ada', key, PDF, undefined);
@@ -86,7 +86,10 @@ describe('openPdfFile', () => {
 
   it('refuses as not stored a file this browser cannot hash', async () => {
     const digest = vi.spyOn(crypto.subtle, 'digest').mockRejectedValueOnce(new Error('no hash'));
-    expect(await openPdfFile('ada', file(PDF))).toEqual({ ok: false, refusal: 'not_stored' });
+    expect(await openPdfFile('ada', file(PDF), undefined, 'livedoc')).toEqual({
+      ok: false,
+      refusal: 'not_stored',
+    });
     digest.mockRestore();
   });
 
@@ -94,7 +97,7 @@ describe('openPdfFile', () => {
   // duplicate is (default-folders.md "Duplicate"): in its team and folder, else at the root.
   it('files the document beside another, in its team and folder', async () => {
     api.apiLoadDocument.mockResolvedValue({ teamId: 'team-1', folderId: 'folder-2' });
-    expect((await openPdfFile('ada', file(PDF), { beside: 'doc-1' })).ok).toBe(true);
+    expect((await openPdfFile('ada', file(PDF), { beside: 'doc-1' }, 'livedoc')).ok).toBe(true);
     expect(api.apiLoadDocument).toHaveBeenCalledWith('ada', 'doc-1');
     expect(api.apiCreateDocument.mock.calls[0]![1]).toMatchObject({
       teamId: 'team-1',
@@ -107,7 +110,7 @@ describe('openPdfFile', () => {
     api.apiCreateDocument
       .mockRejectedValueOnce(new ApiError('create', 403, 'team_forbidden'))
       .mockResolvedValueOnce(undefined);
-    expect((await openPdfFile('ada', file(PDF), { beside: 'doc-1' })).ok).toBe(true);
+    expect((await openPdfFile('ada', file(PDF), { beside: 'doc-1' }, 'livedoc')).ok).toBe(true);
     expect(api.apiCreateDocument.mock.calls[1]![1]).toMatchObject({
       teamId: null,
       folderId: null,
@@ -123,7 +126,7 @@ describe('openPdfFile', () => {
 
   it('never sends bytes LiveDoc already holds for that person', async () => {
     api.apiHoldsBlob.mockResolvedValue(true);
-    const opened = await openPdfFile('ada', file(PDF));
+    const opened = await openPdfFile('ada', file(PDF), undefined, 'livedoc');
     expect(opened).toMatchObject({ ok: true, held: true });
     expect(api.apiStoreBlob).not.toHaveBeenCalled();
     expect(api.apiCreateDocument.mock.calls[0]![1]).not.toHaveProperty('folderId');
@@ -132,8 +135,11 @@ describe('openPdfFile', () => {
   // "A file named .pdf whose bytes are not a PDF" is no PDF document; the name's extension decides nothing.
   it('answers a file that is no PDF before anything is asked or sent', async () => {
     const text = Uint8Array.from(new TextEncoder().encode('just words'));
-    expect(await openPdfFile('ada', file(text))).toEqual({ ok: false, refusal: 'not_a_pdf' });
-    expect((await openPdfFile('ada', file(PDF, 'scan.bin'))).ok).toBe(true);
+    expect(await openPdfFile('ada', file(text), undefined, 'livedoc')).toEqual({
+      ok: false,
+      refusal: 'not_a_pdf',
+    });
+    expect((await openPdfFile('ada', file(PDF, 'scan.bin'), undefined, 'livedoc')).ok).toBe(true);
     expect(api.apiHoldsBlob).toHaveBeenCalledTimes(1);
   });
 
@@ -145,7 +151,10 @@ describe('openPdfFile', () => {
       size: FILE_TAB_MAX_BYTES + 1,
       arrayBuffer: read,
     } as unknown as File;
-    expect(await openPdfFile('ada', large)).toEqual({ ok: false, refusal: 'file_too_large' });
+    expect(await openPdfFile('ada', large, undefined, 'livedoc')).toEqual({
+      ok: false,
+      refusal: 'file_too_large',
+    });
     expect(read).not.toHaveBeenCalled();
   });
 
@@ -155,7 +164,10 @@ describe('openPdfFile', () => {
     caps.fileStorageRefused.mockResolvedValue(true);
     const read = vi.fn();
     const pdf = { name: 'Lease.pdf', size: PDF.byteLength, arrayBuffer: read } as unknown as File;
-    expect(await openPdfFile('ada', pdf)).toEqual({ ok: false, refusal: 'files_unavailable' });
+    expect(await openPdfFile('ada', pdf, undefined, 'livedoc')).toEqual({
+      ok: false,
+      refusal: 'files_unavailable',
+    });
     expect(read).not.toHaveBeenCalled();
     expect(api.apiHoldsBlob).not.toHaveBeenCalled();
     expect(api.apiCreateDocument).not.toHaveBeenCalled();
@@ -166,11 +178,11 @@ describe('openPdfFile', () => {
   it('logs every refusal by its name, the ones answered before a byte travels too', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     const text = Uint8Array.from(new TextEncoder().encode('just words'));
-    await openPdfFile('ada', file(text));
+    await openPdfFile('ada', file(text), undefined, 'livedoc');
     const large = { name: 'big.pdf', size: FILE_TAB_MAX_BYTES + 1, arrayBuffer: vi.fn() };
-    await openPdfFile('ada', large);
+    await openPdfFile('ada', large, undefined, 'livedoc');
     api.apiHoldsBlob.mockRejectedValue(new ApiError('file held', 503, 'files_unavailable'));
-    await openPdfFile('ada', file(PDF));
+    await openPdfFile('ada', file(PDF), undefined, 'livedoc');
     expect(info.mock.calls.map(([message]) => message as string)).toEqual([
       '[pdf] refused name=not_a_pdf',
       '[pdf] refused name=file_too_large',
@@ -187,13 +199,19 @@ describe('openPdfFile', () => {
     [null, 500, 'not_stored'],
   ] as const)('names the refusal %s as it is told', async (code, status, refusal) => {
     api.apiHoldsBlob.mockRejectedValue(new ApiError('file held', status, code));
-    expect(await openPdfFile('ada', file(PDF))).toEqual({ ok: false, refusal });
+    expect(await openPdfFile('ada', file(PDF), undefined, 'livedoc')).toEqual({
+      ok: false,
+      refusal,
+    });
     expect(api.apiCreateDocument).not.toHaveBeenCalled();
   });
 
   it('makes nothing when the upload fails midway', async () => {
     api.apiStoreBlob.mockRejectedValue(new TypeError('network'));
-    expect(await openPdfFile('ada', file(PDF))).toEqual({ ok: false, refusal: 'not_stored' });
+    expect(await openPdfFile('ada', file(PDF), undefined, 'livedoc')).toEqual({
+      ok: false,
+      refusal: 'not_stored',
+    });
     expect(api.apiCreateDocument).not.toHaveBeenCalled();
   });
 });

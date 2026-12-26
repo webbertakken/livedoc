@@ -15,6 +15,7 @@ import {
   type TextImport,
 } from '@livedoc/sheets/files';
 import { debugLog } from '@/lib/debug-log';
+import { isOfflineIdSync } from '@/lib/offline/offline-ids';
 import { keepImportReport } from '@/lib/office/import-report-handoff';
 import { workbookMadeHere } from './spreadsheet-document';
 import { spreadsheetPictureStore } from './spreadsheet-picture-store';
@@ -53,9 +54,12 @@ export async function withPicturesStored(
   const pictures = made.pictures ?? [];
   if (pictures.length === 0) return made;
   const losses = [...made.losses];
-  const store = spreadsheetPictureStore(async () =>
-    (await import('@/lib/import-images/browser')).createBrowserImportImageSession(place),
-  );
+  // A spreadsheet in This Browser holds no pictures: they are left out, named.
+  const store = isOfflineIdSync(place.documentId)
+    ? null
+    : spreadsheetPictureStore(async () =>
+        (await import('@/lib/import-images/browser')).createBrowserImportImageSession(place),
+      );
   const placed = await picturesPlaced(made.sheets, pictures, store, losses);
   debugLog('[workbook] pictures stored', {
     read: pictures.length,

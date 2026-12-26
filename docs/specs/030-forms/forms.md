@@ -527,6 +527,8 @@ sheet `{ documentId, sheetId }`). Switching keeps the board settings, for switch
 chosen, made and connected as [Plan's links to a spreadsheet](../029-sheets/plan-links.md#form-responses) says; the
 rest of this section holds for it alike.
 
+- **In a document in This Browser**, which takes no responses, From a spreadsheet…, + New Spreadsheet and Rows in a
+  Sheet are dimmed and say "Sync this document to send responses to a spreadsheet." (default).
 - **Choosing the sheet**: **Sheet** lists the document's Sheet tabs' sheets by their tab's name ("Budget", "Budget 2"
   for a second on it), the spreadsheet's sheet the form sends to ("<Sheet> · <Spreadsheet>"), then **From a
   spreadsheet…** (the person's spreadsheets, then the sheets of the one picked, as a dashboard's picker lists them) and

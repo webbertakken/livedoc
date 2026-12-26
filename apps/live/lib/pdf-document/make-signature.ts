@@ -1,6 +1,6 @@
 // Making a drawn signature (docs/specs/035-pdf-documents/signing.md "Drawn signatures"): its picture made in the
-// browser, its natural size by its kind. Kept for reuse, it is a custom stamp marked for signing, sent and made as one
-// is, and joins the person's stamps; not kept, it is minted here and never sent but with the document it is placed in.
+// browser, its natural size by its kind. Kept for reuse, it is a custom stamp marked for signing, kept in this browser or
+// sent as one is (keep-stamp.ts), and joins the person's stamps; not kept, it is minted here and never sent but with the document it is placed in.
 // Either way its bytes are answered with it, so placing it reads nothing back. A refusal is said in the spec's words.
 import { blobKeyOf } from '@livedoc/document';
 import {
@@ -9,12 +9,11 @@ import {
   type SigningKind,
 } from '@livedoc/pdf-documents';
 import { ApiError } from '@/lib/api/core';
-import { apiCreateCustomStamp, apiDeleteCustomStamp } from '@/lib/api/custom-stamps';
-import { sendBlob } from '@/lib/blob-store/send-blob';
 import { debugLog } from '@/lib/debug-log';
-import { thisBrowserBlobs } from '@/lib/offline/offline-blobs';
+import type { SaveLocationId } from '@/lib/save-locations';
 import type { KeptPicture, PictureRefusal } from './custom-stamp-picture';
 import { changedCustomStamp, rememberCustomStamp } from './custom-stamps';
+import { forgetStamp, keepStamp } from './keep-stamp';
 import { signatureNatural } from './signature-picture';
 
 /** What a person sees when a drawn signature is not made, kept or placed, by why (signing.md "Drawn signatures"). */
@@ -72,6 +71,8 @@ function failureOf(error: unknown, kind: SigningKind): keyof typeof SIGNATURE_CO
 export async function makeSignature(
   ownerId: string,
   { kind, picture, keep }: SignatureForm,
+  // Where a kept one is kept (custom-stamps.md "Where they are kept").
+  where: SaveLocationId,
   id = `custom-${crypto.randomUUID()}`,
 ): Promise<SignatureMade> {
   try {
@@ -91,12 +92,7 @@ export async function makeSignature(
         bytes: picture.bytes,
       };
     }
-    await sendBlob(ownerId, key, picture.bytes);
-    const stamp = await apiCreateCustomStamp(ownerId, input);
-    // Kept here, so a later placing reads nothing back; a blocked keep only reads it back.
-    await thisBrowserBlobs()
-      .keepRead(key, picture.bytes)
-      .catch((error: unknown) => debugLog('[pdf] custom-stamp-keep-skipped', String(error)));
+    const stamp = await keepStamp(ownerId, input, picture.bytes, where);
     rememberCustomStamp(ownerId, stamp);
     debugLog(`[pdf] signature-kept kind=${kind}`);
     return { ok: true, stamp, bytes: picture.bytes };
@@ -113,7 +109,7 @@ export async function removeSignature(
   stamp: CustomStampRecord,
 ): Promise<{ readonly ok: true } | { readonly ok: false; readonly problem: string }> {
   try {
-    await apiDeleteCustomStamp(ownerId, stamp.id);
+    await forgetStamp(ownerId, stamp.id);
     changedCustomStamp(ownerId, stamp.id, null);
     debugLog(`[pdf] signature-removed kind=${stamp.signing ?? 'signature'}`);
     return { ok: true };

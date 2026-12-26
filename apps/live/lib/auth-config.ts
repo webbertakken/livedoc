@@ -54,7 +54,7 @@ function publish(next: AuthConfig): void {
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeAuthConfig(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -99,7 +99,7 @@ export function useAuthConfig(): AuthConfig {
   useEffect(() => {
     void loadAuthConfig();
   }, []);
-  return useSyncExternalStore(subscribe, readAuthConfig, () => AUTH_CONFIG_UNKNOWN);
+  return useSyncExternalStore(subscribeAuthConfig, readAuthConfig, () => AUTH_CONFIG_UNKNOWN);
 }
 
 // Whether to offer anything that needs an account (a sign-in link, the account menu, tokens). Settled by the auth
@@ -112,7 +112,7 @@ export function useSignInAvailable(): boolean {
 // until it knows which.
 export function useSignInMode(): AuthConfig['signIn'] {
   return useSyncExternalStore(
-    subscribe,
+    subscribeAuthConfig,
     () => current.signIn,
     () => 'unknown',
   );

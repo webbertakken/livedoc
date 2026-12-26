@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CustomStampInput } from '@livedoc/pdf-documents';
 import type { PictureDrawing } from '@/lib/pdf-document/custom-stamp-picture';
 import type { SignatureRendering } from '@/lib/pdf-document/signature-picture';
+import type { SaveLocationId } from '@/lib/save-locations';
 
 const api = vi.hoisted(() => ({
   apiCreateCustomStamp: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('@/lib/offline/offline-blobs', () => ({
 vi.mock('@/lib/pdf-document/pdf-engine-client', () => ({ startPdfEngineWorker: vi.fn() }));
 
 const { SignatureDialog } = await import('./SignatureDialog');
+const { KEPT_WHERE_COPY } = await import('@/lib/pdf-document/keep-stamp');
 const { PDF_SIGNATURES_COPY } = await import('@/lib/pdf-document/pdf-signatures');
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
@@ -34,13 +36,14 @@ const rendering: SignatureRendering = {
   cleared: vi.fn(async () => PNG.slice()),
 };
 
-const drawn = (kind: 'signature' | 'initials' = 'signature') => {
+const drawn = (kind: 'signature' | 'initials' = 'signature', keeps: SaveLocationId = 'livedoc') => {
   const props = { onClose: vi.fn(), onMade: vi.fn() };
   render(
     <SignatureDialog
       open
       kind={kind}
       ownerId="ada"
+      keeps={keeps}
       author="Ada Lovelace"
       drawing={drawing as PictureDrawing<unknown>}
       rendering={rendering}
@@ -49,6 +52,18 @@ const drawn = (kind: 'signature' | 'initials' = 'signature') => {
   );
   return props;
 };
+
+// signing.md "Drawn signatures": where a kept one goes is said before it is kept, and only while it is to be kept.
+describe('where a kept signature goes', () => {
+  it.each(['browser', 'livedoc'] as const)('is said beside the tick for %s', (keeps) => {
+    drawn('signature', keeps);
+    const tick = screen.getByRole('checkbox', { name: 'Keep this signature' });
+    const said = document.getElementById(tick.getAttribute('aria-describedby')!);
+    expect(said!.textContent).toBe(KEPT_WHERE_COPY[keeps]);
+    fireEvent.click(tick);
+    expect(screen.queryByText(KEPT_WHERE_COPY[keeps])).toBeNull();
+  });
+});
 
 const place = () => screen.getByRole('button', { name: 'Place' });
 

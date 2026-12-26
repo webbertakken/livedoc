@@ -56,13 +56,13 @@ async function openPdf(
 async function openTextDocument(
   file: UploadFile,
   bytes: File,
-  { ownerId }: DropContext,
+  { ownerId, where }: DropContext,
   onProgress: (share: number) => void,
 ): Promise<DroppedFileOutcome> {
   const { openTextDocumentFile } = await import('@/lib/text-document/open-text-document-file');
   // One request: its progress is its start and its end.
   onProgress(0.1);
-  const opened = await openTextDocumentFile(ownerId, bytes, undefined, file.place);
+  const opened = await openTextDocumentFile(ownerId, bytes, where, undefined, file.place);
   if (!opened.ok) return refused(file, opened.message, 'opener');
   return { ok: true, documentId: opened.documentId };
 }
@@ -70,11 +70,11 @@ async function openTextDocument(
 async function openSpreadsheet(
   file: UploadFile,
   bytes: File,
-  { ownerId }: DropContext,
+  { ownerId, where }: DropContext,
   onProgress: (share: number) => void,
 ): Promise<DroppedFileOutcome> {
   const { openSpreadsheetFile } = await import('@/lib/spreadsheet/open-spreadsheet-file');
-  const opened = await openSpreadsheetFile(ownerId, bytes, onProgress, file.place);
+  const opened = await openSpreadsheetFile(ownerId, bytes, where, onProgress, file.place);
   if (!opened.ok) return refused(file, opened.message, 'opener');
   // The kind's own pair, as File > Open counts it (spreadsheet.md "Making a spreadsheet").
   track('Spreadsheet', 'Created', 'Import');

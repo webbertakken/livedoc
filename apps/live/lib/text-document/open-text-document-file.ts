@@ -1,15 +1,17 @@
 // File > Open > Upload (docs/specs/034-text-documents/files-and-print.md "Opening"): a file from the computer becomes
 // a new text document in its format, named after the file; a Plain Text, Markdown, HTML, Rich Text or PDF file is imported into a new
-// OpenDocument one. The api reads it under the package's guards and answers a named rejection, which this words for
-// the person.
+// OpenDocument one. The api reads it under the package's guards, or this browser does for a document stored in This
+// Browser (make-document.ts), and answers a named rejection, which this words for the person.
 import {
   base64OfBytes,
   formatOfFileName,
   importTypeOfFileName,
   TEXT_DOCUMENT_OPEN_REFUSAL_WORDS,
 } from '@livedoc/text-documents';
-import { ApiError, apiCreateDocument } from '@/lib/api-client';
+import { ApiError } from '@/lib/api-client';
 import { createIdsFor } from '@/lib/new-document/create-failure';
+import { makeDocument } from '@/lib/new-document/make-document';
+import type { SaveLocationId } from '@/lib/save-locations';
 import { debugLog } from '@/lib/debug-log';
 import { keepImportReport } from '@/lib/office/import-report-handoff';
 import { track } from '@/lib/telemetry';
@@ -50,6 +52,8 @@ export function nameFromFile(fileName: string): string {
 export async function openTextDocumentFile(
   ownerId: string,
   file: File,
+  // Where the new document is stored (docs/specs/006-document/offline-mode.md "What is made from a document").
+  where: SaveLocationId,
   // The PDF engine, started only when a PDF is imported (files-and-print.md "A PDF imported").
   startPdfEngine: () => Promise<PdfImportEngine> = startPdfEngineWorker,
   // The folder it is made in; none: the person's default place (docs/specs/013-workspace/explorer-file-drop.md).
@@ -62,6 +66,7 @@ export async function openTextDocumentFile(
       ownerId,
       file,
       name,
+      where,
       startPdfEngine,
       place,
     );
@@ -70,15 +75,19 @@ export async function openTextDocumentFile(
     const bytes = new Uint8Array(await file.arrayBuffer());
     // An import is born in OpenDocument (fork C5).
     const type = importTypeOfFileName(file.name);
-    await apiCreateDocument(ownerId, {
-      id: documentId,
-      name,
-      tabs: [newTextDocumentTab(tabId, name, type ? 'odf' : formatOfFileName(file.name))],
-      textDocuments: [{ tabId, file: base64OfBytes(bytes), ...(type ? { type } : {}) }],
-      ...(place.folderId === undefined ? {} : { folderId: place.folderId }),
-    });
+    await makeDocument(
+      ownerId,
+      {
+        id: documentId,
+        name,
+        tabs: [newTextDocumentTab(tabId, name, type ? 'odf' : formatOfFileName(file.name))],
+        textDocuments: [{ tabId, file: base64OfBytes(bytes), ...(type ? { type } : {}) }],
+        ...(place.folderId === undefined ? {} : { folderId: place.folderId }),
+      },
+      where,
+    );
     track('Tab', 'Imported', importedTypeOf(file.name));
-    // The room keeps the import report in the document; the new document shows it once to this person
+    // The document's state keeps the import report; the new document shows it once to this person
     // (files-and-print.md "Import report").
     keepImportReport(documentId, { name, lines: [] });
     return { ok: true, documentId };

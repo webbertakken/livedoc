@@ -3,6 +3,7 @@
 // refusal is said in its words, and nothing opens.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { assignAppLocation } from '@/lib/app-location';
+import { publishSignInAvailability, resetAuthConfigForTests } from '@/lib/auth-config';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { openPdfFile, PDF_ARRIVAL_COPY } from './open-pdf-file';
@@ -46,6 +47,17 @@ describe('openPdfAsDocument', () => {
     await openPdfAsDocument(FILE, { ...FROM, thisBrowser: true }, 'drop');
     expect(openPdfFile).toHaveBeenLastCalledWith('owner', FILE, { beside: 'doc-1' }, 'browser');
     expect(track).toHaveBeenLastCalledWith('Pdf', 'Imported', 'PagesDrop');
+  });
+
+  // docs/specs/006-document/offline-mode.md "What is made from a document".
+  it('keeps a guest’s in this browser from a document on LiveDoc too', async () => {
+    publishSignInAvailability(true);
+    vi.mocked(openPdfFile).mockResolvedValue({ ok: false, refusal: 'not_a_pdf' });
+    await openPdfAsDocument(FILE, FROM, 'open');
+    expect(vi.mocked(openPdfFile).mock.calls[0]![3]).toBe('browser');
+    await openPdfAsDocument(FILE, { ...FROM, ownerId: 'acct_abcdefghijklmnopqrstuvwx' }, 'open');
+    expect(vi.mocked(openPdfFile).mock.calls[1]![3]).toBe('livedoc');
+    resetAuthConfigForTests();
   });
 
   it('says a refusal in its words, and opens nothing', async () => {

@@ -167,7 +167,9 @@ through a **Spreadsheet slot** (above), one rule for all of them (Director, 2026
   it one; else the template's name; else "Untitled spreadsheet".
 - **Where it goes**: the Plan document's folder when the person keeps it (as a form's responses spreadsheet goes,
   D506), else their default folder for a spreadsheet ([Default folders](../013-workspace/default-folders.md)). It
-  is always made in the cloud for the person making it, so a Plan document in This Browser links one too.
+  is stored with the Plan document: one in This Browser makes and links a spreadsheet in This Browser
+  ([What is made from a document](../006-document/offline-mode.md#what-is-made-from-a-document)), and its slot is
+  read from this browser's store with no request.
 - **What links it**:
   - On a **Dashboard tab** (a slot's New Spreadsheet, or the palette, draw tool or a dropped file there): the slot
     it was put in, else the first empty slot, else a new row's, becomes a Spreadsheet slot of it. No tab is added.

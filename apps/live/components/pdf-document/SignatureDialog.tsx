@@ -21,6 +21,7 @@ import {
   type SignatureRendering,
   type SignatureWay,
 } from '@/lib/pdf-document/signature-picture';
+import { KEPT_WHERE_COPY } from '@/lib/pdf-document/keep-stamp';
 import type { SignatureDialogProps } from '@/lib/pdf-document/usePdfSignTool';
 import {
   SIGNATURE_BLACK,
@@ -62,6 +63,7 @@ export function SignatureDialog({
 function SignatureForm({
   kind,
   ownerId,
+  keeps,
   author,
   onClose,
   onMade,
@@ -78,6 +80,7 @@ function SignatureForm({
   );
   const form = useSignatureForm({
     ownerId,
+    keeps,
     kind,
     author,
     rendering: rendering ?? browserSignatureRendering,
@@ -252,10 +255,16 @@ function SignatureForm({
             type="checkbox"
             checked={form.keep}
             onChange={(e) => form.setKeep(e.target.checked)}
+            aria-describedby={form.keep ? `${id}-keeps` : undefined}
             className="size-icon-row accent-(--office-primary)"
           />
           {kind === 'signature' ? 'Keep this signature' : 'Keep these initials'}
         </label>
+        {form.keep ? (
+          <p id={`${id}-keeps`} className="text-supporting text-(--office-muted)">
+            {KEPT_WHERE_COPY[keeps]}
+          </p>
+        ) : null}
         <p className="text-supporting text-(--office-muted)">{PDF_SIGNATURES_COPY.provesNothing}</p>
         {form.problem ? (
           <p role="alert" className="text-body text-(--office-error)">

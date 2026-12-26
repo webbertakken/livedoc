@@ -1,6 +1,6 @@
 // Managing their stamps (docs/specs/035-pdf-documents/custom-stamps.md "Managing them"): a stamp renamed, moved to
-// another category or deleted, a category renamed (onto another, merged) or deleted with its stamps. Each is LiveDoc's
-// at once, no undo; a change refused or failed is said in the dialog's words and their stamps are read again, so the
+// another category or deleted, a category renamed (onto another, merged) or deleted with its stamps, each where it is
+// kept (keep-stamp.ts). Each is made at once, no undo; a change refused or failed is said in the dialog's words and their stamps are read again, so the
 // list shows what LiveDoc holds.
 import {
   PDF_CUSTOM_STAMP_CATEGORY_MAX_CHARS,
@@ -9,14 +9,19 @@ import {
 } from '@livedoc/pdf-documents';
 import { ApiError } from '@/lib/api/core';
 import {
-  apiDeleteCustomStamp,
   apiDeleteCustomStampCategory,
   apiRenameCustomStampCategory,
-  apiUpdateCustomStamp,
 } from '@/lib/api/custom-stamps';
 import { debugLog } from '@/lib/debug-log';
+import { offlineStamps } from '@/lib/offline/offline-stamps';
 import { track } from '@/lib/telemetry';
-import { changedCustomStamp, reloadCustomStamps, replaceCustomStamps } from './custom-stamps';
+import {
+  changedCustomStamp,
+  customStampsOf,
+  reloadCustomStamps,
+  replaceCustomStamps,
+} from './custom-stamps';
+import { changeStamp, forgetCategoryHere, forgetStamp, renameCategoryHere } from './keep-stamp';
 
 /** What the dialog says of a change that did not happen. */
 export const MANAGE_STAMPS_COPY = {
@@ -58,7 +63,7 @@ export function renameCustomStamp(
   const name = labelOf(text, PDF_CUSTOM_STAMP_NAME_MAX_CHARS);
   if (!name || name === stamp.name) return Promise.resolve({ ok: true });
   return changed(ownerId, 'name', async () => {
-    changedCustomStamp(ownerId, stamp.id, await apiUpdateCustomStamp(ownerId, stamp.id, { name }));
+    changedCustomStamp(ownerId, stamp.id, await changeStamp(ownerId, stamp.id, { name }));
     debugLog('[pdf] custom-stamp-changed what=name');
     track('Pdf', 'Changed', 'CustomStamp.Renamed');
   });
@@ -73,11 +78,7 @@ export function moveCustomStamp(
   const category = labelOf(text, PDF_CUSTOM_STAMP_CATEGORY_MAX_CHARS);
   if (!category || category === stamp.category) return Promise.resolve({ ok: true });
   return changed(ownerId, 'category', async () => {
-    changedCustomStamp(
-      ownerId,
-      stamp.id,
-      await apiUpdateCustomStamp(ownerId, stamp.id, { category }),
-    );
+    changedCustomStamp(ownerId, stamp.id, await changeStamp(ownerId, stamp.id, { category }));
     debugLog('[pdf] custom-stamp-changed what=category');
     track('Pdf', 'Changed', 'CustomStamp.Moved');
   });
@@ -89,11 +90,23 @@ export function deleteCustomStamp(
   stamp: CustomStampRecord,
 ): Promise<StampChanged> {
   return changed(ownerId, 'stamp', async () => {
-    await apiDeleteCustomStamp(ownerId, stamp.id);
+    await forgetStamp(ownerId, stamp.id);
     changedCustomStamp(ownerId, stamp.id, null);
     debugLog('[pdf] custom-stamp-deleted what=stamp count=1');
     track('Pdf', 'Deleted', 'CustomStamp.Stamp');
   });
+}
+
+// A category changed on LiveDoc where it keeps a stamp in it; one of this browser alone is not named to it. Answers the
+// stamps LiveDoc keeps after.
+async function changedOnLiveDoc(
+  ownerId: string,
+  category: string,
+  change: () => Promise<readonly CustomStampRecord[]>,
+): Promise<readonly CustomStampRecord[]> {
+  const here = new Set(offlineStamps().map((stamp) => stamp.id));
+  const sent = customStampsOf(ownerId).stamps.filter((stamp) => !here.has(stamp.id));
+  return sent.some((stamp) => !stamp.signing && stamp.category === category) ? change() : sent;
 }
 
 /** A category renamed for every stamp in it; renamed onto another of theirs, the two are one. */
@@ -105,7 +118,11 @@ export function renameCustomStampCategory(
   const to = labelOf(text, PDF_CUSTOM_STAMP_CATEGORY_MAX_CHARS);
   if (!to || to === category) return Promise.resolve({ ok: true });
   return changed(ownerId, 'category-name', async () => {
-    replaceCustomStamps(ownerId, await apiRenameCustomStampCategory(ownerId, category, to));
+    const sent = await changedOnLiveDoc(ownerId, category, () =>
+      apiRenameCustomStampCategory(ownerId, category, to),
+    );
+    renameCategoryHere(category, to);
+    replaceCustomStamps(ownerId, sent);
     debugLog('[pdf] custom-stamp-changed what=category-name');
     track('Pdf', 'Changed', 'CustomStamp.CategoryRenamed');
   });
@@ -118,7 +135,11 @@ export function deleteCustomStampCategory(
   count: number,
 ): Promise<StampChanged> {
   return changed(ownerId, 'category-stamps', async () => {
-    replaceCustomStamps(ownerId, await apiDeleteCustomStampCategory(ownerId, category));
+    const sent = await changedOnLiveDoc(ownerId, category, () =>
+      apiDeleteCustomStampCategory(ownerId, category),
+    );
+    await forgetCategoryHere(category);
+    replaceCustomStamps(ownerId, sent);
     debugLog(`[pdf] custom-stamp-deleted what=category count=${count}`);
     track('Pdf', 'Deleted', 'CustomStamp.Category');
   });

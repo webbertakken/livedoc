@@ -1,6 +1,6 @@
 // File › Open (docs/specs/029-sheets/spreadsheet.md "Making a spreadsheet"): a file from the computer becomes a new
 // spreadsheet through the flow the agents' `livedoc spreadsheet import` shares (`importSpreadsheetFile`,
-// files-and-print.md "Import", D274); here are the browser's requests, its words for a refusal, and the import report
+// files-and-print.md "Import", D274); here are the browser's requests or its own store, its words for a refusal, and the import report
 // handed to the spreadsheet it made.
 import { NOBODY, type WorkbookFormat } from '@livedoc/sheets';
 import {
@@ -14,12 +14,14 @@ import {
   type SpreadsheetFilePort,
   type TextImport,
 } from '@livedoc/sheets/files';
-import { apiCreateDocument, apiDeleteDocument } from '@/lib/api-client';
+import { apiDeleteDocument } from '@/lib/api-client';
 import { writeSheet, type SheetsScope } from '@/lib/api/sheets';
 import { sendKept } from '@/lib/api/workbook-kept';
 import { postSheetThreadsFromFile } from '@/lib/api/sheet-threads';
 import { debugLog } from '@/lib/debug-log';
 import { keepImportReport } from '@/lib/office/import-report-handoff';
+import { makeDocument } from '@/lib/new-document/make-document';
+import { isOfflineLocation, type SaveLocationId } from '@/lib/save-locations';
 import { newSheetTab, workbookMadeHere } from './spreadsheet-document';
 import { spreadsheetPictureStore } from './spreadsheet-picture-store';
 import { UNTITLED_SPREADSHEET } from './spreadsheet-name';
@@ -66,8 +68,15 @@ export function openingNotice(name: string, share: number): string {
 /** How far a file is sent, from 0 to 1 (files-and-print.md "A file sent in parts"). */
 export type OpenProgress = (share: number) => void;
 
-// The browser's requests for the shared flow: the parts stored unchecked, as an import's are.
-function browserPort(ownerId: string, place: { folderId?: string }): SpreadsheetFilePort {
+// Where the shared flow stores the spreadsheet: on LiveDoc, or in this browser, the parts stored unchecked, as an
+// import's are. One in This Browser holds no pictures and no comments (offline-mode.md "What is made from a
+// document"), so neither has anywhere to go.
+function browserPort(
+  ownerId: string,
+  where: SaveLocationId,
+  place: { folderId?: string },
+): SpreadsheetFilePort {
+  const sent = !isOfflineLocation(where);
   const scopeOf = (documentId: string): SheetsScope => ({
     ownerId,
     documentId,
@@ -78,40 +87,54 @@ function browserPort(ownerId: string, place: { folderId?: string }): Spreadsheet
   return {
     create: async ({ documentId, name, record, sheets }) => {
       scope = scopeOf(documentId);
-      await apiCreateDocument(ownerId, {
-        id: documentId,
-        name,
-        tabs: sheets.map((sheet) => newSheetTab(sheet.tabId, sheet.title)),
-        sheets: sheets.map(({ id, tabId, title, layout, cells }) => ({
-          id,
-          tabId,
-          title,
-          layout,
-          cells,
-        })),
-        workbook: record,
-        // Plan's starts file it beside the Plan document (plan-links.md "Starts and tours").
-        ...(place.folderId !== undefined ? { folderId: place.folderId } : {}),
-      });
+      await makeDocument(
+        ownerId,
+        {
+          id: documentId,
+          name,
+          tabs: sheets.map((sheet) => newSheetTab(sheet.tabId, sheet.title)),
+          sheets: sheets.map(({ id, tabId, title, layout, cells }) => ({
+            id,
+            tabId,
+            title,
+            layout,
+            cells,
+          })),
+          workbook: record,
+          // Plan's starts file it beside the Plan document (plan-links.md "Starts and tours").
+          ...(place.folderId !== undefined ? { folderId: place.folderId } : {}),
+        },
+        where,
+      );
     },
     write: async (sheetId, write) => {
       await writeSheet(scope!, sheetId, { write, unchecked: true }, NOBODY);
     },
-    keep: (kept) => sendKept(scope!, kept),
+    keep: async (kept) =>
+      sent
+        ? sendKept(scope!, kept)
+        : (await import('@/lib/offline/offline-sheets')).offlineKeepContent(
+            scope!.documentId,
+            kept,
+          ),
     // An opened file's comment threads, in parts (standard-mapping.md "Comments in the file").
-    threads: async (sheetId, threads) => {
-      for (const batch of threadBatches(threads))
-        await postSheetThreadsFromFile(scope!, sheetId, batch);
-    },
+    threads: sent
+      ? async (sheetId, threads) => {
+          for (const batch of threadBatches(threads))
+            await postSheetThreadsFromFile(scope!, sheetId, batch);
+        }
+      : null,
     bin: (documentId) => apiDeleteDocument(ownerId, documentId),
     // Into the opener's gallery through the import image pipeline, loaded with the first picture (D628).
-    storePicture: spreadsheetPictureStore(async () =>
-      (await import('@/lib/import-images/browser')).createBrowserImportImageSession({
-        ownerId,
-        documentId: null,
-        offline: false,
-      }),
-    ),
+    storePicture: sent
+      ? spreadsheetPictureStore(async () =>
+          (await import('@/lib/import-images/browser')).createBrowserImportImageSession({
+            ownerId,
+            documentId: null,
+            offline: false,
+          }),
+        )
+      : null,
     log: debugLog,
   };
 }
@@ -119,6 +142,8 @@ function browserPort(ownerId: string, place: { folderId?: string }): Spreadsheet
 export async function openSpreadsheetFile(
   ownerId: string,
   file: File,
+  // Where the new spreadsheet is stored (docs/specs/006-document/offline-mode.md "What is made from a document").
+  where: SaveLocationId,
   onProgress: OpenProgress = () => {},
   // Where Plan's starts file it, and File › Import's text options (D590).
   opts: { folderId?: string; text?: TextImport } = {},
@@ -138,7 +163,7 @@ export async function openSpreadsheetFile(
     },
     // Its locale reads the formats a file leaves to the reader's (Excel's short date).
     workbookMadeHere(),
-    browserPort(ownerId, opts),
+    browserPort(ownerId, where, opts),
     onProgress,
   );
   if (!opened.ok) return { ok: false, message: fileOpenRefusalWords(opened.rejection) };

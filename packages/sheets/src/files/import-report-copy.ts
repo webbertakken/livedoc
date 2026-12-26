@@ -204,6 +204,12 @@ export function importReportLine(loss: ReportedLoss): string {
       );
     case 'workbook_left':
       return `The file’s ${listed(loss.names, count)} stay behind, as its sheets join this spreadsheet`;
+    case 'pictures_left':
+      return named(
+        `${counted(count, 'picture is', 'pictures are')} left out, as a spreadsheet in This Browser holds none`,
+        // Its names are the sheets, not the pictures it counts.
+        { ...loss, count: loss.names.length },
+      );
     case 'threads_left':
       return named(
         `${counted(count, 'comment is', 'comments are')} left out, as a spreadsheet in This Browser holds none`,

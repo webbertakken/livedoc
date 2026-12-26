@@ -53,8 +53,9 @@ throws. Only the parse stage has to be pure.
      by the server: "This board is too big for one document") and the rest still
      do; an open document is left as it
      was. It needs no open document: from the editor, an Offline Mode document
-     makes Offline Mode documents too, as a copy does; from the Explorer, the
-     caller says which. A source may also bring its document as **ready tabs**
+     makes Offline Mode documents too, as a copy does; from the Explorer, a
+     guest's stay in this browser and anyone else's go to LiveDoc ([What is made from a
+     document](../006-document/offline-mode.md#what-is-made-from-a-document)). A source may also bring its document as **ready tabs**
      ([draw.io](drawio-import.md): one diagram tab per page): a tab over the cap
      is left out and named ("Page 'Network' is too large to store") while the
      document's other tabs land, and a document left with no tab fails as above.

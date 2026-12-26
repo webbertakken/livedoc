@@ -1,17 +1,15 @@
-// Making a custom stamp (docs/specs/035-pdf-documents/custom-stamps.md "Making one", "Errors"): its kept picture sent
-// for its owner, asked first so bytes already held go nowhere, then the stamp made, kept in this browser, and joined
-// to their stamps. A refusal is said in the spec's words; nothing is made by half: a picture sent for a stamp that
+// Making a custom stamp (docs/specs/035-pdf-documents/custom-stamps.md "Making one", "Errors"): its picture and the
+// stamp kept in this browser or sent for its owner (keep-stamp.ts), then joined to their stamps. A refusal is said in the spec's words; nothing is made by half: a picture sent for a stamp that
 // was refused is the owner's until the retention sweep, as any upload no row names.
 import { blobKeyOf } from '@livedoc/document';
 import { PDF_CUSTOM_STAMPS_MAX, type CustomStampRecord } from '@livedoc/pdf-documents';
 import { ApiError } from '@/lib/api/core';
-import { apiCreateCustomStamp } from '@/lib/api/custom-stamps';
-import { sendBlob } from '@/lib/blob-store/send-blob';
 import { debugLog } from '@/lib/debug-log';
-import { thisBrowserBlobs } from '@/lib/offline/offline-blobs';
+import type { SaveLocationId } from '@/lib/save-locations';
 import { track } from '@/lib/telemetry';
 import type { KeptPicture, PictureRefusal } from './custom-stamp-picture';
 import { rememberCustomStamp } from './custom-stamps';
+import { keepStamp } from './keep-stamp';
 
 /** What a person sees when a stamp is not made, by why (custom-stamps.md "Errors"). */
 export const CUSTOM_STAMP_COPY = {
@@ -47,28 +45,26 @@ function failureOf(error: unknown): keyof typeof CUSTOM_STAMP_COPY {
   return 'failed';
 }
 
-/** Sends its picture and makes it for `ownerId`; `id` minted by the caller, so a create sent again is the same. */
+/** Makes it for `ownerId`, kept `where` it is told; `id` minted by the caller, so a create sent again is the same. */
 export async function makeCustomStamp(
   ownerId: string,
   form: CustomStampForm,
+  // Where it is kept (custom-stamps.md "Where they are kept").
+  where: SaveLocationId,
   id = `custom-${crypto.randomUUID()}`,
 ): Promise<CustomStampMade> {
   const { picture } = form;
   try {
     const key = await blobKeyOf(picture.bytes);
-    await sendBlob(ownerId, key, picture.bytes);
-    const stamp = await apiCreateCustomStamp(ownerId, {
+    const input = {
       id,
       name: form.name,
       category: form.category,
       picture: { key, type: picture.type, width: picture.width, height: picture.height },
       natural: picture.natural,
       ...(form.dynamic ? { dynamic: true as const } : {}),
-    });
-    // Kept here, so placing it reads nothing back; a blocked keep only reads it back.
-    await thisBrowserBlobs()
-      .keepRead(key, picture.bytes)
-      .catch((error: unknown) => debugLog('[pdf] custom-stamp-keep-skipped', String(error)));
+    };
+    const stamp = await keepStamp(ownerId, input, picture.bytes, where);
     rememberCustomStamp(ownerId, stamp);
     debugLog(
       `[pdf] custom-stamp-made dynamic=${form.dynamic} from=${picture.source === 'pdf' ? 'pdf' : picture.source === 'svg' ? 'svg' : 'picture'} bytes=${picture.bytes.byteLength} scaled=${picture.scaled}`,

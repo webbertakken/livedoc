@@ -20,7 +20,16 @@ are the matrix's "Stamps" ([Parity matrix](parity-matrix.md#stamps)).
 
 ## Where they are kept
 
-- **In LiveDoc, owner-scoped, as [custom themes](../011-theme/custom-themes.md) are**: keyed by the request's owner,
+- **In this browser** for a guest where sign-in is offered, and for anyone keeping one from a document in This Browser
+  ([What is made from a document](../006-document/offline-mode.md#what-is-made-from-a-document)): its record in
+  `localStorage` (`livedoc:v2:kept-stamps`), its picture in this browser's blob store, never forgotten while it is kept.
+  No request carries either. It is listed, placed, renamed, moved and deleted beside the ones LiveDoc keeps, and held to
+  the same most of its kind. The dialog says where one goes before it is kept: "Kept in this browser only. It is not
+  sent to LiveDoc.", or "Kept on LiveDoc, for your other PDFs." `(default)`.
+  - **They move to the account** with the person's documents, when they choose **Move** after signing in
+    ([Moving documents](../014-identity/auth-and-guest-access.md#moving-documents-in-this-browser-after-signing-in)).
+    One the account does not take stays in this browser.
+- **In LiveDoc for anyone else, owner-scoped, as [custom themes](../011-theme/custom-themes.md) are**: keyed by the request's owner,
   the account for a person signed in, else this browser's guest id ([Auth + guest access](../014-identity/auth-and-guest-access.md)).
   A guest's stamps are this browser's; a guest who signs up takes them to the account, by the same move as their
   documents; an account's are there wherever they sign in. Deleting the account deletes them.
@@ -60,7 +69,7 @@ are the matrix's "Stamps" ([Parity matrix](parity-matrix.md#stamps)).
     white, held to `PDF_CUSTOM_STAMP_MAX_SIDE_PX` `(default)`.
 - **Its natural size**: a page's size in points; the kept picture's pixels at 96 to the inch, three
   quarters of a point each `(default)`.
-- Then its picture is sent ([Getting bytes in](../006-document/blob-store.md#getting-bytes-in)), asked first so bytes
+- Then, unless it is kept in this browser, its picture is sent ([Getting bytes in](../006-document/blob-store.md#getting-bytes-in)), asked first so bytes
   already held go nowhere, and the stamp is made: `POST /api/custom-stamps`. It becomes the stamp the Stamp control
   shows, the Stamp tool in hand `(default)`.
 

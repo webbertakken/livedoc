@@ -34,7 +34,8 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
   ([Save Locations](../006-document/save-locations.md#the-default-depends-on-who-is-creating)): LiveDoc for a
   signed-in person, for anyone on a guest-only deployment, and for a drop on a folder or a team's place; **This
   Browser** for a guest where sign-in is offered, whose file is kept in this browser and sent nowhere
-  ([Live editing and storage](live-editing-and-storage.md#this-browser)).
+  ([Live editing and storage](live-editing-and-storage.md#this-browser)). One taken inside an open document follows
+  [What is made from a document](../006-document/offline-mode.md#what-is-made-from-a-document).
   - A browser that will not keep the file says so by name and makes nothing
     ([Errors in This Browser](live-editing-and-storage.md#errors-in-this-browser)).
 - **The pages show before the upload ends**: the browser hashes the file, opens it from its local bytes, and sends it

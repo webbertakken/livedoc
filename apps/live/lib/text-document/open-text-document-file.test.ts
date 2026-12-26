@@ -27,7 +27,7 @@ const created = () =>
 describe('openTextDocumentFile', () => {
   it('opens a Word template as a Word text document, named after the file', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
-    const opened = await openTextDocumentFile('me', new File(['x'], 'Letter.dotx'));
+    const opened = await openTextDocumentFile('me', new File(['x'], 'Letter.dotx'), 'livedoc');
     expect(opened.ok).toBe(true);
     expect(created().name).toBe('Letter');
     expect(created().tabs[0]!.format).toBe('ooxml');
@@ -37,7 +37,7 @@ describe('openTextDocumentFile', () => {
 
   it('imports Markdown into a new OpenDocument text document', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
-    await openTextDocumentFile('me', new File(['# Plan'], 'notes.md'));
+    await openTextDocumentFile('me', new File(['# Plan'], 'notes.md'), 'livedoc');
     expect(created().tabs[0]!.format).toBe('odf');
     expect(created().textDocuments[0]).toMatchObject({ type: 'md', file: btoa('# Plan') });
     expect(track).toHaveBeenCalledWith('Tab', 'Imported', 'Md');
@@ -46,7 +46,7 @@ describe('openTextDocumentFile', () => {
   // files-and-print.md "Import report": the opener sees the report the room keeps, once, as the document loads.
   it('leaves word for the new document that this person opened the file', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
-    const opened = await openTextDocumentFile('me', new File(['<p>x</p>'], 'Page.html'));
+    const opened = await openTextDocumentFile('me', new File(['<p>x</p>'], 'Page.html'), 'livedoc');
     expect(opened.ok && keepImportReport).toHaveBeenCalledWith(opened.ok ? opened.documentId : '', {
       name: 'Page',
       lines: [],
@@ -55,7 +55,7 @@ describe('openTextDocumentFile', () => {
 
   it('imports a PDF with the engine it is given, named after the file', async () => {
     const terminate = vi.fn();
-    const opened = await openTextDocumentFile('me', new File(['x'], 'Scan.PDF'), () =>
+    const opened = await openTextDocumentFile('me', new File(['x'], 'Scan.PDF'), 'livedoc', () =>
       Promise.resolve({
         open: () => Promise.resolve({ ok: false, needsPassword: true }),
         terminate,
@@ -68,8 +68,10 @@ describe('openTextDocumentFile', () => {
   // docs/specs/013-workspace/explorer-file-drop.md "Where it lands": a drop on a folder makes it there.
   it('files the document in the folder it is given, and at the default place without one', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
-    await openTextDocumentFile('me', new File(['x'], 'A.odt'), undefined, { folderId: 'f1' });
-    await openTextDocumentFile('me', new File(['x'], 'B.odt'));
+    await openTextDocumentFile('me', new File(['x'], 'A.odt'), 'livedoc', undefined, {
+      folderId: 'f1',
+    });
+    await openTextDocumentFile('me', new File(['x'], 'B.odt'), 'livedoc');
     const [inFolder, atDefault] = vi.mocked(apiCreateDocument).mock.calls.map(([, body]) => body);
     expect(inFolder).toMatchObject({ name: 'A', folderId: 'f1' });
     expect(atDefault).not.toHaveProperty('folderId');
@@ -79,13 +81,13 @@ describe('openTextDocumentFile', () => {
     vi.mocked(apiCreateDocument).mockRejectedValue(
       new ApiError('create document', 415, 'package_wrong_type'),
     );
-    expect(await openTextDocumentFile('me', new File(['x'], 'a.txt'))).toEqual({
+    expect(await openTextDocumentFile('me', new File(['x'], 'a.txt'), 'livedoc')).toEqual({
       ok: false,
       message: 'This file is not a text document LiveDoc can open yet.',
     });
     vi.mocked(apiCreateDocument).mockRejectedValue(new Error('offline'));
     expect(keepImportReport).not.toHaveBeenCalled();
-    expect(await openTextDocumentFile('me', new File(['x'], 'a.txt'))).toEqual({
+    expect(await openTextDocumentFile('me', new File(['x'], 'a.txt'), 'livedoc')).toEqual({
       ok: false,
       message: 'The file could not be opened. Try again.',
     });

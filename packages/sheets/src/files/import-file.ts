@@ -42,10 +42,12 @@ export type SpreadsheetFilePort = {
   write(sheetId: string, write: SheetWrite): Promise<void>;
   // The file's kept content; answers how many of its items were past the sizes a spreadsheet stores.
   keep(kept: KeptContent<StoredAt>): Promise<number>;
-  // Stores a picture the file holds in the opener's gallery: its image id, or why not (never throws).
-  storePicture: PictureStore;
-  // Stores a sheet's comment threads from the file, once its cells are there ("Comments in the file").
-  threads(sheetId: string, threads: readonly IdThread[]): Promise<void>;
+  // Stores a picture the file holds in the opener's gallery: its image id, or why not (never throws). Null for a
+  // spreadsheet kept in This Browser, which holds no pictures: they are left out, named.
+  storePicture: PictureStore | null;
+  // Stores a sheet's comment threads from the file, once its cells are there ("Comments in the file"). Null for a
+  // spreadsheet kept in This Browser, which holds no comments: they are left out, named.
+  threads: ((sheetId: string, threads: readonly IdThread[]) => Promise<void>) | null;
   // Moves a half-made spreadsheet to the Bin.
   bin(documentId: string): Promise<void>;
   log(event: string, data: Record<string, unknown>): void;
@@ -166,8 +168,11 @@ export async function importSpreadsheetFile(
       onProgress(sent / parts.totalUnits);
     }
     // Its comment threads, once every cell they sit on is there (standard-mapping.md "Comments in the file").
-    for (const sheet of read.made.sheets)
-      if (sheet.threads?.length) await port.threads(sheet.id, sheet.threads);
+    for (const sheet of read.made.sheets) {
+      if (!sheet.threads?.length) continue;
+      if (port.threads) await port.threads(sheet.id, sheet.threads);
+      else losses.push({ k: 'threads_left', sheet: sheet.title, count: sheet.threads.length });
+    }
     // Then what the file holds that the model does not (standard-mapping.md "Unknown content"); a refusal bins it too.
     const left = read.made.kept ? await port.keep(read.made.kept) : 0;
     if (left > 0) losses.push({ k: 'kept_too_large', count: left });

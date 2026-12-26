@@ -48,10 +48,10 @@ describe('importPdfFile', () => {
   // docs/specs/013-workspace/explorer-file-drop.md "Where it lands": a drop on a folder makes it there.
   it('files the document in the folder it is given, and at the default place without one', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
-    await importPdfFile('me', pdf, 'A', () => Promise.resolve(engine(OPENED).fake), {
+    await importPdfFile('me', pdf, 'A', 'livedoc', () => Promise.resolve(engine(OPENED).fake), {
       folderId: 'f1',
     });
-    await importPdfFile('me', pdf, 'B', () => Promise.resolve(engine(OPENED).fake));
+    await importPdfFile('me', pdf, 'B', 'livedoc', () => Promise.resolve(engine(OPENED).fake));
     const [inFolder, atDefault] = vi.mocked(apiCreateDocument).mock.calls.map(([, body]) => body);
     expect(inFolder).toMatchObject({ name: 'A', folderId: 'f1' });
     expect(atDefault).not.toHaveProperty('folderId');
@@ -60,7 +60,7 @@ describe('importPdfFile', () => {
   it('creates an OpenDocument text document holding the pages and their report', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
     const { fake, terminate } = engine(OPENED);
-    const opened = await importPdfFile('me', pdf, 'Brief', () => Promise.resolve(fake));
+    const opened = await importPdfFile('me', pdf, 'Brief', 'livedoc', () => Promise.resolve(fake));
     expect(opened.ok).toBe(true);
     const body = vi.mocked(apiCreateDocument).mock.calls[0]![1] as {
       name: string;
@@ -80,13 +80,17 @@ describe('importPdfFile', () => {
 
   it('refuses a password-protected PDF and one the engine refuses, in their words', async () => {
     const locked = engine({ ok: false, needsPassword: true });
-    expect(await importPdfFile('me', pdf, 'Brief', () => Promise.resolve(locked.fake))).toEqual({
+    expect(
+      await importPdfFile('me', pdf, 'Brief', 'livedoc', () => Promise.resolve(locked.fake)),
+    ).toEqual({
       ok: false,
       message: PDF_PASSWORD_REFUSAL,
     });
     expect(locked.terminate).toHaveBeenCalled();
     const damaged = engine({ ok: false, refusal: 'pdf_damaged' });
-    expect(await importPdfFile('me', pdf, 'Brief', () => Promise.resolve(damaged.fake))).toEqual({
+    expect(
+      await importPdfFile('me', pdf, 'Brief', 'livedoc', () => Promise.resolve(damaged.fake)),
+    ).toEqual({
       ok: false,
       message: "This PDF is damaged and can't be opened.",
     });
@@ -95,7 +99,9 @@ describe('importPdfFile', () => {
 
   it('refuses a PDF past the character limit', async () => {
     const long = engine(OPENED, text('x'.repeat(1_020_001)));
-    expect(await importPdfFile('me', pdf, 'Brief', () => Promise.resolve(long.fake))).toEqual({
+    expect(
+      await importPdfFile('me', pdf, 'Brief', 'livedoc', () => Promise.resolve(long.fake)),
+    ).toEqual({
       ok: false,
       message: PDF_TOO_LONG,
     });
@@ -104,13 +110,17 @@ describe('importPdfFile', () => {
   it('says it could not open the file when anything throws, the engine ended all the same', async () => {
     vi.mocked(apiCreateDocument).mockRejectedValue(new Error('offline'));
     const { fake, terminate } = engine(OPENED);
-    expect(await importPdfFile('me', pdf, 'Brief', () => Promise.resolve(fake))).toEqual({
-      ok: false,
-      message: 'The file could not be opened. Try again.',
-    });
+    expect(await importPdfFile('me', pdf, 'Brief', 'livedoc', () => Promise.resolve(fake))).toEqual(
+      {
+        ok: false,
+        message: 'The file could not be opened. Try again.',
+      },
+    );
     expect(terminate).toHaveBeenCalled();
     expect(
-      await importPdfFile('me', pdf, 'Brief', () => Promise.reject(new Error('no worker'))),
+      await importPdfFile('me', pdf, 'Brief', 'livedoc', () =>
+        Promise.reject(new Error('no worker')),
+      ),
     ).toMatchObject({ ok: false });
   });
 
@@ -119,9 +129,11 @@ describe('importPdfFile', () => {
       new ApiError('create document', 413, 'payload_too_large'),
     );
     const { fake } = engine(OPENED);
-    expect(await importPdfFile('me', pdf, 'Brief', () => Promise.resolve(fake))).toEqual({
-      ok: false,
-      message: PDF_TOO_HEAVY,
-    });
+    expect(await importPdfFile('me', pdf, 'Brief', 'livedoc', () => Promise.resolve(fake))).toEqual(
+      {
+        ok: false,
+        message: PDF_TOO_HEAVY,
+      },
+    );
   });
 });

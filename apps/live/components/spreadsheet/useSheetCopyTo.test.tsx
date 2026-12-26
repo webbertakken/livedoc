@@ -43,7 +43,7 @@ describe('useSheetCopyTo', () => {
 
   it('copies, then offers to open where it went', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    vi.mocked(copySheetTo).mockImplementation(async (_o, _s, _t, progress) => {
+    vi.mocked(copySheetTo).mockImplementation(async (_o, _s, _t, _where, progress) => {
       progress(1);
       return { ok: true, documentId: 'new 1', name: 'Plans' };
     });
@@ -52,10 +52,12 @@ describe('useSheetCopyTo', () => {
     act(() => hook.result.current!.copy('t1', { kind: 'new' }));
     await settle();
     expect(b.notify).toHaveBeenCalledWith('Copying Costs…');
-    expect(vi.mocked(copySheetTo).mock.calls[0]!.slice(0, 3)).toEqual([
+    expect(vi.mocked(copySheetTo).mock.calls[0]!.slice(0, 4)).toEqual([
       'o',
       { sheet: { id: 'sheett1', title: 'Costs' }, ctx: { own: 'ctx' }, record },
       { kind: 'new' },
+      // Beside the spreadsheet copied from, which is on LiveDoc.
+      'livedoc',
     ]);
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({

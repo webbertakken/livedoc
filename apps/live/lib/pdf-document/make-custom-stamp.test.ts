@@ -66,6 +66,7 @@ describe('makeCustomStamp', () => {
     const made = await makeCustomStamp(
       'ada',
       { picture, name: 'Paid', category: 'Accounts', dynamic: false },
+      'livedoc',
       ID,
     );
     expect(made).toMatchObject({ ok: true, stamp: { id: ID, name: 'Paid' } });
@@ -88,7 +89,12 @@ describe('makeCustomStamp', () => {
     api.apiCreateCustomStamp.mockImplementation(
       async (_owner: string, input: Partial<CustomStampRecord>) => record(input),
     );
-    await makeCustomStamp('ada', { picture, name: 'Paid', category: 'A', dynamic: true }, ID);
+    await makeCustomStamp(
+      'ada',
+      { picture, name: 'Paid', category: 'A', dynamic: true },
+      'livedoc',
+      ID,
+    );
     expect(api.apiCreateCustomStamp).toHaveBeenCalledWith(
       'ada',
       expect.objectContaining({ dynamic: true }),
@@ -103,7 +109,11 @@ describe('makeCustomStamp', () => {
   ])('says %s in the spec’s words, making nothing', async (code, status, problem) => {
     api.apiCreateCustomStamp.mockRejectedValue(new ApiError('create custom stamp', status, code));
     expect(
-      await makeCustomStamp('ada', { picture, name: 'Paid', category: 'C', dynamic: false }),
+      await makeCustomStamp(
+        'ada',
+        { picture, name: 'Paid', category: 'C', dynamic: false },
+        'livedoc',
+      ),
     ).toEqual({
       ok: false,
       problem,
@@ -114,7 +124,11 @@ describe('makeCustomStamp', () => {
   it('says a failed send as a stamp not made', async () => {
     sent.sendBlob.mockRejectedValue(new TypeError('offline'));
     expect(
-      await makeCustomStamp('ada', { picture, name: 'Paid', category: 'C', dynamic: false }),
+      await makeCustomStamp(
+        'ada',
+        { picture, name: 'Paid', category: 'C', dynamic: false },
+        'livedoc',
+      ),
     ).toEqual({
       ok: false,
       problem: CUSTOM_STAMP_COPY.failed,
@@ -164,7 +178,7 @@ describe('their stamps', () => {
     kept.readKept.mockResolvedValueOnce(null);
     api.apiReadCustomStampPicture.mockResolvedValue(bytes);
     expect(await customStampPicture('ada', record())).toBe(bytes);
-    expect(api.apiReadCustomStampPicture).toHaveBeenCalledWith('ada', ID);
+    expect(api.apiReadCustomStampPicture).toHaveBeenCalledWith('ada', 'livedoc', ID);
     expect(kept.keepRead).toHaveBeenCalledWith(record().picture.key, bytes);
   });
 });
