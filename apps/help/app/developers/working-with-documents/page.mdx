@@ -208,7 +208,7 @@ curl -X PUT https://docs.nu/api/documents/$DOC/folder \
 
 ## Delete and restore
 
-`DELETE /documents/$DOC` moves the document to the [Trash](/help/account-and-data/trash/), where it waits for 30 days, and answers `204`. While it is there, reading or changing it answers `410 document_trashed`. Add `?permanent=true` to delete it for good straight away.
+`DELETE /documents/$DOC` moves the document to the [Trash](/help/account-and-data/trash/), where it waits for 30 days, and answers `204`. While it is there, reading or changing it answers `410 document_trashed`. Add `?permanent=true` to delete it for good straight away, with a token you made in Settings: one that you approved in the browser, for an AI tool or the CLI, is refused with `403 connection_cannot_delete`.
 
 ```bash
 curl -X DELETE https://docs.nu/api/documents/$DOC \

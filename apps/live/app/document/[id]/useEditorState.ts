@@ -163,7 +163,11 @@ import { useAutosave } from './useAutosave';
 import { useAttachPendingEditor, usePendingCreate } from './usePendingCreate';
 import { useDocumentTrashed } from './useDocumentTrashed';
 import { useDriveFollow } from './useDriveFollow';
-import { createRemoteOpJournal, type RemoteOpJournal } from './save-baseline';
+import {
+  createRemoteOpJournal,
+  foldRemoteOpIntoBaseline,
+  type RemoteOpJournal,
+} from './save-baseline';
 import { useIdeaPosts } from '@/hooks/collab/useIdeaPosts';
 import { useElementDeltas } from '@/hooks/collab/useElementDeltas';
 import { usePerTabLoad } from './usePerTabLoad';
@@ -594,6 +598,13 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tickTabs,
     roomRef,
     onRefused: (message) => toast.error(message),
+    onTaken: (op) => {
+      foldRemoteOpIntoBaseline(
+        { tabs: lastSavedTabsRef, name: lastSavedNameRef, journal: remoteOpJournalRef },
+        op,
+      );
+      countAppliedOp();
+    },
   });
   // The mention notify (useCommentMentions, below): declared first because the
   // comments hook takes it before the teams it depends on exist.
@@ -1336,6 +1347,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readFollowing: () => followingRef.current,
     receivePoll: livePoll.receivePoll,
     receivePollAnswer: livePoll.receiveAnswer,
+    receiveOwnAnswerName: livePoll.receiveOwnAnswerName,
     receivePollEnd: livePoll.receivePollEnd,
     receiveQa: qaBoard.receiveQa,
     receiveDocumentTrashed: () => documentTrashed.setDocumentTrashed(true),
@@ -1552,7 +1564,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readSelection,
     setSelectedId,
     setMultiSelectedIds,
-    isReadOnly,
+    // A link to one tab receives no deck, so nothing is added to one from there.
+    isReadOnly: isStructureReadOnly,
+    asAudience: viewPreview,
     saveDeck: (serialised) => {
       if (!hydrated || !documentId) return;
       setDocumentPresentation(serialised);
@@ -1758,7 +1772,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // Server capabilities (docs/specs/007-editor/ai-assistance.md). Fetched once at mount; determines
   // whether the AI panel option is shown in Settings and rendered.
   const capabilities = useCapabilities(sharePasswordGate === null);
-  const { emailEnabled } = capabilities;
+  const { aiProviders, emailEnabled } = capabilities;
   // A workbench offers no AI: the person's agent sits beside it.
   const aiCapable = capabilities.aiEnabled && !workbenchMode;
 
@@ -2154,6 +2168,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tabs,
     commitTabs,
     ownerId: selfParticipant.id,
+    documentId,
     place: spreadsheetPlace,
     toast: (message) => toast.error(message),
     openTab: setActiveId,
@@ -2871,6 +2886,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // Who is in which tab, by participant id: a text document keeps a drawing someone is in (objects.md "Deleting").
     remoteTabFocus,
     aiCapable,
+    aiProviders,
     anyWelcomeOpen,
     applyImageToElement,
     autoAlignTab,

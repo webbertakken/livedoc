@@ -161,6 +161,7 @@ function show(
       chrome={chrome}
       present={present}
       sequence={async () => true}
+      offer={async () => 'taken'}
       home={home}
     />,
   );

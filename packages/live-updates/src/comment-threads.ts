@@ -4,7 +4,7 @@
 // first comment's id and its comments by id, each a Y.Map, so that two people replying, editing and reacting at once
 // all keep what they did. One shape for every live kind, read and written here alone.
 import * as Y from 'yjs';
-import type { OfficeComment } from '@livedoc/document';
+import { isDateTime, type OfficeComment, type OfficeCommentAuthor } from '@livedoc/document';
 
 /** The longest comment, as LiveDoc's comments (api-schema's COMMENT_TEXT_MAX). */
 export const COMMENT_TEXT_MAX = 2000;
@@ -31,11 +31,12 @@ export type CommentThreadsRoot = Y.Map<LiveThread>;
 const reactionEntry = (emoji: string, key: string) => `${emoji}\n${key}`;
 
 const stringOf = (value: unknown): string => (typeof value === 'string' ? value : '');
-const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
+const timeOf = (value: unknown): number => (isDateTime(value) ? value : 0);
 
-const commentsOf = (thread: LiveThread): Y.Map<Y.Map<unknown>> | undefined => {
-  const comments = thread.get('comments');
-  return comments instanceof Y.Map ? (comments as Y.Map<Y.Map<unknown>>) : undefined;
+/** A thread's comments by id, or undefined where what stands there is no thread. */
+const commentsOf = (thread: unknown): Y.Map<unknown> | undefined => {
+  const comments = thread instanceof Y.Map ? (thread.get('comments') as unknown) : undefined;
+  return comments instanceof Y.Map ? (comments as Y.Map<unknown>) : undefined;
 };
 
 // Two comments never share an id, nor two threads: the order is total without a tie.
@@ -82,6 +83,23 @@ function readReactions(map: Y.Map<unknown>): OfficeComment['reactions'] {
   return Object.keys(out).length ? out : undefined;
 }
 
+/** Who wrote a comment, in words alone: what stands there comes from other people's browsers. */
+function readAuthor(value: unknown): OfficeCommentAuthor {
+  if (typeof value !== 'object' || value === null) return { name: '', colour: '' };
+  const { key, name, initials, colour, fromFile, fromComparison } = value as Record<
+    string,
+    unknown
+  >;
+  return {
+    ...(typeof key === 'string' ? { key } : {}),
+    name: stringOf(name),
+    ...(typeof initials === 'string' ? { initials } : {}),
+    colour: stringOf(colour),
+    ...(fromFile === true ? { fromFile } : {}),
+    ...(fromComparison === true ? { fromComparison } : {}),
+  };
+}
+
 function readComment(id: string, map: Y.Map<unknown>): OfficeComment {
   const edited = map.get('edited');
   const mentions = map.get('mentions');
@@ -90,9 +108,9 @@ function readComment(id: string, map: Y.Map<unknown>): OfficeComment {
   return {
     id,
     text: stringOf(map.get('text')),
-    at: numberOf(map.get('at')),
-    ...(typeof edited === 'number' ? { edited } : {}),
-    author: (map.get('author') ?? { name: '', colour: '' }) as OfficeComment['author'],
+    at: timeOf(map.get('at')),
+    ...(isDateTime(edited) ? { edited } : {}),
+    author: readAuthor(map.get('author')),
     ...(Array.isArray(mentions) ? { mentions } : {}),
     ...(assignee !== undefined ? { assignee } : {}),
     ...(reactions ? { reactions } : {}),
@@ -105,8 +123,8 @@ function commentAt(
   threadId: string,
   commentId: string,
 ): Y.Map<unknown> | undefined {
-  const thread = root.get(threadId);
-  return thread ? commentsOf(thread)?.get(commentId) : undefined;
+  const comment = commentsOf(root.get(threadId))?.get(commentId);
+  return comment instanceof Y.Map ? (comment as Y.Map<unknown>) : undefined;
 }
 
 /** Runs `act` as one transaction of the root's document with `origin`, or alone where the root is in none. */
@@ -116,16 +134,15 @@ const transact = (root: CommentThreadsRoot, act: () => void, origin: unknown): v
 };
 
 export const CommentThreads = {
-  /** A thread's body, or null where it holds no comment. */
+  /** A thread's body, or null where it holds no comment; what stands among them and is none is passed over. */
   body: (thread: LiveThread): CommentThreadBody | null => {
-    const comments = commentsOf(thread);
-    if (!comments || comments.size === 0) return null;
+    const comments = [...(commentsOf(thread)?.entries() ?? [])].flatMap(([id, comment]) =>
+      comment instanceof Y.Map ? [readComment(id, comment)] : [],
+    );
+    if (comments.length === 0) return null;
     return {
       resolved: thread.get('resolved') === true,
-      comments: firstThen(
-        stringOf(thread.get('first')),
-        [...comments.entries()].map(([cid, c]) => readComment(cid, c)).sort(byTimeThenId),
-      ),
+      comments: firstThen(stringOf(thread.get('first')), comments.sort(byTimeThenId)),
     };
   },
 

@@ -8,11 +8,13 @@
 // second half stops anyone grafting in a tab they cannot read. `from` may sit in its Trash: a trashed document still
 // holds its tabs.
 
+import { withPicksSealed } from '@livedoc/document';
 import { getDocumentMeta, getTab, getTrashedDocumentMeta } from '../db';
 import { isSpreadsheet } from '../db/workbook';
 import { documentRoom } from '../document-room/document-client';
 import { queueShareBody, sharesTabWith, takeSharedTab } from '../document-room/tab-shares';
 import { badRequest, conflict, forbidden, json, notFound } from '../responses';
+import type { TabDTO } from '../types';
 import {
   missingDocument,
   ownsDocument,
@@ -53,7 +55,7 @@ export async function handleTabLink(ctx: DocumentRouteContext): Promise<Response
   if (held && (await sharesTabWith(env, tabId, from))) {
     // A repeat: the join is recorded again (it changes nothing when it landed), which heals one that did not.
     await recordJoin(ctx, id, tabId, from, held.updatedAt ?? 0);
-    return json({ tab: held });
+    return json({ tab: asRead(held) });
   }
   const copy = await documentRoom(env, from).sharedTabCopy(tabId);
   if (!copy) return notFound();
@@ -70,8 +72,11 @@ export async function handleTabLink(ctx: DocumentRouteContext): Promise<Response
   await recordJoin(ctx, id, tabId, from, copy.updatedAt);
   console.info('[tab-link] joined', { documentId: id, tabId, from, holders: copy.members.length });
   const tab = await getTab(env, id, tabId);
-  return tab ? json({ tab }) : notFound();
+  return tab ? json({ tab: asRead(tab) }) : notFound();
 }
+
+// What was picked on an estimate card is nobody's to read before its reveal, the owner's neither.
+const asRead = (tab: TabDTO): TabDTO => ({ ...tab, elements: tab.elements.map(withPicksSealed) });
 
 function refused(documentId: string, tabId: string, from: string): Response {
   console.warn('[tab-link] refused', { documentId, tabId, from, reason: 'tab_id_taken' });

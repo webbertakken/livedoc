@@ -190,6 +190,9 @@ In order of precedence:
   a one-line notice. The file keeps each profile's account, role and expiry either way.
 - `auth status` prints the host, account, token name, its role and expiry, never the secret, and warns inside
   14 days of expiry. `auth logout` revokes the token and forgets it.
+- A browser or device sign-in is a connection like any other, so it never deletes a document for good
+  ([What a connection may delete](public-api-and-tokens.md#what-a-connection-may-delete)). Refused, the CLI names the
+  two ways: LiveDoc itself, or a token made in Settings, stored with `auth login --with-token`.
 - A host without sign-in has no tokens, so the CLI cannot act there and says so in one line, as the MCP is absent
   there ([Public API and API tokens](public-api-and-tokens.md) §3.7). The CLI never acts as a guest.
 - A stored credential the api refuses mid-command (a newer `auth login` revoked it while a long command such as
@@ -424,10 +427,11 @@ The code cites each by its id.
 - **CLI54** How large the package may grow: 12 MiB unpacked, its bundle 8 MiB (the PDF writer `notebook send` needs
   took it past 8; the bake a repository sync makes of a PDF document, and its shaper `harfbuzz.wasm`, to 10.6). The
   CLI never signs, so the certificate libraries under the writer's signing (pkijs, asn1js) are a stub in its bundle,
-  never bundled. The reader (`@embedpdf/pdfium`), which a sync's bake of an edited text box needs, is the package's
+  never bundled. Nor does it redact a PDF or remove hidden information, a person's acts
+  ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md)): their code is a stub too. The reader (`@embedpdf/pdfium`), which a sync's bake of an edited text box needs, is the package's
   one npm dependency, pinned to the version the editor and the room run, and never bundled: its 4.6 MB binary stays
   outside the 12 MiB. The bundle loads the reader only when a bake starts it, so every other command runs without it
-  installed. All three are checked by the build test; the bundle's syntax is shortened, its lines and names
+  installed. All of these are checked by the build test; the bundle's syntax is shortened, its lines and names
   kept so a stack trace still reads (default).
 - **CLI55** How Node-only verbs sit in an isomorphic catalogue: Declared in `@livedoc/agent-verbs` with `local: true`
   and no `run`; `apps/cli` supplies the handler; a test fails on a local verb without one (default).

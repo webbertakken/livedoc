@@ -35,7 +35,10 @@ element in their place, in a handwriting font, at the size they were written.
   `selectReader`): `POST /api/ai/read-notes` where a model is configured (`aiEnabled`), falling back to the
   in-browser reader when the hosted budget is spent; the in-browser reader alone where no model is configured.
   The same gating and the same budget failover as the photo import; only the picture of the ink is sent.
-- While it reads, a toast says so ("Reading your handwriting…").
+- While it reads, a toast says so and names who reads: "Reading your handwriting with Google…"
+  ([AI assistance](../007-editor/ai-assistance.md#said-where-it-goes)); where the device reads, "Reading your
+  handwriting…".
+- The picture leaves the browser for that company from a document in This Browser too.
 
 ## The result
 

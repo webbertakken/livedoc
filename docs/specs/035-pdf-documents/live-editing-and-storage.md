@@ -432,7 +432,9 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 - **Reading it**: `GET /api/documents/:id/pdf-documents/:tabId/state` answers the whole state as one Yjs update, with
   the tab's `blob` in `X-Stored-File` and the tab's [revision](../006-document/kinds-outside-the-canvas.md#the-revision)
   as its `ETag`, read with the state; with `since` (a state vector) only what lies beyond it. `404 pdf_not_found`
-  when the tab is absent or another kind; `400 state_vector_invalid`.
+  when the tab is absent or another kind; `400 state_vector_invalid`. An Editor alone reads it whole: a Participant's
+  holds no deleted comment, a Viewer's nothing that was deleted
+  ([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
 - **Every change names the stored file it was made on**: a `pdf` op in `on`, a posted update in `X-Stored-File`.
 - **Sending**: a change goes to the room as one `pdf` op while the room is open and it fits a frame; a larger one (a
   pasted picture's reference, a catch-up after a long time offline) goes by
@@ -471,6 +473,12 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   before and after; any other is refused whole with `not_your_mark` ([Marks](marks.md#share-roles)); one that adds,
   changes or deletes a redaction mark, theirs or not, asks an Editor
   ([Redaction](redaction-and-protection.md#a-redaction-mark)).
+- **An entry is judged as the map it is**: one taken out and written again with the same values is another one, so it
+  counts as changed; a change on its way to the old one is lost with it, and values that stand in no map are read by
+  nobody.
+- **An entry is judged by its reader**: what a Participant leaves in `marks`, `fieldValues` or `recognised` reads,
+  under its own name, as a mark, a field's value or a page's words; anything else is refused whole with
+  `level_too_low`. Every reader passes over an entry that is none, so one never keeps a document from being read.
 - **`stored`**: a Participant's update may name the stored file once, where the state names none: its `blob` must
   be the tab's own and its `pages` a page count; after that, `stored` must read as it did.
 - **An update that stands on changes the room lacks** (a change sent after one that was refused, before its sender
@@ -768,7 +776,8 @@ Comments on a branch are the branch's own, as for every kind. This Browser has n
     the room serves them `(default)`.
   - **What Copy comments keeps** `(default)`: off, the copy holds no thread of LiveDoc's; on without Include
     resolved, the open threads alone. The marks always come, and the file's own comments stay as its bytes have
-    them. A thread left out is gone from the copy's bytes, never only hidden (`PdfThreads.copied`).
+    them. A thread left out, and anything deleted before, is gone from the copy's bytes, never only hidden
+    (`PdfThreads.copied`).
   - **A signed file** (the document's facts say `signed`) adds "The copy keeps the file’s signatures, and they stay
     valid." under the choices `(default)`. Counted as `Document · Duplicated · PdfDocument`.
   - **A copy of one's own document** is made by the editor: the new document's PDF tab names the same `blob`, and
@@ -830,10 +839,10 @@ A change past a limit is refused whole and named: `pdf_too_many_marks`, `pdf_too
 someone who can edit it to open it." for a Participant on a file only an Editor's rewrite can replace).
 
 The room's refusal of a frame reaches its sender alone, as `pdf-refused` with the limit passed or the refusal's
-name. The surface then drops its live changes and reads them again from the room, in place: the pages stay drawn, and
-what it shows is what everyone holds `(default)`. Nothing of the refused change stays in this browser, so it is
-never sent again; a change made in the moment before the refusal was heard goes with it, as the room would have
-refused it too. It says "This PDF has more unsaved changes than fit." `(default)` for a limit, the level's line
+name. The surface then drops the change and reads the live changes again from the room, in place: the pages stay drawn,
+and what it shows is what everyone holds `(default)`. Nothing of the refused change stays in this browser, so it is
+never sent again; what was made after it is settled on the state as it is read
+([A change the room refuses](../006-document/kinds-outside-the-canvas.md#a-change-the-room-refuses)). It says "This PDF has more unsaved changes than fit." `(default)` for a limit, the level's line
 of [Editing modes](editing-modes.md#errors), or "You can change your own marks." for `not_your_mark`
 ([Marks](marks.md#errors)), logging `[pdf] change-dropped`. Undo's steps before it end
 ([Undo](#undo)).

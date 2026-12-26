@@ -3,12 +3,14 @@
 // one document and runs it here; the tests' rooms (test-sqlite-d1.ts) run the same functions over shared tables.
 // The worker calls these only through document-client.ts.
 
+import type { AccessLevel } from '@livedoc/api-schema';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import type { ImportAnswer } from '@livedoc/sheets';
 import { answerRangeRead, type RangeReadQuery } from '../routes/sheet-range-read';
 import { nestedFrom } from '../routes/sheet-range-import';
 import type { Item } from '@livedoc/items';
 import type { ContentSummary } from '../db/content-summary';
+import { recountContent } from './content-recount';
 import { contentSummaryOf } from './content-summary';
 import { readItem } from '../db';
 import { documentPlacesImage } from '../db/image-refs';
@@ -62,7 +64,7 @@ export type DocumentRoomRpc = {
     documentId: string,
     onlyTabId: string | null,
     redactAuthorsFor: string | null,
-    viewer?: boolean,
+    copierLevel?: AccessLevel,
     review?: CopiedReviewChoice | null,
   ): Promise<DocumentCopy | null>;
   importCopy(documentId: string, copy: DocumentCopy): Promise<ContentSummary>;
@@ -99,6 +101,8 @@ export type DocumentRoomRpc = {
   receiveShares(documentId: string, from: string, messages: ShareMessage[]): Promise<ShareAnswer[]>;
   // The content summary as the room would push it now (document-storage.md "Refreshing the summaries"): reads only.
   contentSummary(documentId: string): Promise<ContentSummary>;
+  // The empty clean-up's question before it moves the document (content-recount.ts).
+  recountContent(documentId: string): Promise<ContentSummary>;
 };
 
 export function documentRpc(
@@ -115,8 +119,8 @@ export function documentRpc(
       documentPlacesImage(env, documentId, imageId, onlyTabId),
     image: (documentId, request, identity) =>
       answerDocumentImage(documentRouteContext(env, request, identity, waitUntil), documentId),
-    exportCopy: (documentId, onlyTabId, redactAuthorsFor, viewer, review) =>
-      exportDocumentCopy(env, documentId, onlyTabId, redactAuthorsFor, viewer, review),
+    exportCopy: (documentId, onlyTabId, redactAuthorsFor, copierLevel, review) =>
+      exportDocumentCopy(env, documentId, onlyTabId, redactAuthorsFor, copierLevel, review),
     importCopy: (documentId, copy) => importDocumentCopy(env, documentId, copy),
     item: (documentId, itemId) => readItem(env, documentId, itemId),
     respondToForm: (_documentId, request, identity) =>
@@ -138,5 +142,6 @@ export function documentRpc(
       recordShareJoin(env, documentId, tabId, member, seenUpdatedAt),
     receiveShares: (documentId, from, messages) => receiveShares(env, documentId, from, messages),
     contentSummary: (documentId) => contentSummaryOf(env, documentId),
+    recountContent: (documentId) => recountContent(env, documentId),
   };
 }

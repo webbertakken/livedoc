@@ -62,6 +62,24 @@ describe('a room read for the summaries’ refresh', () => {
     expect({ rows: dump(sql), kv: JSON.stringify([...kv]), alarm: alarms() }).toEqual(before);
   });
 
+  // docs/specs/013-workspace/empty-document-cleanup.md "The sweep": the room reads and writes nothing.
+  it('counts its content anew without a write, in a room of the current schema and one behind', async () => {
+    const { sql, wake, storageWrites } = await quietRoom('Hello');
+    for (const step of [
+      'UPDATE _document_schema SET version = version',
+      'UPDATE _document_schema SET version = version - 1',
+    ]) {
+      sql.exec(step);
+      const rows = dump(sql);
+      const writes = storageWrites();
+      const room = wake();
+      await settled();
+      expect(await room.recountContent('A')).toMatchObject({ tabs: 1, hasContent: true });
+      expect(storageWrites()).toBe(writes);
+      expect(dump(sql)).toBe(rows);
+    }
+  });
+
   it('takes no schema step in a room whose schema is behind', async () => {
     const { sql, wake, storageWrites } = await quietRoom();
     sql.exec('UPDATE _document_schema SET version = version - 1');

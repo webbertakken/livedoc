@@ -126,6 +126,8 @@ describe('values and functions', () => {
     ['//li = true()', true],
     ['false() = //nothing', true],
     ['//td > "3"', true],
+    ['3 > true()', true],
+    ['true() < 3', true],
   ])('%s is %j', (q, want) => {
     expect(texts(q)).toEqual(want);
   });
@@ -194,6 +196,11 @@ describe('queries refused', () => {
     expect(run(q)).toEqual({ error });
   });
 
+  it('answers with most of a page as large as a page may be', () => {
+    const large = parseMarkup('<p></p>'.repeat(130_000), 'html');
+    expect(run('count(//p)', large)).toBe(130_000);
+  });
+
   it('gives up on a query past its work', () => {
     const many = parseMarkup('<p></p>'.repeat(3000), 'html');
     expect(XPATH_WORK_MAX).toBeLessThan(3000 ** 2);
@@ -201,4 +208,12 @@ describe('queries refused', () => {
       error: 'The query is too costly for this page',
     });
   });
+
+  it.each(['//div[contains(., "x")]', '//div[. = "x"]', '//div[string-length() = 0]'])(
+    'counts the text %s reads of each box within another',
+    (q) => {
+      const nested = parseMarkup(`${'<div>'.repeat(400)}${'<b>a</b>'.repeat(8000)}`, 'html');
+      expect(run(q, nested)).toEqual({ error: 'The query is too costly for this page' });
+    },
+  );
 });

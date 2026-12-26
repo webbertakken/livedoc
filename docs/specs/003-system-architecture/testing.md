@@ -117,6 +117,9 @@ export default defineProject({ test: { environment: 'jsdom' } });
   with `applyMigration`, and compare every row. A rebuilt **parent** table
   cascades into its children on `DROP TABLE`, so this is the only test that
   can see that loss.
+- **A test database compiles each statement once.** `compiled` (`src/test-document-sql.ts`) keeps it for that database,
+  and `forgetCompiled` lets them all go after a script that may change the tables. A test that changes them with
+  `sql.exec` of its own, then reads `SELECT *` through the double, calls it too.
 - **Every test database refuses what D1 refuses.** D1 caps a compound SELECT
   at **five terms** at one level (`too many terms in compound SELECT`), where
   `node:sqlite` allows 500, and a Durable Object's SQLite holds the same limit;
@@ -186,9 +189,10 @@ the "decides who may see this" or "decides what may be deleted" set.
 ## CI
 
 CI runs parallel jobs (`.github/workflows/ci.yml`): **Checks** runs lint →
-format → typecheck; **Tests** runs **test** → **coverage thresholds**, each
-suite exactly once (a workspace with `test:coverage` runs only that), for every
-workspace but the editor; **Editor unit tests i/4** run the editor's suite
+format → typecheck; **API unit tests** runs the api's suite under coverage, holding its
+thresholds, and **Package unit tests** every other workspace's but the editor's: **test** →
+**coverage thresholds**, each suite exactly once (a workspace with `test:coverage` runs only
+that); **Tests** is green once both passed, and is the check a pull request waits for; **Editor unit tests i/4** run the editor's suite
 (`apps/live`, most of the repository's tests) under coverage, a quarter of its
 files each (`vitest run --shard=i/4`); **Build** runs the build and the deploy
 config check (`pnpm deploy:check`); **Secrets** scans the whole history with gitleaks
@@ -214,9 +218,13 @@ shards that finish inside Checks: four, since runners grew slower and three ran 
 (Webber, 2026-12-21), each about a quarter of the files under coverage, with about 30 seconds of setup.
 The E2E suite sizes its shards the same way ([End-to-end tests](e2e-smoke.md#when-it-runs)).
 
+The api's suite is not sharded: its thresholds need the coverage of the whole suite. It runs in a job of its own,
+beside the packages' suites. A job that slows down is first read for one slow file, before it is split: a single test
+once took half of the api's eleven minutes.
+
 ### Coverage report
 
-Tests and each Editor unit tests job upload their `lcov` reports to
+Tests, with the reports of both jobs it stands for, and each Editor unit tests job upload their `lcov` reports to
 [Codecov](https://app.codecov.io/gh/webbertakken/livedoc), which merges the five uploads
 of a commit into one report (`codecov.yml`). It informs; it never gates: its statuses are
 informational, and the enforced bar stays the thresholds above. The upload authenticates with
@@ -269,7 +277,9 @@ rather than minutes later on CI.
 - **The tests that reach a change** (`scripts/git-hooks/reached-tests.mjs`) are the ones `vitest related` finds for:
   - the changed files: a test runs when its imports lead to one, through other workspaces too;
   - every file that reads files or starts a program: what such a test depends on is in no import. These are the guards
-    over a site's whole source and the tests of fixtures, and they run on every push of their workspace.
+    over a site's whole source and the tests of fixtures, and they run on every push of their workspace;
+  - save the helpers most of a suite imports that read one place alone (`READS_ONLY`: the test database reads the
+    migrations), which count when something in that place changed.
 - A workspace runs its whole suite when its own `package.json` or Vitest config changed.
 - The help app's tests run too whenever a changed file sits outside `apps/` and `packages/`, since its guards (repo
   paths and spec links in docs and code) read the whole repository and `--affected` assigns a root file to no workspace.

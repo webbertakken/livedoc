@@ -9,11 +9,13 @@ import { useMemo, useRef } from 'react';
 import { makeSheetId, SheetName, type WorkbookRecord } from '@livedoc/sheets';
 import { useToast } from '@/hooks/ui/useToast';
 import { useLatest } from '@/hooks/ui/useLatest';
-import { apiCreateDocument, apiDeleteDocument } from '@/lib/api-client';
+import { apiDeleteDocument } from '@/lib/api-client';
 import type { WorkbookScope } from '@/lib/api/workbook';
 import { connectFormToSheet } from '@/lib/api/workbook-link';
 import { openBlankTab } from '@/lib/browser-tab';
 import { debugLog } from '@/lib/debug-log';
+import { makeDocument } from '@/lib/new-document/make-document';
+import { saveLocationBeside } from '@/lib/new-document/new-document-location';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { newFormDocument, RESPONSES_SHEET_BASE } from '@/lib/spreadsheet/new-form-document';
 import { track } from '@/lib/telemetry';
@@ -91,13 +93,14 @@ export function useCreateNewForm(deps: Deps): OfficeActions {
       };
 
       try {
-        await apiCreateDocument(
+        await makeDocument(
           ownerId,
           newFormDocument(
             form,
             { documentId: spreadsheetId, sheetId: sheet.sheetId },
             copyFolderId,
           ),
+          await saveLocationBeside(spreadsheetId),
         );
       } catch (error) {
         return fail('document', error);

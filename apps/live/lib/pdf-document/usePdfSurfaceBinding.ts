@@ -5,6 +5,7 @@
 // Browser's own store, or the document's room; and what the file is read and drawn with. The room is reached through
 // the latest `canReview` and `sequence`, read as the binding sends: a level that changes, or a room that reconnects,
 // never binds again. `live` holds them and the level as they are now, for whoever reads them later.
+import type { RoomAnswer } from '@/lib/api/room';
 import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
@@ -17,13 +18,16 @@ import { pdfRoomBinding, type PdfFrame } from './pdf-room-binding';
 import type { PdfStoredAsking } from './pdf-budget-replacement';
 import type { PdfVersion } from './pdf-version';
 
-/** One frame, or one replacement of the stored file, to the document's room; true once the room has stored it. */
-export type PdfSequence = (op: PdfFrame | PdfStoredAsking) => Promise<boolean>;
+/** One replacement of the stored file to the document's room; true once the room has stored it. */
+export type PdfSequence = (op: PdfStoredAsking) => Promise<boolean>;
+/** One frame to the document's room, and what the room makes of it. */
+export type PdfOffer = (op: PdfFrame) => Promise<RoomAnswer>;
 
 /** What the surface was last given: read when the binding sends, never bound again. */
 export type PdfSurfaceLive = {
   readonly canReview: boolean;
   readonly sequence: PdfSequence;
+  readonly offer: PdfOffer;
   readonly level: AccessLevel;
 };
 
@@ -34,6 +38,7 @@ export function usePdfSurfaceBinding({
   early,
   canReview,
   sequence,
+  offer,
   level,
 }: {
   scope: PdfDocumentScope;
@@ -43,15 +48,16 @@ export function usePdfSurfaceBinding({
   early: PdfDocumentDeps | null;
   canReview: boolean;
   sequence: PdfSequence;
+  offer: PdfOffer;
   level: AccessLevel;
 }): { bind: BindPdfLiveChanges; deps: PdfDocumentDeps; live: RefObject<PdfSurfaceLive> } {
   const { ownerId, documentId, tabId, shareCode } = scope;
-  const live = useRef<PdfSurfaceLive>({ canReview, sequence, level });
+  const live = useRef<PdfSurfaceLive>({ canReview, sequence, offer, level });
   useLayoutEffect(() => {
-    live.current = { canReview, sequence, level };
+    live.current = { canReview, sequence, offer, level };
   });
   const bind = useCallback<BindPdfLiveChanges>(
-    (read) =>
+    (read, past) =>
       version
         ? version.bind(read)
         : home === 'this-browser'
@@ -61,8 +67,8 @@ export function usePdfSurfaceBinding({
               get canChange() {
                 return live.current.canReview;
               },
-              sequence: (op) => live.current.sequence(op),
-            })(read),
+              offer: (op) => live.current.offer(op),
+            })(read, past),
     [version, home, ownerId, documentId, tabId, shareCode],
   );
   const deps = useMemo<PdfDocumentDeps>(

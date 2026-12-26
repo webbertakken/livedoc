@@ -95,6 +95,28 @@ describe('POST /api/documents/:id/tabs/:tabId/link', () => {
     expect(tabIds(net, 'B')).toEqual(['b1', 't']);
   });
 
+  // docs/specs/012-collaboration/estimate-card.md "Who holds a pick"
+  it('holds the picks of a card not revealed and answers none, a repeat neither', async () => {
+    const net = await network();
+    const card = {
+      ...{ id: 'est', type: 'shape', shape: 'estimate', x: 0, y: 0, width: 120, height: 60 },
+      responses: [{ participantId: 'ann', value: 'pick-thirteen', at: 1 }],
+    };
+    net
+      .room('A')
+      .sql.prepare(
+        "UPDATE tabs SET rev = rev + 1, data = json_set(data, '$.elements', json(?)) WHERE id = 't'",
+      )
+      .run(JSON.stringify([card]));
+    for (const res of [await link(net, { from: 'A' }), await link(net, { from: 'A' })]) {
+      const told = await res.text();
+      expect(told).toContain('"ann"');
+      expect(told).not.toContain('pick-thirteen');
+    }
+    const held = net.room('B').sql.prepare("SELECT data FROM tabs WHERE id = 't'").get();
+    expect(held!.data).toContain('pick-thirteen');
+  });
+
   it('answers a repeat with the tab as held, adding nothing', async () => {
     const net = await network();
     await link(net, { from: 'A' });

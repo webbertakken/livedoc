@@ -8,6 +8,7 @@ import {
   mintSignedGuest,
   ownerHeaders,
   test,
+  inClassic,
 } from './fixtures';
 
 // The Explorer's selection (docs/specs/013-workspace/explorer-selection.md): selecting by check box, Shift-click,
@@ -72,6 +73,8 @@ async function violations(page: Page): Promise<string[]> {
 
 let owner = '';
 test.beforeEach(async ({ page, baseURL }) => {
+  // Classic's three views; ticking in Split is e2e/explorer-designs.spec.ts.
+  await inClassic(page);
   await page.setViewportSize({ width: 1280, height: 860 });
   owner = await mintSignedGuest(page.request);
   await seed(page, owner, new URL(baseURL!).origin);

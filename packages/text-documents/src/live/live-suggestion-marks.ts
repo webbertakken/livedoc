@@ -2,6 +2,7 @@
 // part carries, how a value reads as one, the limits a person's editor keeps, and reading the elements and text runs
 // that hold them. Shared by settling suggestions and by the room's judge reading.
 import * as Y from 'yjs';
+import { isDateTime } from '@livedoc/document';
 import { TABLE, TABLE_ROW } from './live-names';
 import { isObject } from './live-values';
 import type { TextDocumentCommentAuthor } from './live-threads';
@@ -30,6 +31,19 @@ export type ParagraphFormatChangeMark = SuggestionMark & {
   readonly before: { readonly style: unknown; readonly props: unknown; readonly list: unknown };
 };
 
+/** A value with every object's keys in order, so equal values print equal; a shared type, which is no value, as such. */
+export function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value instanceof Uint8Array) return [...value];
+  if (value instanceof Y.AbstractType) return '#shared';
+  if (!isObject(value)) return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, canonical(value[key])]),
+  );
+}
+
 /** Whether a value reads as a suggestion's mark: an id, a time and an author with a name. */
 export function isSuggestionMark(value: unknown): value is SuggestionMark {
   return (
@@ -48,7 +62,7 @@ export function isWellFormedMark(value: unknown): boolean {
   const { id, at, author } = value;
   return (
     id.length <= SUGGESTION_ID_MAX &&
-    Number.isFinite(at) &&
+    isDateTime(at) &&
     typeof author.key === 'string' &&
     author.name.length <= SUGGESTION_AUTHOR_NAME_MAX &&
     typeof author.colour === 'string' &&

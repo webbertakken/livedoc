@@ -14,6 +14,7 @@ import {
   PdfUnconfirmed,
 } from '@livedoc/pdf-documents';
 import { apiLoadPdfState, apiPostPdfUpdate, type PdfDocumentScope } from '@/lib/api/pdf-documents';
+import type { RoomAnswer } from '@/lib/api/room';
 import { debugLog } from '@/lib/debug-log';
 import { LiveTabRoom } from '@/lib/live-tab/live-tab-bus';
 import { liveTabCopies, type LiveTabCopyStore } from '@/lib/live-tab/live-tab-copies';
@@ -24,7 +25,8 @@ import {
   type LiveTabStateSince,
 } from '@/lib/live-tab/live-tab-room-binding';
 import { liveTabSaveStatusSource } from '@/lib/live-tab/live-tab-save-status';
-import { PdfDocumentBus, PdfStoredFiles, type PdfDocumentRefusal } from './pdf-document-bus';
+import type { LiveTabStop } from '@/lib/live-tab/live-tab-room-types';
+import { PdfDocumentBus, PdfStoredFiles } from './pdf-document-bus';
 import type { BindPdfLiveChanges } from './pdf-live-binding';
 
 export type PdfFrame = LiveTabFrame<'pdf'>;
@@ -52,8 +54,8 @@ export type PdfRoomBindingDeps = {
   scope: PdfDocumentScope;
   // Whether this session may change the PDF; a Viewer's surface never sends.
   readonly canChange: boolean;
-  // One frame to the room; true once the room has stored it.
-  sequence: (op: PdfFrame) => Promise<boolean>;
+  // One frame to the room, and what the room makes of it: taken once it has stored it.
+  offer: (op: PdfFrame) => Promise<RoomAnswer>;
   // The doors and the copies, the browser's own unless a test hands others.
   post?: (update: Uint8Array) => Promise<void>;
   loadSince?: (stateVector: Uint8Array) => Promise<LiveTabStateSince & { storedFile?: BlobKey }>;
@@ -64,7 +66,7 @@ export type PdfRoomBindingDeps = {
 /** The binding of one PDF tab's surface to its document's room. */
 export const pdfRoomBinding =
   (deps: PdfRoomBindingDeps): BindPdfLiveChanges =>
-  async (read) => {
+  async (read, past) => {
     const { scope } = deps;
     const { tabId } = scope;
     const movedListeners = new Set<() => void>();
@@ -81,7 +83,8 @@ export const pdfRoomBinding =
       get canEdit() {
         return deps.canChange;
       },
-      sequence: deps.sequence,
+      offer: deps.offer,
+      ...(past ? { past } : {}),
       on: read.storedFile,
       post: deps.post ?? ((update) => apiPostPdfUpdate(scope, update, read.storedFile)),
       loadState: async () => read.update,
@@ -101,12 +104,11 @@ export const pdfRoomBinding =
       ...(deps.saveDelayMs === undefined ? {} : { saveDelayMs: deps.saveDelayMs }),
     });
     const { doc, saveFacts } = binding;
-    const listeners = new Set<(refusal: PdfDocumentRefusal) => void>();
-    const offRefused = PdfDocumentBus.onRefused(tabId, (refusal) => {
-      debugLog(`${TAG} change-refused`, { tabId, refusal });
+    const listeners = new Set<(why: LiveTabStop) => void>();
+    const offRefused = binding.onRefused((why) => {
       // Refused for the file it was made on: the file was replaced, which is told as that.
-      if (refusal === 'stored_file_changed') moved();
-      else for (const listener of [...listeners]) listener(refusal);
+      if (why === 'stored_file_changed') moved();
+      else for (const listener of [...listeners]) listener(why);
     });
     const offReplaced = PdfStoredFiles.onReplaced(tabId, moved);
     const stop = () => {
@@ -131,6 +133,7 @@ export const pdfRoomBinding =
         return !facts.pending && !facts.failed && LiveTabRoom.isConnected();
       },
       // A Viewer's surface sends nothing, so it has nothing to carry.
+      past: binding.past,
       unconfirmed: () => (deps.canChange ? PdfUnconfirmed.parse(binding.beyond()) : []),
       left: PdfUnconfirmed.parse(binding.left),
       close: () => {

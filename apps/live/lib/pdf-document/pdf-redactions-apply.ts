@@ -5,11 +5,13 @@
 // purged, the marks that left the file taking their threads. Either may also remove hidden information, the rows
 // Remove hidden information ticks first.
 import {
+  HIDDEN_LEFT,
   HiddenInformation,
   PICTURE_UNCUT,
   PdfLiveChanges,
   PdfThreads,
   type PdfEngine,
+  type RedactionRefusal,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { HIDDEN_COPY } from './pdf-hidden-information';
@@ -34,6 +36,8 @@ export const REDACT_APPLY_COPY = {
   copies: HIDDEN_COPY.copies,
   widened: (n: number) =>
     `${plural(n, 'redaction')} ${n === 1 ? 'removes' : 'remove'} more than was marked, to be safe.`,
+  names: (n: number) =>
+    `${plural(n, 'name')} that ${n === 1 ? 'repeats' : 'repeat'} the marked text ${n === 1 ? 'is' : 'are'} changed too, like bookmarks and layers.`,
   alsoHidden: 'Also remove hidden information',
   applying: 'Applying…',
   none: 'This PDF has no redactions to apply.',
@@ -42,6 +46,8 @@ export const REDACT_APPLY_COPY = {
   failed: "The redactions couldn't be applied. Nothing was changed.",
   pictureUncut:
     "A cropped picture couldn't be cut to what shows, so nothing was changed. Untick Also remove hidden information to apply the redactions alone.",
+  hiddenLeft:
+    'Not all hidden information could be found and removed, so nothing was changed. Untick Also remove hidden information to apply the redactions alone.',
   made: (name: string) => `“${name} (redacted)” made, beside this one.`,
 } as const;
 
@@ -55,6 +61,9 @@ export type PdfRedactDeps = PdfRewriteDeps & {
 /** The origin this document's threads are taken with: sent as any change is, and no step of undo. */
 export const PDF_REDACT_ORIGIN = Symbol('pdf-redactions-applied');
 
+/** The refusals that mean something may still be under a mark. */
+const UNSAFE: ReadonlySet<RedactionRefusal> = new Set(['text-left', 'content-left', 'too-much']);
+
 /** What applying will do, read before the person chooses; or what is said instead. */
 export type RedactionsChecked =
   | {
@@ -62,6 +71,8 @@ export type RedactionsChecked =
       readonly applied: number;
       readonly pages: number;
       readonly widened: number;
+      /** Bookmarks, places, layers and the like that repeat what was marked, changed too. */
+      readonly names: number;
     }
   | { readonly ok: false; readonly problem: string };
 
@@ -90,23 +101,26 @@ async function appliedBake(deps: PdfRedactDeps) {
   const applied = await deps.engine.applyRedactions(baked.bytes);
   if (applied.ok) return applied;
   if (applied.why === 'none') return refused('none', REDACT_APPLY_COPY.none);
-  return applied.why === 'text-left'
-    ? refused('text-left', REDACT_APPLY_COPY.unsafe)
-    : refused(applied.why, REDACT_APPLY_COPY.failed);
+  return refused(
+    applied.why,
+    UNSAFE.has(applied.why) ? REDACT_APPLY_COPY.unsafe : REDACT_APPLY_COPY.failed,
+  );
 }
 
-/** What applying will do: how many redactions, on how many pages, and how many remove more than was marked. */
+/** What applying will do: how many redactions, on how many pages, how many remove more than was marked, and how many names change. */
 export async function checkRedactions(deps: PdfRedactDeps): Promise<RedactionsChecked> {
   const applied = await appliedBake(deps);
   if ('outcome' in applied) return { ok: false, problem: applied.problem };
-  const { applied: count, pages, widened } = applied;
-  return { ok: true, applied: count, pages, widened };
+  const { applied: count, pages, widened, names } = applied;
+  return { ok: true, applied: count, pages, widened, names };
 }
 
 /** `bytes` rid of the rows Remove hidden information ticks first; null where it cannot be. */
 async function withoutHidden(deps: PdfRedactDeps, bytes: Uint8Array) {
   const found = await deps.engine.findHidden(bytes);
   if (!found) return null;
+  // Nobody sees the list here: a page that hides more than was found is said, not passed over.
+  if (found.unread.count > 0) return HIDDEN_LEFT;
   return deps.engine.removeHidden(bytes, {
     kinds: HiddenInformation.ticked(found),
     marks: 'remove',
@@ -124,6 +138,7 @@ export async function applyRedactionsAs(
   if ('outcome' in applied) return applied;
   const hidden = alsoHidden ? await withoutHidden(deps, applied.bytes) : null;
   if (hidden === PICTURE_UNCUT) return refused(hidden, REDACT_APPLY_COPY.pictureUncut);
+  if (hidden === HIDDEN_LEFT) return refused(hidden, REDACT_APPLY_COPY.hiddenLeft);
   if (alsoHidden && !hidden) return refused('hidden', REDACT_APPLY_COPY.failed);
   const bytes = hidden?.bytes ?? applied.bytes;
   if (way === 'copy') {

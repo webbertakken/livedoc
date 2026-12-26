@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPdfEngine } from '@livedoc/pdf-documents/engine';
 import {
+  madeWithout,
   PDF_ENGINE_TIMEOUT_MS,
   PDF_WORKER_MAX_BYTES,
   PDF_WORKER_PHONE_MAX_BYTES,
@@ -142,13 +143,13 @@ describe('the engine over a worker thread', () => {
     const kept = await engine.keepPages(stored, [1]);
     expect(new TextDecoder().decode(kept!.subarray(0, 5))).toBe('%PDF-');
     // Downloading without comments: a copy of a bake with its comments taken out (files-print-and-sync.md).
-    const left = await engine.withoutComments(stored);
+    const left = madeWithout(await engine.withoutComments(stored));
     expect(new TextDecoder().decode(left!.subarray(0, 5))).toBe('%PDF-');
     // Printing with a comments summary: another file's pages after the cut's.
     const appended = await engine.appendPdf(cut!, stored);
     expect(new TextDecoder().decode(appended!.subarray(0, 5))).toBe('%PDF-');
     // Flattening: a copy with nothing to flatten is still a PDF, and says so.
-    const flattened = await engine.flatten(stored, 'both');
+    const flattened = madeWithout(await engine.flatten(stored, 'both'));
     expect(flattened).toMatchObject({ marks: 0, fields: 0 });
     expect(new TextDecoder().decode(flattened!.bytes.subarray(0, 5))).toBe('%PDF-');
     // A choice of pages crosses too: a page the file lacks is none.
@@ -382,6 +383,18 @@ describe('the engine held to a time', () => {
     expect(worker.terminate).toHaveBeenCalledTimes(1);
     expect(await open).toEqual({ ok: false, refusal: 'pdf_stopped' });
     expect(await drawing).toBeNull();
+  });
+
+  it('goes on waiting for a worker that says it goes on', async () => {
+    const { worker, says } = await opening();
+    says({ ready: true });
+    for (let spoken = 0; spoken < 3; spoken += 1) {
+      vi.advanceTimersByTime(PDF_ENGINE_TIMEOUT_MS - 1);
+      says({ log: '[pdf] still-working work=hidden pages=9' });
+    }
+    expect(worker.terminate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(PDF_ENGINE_TIMEOUT_MS);
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
   });
 
   it('counts no time while the engine is still loading: that wait is the network’s', async () => {

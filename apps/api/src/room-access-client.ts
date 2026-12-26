@@ -3,9 +3,12 @@
 // share-op broadcast: the D1 write before it is the change, and every later API call and room join
 // is gated on it, so a room that can't be reached is logged rather than failing the request.
 
-import { listDocumentsByTeam } from './db';
+import { adderKeyFor } from './adder-key';
+import { listDocumentsByTeam, listTeamMembers } from './db';
 import { personTagFor } from './person-tag';
-import type { AccessCloseMatch } from './room-access';
+import type { WsAdmission } from './db/ws-tickets';
+import type { AccessCloseMatch, PersonKeys } from './room-access';
+import { admissionUntil, type AdmissionRenewal, type RenewalOutcome } from './room-admission';
 import { roomFetch } from './room-client';
 import type { Env } from './types';
 
@@ -14,8 +17,8 @@ const ROOM_ACCESS_CLOSE_TIMEOUT_MS = 3_000;
 // A team's documents are closed this many rooms at a time, so a large library is a steady trickle
 // of small calls rather than one burst. Production's largest team holds 20 documents (2026-10-06).
 export const TEAM_ROOM_CLOSE_CONCURRENCY = 10;
-// The most rooms one member's departure touches: the team's most recently saved documents. A
-// session on a document past the cap still ends at its next join, which the gates refuse.
+// The most rooms one change to a team touches: its most recently saved documents. A session on a
+// document past the cap ends with its admission (room-admission.ts).
 export const TEAM_ROOM_CLOSE_MAX_DOCUMENTS = 500;
 
 async function closeRoomSessions(
@@ -47,6 +50,45 @@ async function closeRoomSessions(
   }
 }
 
+// A page showed its access again: tell its session, by the ask the room put to it alone. `unreached` leaves
+// the session waiting, and the room ends it when no answer comes.
+export async function renewRoomAdmission(
+  env: Env,
+  documentId: string,
+  ask: string,
+  { endsAt, payer, ...admission }: WsAdmission,
+): Promise<RenewalOutcome | 'unreached'> {
+  const renewal: AdmissionRenewal = {
+    ...admission,
+    ask,
+    payer: payer ?? null,
+    until: admissionUntil(endsAt, Date.now()),
+  };
+  try {
+    const res = await roomFetch(
+      env,
+      documentId,
+      '/renew-admission',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(renewal),
+      },
+      ROOM_ACCESS_CLOSE_TIMEOUT_MS,
+    );
+    if (res.ok) return 'renewed';
+    if (res.status === 409) return 'narrowed';
+    if (res.status === 404) return 'unknown';
+    throw new Error(`status ${res.status}`);
+  } catch (err) {
+    console.warn('[room-access] renewal did not reach the room', {
+      documentId,
+      error: String(err),
+    });
+    return 'unreached';
+  }
+}
+
 // A share password was set: every session a share code admitted meets the gate again.
 export function closeShareCodeSessions(env: Env, documentId: string): Promise<boolean> {
   return closeRoomSessions(env, documentId, { match: 'share-code' });
@@ -62,31 +104,83 @@ export function closeWorkbenchSessions(
   return closeRoomSessions(env, documentId, { match: 'workbench', pairingId });
 }
 
+// How a room knows a person: what their tickets carried, so no account id reaches it.
+async function personKeysFor(documentId: string, personId: string): Promise<PersonKeys> {
+  return {
+    personTag: await personTagFor(documentId, personId),
+    adderKey: await adderKeyFor(documentId, personId),
+  };
+}
+
+type RoomsClosed = { rooms: number; unreached: number; truncated: boolean };
+
+// `close` on each of a team's documents, a few rooms at a time; `why` names the change in the log.
+async function closeInEachRoom<T extends { id: string }>(
+  documents: readonly T[],
+  close: (document: T) => Promise<boolean>,
+  why: { change: string; teamId: string },
+): Promise<RoomsClosed> {
+  const asked = documents.slice(0, TEAM_ROOM_CLOSE_MAX_DOCUMENTS);
+  let unreached = 0;
+  for (let i = 0; i < asked.length; i += TEAM_ROOM_CLOSE_CONCURRENCY) {
+    const reached = await Promise.all(asked.slice(i, i + TEAM_ROOM_CLOSE_CONCURRENCY).map(close));
+    unreached += reached.filter((ok) => !ok).length;
+  }
+  const outcome = {
+    rooms: asked.length,
+    unreached,
+    truncated: documents.length > asked.length,
+  };
+  console.info('[room-access] team sessions closed', { ...why, ...outcome });
+  return outcome;
+}
+
 // A member left or was removed from a team: end their sessions on each of the team's documents.
-// Matched by the per-document person tag their tickets carried, so no account id reaches a room.
 export async function closeMemberTeamSessions(
   env: Env,
   teamId: string,
   userId: string,
-): Promise<{ rooms: number; unreached: number; truncated: boolean }> {
-  const documents = await listDocumentsByTeam(env, teamId);
-  const ids = documents.slice(0, TEAM_ROOM_CLOSE_MAX_DOCUMENTS).map((d) => d.id);
-  const truncated = documents.length > ids.length;
-  let unreached = 0;
-  for (let i = 0; i < ids.length; i += TEAM_ROOM_CLOSE_CONCURRENCY) {
-    const batch = ids.slice(i, i + TEAM_ROOM_CLOSE_CONCURRENCY);
-    const reached = await Promise.all(
-      batch.map(async (id) =>
-        closeRoomSessions(env, id, { match: 'person', personTag: await personTagFor(id, userId) }),
-      ),
-    );
-    unreached += reached.filter((ok) => !ok).length;
-  }
-  console.info('[room-access] team member sessions closed', {
-    teamId,
-    rooms: ids.length,
-    unreached,
-    truncated,
-  });
-  return { rooms: ids.length, unreached, truncated };
+): Promise<RoomsClosed> {
+  return closeInEachRoom(
+    await listDocumentsByTeam(env, teamId),
+    async ({ id }) =>
+      closeRoomSessions(env, id, { match: 'person', ...(await personKeysFor(id, userId)) }),
+    { change: 'member-left', teamId },
+  );
+}
+
+// Who owns a document and whose team it is in, as it now stands.
+export type DocumentPlace = { id: string; ownerId: string; teamId: string | null };
+
+// A document left its team or went to another: end every session of somebody who may no longer open it
+// without a link. Named are those who may, so nobody who was there before has to be known.
+export async function closeFormerPeopleSessions(
+  env: Env,
+  { id, ownerId, teamId }: DocumentPlace,
+): Promise<boolean> {
+  const personIds = teamId
+    ? (await listTeamMembers(env, teamId)).flatMap((m) =>
+        m.status === 'joined' && m.userId ? [m.userId] : [],
+      )
+    : [ownerId];
+  const people = await Promise.all(
+    personIds.map(async (personId) => ({
+      ...(await personKeysFor(id, personId)),
+      owner: personId === ownerId,
+    })),
+  );
+  return closeRoomSessions(env, id, { match: 'people', people });
+}
+
+// A team was deleted and its documents went home to their owners: end everybody else's sessions on them.
+export async function closeDeletedTeamSessions(
+  env: Env,
+  teamId: string,
+  documents: readonly Pick<DocumentPlace, 'id' | 'ownerId'>[],
+): Promise<RoomsClosed> {
+  return closeInEachRoom(
+    documents,
+    ({ id, ownerId }) => closeFormerPeopleSessions(env, { id, ownerId, teamId: null }),
+    { change: 'team-deleted', teamId },
+  );
 }

@@ -67,9 +67,11 @@ export function usePdfFirstPages(
   // The two the workspace waits for, whichever comes last mounting it.
   const code = useRef<PdfWorkspace | null>(null);
   const due = useRef<PdfWorkspaceDue | null>(null);
+  const mounted = useRef(false);
   const mountOnceReady = useCallback(() => {
     const [ready, why] = [code.current, due.current];
-    if (!ready || !why) return;
+    if (mounted.current || !ready || !why) return;
+    mounted.current = true;
     debugLog(`[pdf] workspace-mounted by=${why} ms=${since()}`);
     latest.current(why);
     setWorkspace(() => ready);
@@ -84,6 +86,10 @@ export function usePdfFirstPages(
   );
 
   useEffect(() => {
+    // Who the person is may be known only after the PDF opened: the workspace then reads it again by itself, and
+    // before it is there, what the first open was due on says nothing of this one.
+    if (mounted.current) return;
+    due.current = null;
     let gone = false;
     let waited: ReturnType<typeof setTimeout> | undefined;
     const opening = pdfEarlyOpen(

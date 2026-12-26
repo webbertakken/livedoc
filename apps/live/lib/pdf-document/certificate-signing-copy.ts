@@ -23,7 +23,7 @@ export const longDay = (at: number | Date): string => DAY.format(at);
 export const computerTime = (now: Date): string =>
   `Time from this computer: ${longDay(now)}, ${CLOCK.format(now)}`;
 
-/** "Time from DigiCert's time stamp, added as you sign" (signing.md "A trusted time stamp"). */
+/** "Time from DigiCert's time stamp, added as you sign" (signing.md "A time stamp"). */
 export const authorityTime = (authority: string): string =>
   `Time from ${authority}’s time stamp, added as you sign`;
 
@@ -155,7 +155,7 @@ export const timeStampProves = (authority: string): string =>
 
 /** signing.md "Verification information when signing": what a signing says where no issuer gave revocation data. */
 export const VERIFICATION_MISSING_SIGNED =
-  'Signed with a trusted time stamp. The issuer gave no revocation data, so no verification information was added.';
+  'Signed with a time stamp. The issuer gave no revocation data, so no verification information was added.';
 
 /** signing.md "Its dialog" (a time stamp alone): what it says where the authority's issuer gave no revocation data. */
 export const VERIFICATION_MISSING_TIME_STAMPED =

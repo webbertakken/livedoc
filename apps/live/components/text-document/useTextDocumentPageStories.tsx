@@ -65,6 +65,7 @@ export function useTextDocumentPageStories(input: {
   const { view, liveDoc, format, pages, writes, heights, caret, caretSection, gallery } = input;
   const suggests = input.suggests ?? false;
   const enters = writes || suggests;
+  const makes = input.makes ?? writes;
   const endNotes = input.endNotes ?? NO_NOTES;
   const leave = useRef(() => {});
   const toolbar = useRef<HTMLDivElement | null>(null);
@@ -82,6 +83,7 @@ export function useTextDocumentPageStories(input: {
         readFormatting,
         leave: () => leave.current(),
         toBar: () => toolbar.current?.querySelector<HTMLElement>('input, button')?.focus(),
+        mayEdit: makes,
       }),
       ...(spelling
         ? [
@@ -92,7 +94,7 @@ export function useTextDocumentPageStories(input: {
           ]
         : []),
     ];
-  }, [liveDoc, format, caret, spelling]);
+  }, [liveDoc, format, caret, spelling, makes]);
   const stories = useTextDocumentStories({
     view,
     liveDoc,
@@ -113,7 +115,7 @@ export function useTextDocumentPageStories(input: {
     pages,
     writes,
     suggests,
-    makes: input.makes ?? writes,
+    makes,
     caretSection,
     stories,
     leaveOthers: () => leaveNote.current(),

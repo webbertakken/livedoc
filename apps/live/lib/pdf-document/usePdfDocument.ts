@@ -3,8 +3,8 @@
 // Opening a PDF document on its surface (docs/specs/035-pdf-documents/opening.md "While it opens";
 // live-editing-and-storage.md "The layout"): read the live changes, which name the stored file; fetch that file; open
 // it in the engine's worker; only then load the live changes and bind them. Each state is logged, and a refusal is
-// named. A change the room refuses is dropped (live-editing-and-storage.md "Limits"): the binding is discarded and
-// the live changes are read and bound again, the pages staying as drawn. A stored file replaced is opened in place,
+// named. A change the room refuses is dropped (live-editing-and-storage.md "Limits"): the live changes are read and
+// bound again, what was made since the refused one settled on them, the pages staying as drawn. A stored file replaced is opened in place,
 // and what the room had not confirmed is made again on it ("A change carried across a replacement").
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type * as Y from 'yjs';
@@ -30,6 +30,8 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { carryPdfChanges } from './pdf-carry';
 import type { PdfEngineClient } from './pdf-engine-client';
+import { LIVE_TAB_ID_TAKEN } from '@livedoc/api-schema';
+import type { LiveTabStop } from '@/lib/live-tab/live-tab-room-types';
 import type { PdfDocumentRefusal } from './pdf-document-bus';
 import type { PdfDocumentDeps, PdfFileRead } from './pdf-document-deps';
 import type { BindPdfLiveChanges, PdfLiveBinding } from './pdf-live-binding';
@@ -417,7 +419,7 @@ export function usePdfDocument(
         show((current = { ...current!, permissions }));
         return true;
       };
-      // The live changes bound to the pages that are open. A refusal of one of this binding's changes binds anew;
+      // The live changes bound to the pages that are open. A refusal of a change of this binding, or its id, binds anew;
       // the stored file replaced opens the new one in place.
       const showBound = (bound: PdfLiveBinding) => {
         binding = bound;
@@ -435,9 +437,9 @@ export function usePdfDocument(
         // Pages still shown from another stored file: this binding follows a replacement, which ended the steps before.
         const steps = pdfUndo(bound.doc, { replaced: shown !== null });
         undo = steps;
-        const offRefused = bound.onRefused((refusal) => {
+        const offRefused = bound.onRefused((why) => {
           stopHearing();
-          void refresh(bound, refusal);
+          void refresh(bound, why);
         });
         const offMoved = bound.onMoved(() => {
           stopHearing();
@@ -479,10 +481,12 @@ export function usePdfDocument(
           pages,
           fileMarks: (index) => client.fileMarks(index),
         });
-      // The binding's changes no longer stand: one was refused (`refusal`), or the stored file was replaced. The
-      // state is read again as the room holds it; what this browser had not confirmed goes with a refusal, and is
-      // carried across a replacement.
-      const refresh = async (old: PdfLiveBinding, refusal: PdfDocumentRefusal | null) => {
+      // The binding's changes no longer stand: one was refused or their client id was (`why`), or the stored file was
+      // replaced. The state is read again as the room holds it; the new binding settles what was made here since a
+      // refusal, and what this browser had not confirmed is carried across a replacement. An id refused loses nothing,
+      // so nobody is told.
+      const refresh = async (old: PdfLiveBinding, why: LiveTabStop | null) => {
+        const refusal = why === LIVE_TAB_ID_TAKEN ? null : why;
         if (refusal) debugLog(`[pdf] change-dropped tab=${tabId} name=${refusal}`);
         const unconfirmed = refusal ? [] : old.unconfirmed();
         const told = () => {
@@ -491,21 +495,29 @@ export function usePdfDocument(
         binding = null;
         undo?.destroy();
         undo = null;
-        await old.discard();
+        const past = why ? old.past?.() : undefined;
+        if (!past) await old.discard();
         if (cancelled) return;
         const again = await readState();
-        if (!again || cancelled) return;
+        if (!again || cancelled) {
+          // What a new binding would have settled waits in the local copy for the next open.
+          if (past) old.close();
+          return;
+        }
         if (again.storedFile !== storedFile) {
+          if (past) await old.discard();
           told();
           return open(again, client, Date.now(), unconfirmed);
         }
         let next: PdfLiveBinding;
         try {
-          next = await bindLive(again);
+          next = await bindLive(again, past);
         } catch {
+          if (past) old.close();
           return show({ phase: 'failed' });
         }
-        const lost = await carry(next, unconfirmed);
+        // The new binding settled them itself where it took over from the old one.
+        const lost = await carry(next, past ? [] : unconfirmed);
         await arrangeFor(next.doc);
         if (cancelled) return next.close();
         showBound(next);

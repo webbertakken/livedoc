@@ -45,7 +45,8 @@ describe('performance', () => {
 });
 
 // LN41: on a heap every pair is a finding, so a check has an end.
-describe('a tab whose elements lie on one heap', () => {
+// Judged by CPU time where time is judged, so the wall clock of a busy machine is left out of it.
+describe('a tab whose elements lie on one heap', { timeout: 30_000 }, () => {
   const N = 4000;
   const texts = Array.from({ length: N }, (_, i) => ({
     ...box(`t${i}`, 0, 0),
@@ -91,5 +92,26 @@ describe('a tab whose elements lie on one heap', () => {
       ),
     ];
     expect(lint(tabOf(...elements)).skipped.crossings).toBe(true);
+  });
+
+  it('looks at a curve as a few stretches, not at each of its thousand pieces', () => {
+    const bends = Array.from({ length: 100 }, (_, i) => ({
+      dx: (i * 37) % 900,
+      dy: (i * 53) % 700,
+    }));
+    const elements = [
+      ...grid(40),
+      ...Array.from({ length: 30 }, (_, i) =>
+        arrow(`c${i}`, 'b0', `b${i + 1}`, ['e', 'w'], {
+          label: 'next',
+          arrowStyle: 'curved',
+          curvePoints: bends,
+        }),
+      ),
+    ];
+    let report = lint(tabOf(...elements));
+    expect(cpuMsOf(() => (report = lint(tabOf(...elements))))).toBeLessThan(cpuBudgetMs(250));
+    // Thirty arrows in 36,000 pieces: past the crossings a lint counts, though they are few.
+    expect(report.skipped.crossings).toBe(true);
   });
 });

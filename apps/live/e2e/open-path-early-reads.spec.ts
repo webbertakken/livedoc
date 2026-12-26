@@ -185,6 +185,8 @@ test('an owner’s own document is read early, as its owner, in one read', async
     ({ owner, sig }) => {
       localStorage.setItem('livedoc:v2:self-id', owner);
       if (sig) localStorage.setItem('livedoc:v2:self-sig', sig);
+      // The mint above set the guest cookie, which is asked for again only after 30 days.
+      localStorage.setItem('livedoc:v2:guest-cookie-kept-at', String(Date.now()));
       localStorage.setItem('livedoc:v2:name-confirmed', '1');
     },
     { owner, sig },

@@ -28,7 +28,7 @@ Certification is a later, separate decision, taken when a customer or contract r
 | People given a share link  | The link grants exactly its role, and stops working when revoked or expired.                                       |
 | Data protection law (GDPR) | Lawful processing, the rights of data subjects, breach notification.                                               |
 | Google API Services policy | Limited Use of Google user data from sign-in and the Drive mirror.                                                 |
-| Suppliers                  | Use within their terms (Cloudflare, Google, Resend, OpenAI, GitHub, npm).                                          |
+| Suppliers                  | Use within their terms (Cloudflare, Google, Resend, GitHub, npm).                                                  |
 | Security researchers       | A private channel and safe harbour ([Vulnerability disclosure](../002-project-scope/vulnerability-disclosure.md)). |
 | Self-hosters               | Secure defaults and no secrets in source ([Secrets policy](../002-project-scope/secrets-policy.md)).               |
 

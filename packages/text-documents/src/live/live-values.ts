@@ -2,9 +2,13 @@
 // object to look into, and whether two are the same, compared where they stand. Kept parts and pictures run to
 // megabytes, and spelt out as text they are ten times that.
 
-/** Whether a value is an object of keys and values: bytes, a Map and a date are values of their own. */
-export const isObject = (value: unknown): value is Record<string, unknown> =>
-  Object.prototype.toString.call(value) === '[object Object]';
+/** Whether a value is an object of keys and values: bytes, a Map, a date and a Yjs type are values of their own. */
+export const isObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  // Another realm's plain object (a worker's, a test page's) has that realm's prototype, itself without one.
+  return prototype === null || Object.getPrototypeOf(prototype) === null;
+};
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
   a === b || (a.length === b.length && a.every((byte, i) => byte === b[i]));

@@ -595,6 +595,7 @@ export { base64ToBytes, bytesToBase64, bytesToBase64Url, randomBase64Url } from 
 // workers render tabs with, and the header size it budgets pixels by (see ./image-sniff.ts, ./embed-images.ts,
 // ./image-size.ts).
 export { sniffImageType } from './image-sniff';
+export { CONNECTION_CANNOT_DELETE } from './connection';
 export { imagePixelSize } from './image-size';
 export { embedTabImages, tabImageIds, type EmbedImageSource } from './embed-images';
 
@@ -661,9 +662,19 @@ export type AiRequest = {
 // A way to prove who you are (docs/specs/014-identity/auth-and-guest-access.md "Sign-in methods").
 export type SignInMethod = 'google' | 'email-code';
 
+// What a deployment's model does (docs/specs/007-editor/ai-assistance.md "Each feature has its own provider").
+export type AiFeature = 'assistant' | 'reader' | 'storm';
+
+// The company that answers each feature, as a person reads it ("Google"). A feature is left out where the operator's
+// key names no company.
+export type AiProviderNames = Partial<Record<AiFeature, string>>;
+
 // Response body for GET /api/capabilities.
 export type CapabilitiesResponse = {
   aiEnabled: boolean;
+  // Who is sent a person's work, for the words beside each feature (docs/specs/007-editor/ai-assistance.md "Said where
+  // it goes"). Absent without a model, and on an older worker.
+  aiProviders?: AiProviderNames;
   // For the CLI (docs/specs/015-api/cli.md), each optional so an older worker parses:
   // where the api answers, whether sign-in exists, the OAuth server, the stored document format, and the
   // oldest CLI accepted for writes.
@@ -727,6 +738,7 @@ export * from './storm-export';
 export * from './storm-ask';
 export * from './poll';
 export * from './room-messages';
+export * from './room-sender';
 export * from './room-capacity';
 export * from './changesets';
 export * from './items';
@@ -825,6 +837,8 @@ export * from './share-preview';
 export * from './copy-out';
 export * from './http-errors';
 export * from './storage-full';
+export * from './client-network';
+export * from './bytes-up-to';
 export * from './oauth-clients';
 // Workbench embeds (docs/specs/013-workspace/workbench-embeds.md).
 export * from './workbench';

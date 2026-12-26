@@ -45,9 +45,9 @@ describe('OfficeSaveStatusButton', () => {
     const button = screen.getByRole('button', { name: OFFICE_SAVE_STATUS.offline.words });
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText(OFFICE_SAVE_STATUS.offline.meaning)).toBeTruthy();
+    expect(screen.getByText(OFFICE_SAVE_STATUS.offline.meaning!)).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByText(OFFICE_SAVE_STATUS.offline.meaning)).toBeNull();
+    expect(screen.queryByText(OFFICE_SAVE_STATUS.offline.meaning!)).toBeNull();
   });
 
   it('adds what the kind says to its details, which that can close', () => {
@@ -63,6 +63,6 @@ describe('OfficeSaveStatusButton', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: OFFICE_SAVE_STATUS.saved.words }));
     fireEvent.click(screen.getByRole('button', { name: 'Last edit was just now by Ada' }));
-    expect(screen.queryByText(OFFICE_SAVE_STATUS.saved.meaning)).toBeNull();
+    expect(screen.queryByText(OFFICE_SAVE_STATUS.saved.meaning!)).toBeNull();
   });
 });

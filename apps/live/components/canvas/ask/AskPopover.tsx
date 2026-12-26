@@ -6,6 +6,7 @@ import type { Tab } from '@livedoc/document';
 import type { AskScope, StormAskHand, StormAskTopic } from '@livedoc/storm-reading';
 import { AnchoredPopover } from '@/components/primitives/AnchoredPopover';
 import type { AskActions } from '@/hooks/canvas/useAskActions';
+import { aiProviderName } from '@/lib/ai-provider-name';
 import { askModel } from '@/lib/ask';
 import { readAskHand } from '@/lib/ask-hand';
 import { closeAsk, type AskAnchor } from '@/lib/ask-view';
@@ -33,6 +34,8 @@ export type AskPopoverProps = {
   asking: boolean;
   failure: string | null;
   aiEnabled: boolean;
+  // The company the built-in model sends the board to, where the api names one.
+  provider: string | undefined;
   thisBrowser: boolean;
   board: { document: string; documentId: string; link: string };
   acts: AskActions & { arrange: () => void };
@@ -45,6 +48,7 @@ export function AskPopover({
   asking,
   failure,
   aiEnabled,
+  provider,
   thisBrowser,
   board,
   acts,
@@ -53,7 +57,17 @@ export function AskPopover({
   const [hand, setHand] = useState<StormAskHand>(readAskHand);
   const [lanes, setLanes] = useState<number | null>(null);
   const [copied, setCopied] = useState<'copied' | 'refused' | null>(null);
-  const model = askModel({ tab, scope, topic, hand, lanes, aiEnabled, thisBrowser, board });
+  const model = askModel({
+    tab,
+    scope,
+    topic,
+    hand,
+    lanes,
+    aiEnabled,
+    provider,
+    thisBrowser,
+    board,
+  });
   const close = () => closeAsk(tab.id);
   const copy = async () => {
     if (!model.prompt) return;
@@ -118,8 +132,8 @@ export function AskPopover({
           {model.hand === 'built-in' ? (
             <>
               <p className={`mt-2.5 ${QUIET}`}>
-                The deployment’s small model answers here. Nothing changes until you apply a
-                suggestion.
+                Ask sends the whole board to {aiProviderName(provider)}. Nothing changes until you
+                apply a suggestion.
               </p>
               {failure ? (
                 <p role="alert" className="mt-2 text-supporting text-red-700 dark:text-red-300">

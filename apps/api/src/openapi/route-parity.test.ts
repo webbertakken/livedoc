@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ROUTE_MANIFEST } from './manifest';
 import {
-  candidatePaths,
   instantiate,
-  PROBE_METHODS,
   matchesTemplate,
+  PARAM,
   probeDispatch,
+  probeSegment,
   routeSourceFiles,
   routeVocabulary,
   templateSegments,
@@ -30,73 +30,57 @@ vi.mock('../auth/session-token', () => ({
 }));
 // ...whose account exists: the live-account check reads D1, which the probe traps.
 vi.mock('../auth/account-gate', () => ({ requireAccount: async () => null }));
+// The parts of a path the worker reads, noted: only what it reads can change its answer (told-apart.ts).
+const path = vi.hoisted(() => ({ reads: new Set<number>() }));
+vi.mock('../path-segments', async (importOriginal) => {
+  const { pathSegments } = await importOriginal<typeof import('../path-segments')>();
+  const { watchReads } = await import('./told-apart');
+  return { pathSegments: (url: URL) => watchReads(pathSegments(url), path.reads) };
+});
 
 const vocabulary = routeVocabulary();
-const PROBE_METHODS_COUNT = PROBE_METHODS.length;
 const show = (r: Pick<ProbeResult, 'method' | 'path'>) => `${r.method} /${r.path.join('/')}`;
 
-let results: ProbeResult[] = [];
+const results: ProbeResult[] = [];
 
-// The paths probed: every literal the dispatch compares, at every position it compares it, crossed, one level
-// deeper than the deepest documented path. The cross grows by multiplying: one new word at a deep position adds a
-// whole layer (the workbook's doors, #286, took 58,652 paths to 107,954).
-const candidates: string[][] = [];
-for (const [segment, byPosition] of vocabulary) {
-  // One level deeper than the deepest literal or documented template, so a
-  // handler that serves an extension of a known path is caught too.
-  const documentedDepth = Math.max(
-    0,
+/** The words asked at each position: those the route code compares with, and those the manifest names there. */
+function wordsOf(segment: string, compared: ReadonlyMap<number, ReadonlySet<string>>) {
+  const words = new Map([...compared].map(([position, literals]) => [position, new Set(literals)]));
+  for (const route of ROUTE_MANIFEST.filter((r) => r.segment === segment)) {
+    for (const [i, part] of instantiate(route.path).entries()) {
+      if (i > 0 && part !== PARAM) words.set(i + 1, (words.get(i + 1) ?? new Set()).add(part));
+    }
+  }
+  return words;
+}
+
+// One level deeper than the deepest documented template or literal, so a handler that serves an extension of a known
+// path is caught too.
+const depthOf = (segment: string, words: ReadonlyMap<number, unknown>): number =>
+  1 +
+  Math.max(
+    ...words.keys(),
     ...ROUTE_MANIFEST.filter((r) => r.segment === segment).map(
       (r) => templateSegments(r.path).length,
     ),
   );
-  const maxLength = Math.max(documentedDepth, ...byPosition.keys()) + 1;
-  // One by one: a sweep this large passed as arguments runs the stack out.
-  for (const path of candidatePaths(segment, byPosition, maxLength)) candidates.push(path);
-}
-
-// The work is held, not the time: a cross past this is a sweep grown by a new deep word, raised on purpose or the
-// probe pruned. 178,407 paths with a PDF document's doors, the blob store's read and the kept content's door
-// (2026-11-22); 230,830 with a spreadsheet's move door, raised on purpose (2026-11-24); 253,861 with its named
-// functions' door, raised on purpose (2026-11-26); 263,362 with a text document's versions, one word and no deeper
-// (restore is a POST on the version, not a level below it, which would have made it 320,562), raised on purpose
-// (2026-11-27); 277,149 with a document's notification settings, one word at the document's level, raised on
-// purpose (2026-11-27); 302,289 with a spreadsheet's link door, one word at the workbook's level, raised on purpose
-// (2026-11-28); 328,798 with a spreadsheet's comment threads, a word at the document's level and one below a sheet,
-// raised on purpose (2026-11-28); 340,942 with an opened file's comment threads door, one word below a sheet, raised
-// on purpose (2026-11-28); 382,456 with a spreadsheet's versions (a word at the workbook's level and a version below
-// it) and a cell's edit history (one word below a sheet, its cell a query), raised on purpose (2026-11-29); 399,816
-// with a spreadsheet's notification rules, one word at the document's level, raised on purpose (2026-11-29); 430,521
-// with a spreadsheet's activity, one word at the workbook's level, raised on purpose (2026-11-30); 449,222 with a
-// PDF document's agent views, one word below a PDF tab, raised on purpose (2026-12-23); 464,678 with its page
-// previews, one more word below a PDF tab, raised on purpose (2026-12-23).
-const PROBE_PATHS_MAX = 480_000;
-// The hook's timeout only bounds a hung probe, so it follows the work: about 0.02 ms a dispatch on a developer's
-// machine (12 s for 563,080), and CI's shared runners under coverage up to thirty times that.
-const PROBE_MS_PER_DISPATCH = 0.02;
-const PROBE_HANG_FACTOR = 30;
-const PROBE_GUARD_MS = Math.max(
-  60_000,
-  candidates.length * PROBE_METHODS_COUNT * PROBE_MS_PER_DISPATCH * PROBE_HANG_FACTOR,
-);
 
 beforeAll(async () => {
   // Trapped requests end in index.ts's catch-all, which logs each one.
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  results = await probeDispatch(candidates);
-}, PROBE_GUARD_MS);
+  for (const [segment, compared] of vocabulary) {
+    const words = wordsOf(segment, compared);
+    results.push(...(await probeSegment(segment, words, depthOf(segment, words), path.reads)));
+  }
+});
 
 afterAll(() => {
   vi.restoreAllMocks();
 });
 
 describe('OpenAPI manifest ↔ dispatch (method, path-template) parity', () => {
-  it(`probes at most ${PROBE_PATHS_MAX} paths`, () => {
-    expect(candidates.length).toBeLessThanOrEqual(PROBE_PATHS_MAX);
-  });
-
   it('probes enough of the dispatch to mean something', () => {
     // Vacuity guard: a broken source walk or an env that routes nothing would
     // pass every case below without checking anything.
@@ -106,12 +90,21 @@ describe('OpenAPI manifest ↔ dispatch (method, path-template) parity', () => {
     expect(results.filter((r) => r.outcome === 'storage').length).toBeGreaterThan(40);
   });
 
+  it('finds every documented path by itself', () => {
+    // Were a read of the path to go unseen, the sweep would leave out what hangs on it.
+    const served = results.filter((r) => r.outcome !== 'not-routed');
+    const missed = ROUTE_MANIFEST.filter((route) => vocabulary.has(route.segment))
+      .filter((route) => !served.some((r) => matchesTemplate(r.path, route.path)))
+      .map((route) => `${route.method} ${route.path}`);
+    expect(missed, `documented but not found by the sweep: ${missed.join(', ')}`).toEqual([]);
+  });
+
   it('serves every documented (method, path)', async () => {
     // A clean 404 / 405 for a documented operation means the manifest
     // publishes an endpoint the worker does not have.
     const probes: ProbeResult[] = [];
     for (const route of ROUTE_MANIFEST) {
-      probes.push(...(await probeDispatch([instantiate(route.path)], [route.method])));
+      probes.push(await probeDispatch(route.method, instantiate(route.path)));
     }
     const phantom = probes.filter((r) => r.outcome === 'not-routed').map(show);
     expect(phantom, `documented but not dispatched: ${phantom.join(', ')}`).toEqual([]);

@@ -1,6 +1,7 @@
 // A live tab's state in its room (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"): the room is the
 // one writer; every update is appended as it is applied, and compaction folds the log into chunks under the row cap.
 // Read as the chunks and the log, in order, merged by the kind.
+import { thinnedState } from './live-tab-thinning';
 import { fromBlob, toBlob } from '../db/blob';
 import type { DocumentEnv } from '../types';
 import type { LiveTabKind } from './live-tab-kind';
@@ -183,7 +184,8 @@ export function replaceStateStatements(
   ];
 }
 
-/** Store a whole state for a tab that holds none yet: one update in the log when a row holds it, else chunks. */
+/** Store the state a new tab starts from (live-tab-past.ts `startingState`): one update in the log when a row holds it,
+ *  else chunks. */
 export async function storeLiveTabState(
   env: DocumentEnv,
   kind: LiveTabKind,
@@ -212,7 +214,8 @@ export async function compactLiveTab(
     ...(await storedUpdates(env, kind, tabId)),
     ...(extra ? [extra] : []),
   ]);
-  const statements = replaceStateStatements(env, kind, tabId, merged, Date.now(), extra ? 1 : 0);
+  const state = await thinnedState(env, kind, tabId, merged);
+  const statements = replaceStateStatements(env, kind, tabId, state, Date.now(), extra ? 1 : 0);
   await env.DOCUMENT_DB.batch(statements);
   // One counts what is folded, two empty the tables; the rest are the chunks.
   return statements.length - 3;

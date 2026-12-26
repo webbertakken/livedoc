@@ -66,8 +66,9 @@ Each document's content lies in its room, a database of its own, whose bytes cos
 - A room tells its size with its summary, in steps of 256 KB, and it counts for the document's owner.
 - **A new document and a copy are asked for whole**, by the size of their content, before they are listed: a copy is a
   request of a few bytes that keeps as much as its source.
-- **What is open grows and is never refused**: it is told. Past the ceiling the owner makes no further document until
-  something goes.
+- **What is open grows, and no ceiling of bytes refuses it**: it is told. Past the ceiling the owner makes no further
+  document until something goes. How much his rooms grow in a day has its end in
+  [written rows](./written-rows.md#what-a-room-keeps).
 
 ## Copies
 
@@ -92,6 +93,13 @@ their name until they are written again (`clearOldestSearchTexts`).
 
 What a guest keeps passes to the account whatever the account's ceilings, in the one batch that moves it, and counts
 for no day: it was counted as it came.
+
+## What a read writes
+
+A read writes a little by the way: when somebody last looked, what they opened.
+It counts as any other row, for a guest's network too, which is written down before the first of them
+(`apps/api/src/kept-bytes/read-writes.ts`).
+A row there is no room for is left out, and the read is answered: reading always goes on.
 
 ## A database that fills
 
@@ -133,6 +141,7 @@ can be done; the editor shows it as a toast whichever request met it.
 ## Observability
 
 - `[kept-bytes] refused reason=<reason> guest=<bool> path=<path>`: a write there was no room for.
+- `[kept-bytes] read_write_left_out reason=<reason>`: a read's own row there was no room for.
 - `[kept-bytes] unit_refused id=<document> units=<units>`: what a room could not tell.
 - `[kept-bytes] search_cleared document=<id> units=<n>`: older words made way.
 - `[kept-bytes] limits_set store=<store> closed_to=<whom>`: the ceilings or a closing changed.

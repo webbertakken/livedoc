@@ -114,7 +114,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies
@@ -212,7 +212,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies
@@ -268,7 +268,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies
@@ -315,7 +315,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies
@@ -364,7 +364,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies
@@ -421,7 +421,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies
@@ -470,6 +470,8 @@ jobs:
 
       # The model key (docs/specs/007-editor/ai-assistance.md): with only the Google key set, the assistant, the
       # photo reader and the domain export all run on Gemini. Unset, the step skips and leaves the worker as it is.
+      # Another provider's key changes the privacy policy too: "Verify hosted vars are live" fails until it says so
+      # (docs/operations/docs-nu.md "The AI key and the privacy policy").
       - name: Sync GOOGLE_AI_STUDIO_API_KEY secret
         if: ${{ env.GOOGLE_AI_STUDIO_API_KEY != '' }}
         working-directory: apps/api
@@ -599,7 +601,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies
@@ -659,7 +661,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.15.1
           cache: pnpm
 
       - name: Install dependencies

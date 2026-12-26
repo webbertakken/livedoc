@@ -133,9 +133,7 @@ export function IdeaBoxFace({
 
         {cards.length === 0 ? (
           <EmptyRows textColor={textColor} title="Nothing in the box yet">
-            {onAddIdea
-              ? 'Be the first to add an idea. Nobody’s name is stored with it.'
-              : undefined}
+            {onAddIdea ? 'Be the first to add an idea. No name goes with it.' : undefined}
           </EmptyRows>
         ) : open ? (
           <ul className="flex flex-col gap-1.5">

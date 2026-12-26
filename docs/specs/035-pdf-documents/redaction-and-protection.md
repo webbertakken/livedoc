@@ -175,19 +175,33 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 - A tick, on by default: **Also remove hidden information** ([below](#removing-hidden-information)). It removes
   the rows Remove hidden information ticks first, marks removed, the title kept.
 - The dialog `(default)`: "Checking the redactions…" while every redaction is applied to the bake to count them; then
-  the question, each way and its consequences, any widened count, the tick and the copies it never reaches, read
-  before the buttons **Cancel** (where focus starts), **Redact this PDF** (outlined in the error colour) and **Make a
+  the question, each way and its consequences, any widened count, any names changed, the tick and the copies it never
+  reaches, read before the buttons **Cancel** (where focus starts), **Redact this PDF** (outlined in the error colour) and **Make a
   redacted copy** (the primary). A redacted copy made is opened; this PDF redacted stays open, its marks gone.
 - Nothing to apply says "This PDF has no redactions to apply." and opens no dialog.
-- **What applying does to the content**: the text under a mark is removed from the page's content, not covered; the part
-  of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut: a path the page draws
-  keeps only its outline's runs and its inside's area outside every mark, in its colours, width and dashes, a curve a
-  mark meets followed in short straight runs; a path within a form the page draws is left to the fill `(default)`;
-  marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
-  pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`; the
-  text under each mark, `PDF_REDACTION_PHRASE_MIN_CHARS` characters or more, is taken out of every bookmark's title and
-  every structure element's alternative text, actual text and expansion `(default)`; recognised text under a mark goes
-  as any text does. The fill and overlay text are then drawn.
+- **What applying does to the content**: nothing that draws under a mark is left in the file, whatever draws it: the page
+  itself, a form it draws, a form within that, a pattern, a soft mask, or a glyph drawn as a picture is.
+  - Text under a mark is removed from the content, not covered; recognised text goes as any text does.
+  - The part of a picture under a mark is replaced in the picture's own pixels, and in its masks'.
+  - A path keeps only its outline's runs and its inside's area outside every mark, in its colours, width and dashes; a
+    curve a mark meets is followed in short straight runs. A path that clips, or that paints nothing, is cut alike.
+  - A plain fill whose edges no mark meets stays whole: it says nothing of what lies under the mark `(default)`.
+  - A line that runs beside a mark is cut where its width reaches more than `PDF_REDACTION_STROKE_SLACK_PT` under it.
+  - A form, a pattern, a mask or a picture drawn more than once loses what lies under a mark only in the drawing that
+    does: that drawing gets a copy of its own. What nothing draws any more is emptied.
+  - A pattern's cell loses every part that a mark hides, unless a repeat shows the same part whole in the open.
+  - What text paints with is cut under every mark of the page where its font comes with the file: such a glyph may reach
+    anywhere.
+  - What cannot be cut exactly goes whole, and its marks count as widened: a shading that may be a picture, a form that
+    cannot be read, an operator no reader knows.
+  - Words said in the place of content (actual text, alternative text, an expansion) go where part of it lay under a mark.
+  - Marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
+    pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`.
+  - They, and each mark once it is applied with the comment on it, are
+    [taken out of the file](files-print-and-sync.md#taken-out-of-the-file), their tags too.
+  - The page's small picture of itself and what programs wrote about it go.
+  - The fill and overlay text are then drawn. A mark that is slanted covers its upright bounds.
+- **Names that repeat the words** ([below](#names-that-repeat-the-words)) are changed with them.
 - **The test of a redaction** is the file, not the page: text extracted from a redacted area of the baked file is
   empty, a search of the file's bytes for the removed text finds nothing, and the picture's removed pixels are gone
   from its stream.
@@ -196,9 +210,33 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 - Glyphs are removed by their boxes, whatever their font's character map: a glyph a mark only touches is removed
   whole, so a mark can remove more than it covers. A page that loses text outside every mark counts its marks as
   widened, and the dialog says so before applying: "2 redactions remove more than was marked, to be safe."
-- The check after applying reads the written file again: a character whose middle falls under a mark, the overlay
-  words aside, is text left.
+- **The check after applying** reads the written file again, everything its pages draw, by a list of what it
+  understands; a mark's own drawing aside, the file is refused, and nothing is changed, where under a mark is left:
+  - a character whose middle falls there, on the page or in a form, a pattern or a mask;
+  - a path, a clip, a shading that may be a picture, a glyph drawn as one, or an annotation;
+  - a picture whose pixels there are not all alike, or cannot be read;
+  - anything the check does not know, or cannot read.
+- A file whose marks ask for more than `PDF_REDACTION_DRAWINGS_MAX` drawings to be read is refused.
 - Applying is refused while anyone else has unconfirmed changes to the document, and while a bake is being made.
+
+### Names that repeat the words
+
+A file says its headings again: in bookmarks, in the names of places. What lay under each mark, all of it and, for a mark
+of at most `PDF_REDACTION_PHRASE_LINES` lines, each line, is compared with every such name `(default)`.
+
+- **Compared**: bookmarks' titles; structure elements' title, alternative text, actual text, expansion and table summary;
+  named places; page labels; layers' names; fields' tooltips; and the document's title, subject and keywords, in its
+  information and its XMP. Its file name and author are not.
+- **How**: by letters and digits alone, whatever the capitals, spaces, hyphens, soft hyphens and accents' form, a number
+  before a heading left out ("3.", "2.1", "IV.").
+- **Both ways**: words marked are taken out of a name that holds them, whole words, or
+  `PDF_REDACTION_NAME_INSIDE_MIN_CHARS` letters or more; a name that is itself among the words marked goes whole.
+- Shorter than `PDF_REDACTION_PHRASE_MIN_CHARS` letters and digits, neither is compared.
+- **A bookmark that leads to a mark**, to its place or up to `PDF_REDACTION_PLACE_ABOVE_PT` above it, goes whole where it
+  shares a word with what was marked; one that leads into a mark no text was read under goes whatever it says.
+- **A name with no letters left** becomes "Redacted", so that the tree it is in stays valid; actual text and an expansion
+  become empty; a place becomes "redacted-1", and all that leads to it follows.
+- **The dialog says how many**: "2 names that repeat the marked text are changed too, like bookmarks and layers."
 
 ## What applying removes
 
@@ -222,41 +260,58 @@ starts clean instead: it never held the content):
 **Tools > Protect > Remove hidden information** finds what the file holds that a reader does not see, lists it with
 counts, and removes what is ticked:
 
-| Found                                                                                  | Removing it                                                              |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Metadata: properties, XMP, the producing program                                       | Emptied, but the title where the person keeps it                         |
-| Marks and comments, with their authors and dates                                       | Removed, or flattened, as chosen                                         |
-| Field values, and field data stored for import                                         | Emptied                                                                  |
-| Embedded files and pinned files                                                        | Removed                                                                  |
-| Scripts and actions                                                                    | Removed                                                                  |
-| Hidden PDF layers                                                                      | Removed with their content; shown layers flattened                       |
-| Hidden text: invisible, white on white, off the page, under a picture                  | Removed (recognised text of a scan is listed apart, and kept by default) |
-| Cropped-off content, and the hidden parts of cropped pictures                          | Removed                                                                  |
-| Content of earlier saves still in the file's bytes                                     | Removed: the file is rewritten whole                                     |
-| Overlapping objects                                                                    | Listed only, with their pages, for a person to look at                   |
-| Unreferenced data, thumbnails, private data of other software, embedded search indexes | Removed                                                                  |
-| Links                                                                                  | Listed; removed where ticked                                             |
+| Found                                                                                         | Removing it                                                              |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Metadata: properties, XMP, the producing program, where and when photographs were taken       | Emptied, but the title where the person keeps it                         |
+| Marks and comments, with their authors and dates                                              | Removed, or flattened, as chosen                                         |
+| Field values, and field data stored for import                                                | Emptied                                                                  |
+| Embedded files, pinned files, and files that a page or a drawing carries                      | Removed                                                                  |
+| Scripts and actions                                                                           | Removed                                                                  |
+| Hidden PDF layers                                                                             | Removed with their content; shown layers flattened                       |
+| Hidden text: invisible, in the colour behind it, tiny, off the page, under a picture or shape | Removed (recognised text of a scan is listed apart, and kept by default) |
+| Cropped-off content, pictures that do not show, and the hidden parts of cropped pictures      | Removed                                                                  |
+| Content of earlier saves, comments in the page code, and data nothing leads to                | Always removed by the whole rewrite                                      |
+| Overlapping objects                                                                           | Listed only, with their pages, for a person to look at                   |
+| Drawings no page uses, thumbnails, private data of other software, embedded search indexes    | Removed                                                                  |
+| Links                                                                                         | Listed; removed where ticked                                             |
+| Other data LiveDoc does not know                                                              | Removed                                                                  |
+| Accessibility text that repeats hidden words                                                  | Named, and kept                                                          |
+| Pages that could not be read to the end                                                       | Named, and kept as they are                                              |
 
+- **Everything the file leads to is either seen or used by a reader, or it is a row's.** The search walks all of it
+  against a list of what a reader needs, never against a list of what is known to hide; what the list does not name is
+  a row of its own, "Other data LiveDoc does not know", ticked.
+- **Nothing is left behind.** Pressing Remove, and applying redactions with hidden information removed too, writes
+  the file whole, also where no row found anything: a header, the objects the file leads to, their table and its
+  trailer, and no byte before, between or after them.
+- **What cannot be taken away is said**, and never counted as gone. A file that, searched again once it is written,
+  still holds something of a row ticked is not kept.
 - Removing follows the rules of [What applying removes](#what-applying-removes): a rewrite, the stored file
   replaced, earlier files purged, said first.
-- Accessibility content (the structure tree, alternative text) is never a row, and never removed `(default)`.
+- Accessibility content (the structure tree, alternative text) is never removed `(default)`, but the tags of the marks
+  and links [taken out of the file](files-print-and-sync.md#taken-out-of-the-file); where it says hidden words again,
+  the search names it.
 
 ### Its dialog
 
 - The item bakes everything made here and the engine searches the bake; the dialog "Remove hidden information"
   says "Looking for hidden information…" meanwhile `(default)`.
 - A row a kind of the table, in its order: a tick, the kind, how many were found ("3 found"), and what removing does
-  under it. A row that found nothing says "None found", its tick off and dimmed `(default)`.
+  under it. A row that found nothing says "None found", its tick off and dimmed; where a page could not be read to
+  the end it says "None found on the pages that could be read" `(default)`.
+- Accessibility text that repeats hidden words, and Pages that could not be read to the end, are rows only where there
+  are any, before the others and with no tick `(default)`.
 - Rows bound to pages say where, "On pages 1, 3 and 4", at most `PDF_HIDDEN_PAGES_LISTED` pages and then "and 6
   more" `(default)`.
 - Every row that found something starts ticked, but Links, and recognised text, which start off; Overlapping objects
-  has no tick; Content of earlier saves is always removed, its tick on and dimmed `(default)`.
+  has no tick; Content of earlier saves is always removed, its tick on and dimmed, and says so whatever was found
+  `(default)`.
 - Marks and comments has a choice under it, **Remove** (the default) or **Flatten**; Metadata has **Keep the title**,
   ticked `(default)`.
 - Before the buttons, the consequences: "What is ticked is removed from this PDF for good. The earlier file, its
   versions and its history are deleted, for everyone. This can't be undone." and "Copies made before now, and files
-  already downloaded or synced, still hold the removed content." The primary is **Remove**, dimmed while nothing is
-  ticked; focus starts on **Cancel** `(default)`.
+  already downloaded or synced, still hold the removed content." The primary is **Remove**, there whatever
+  is ticked, for it always writes the file whole; focus starts on **Cancel** `(default)`.
 - Done, the stored file is replaced, reason `hidden-removed`; Marks and comments removed takes this document's
   comment threads with them, flattened keeps them, as Flattening does.
 
@@ -264,39 +319,73 @@ counts, and removes what is ticked:
 
 `(default)` as the engine counts and removes them:
 
-- **Metadata**: each entry of the information dictionary that holds something, and the XMP stream. Removed: the
-  information dictionary emptied but its title where kept, the XMP stream taken away.
+- **Metadata**: each entry of the information dictionary that holds something; the metadata and the date of change of
+  the file or any part of it (a page, a form, a picture, a font); article threads; who made a layer and whom it is
+  for; the file and program a form came from; and each photograph (a JPEG) that says something beside its picture
+  (Exif, XMP, a comment, a small picture of itself) or has more behind its end. Removed: the information dictionary
+  emptied but its title where kept, the rest taken away; the photograph's own bytes and its colour profile stay.
 - **Marks and comments**: every annotation but fields, links and the pop-ups of the marks counted. Removed, or drawn
-  into the page as Flattening draws them.
+  into the page as Flattening draws them. How a mark or a field looks is its own row's, and not searched for text.
 - **Field values**: each field holding a value, and the form's XFA data. Removed: every value emptied, its
   appearance drawn again empty, and the XFA taken away.
-- **Embedded files**: each file of the embedded files' tree, and each pinned file. Removed, pinned files with their
-  marks.
+- **Embedded files**: each file of the embedded files' tree, each pinned file, the files associated with the
+  document or any part of it (a page, a form, a picture, a structure element), and the settings of a portfolio. Removed,
+  pinned files with their marks.
 - **Scripts and actions**: every script (the document's, on opening, on a page, in a mark, a link or a field) and
   every action LiveDoc never performs ([Security](security.md#links-and-actions)). Removed; a link or bookmark whose
   only action goes is left with none.
-- **Hidden PDF layers**: each layer off in the file's default view, and each membership of layers (by its policy, or
-  its visibility expression where it has one) that leaves what it marks off. Removed: what each draws, then every
-  layer's marking, so the shown layers' content is the page's own. A picture or form whose own dictionary names a
-  layer off is drawn empty where the page draws it; a mark in one is removed, before marks are flattened.
-- **Hidden text**: text drawn invisible (render mode 3), white on white (filled at 0.98 or more of white, over
-  nothing drawn but the white page), wholly off the crop box, or wholly under a picture drawn after it. Invisible
-  text on a page that is one picture is recognised text, its own row. Removed: the text objects.
-- **Cropped-off content**: page objects wholly outside the crop box, or that their clip leaves nothing of; and each
-  picture that shows only in part. Removed: the objects, and the part of the picture that does not show
-  ([Cutting a picture to what shows](#cutting-a-picture-to-what-shows)).
-- **Content of earlier saves**: each incremental update after the first save. Always removed by the whole rewrite,
-  with every object nothing reaches.
-- **Overlapping objects**: text objects under a picture or a filled shape drawn after them, but text wholly under a
-  picture, which is hidden text. Listed only.
-- **Unreferenced data and private data**: page thumbnails, and other programs' private entries (page-piece
-  dictionaries, the catalogue's). Removed.
+- **Hidden PDF layers**: each layer off in the file's default view or off on a screen by its own usage, and each
+  membership of layers (by its policy, or its visibility expression where it has one) that leaves what it marks off,
+  wherever a page, a form or a pattern names it. Removed: what each draws, then every layer's marking, so the shown
+  layers' content is the page's own. A picture or form whose own dictionary names a layer off is drawn empty where it
+  is drawn; a mark in one is removed, before marks are flattened.
+- **Hidden text**: text a reader cannot see, whatever hides it ([What shows](#what-shows)); drawn invisible (render
+  mode 3); less than `PDF_HIDDEN_TEXT_POINTS` high; or wholly cut away or off the crop box. Of a text only part of
+  which shows, the letters that do not. Invisible text on a page that is one picture is recognised text, its own row.
+  Removed: the text, or those letters; the letters that stay stand where they stood. What the page's content says to
+  be read in place of a text taken goes with it.
+- **Cropped-off content**: objects wholly outside the crop box, or that their clip leaves nothing of; pictures that do
+  not show; and each picture that shows only in part. Removed: the objects, and the part of the picture that does not
+  show ([Cutting a picture to what shows](#cutting-a-picture-to-what-shows)).
+- **Content of earlier saves**: each incremental update after the first save, objects nothing leads to, what only a
+  way back leads to (a page taken out that a bookmark or a tag still names), bytes before the file starts and after it
+  ends, and comments in the page code. Always removed. Comments in functions and character maps go too, uncounted.
+- **Overlapping objects**: text that shows, some of it under a picture or a filled shape drawn after it, no letter
+  wholly; and text and pictures this reader draws nothing of though nothing hides them, which another may show.
+  Listed only.
+- **Drawings no page uses, and private data**: what a list of resources names and no content draws with; page
+  thumbnails; alternate pictures; other programs' private entries (page pieces, web capture, a field's name for
+  export, a page's or a picture's identifiers); and a structure element's user properties. Removed.
 - **Links**: each link annotation. Removed where ticked.
-- What a page still draws once objects are taken out of it stays as it was
-  ([A page written anew](saving.md#a-page-written-anew)).
-- The rows drawn on pages read the objects of a page's own content: a form's objects are judged as the form, one
-  object. Each object is counted under the first row of the table it is, so no object is counted twice.
-- White is each channel at `PDF_HIDDEN_WHITE_LEVEL` or above; text stroked only is judged by its stroke's colour.
+- **Other data**: each entry of a dictionary, and in the page code each operator, operand and entry of marked content,
+  that is neither the standard's, as far as a reader needs it, nor LiveDoc's own. Removed.
+- **Accessibility text that repeats hidden words**: alternative text, replacement text, expansions, a structure
+  element's title and a link's description that say a hidden text again, compared as
+  [names are](#names-that-repeat-the-words). Kept.
+- **Pages that could not be read to the end**: a page the reader does not load, or whose content it and the writer
+  read differently, or that draws more than `PDF_HIDDEN_OBJECTS_MAX` objects. Nothing its content draws is removed,
+  nor anything of a form it shares. Applying redactions with hidden information removed too is refused then, for no
+  list is shown there.
+- Each object is counted under the first row of the table it is, so no object is counted twice.
+- An object is taken out by the operators that draw it, in the page's own content or in a form's; all else of the
+  content stays byte for byte. A page that would then no longer look as it did is not written: hidden words that clip
+  what follows them, say, where they hide some of it.
+
+### What shows
+
+`(default)`, for text and pictures alike:
+
+- **The page is drawn with a text and without it**, by LiveDoc's own reader: a text whose absence changes no pixel by
+  more than `PDF_HIDDEN_CHANNEL_SLACK` is not seen. So it is told of any colour on that colour, of transparency, of a
+  soft mask, and of whatever lies over it, without a rule for each.
+- One that seems not to show is drawn again close by, its short side at least `PDF_HIDDEN_CLOSE_PIXELS` across, before
+  it is said to be hidden: what a person sees by zooming in shows.
+- Of two that hide each other, one stays: all that is taken is left out together, and the page must still look the same.
+- **Forms are looked into**, as deep as they nest, with the matrix, the clip and the graphics state they are drawn in.
+- What one form draws is hidden only where it is hidden at every place the form is drawn.
+- **Patterns, soft masks and the glyphs of drawn fonts** are looked at by themselves, on no paper: white in them is not
+  hidden.
+- Pages are looked at without their marks and fields.
 
 ### Cutting a picture to what shows
 
@@ -420,24 +509,34 @@ Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and it
 
 ## Limits
 
-| Constant                                | Value      | Why                                                                        |
-| --------------------------------------- | ---------- | -------------------------------------------------------------------------- |
-| `PDF_PASSWORD_MAX_BYTES`                | 127        | The standard's own limit for a revision 6 password, in UTF-8               |
-| `PDF_HIDDEN_PAGES_LISTED`               | 10         | `(default)` Pages a row of Remove hidden information names                 |
-| `PDF_HIDDEN_WHITE_LEVEL`                | 250        | `(default)` 0.98 of white in each channel: text white on white             |
-| `PDF_PICTURE_CUT_MARGIN_PX`             | 1          | `(default)` A picture's own pixels kept past what shows, for its smoothing |
-| `PDF_PICTURE_CUT_JPEG_QUALITY`          | 95         | `(default)` Of 100: a photograph cut is written once more, unseen          |
-| `PDF_PICTURE_CUT_MAX_PIXELS`            | 67,108,864 | `(default)` 2^26: an A4 sheet scanned at 800 dpi; 256 MB decoded           |
-| `PDF_REDACTION_FIND_MAX`                | 5,000      | `(default)` Results one Find text to redact lists; more asks to narrow     |
-| `PDF_REDACTION_CODES_MAX`               | 500        | `(default)` Codes in one set                                               |
-| `PDF_REDACTION_CODE_SETS_MAX`           | 100        | `(default)` Sets one owner keeps                                           |
-| `PDF_REDACTION_CODE_SET_NAME_MAX_CHARS` | 80         | `(default)` A set's name                                                   |
-| `PDF_REDACTION_CODE_MAX_CHARS`          | 60         | `(default)` A code's words                                                 |
-| `PDF_REDACTION_CODE_MEANING_MAX_CHARS`  | 500        | `(default)` A code's meaning                                               |
-| `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200        | `(default)` A redaction's overlay text                                     |
-| `PDF_REDACTION_OUTLINE_PT`              | 1.5        | `(default)` A redaction mark's outline, in points                          |
-| `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10         | `(default)` A redaction's overlay words until chosen, in points            |
-| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3          | `(default)` The shortest text under a mark taken out of titles too         |
+| Constant                                | Value      | Why                                                                                           |
+| --------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| `PDF_PASSWORD_MAX_BYTES`                | 127        | The standard's own limit for a revision 6 password, in UTF-8                                  |
+| `PDF_HIDDEN_PAGES_LISTED`               | 10         | `(default)` Pages a row of Remove hidden information names                                    |
+| `PDF_HIDDEN_CHANNEL_SLACK`              | 5          | `(default)` Of 255 in each channel, what a page may change by without a text that is not seen |
+| `PDF_HIDDEN_TEXT_POINTS`                | 0.5        | `(default)` Points: text less high is of next to no size                                      |
+| `PDF_HIDDEN_CLOSE_PIXELS`               | 24         | `(default)` The short side a text or picture that seems not to show is drawn again at         |
+| `PDF_HIDDEN_OBJECTS_MAX`                | 200,000    | `(default)` Objects a page is read for, its forms' wherever they are drawn                    |
+| `PDF_PICTURE_CUT_MARGIN_PX`             | 1          | `(default)` A picture's own pixels kept past what shows, for its smoothing                    |
+| `PDF_PICTURE_CUT_JPEG_QUALITY`          | 95         | `(default)` Of 100: a photograph cut is written once more, unseen                             |
+| `PDF_PICTURE_CUT_MAX_PIXELS`            | 67,108,864 | `(default)` 2^26: an A4 sheet scanned at 800 dpi; 256 MB decoded                              |
+| `PDF_REDACTION_FIND_MAX`                | 5,000      | `(default)` Results one Find text to redact lists; more asks to narrow                        |
+| `PDF_REDACTION_CODES_MAX`               | 500        | `(default)` Codes in one set                                                                  |
+| `PDF_REDACTION_CODE_SETS_MAX`           | 100        | `(default)` Sets one owner keeps                                                              |
+| `PDF_REDACTION_CODE_SET_NAME_MAX_CHARS` | 80         | `(default)` A set's name                                                                      |
+| `PDF_REDACTION_CODE_MAX_CHARS`          | 60         | `(default)` A code's words                                                                    |
+| `PDF_REDACTION_CODE_MEANING_MAX_CHARS`  | 500        | `(default)` A code's meaning                                                                  |
+| `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200        | `(default)` A redaction's overlay text                                                        |
+| `PDF_REDACTION_OUTLINE_PT`              | 1.5        | `(default)` A redaction mark's outline, in points                                             |
+| `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10         | `(default)` A redaction's overlay words until chosen, in points                               |
+| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3          | `(default)` The shortest text under a mark taken out of names too                             |
+| `PDF_REDACTION_NAME_INSIDE_MIN_CHARS`   | 6          | `(default)` The shortest taken out of the middle of a word                                    |
+| `PDF_REDACTION_PHRASE_LINES`            | 3          | `(default)` The most lines of a mark each compared alone                                      |
+| `PDF_REDACTION_PLACE_ABOVE_PT`          | 24         | `(default)` How far above a mark a bookmark's place is still at it                            |
+| `PDF_REDACTION_STROKE_SLACK_PT`         | 1          | `(default)` A line's width under a mark it runs beside before it is cut                       |
+| `PDF_REDACTION_CHECK_SLACK_PT`          | 0.05       | `(default)` How far within a mark the check looks: a file's rounding                          |
+| `PDF_REDACTION_TILES_MAX`               | 64         | `(default)` A pattern's repeats under marks; with more its cell goes whole                    |
+| `PDF_REDACTION_DRAWINGS_MAX`            | 20,000     | `(default)` Forms, patterns, masks and glyphs read for one file                               |
 
 ## Share roles
 
@@ -459,12 +558,13 @@ Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and it
 - `Pdf · Added · RedactionMark.<Text|Area|Page|Found>`, `Pdf · Changed · RedactionsApplied`,
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
-- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`,
-  `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`,
+- Fingerprints: `[pdf] redactions applied=<n> widened=<n> names=<n> pages=<n>`,
+  `[pdf] redactions-failed why=<none|unreadable|unwritten|content-left|too-much|drawing-lost>`, `[pdf] redactions-refused why=<name>`,
   `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count
-  fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
+  fails the apply and nothing is stored), `[pdf] redactions-cut <kind>=<n>`, `[pdf] redaction-left <kind>=<n>` (fails it too), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
   `[pdf] pictures-cut count=<n>`, `[pdf] picture-cut-failed why=<unread|undecoded|too-large|see-through|unwritten>`,
-  `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`,
+  `[pdf] hidden-failed why=<name>`, `[pdf] hidden-left kinds=<names>` (rows still found in the file written, which is
+  not kept), `[pdf] hidden-unlike glyphs=<bool>` (a page looked different without what was taken), `[pdf] hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`,
   `[pdf] protection set open=<bool> permissions=<bool>`, `[pdf] protection removed`,
   `[pdf] protection-failed why=<name>`, `[pdf] protection-refused name=<name>`, `[pdf] password-handed` (the setter's
   engine opened the new file with the password handed), `[pdf] purge-failed`. No log carries what was removed, nor a
@@ -472,14 +572,17 @@ Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and it
 
 ## Errors
 
-| When                                               | A person sees                                                                                                                                                                                                                                          |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Verification finds removed text still in the file  | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored                                                                                                                                                                    |
-| A cropped picture cannot be cut to what shows      | "A cropped picture couldn't be cut to what shows, so nothing was removed. Untick cropped-off content to remove the rest."; as redactions are applied, "… so nothing was changed. Untick Also remove hidden information to apply the redactions alone." |
-| Someone has unconfirmed changes                    | "Wait until everyone's changes are saved, then apply."                                                                                                                                                                                                 |
-| The two passwords are the same                     | "Use a different password for permissions."                                                                                                                                                                                                            |
-| The passwords do not match                         | "The passwords don't match."                                                                                                                                                                                                                           |
-| The permissions password is wrong                  | "That password doesn't change this PDF's protection."                                                                                                                                                                                                  |
-| A password is longer than `PDF_PASSWORD_MAX_BYTES` | "This password is too long."                                                                                                                                                                                                                           |
-| The document changed while it was being protected  | "This PDF changed while it was being protected. Try again."                                                                                                                                                                                            |
-| A branch holds the earlier file                    | "2 branches still hold the content you are removing." **Delete them and apply**                                                                                                                                                                        |
+| When                                                                                                                   | A person sees                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Verification finds removed text still in the file                                                                      | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored                                                                                                                                                                    |
+| A page would lose something that stands beside what is taken                                                           | "The redactions couldn't be applied. Nothing was changed." Nothing is stored                                                                                                                                                                           |
+| A cropped picture cannot be cut to what shows                                                                          | "A cropped picture couldn't be cut to what shows, so nothing was removed. Untick cropped-off content to remove the rest."; as redactions are applied, "… so nothing was changed. Untick Also remove hidden information to apply the redactions alone." |
+| The file written still holds something ticked                                                                          | "Some hidden information couldn't be removed, so nothing was changed. Untick hidden text and other data to remove the rest."                                                                                                                           |
+| Redactions are applied with hidden information removed too, and a page cannot be read to the end, or something is left | "Not all hidden information could be found and removed, so nothing was changed. Untick Also remove hidden information to apply the redactions alone."                                                                                                  |
+| Someone has unconfirmed changes                                                                                        | "Wait until everyone's changes are saved, then apply."                                                                                                                                                                                                 |
+| The two passwords are the same                                                                                         | "Use a different password for permissions."                                                                                                                                                                                                            |
+| The passwords do not match                                                                                             | "The passwords don't match."                                                                                                                                                                                                                           |
+| The permissions password is wrong                                                                                      | "That password doesn't change this PDF's protection."                                                                                                                                                                                                  |
+| A password is longer than `PDF_PASSWORD_MAX_BYTES`                                                                     | "This password is too long."                                                                                                                                                                                                                           |
+| The document changed while it was being protected                                                                      | "This PDF changed while it was being protected. Try again."                                                                                                                                                                                            |
+| A branch holds the earlier file                                                                                        | "2 branches still hold the content you are removing." **Delete them and apply**                                                                                                                                                                        |

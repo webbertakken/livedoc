@@ -172,7 +172,7 @@ describe('Tools › Create a New Form', () => {
     const { result } = setup();
     act(() => result.current[CREATE_A_NEW_FORM]!.run());
     act(() => result.current[CREATE_A_NEW_FORM]!.run());
-    expect(create).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
     await act(async () => {
       made();
       await new Promise((r) => setTimeout(r, 0));

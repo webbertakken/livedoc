@@ -147,6 +147,10 @@ describe('the import report’s copy', () => {
         'The file’s named functions and kept content stay behind, as its sheets join this spreadsheet',
       ],
       [
+        { k: 'pictures_left', count: 2, names: ['Data'] },
+        '2 pictures are left out, as a spreadsheet in This Browser holds none: Data',
+      ],
+      [
         { k: 'threads_left', count: 3, names: ['Data'] },
         '3 comments are left out, as a spreadsheet in This Browser holds none: Data',
       ],

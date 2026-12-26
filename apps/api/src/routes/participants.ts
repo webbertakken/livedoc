@@ -4,6 +4,7 @@
 import { isProfilePictureUrl, MAX_COLOR_LEN, MAX_PARTICIPANT_NAME_LEN } from '@livedoc/api-schema';
 import { isSafeColourValue } from '@livedoc/document';
 import { getParticipant, setParticipantPicture, upsertParticipant } from '../db';
+import { withPictureFor } from '../profile-picture-reader';
 import { badRequest, forbidden, json, notFound, signInRequired } from '../responses';
 import type { ParticipantDTO } from '../types';
 import { requireOwner, type RouteContext, readBody } from './context';
@@ -43,7 +44,7 @@ export async function handleParticipants(ctx: RouteContext): Promise<Response> {
       }
       return notFound();
     }
-    return json({ participant: { ...p, pictureUrl: ctx.verifiedAccountId ? p.pictureUrl : null } });
+    return json({ participant: withPictureFor(ctx, p) });
   }
   if (request.method === 'PUT') {
     const owner = requireOwner(ctx);

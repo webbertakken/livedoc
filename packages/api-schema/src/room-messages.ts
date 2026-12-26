@@ -254,6 +254,9 @@ export const SYSTEM_OP_KINDS = [
   // `pdf-refused` (docs/specs/035-pdf-documents/live-editing-and-storage.md "The room's op kinds"): the room telling
   // one sender its change was refused; it comes from the room alone.
   'pdf-refused',
+  // `poll-answered` (docs/specs/012-collaboration/live-poll.md "Anonymity"): the room telling one session which of the
+  // poll's answers is its own.
+  'poll-answered',
 ] as const;
 
 // The whole vocabulary. Every op the editor sends or handles is one of these
@@ -292,6 +295,13 @@ export function isParticipationOp(op: unknown): boolean {
   return (PARTICIPATION_DELTA_KINDS as readonly unknown[]).includes(
     (delta as { kind?: unknown }).kind,
   );
+}
+
+/** An idea put in an Idea box, which nothing ties to who put it there (docs/specs/012-collaboration/idea-box.md). */
+export function isIdeaPost(op: unknown): boolean {
+  if (typeof op !== 'object' || op === null) return false;
+  const { kind, delta } = op as { kind?: unknown; delta?: { kind?: unknown } | null };
+  return kind === 'el-delta' && delta?.kind === 'idea';
 }
 
 export function isSystemOpKind(kind: unknown): kind is (typeof SYSTEM_OP_KINDS)[number] {
@@ -343,7 +353,13 @@ export type FacilitatorAction =
 // `op` is intentionally `unknown` so the room itself stays agnostic
 // of the client's op union — clients narrow it via their own
 // `RoomOp` type and ignore frames they don't recognise.
+// An admission to a room is over at the end of what gave it, or after a while (docs/specs/015-api/api.md "An admission
+// has an end"). The room then sends the page this and nothing else until the page has shown its access again, by
+// POST /documents/:id/room-ticket with `{ renew: ask }`. The ask is this socket's alone and answers once.
+export type AdmissionRenewMessage = { kind: 'renew'; ask: string };
+
 export type ServerMessage =
+  | AdmissionRenewMessage
   // `agents`: agent presence, apart from `participants` so no session reader counts one (agent-presence PR14).
   | { kind: 'presence'; participants: ParticipantPresence[]; agents: AgentPresence[] }
   // This session's changes are not stored until then (docs/specs/016-platform/written-rows.md "In a room").
@@ -445,7 +461,8 @@ export type ClientMessage =
 // ---------------------------------------------------------------------
 
 /** The limit a live tab's refused update would pass (kinds-outside-the-canvas.md "Live state"). */
-export type LiveTabLimitName = 'characters' | 'state';
+export const LIVE_TAB_LIMIT_NAMES = ['characters', 'state'] as const;
+export type LiveTabLimitName = (typeof LIVE_TAB_LIMIT_NAMES)[number];
 /**
  * Why the room refused a live tab's update that passed no limit: its sender's level does not allow what it changes,
  * it changes a PDF's mark its sender does not own, or it was made on something the tab's row no longer names (a
@@ -457,6 +474,17 @@ export const LIVE_TAB_REFUSAL_NAMES = [
   'stored_file_changed',
 ] as const;
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
+/** Why the room refused a live tab's update: the limit it would pass, or the name of another refusal. */
+export type LiveTabRefusal = LiveTabLimitName | LiveTabRefusalName;
+
+export const isLiveTabRefusal = (value: unknown): value is LiveTabRefusal =>
+  [...LIVE_TAB_LIMIT_NAMES, ...LIVE_TAB_REFUSAL_NAMES].some((name) => name === value);
+/**
+ * Why the room refused a live tab's update for the client id it is under, which the refusal names: the id is somebody
+ * else's, or the room holds other changes under it. The page that sent it makes the change again under a fresh one
+ * (docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under").
+ */
+export const LIVE_TAB_ID_TAKEN = 'change_id_taken';
 
 /** Why a PDF document's stored file is replaced (docs/specs/035-pdf-documents/saving.md "When the stored file is replaced"). */
 export const PDF_STORED_REASONS = [
@@ -569,9 +597,16 @@ export type RoomOp =
   // Only the room sends it; a client's `stale` is refused as no update.
   | { kind: 'text-document'; tabId: string; stale: true }
   // An update the room refused whole, to its sender alone ("Refused edits"): the limit it would pass, or the name
-  // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state").
-  | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName }
-  | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName }
+  // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"). `ref`: the refused op's own.
+  | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName; ref?: number }
+  | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName; ref?: number }
+  | {
+      kind: 'text-document-refused';
+      tabId: string;
+      name: typeof LIVE_TAB_ID_TAKEN;
+      client: number;
+      ref?: number;
+    }
   // One Yjs update to a PDF document's live changes, base64 (docs/specs/035-pdf-documents/live-editing-and-storage.md
   // "Storage"); `stale` when the door stored one too large for a frame, and the room's refusal to its sender alone.
   // `on`: the stored file the change was made on; the room refuses one made on another.
@@ -590,8 +625,15 @@ export type RoomOp =
       at?: string;
     }
   | { kind: 'pdf-refused'; tabId: string; name: PdfReplacementRefusalName; replacement: true }
-  | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName }
-  | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName }
+  | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName; ref?: number }
+  | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName; ref?: number }
+  | {
+      kind: 'pdf-refused';
+      tabId: string;
+      name: typeof LIVE_TAB_ID_TAKEN;
+      client: number;
+      ref?: number;
+    }
   | {
       kind: 'vote';
       tabId: string;
@@ -790,14 +832,14 @@ export type RoomOp =
   // rather than stacking a second one. Allowed from view-role senders
   // too (docs/specs/012-collaboration/live-poll.md) — polling an audience on a view link is the point.
   //
-  // `key` is the answerer's collab key (docs/specs/012-collaboration/collab-race-hardening.md): answers used to be keyed
-  // by the per-socket presence id, so re-answering after a reconnect counted
-  // twice. Optional so an older client still parses.
-  //
-  // `proof` is the sender's per-browser collab secret (docs/specs/012-collaboration/vote-integrity.md): it proves the
-  // key is the sender's own. The room checks it and NEVER relays it; a relayed or replayed answer carries the key the
-  // room decided and no proof.
+  // On the way in, `key` is the answerer's collab key (docs/specs/012-collaboration/collab-race-hardening.md), so
+  // re-answering after a reconnect counts once, and `proof` the sender's per-browser collab secret
+  // (docs/specs/012-collaboration/vote-integrity.md), which proves the key is the sender's own. The room relays
+  // neither: on the way out `key` is the random name the room gave the answer for as long as the poll runs, which
+  // stands beside nobody (docs/specs/012-collaboration/live-poll.md "Anonymity").
   | { kind: 'poll-answer'; pollId: string; value: string | null; key?: string; proof?: string }
+  // From the room, to the answerer alone: the name of their own answer.
+  | { kind: 'poll-answered'; pollId: string; key: string }
   // The host ended the poll: drop the question, the answers, and the
   // panel everywhere. Edit-role only, like poll-start.
   | { kind: 'poll-end'; pollId: string }
@@ -851,6 +893,7 @@ export type RoomOutgoing =
   | ({ kind: 'facilitator' } & FacilitatorAction);
 
 export type RoomIncoming =
+  | AdmissionRenewMessage
   | WritesPausedMessage
   | { kind: 'presence'; participants: ParticipantPresence[]; agents?: AgentPresence[] }
   | { kind: 'op'; from: string; op: RoomOp; seq?: number; epoch?: string }
@@ -876,10 +919,15 @@ export type RoomIncoming =
 
 // The WebSocket close code the realtime room ends a session with when an access
 // change narrows who may be in it without revoking a link (docs/specs/015-api/api.md
-// "Access changes end the sessions they affect"): a share password set, or a
-// member leaving their team. Beside 4003 (a share link changed) and 4004 (the
-// document was trashed). The editor reloads into the ordinary access path.
+// "Access changes end the sessions they affect"): a share password set, a
+// member leaving their team, a document leaving it. Beside 4003 (a share link
+// changed) and 4004 (the document was trashed). The editor reloads into the
+// ordinary access path.
 export const ACCESS_CHANGED_CLOSE = 4005;
+
+// The reason beside it when a page did not answer a `renew` in time. Its access may well stand (a tab the browser
+// froze), so the editor joins again through the gates first, and reloads only when they refuse it.
+export const ADMISSION_LAPSED_REASON = 'admission-lapsed';
 
 // The close code for a workbench session whose pairing or token ended (docs/specs/013-workspace/workbench-embeds.md):
 // the page turns read-only and does not reconnect.

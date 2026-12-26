@@ -9,7 +9,8 @@
 import { ChevronRightIcon, Tooltip } from '@livedoc/ui';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
 import { documentGlyphOf } from '@/lib/document-glyph';
-import { ThisBrowserPill, THIS_BROWSER_LABEL } from '@/components/primitives/ThisBrowserPill';
+import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
+import { THIS_BROWSER_LABEL } from '@/lib/this-browser-words';
 import { track } from '@/lib/telemetry';
 import type { DocumentEntryProps } from '@/app/explorer/explorer-view-props';
 import { HOME_COPY } from '@/app/explorer/home/home-copy';

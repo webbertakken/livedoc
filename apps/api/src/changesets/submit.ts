@@ -5,7 +5,13 @@ import type {
   LintReport,
 } from '@livedoc/api-schema';
 import { lintFooterPart } from '@livedoc/diagram-lint';
-import { migrateIncomingTab, preferNewerQaAll, tabMixRefusal, type Tab } from '@livedoc/document';
+import {
+  migrateIncomingTab,
+  preferNewerQaAll,
+  tabMixRefusal,
+  withPicksGivenBack,
+  type Tab,
+} from '@livedoc/document';
 import {
   applyEditOperations,
   applyReplace,
@@ -294,12 +300,13 @@ function rejected(
 }
 
 // The rules every tab write meets (CS30): migrated elements, a created tab's name capped, Q&A
-// notes kept at their newest, new comments credited to the author whatever the body claimed.
+// notes kept at their newest, the picks no agent is told given back, new comments credited to the author whatever the
+// body claimed.
 export function withServerRules(tab: Tab, stored: StoredTab | null, author: Author): Tab {
   const migrated = migrateIncomingTab(tab) as Tab;
   const previous = stored?.tab.elements ?? [];
   const elements = rewriteCommentAuthors(
-    stored ? preferNewerQaAll(previous, migrated.elements) : migrated.elements,
+    withPicksGivenBack(preferNewerQaAll(previous, migrated.elements), previous),
     previous,
     { id: author.id, name: author.name, color: author.color, createdAt: 0, pictureUrl: null },
   );

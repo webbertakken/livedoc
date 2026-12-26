@@ -11,7 +11,25 @@ export {
   type LiveThread,
 } from './comment-threads';
 export { ownComment, ownThreadChange, ownThreadStart } from './comment-thread-owners';
+export { ThreadPlaces } from './thread-places';
 export { deleteRange, VersionSnapshots, type DeleteSet } from './versions/version-snapshots';
 export { deletionsOfUpdate, withoutDeletedContent } from './without-deleted-content';
 export { STACK_ITEM_FIELDS, UndoSteps, type UndoStep } from './versions/undo-step';
-export { CopiedThreads, type CopiedReviewChoice } from './copied-threads';
+export { LivePast } from './live-past';
+export { CopiedThreads, WHOLE_REVIEW, type CopiedReviewChoice } from './copied-threads';
+export {
+  CarriedUpdates,
+  type Carried,
+  type CarriedPlace,
+  type CarriedValue,
+  type ClockRange,
+} from './carried-updates';
+export { lostItems, lostWriting } from './lost-writing';
+export {
+  changeEnds,
+  heldJustSo,
+  isHeldOtherwise,
+  overlapsHeld,
+  readChanges,
+  type ChangesRead,
+} from './change-ids/held-changes';

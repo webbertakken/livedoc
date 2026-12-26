@@ -4,6 +4,7 @@ import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { makeTestRouteContext } from '../routes/test-route-context';
 import { handleDocuments } from '../routes/documents';
 import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
+import { LiveTabAuthors } from '../live-versions/version-authors';
 import { TEXT_DOCUMENT_LIVE_TAB } from './text-document-live-tab';
 import { RoomLiveTabVersions, type VersionCaps } from '../live-versions/room-live-tab-versions';
 import { versionReadParts, versionRows } from '../live-versions/version-rows';
@@ -35,7 +36,14 @@ async function room(caps: Partial<VersionCaps> = {}) {
   let ids = 0;
   const relayed: Uint8Array[] = [];
   const stored = () => storedUpdates(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
-  const versions = new RoomLiveTabVersions({
+  // The room's storage, which outlives its memory.
+  const held = new Map<string, unknown>();
+  const kv = {
+    get: <T>(key: string) => held.get(key) as T | undefined,
+    put: (key: string, value: unknown) => void held.set(key, value),
+    delete: (key: string) => held.delete(key),
+  };
+  const deps: ConstructorParameters<typeof RoomLiveTabVersions>[0] = {
     env: db.env,
     versioned: { ...TEXT_DOCUMENT_VERSIONED, caps: { ...VERSION_CAPS, ...caps } },
     storedUpdates: () => stored(),
@@ -45,7 +53,9 @@ async function room(caps: Partial<VersionCaps> = {}) {
     },
     now: () => now,
     newId: () => `v${(ids += 1)}`,
-  });
+    kv: () => kv,
+  };
+  let versions = new RoomLiveTabVersions(deps);
   // A person's browser: one live document, each edit stored by the room and then told to the keeper.
   const browser = TextDocumentState.load();
   // A fixed client id: a version's bytes hold it, so sizes compared across rooms must not draw it at random.
@@ -55,6 +65,9 @@ async function room(caps: Partial<VersionCaps> = {}) {
     change(browser);
     const update = TextDocumentState.since(TextDocumentState.encode(browser), before);
     await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1', update);
+    // As the room does before it relays an update (live-tabs/live-tab-writers.ts).
+    const authors = new LiveTabAuthors(db.env, TEXT_DOCUMENT_VERSIONED.tables, () => now);
+    await authors.claim('t1', update, author);
     await versions.stored(PLACE, update, author);
   };
   const type = (text: string, author = ADA) =>
@@ -64,14 +77,21 @@ async function room(caps: Partial<VersionCaps> = {}) {
   const rows = () => versionRows(db.env, TEXT_DOCUMENT_VERSIONED.tables, 't1');
   return {
     db,
-    versions,
+    get versions() {
+      return versions;
+    },
     type,
     edit,
     text,
     rows,
     stored,
     relayed,
+    held,
     tick: (ms: number) => (now += ms),
+    /** The room slept or was deployed: its memory is gone, its storage is not. */
+    wake: () => {
+      versions = new RoomLiveTabVersions(deps);
+    },
   };
 }
 
@@ -82,6 +102,19 @@ const textAt = async (r: Awaited<ReturnType<typeof room>>, id: string) => {
 };
 
 describe('RoomLiveTabVersions, a text document’s', () => {
+  // live-editing-and-storage.md "Taking a version": the window's start is kept in the room's storage.
+  it('finishes a window the room slept through', async () => {
+    const r = await room();
+    await r.type('one');
+    r.tick(VERSION_CAPS.everyMs);
+    r.wake();
+
+    await r.type('two');
+
+    expect(await r.rows()).toHaveLength(1);
+    expect(r.held.size).toBe(0);
+  });
+
   it('takes an automatic version when a window reaches its updates', async () => {
     const r = await room({ everyUpdates: 3 });
     await r.type('one');
@@ -122,28 +155,24 @@ describe('RoomLiveTabVersions, a text document’s', () => {
     expect(Object.keys(version!.deletedBy).sort()).toEqual(['k-ada', 'k-ben']);
   });
 
-  it('keeps the first author of a client id and logs another key using it', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('keeps the first author of a client id', async () => {
     const r = await room({ everyUpdates: 2 });
     await r.type('mine');
-    await r.type('forged', BEN);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[text-document] author-conflict'));
+    await r.type('handed in', BEN);
     const [version] = await r.rows();
     expect(version!.editors.map((e) => e.key)).toContain('k-ada');
-    warn.mockRestore();
   });
 
   it('logs a failed record and keeps the edit', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const r = await room();
-    const batch = r.db.env.DOCUMENT_DB.batch.bind(r.db.env.DOCUMENT_DB);
-    const spy = vi.spyOn(r.db.env.DOCUMENT_DB, 'batch').mockRejectedValueOnce(new Error('boom'));
+    const { lastEdits } = TEXT_DOCUMENT_VERSIONED.tables;
+    r.db.sql.prepare(`ALTER TABLE ${lastEdits} RENAME TO away`).run();
     await expect(r.type('kept')).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('[text-document] author-record-failed'),
     );
     expect(await r.text()).toEqual(['kept']);
-    spy.mockImplementation(batch);
     warn.mockRestore();
   });
 

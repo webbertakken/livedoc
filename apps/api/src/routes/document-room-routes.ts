@@ -18,11 +18,24 @@ import { isPersonalOwner, shareLinkForDocument, sharePasswordOk } from '../auth/
 import { clientRateKey } from '../client-ip';
 import { consumeWsTicket, createWsTicket, getDocumentMeta } from '../db';
 import { noteWorkbenchSessionRoom } from '../db/workbench';
-import { forbidden, json, notFound } from '../responses';
-import { gateGrant, missingDocument, ownsDocument, type RouteContext } from './context';
+import type { WsAdmission } from '../db/ws-tickets';
+import { badRequest, conflict, forbidden, json, notFound } from '../responses';
+import { renewRoomAdmission } from '../room-access-client';
+import { ADMISSION_UNTIL_HEADER, admissionUntil, earliestEnd } from '../room-admission';
+import {
+  gateGrant,
+  missingDocument,
+  ownsDocument,
+  readOptionalBody,
+  type RouteContext,
+} from './context';
 import { personTagFor } from '../person-tag';
+import { answerToUpgrade } from '../room-full';
 import { networkTagFor } from '../vote-integrity';
+import { writesPaused } from '../written-rows/answer';
+import { onTheHouse } from '../written-rows/counted-work';
 import { SESSION_PAYER_HEADER } from '../written-rows/payer';
+import { payForConnection } from '../written-rows/room-frames';
 import { writtenPayer } from '../written-rows/tally';
 
 // Returns null when the request isn't a room route.
@@ -46,6 +59,10 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
   // as every REST read/write, including the share-password gate.
   if (segments.length === 4 && segments[3] === 'room-ticket' && request.method === 'POST') {
     const id = segments[2]!;
+    const read = await readOptionalBody(request);
+    if (read instanceof Response) return read;
+    const { renew } = read as { renew?: unknown };
+    if (renew !== undefined && typeof renew !== 'string') return badRequest('invalid renew');
     // Gate-only projection — 1 query instead of getDocument's 3; this
     // runs on every room join.
     const liveDoc = await getDocumentMeta(env, id);
@@ -68,7 +85,7 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     // none; no identity, no key (a Participant may then edit, never add).
     const caller = ctx.resolveOwner();
     const adderKey = role !== 'view' && caller ? await adderKeyFor(id, caller) : null;
-    const ticket = await createWsTicket(env, id, {
+    const admission: WsAdmission = {
       role,
       tabScope: grant.tabScope,
       shareCode: grant.shareCode,
@@ -83,10 +100,20 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
       // one, so this is the only place the room can learn that a session is the owner's.
       owner: await ownsDocument(ctx, liveDoc),
       payer: writtenPayer(),
-    });
+      // What let this caller in may end by itself, and the room lets nobody stay past it.
+      endsAt: earliestEnd(grant.endsAt, ctx.credentialEndsAt),
+    };
     // A workspace session joins many rooms; each is recorded so ending its access closes them all (WB55).
     if (workbench?.scope === 'workspace')
       await noteWorkbenchSessionRoom(env, workbench.sessionId, id);
+    // A page already in the room, which the room asked to show its access again (docs/specs/015-api/api.md "An
+    // admission has an end"): the same gates, and the answer goes to its session. No ticket, so nothing is written.
+    if (renew !== undefined) {
+      const outcome = await renewRoomAdmission(env, id, renew, admission);
+      if (outcome !== 'renewed') return conflict(`renewal_${outcome}`);
+      return json(adderKey ? { renewed: true, adderKey } : { renewed: true });
+    }
+    const ticket = await createWsTicket(env, id, admission);
     // The caller's own adder key comes back with its ticket, so its editor knows which stickies are its own
     // to delete (docs/specs/013-workspace/share-roles.md). It says nothing about anybody else.
     const answer: RoomTicketResponse = adderKey ? { ticket, adderKey } : { ticket };
@@ -117,6 +144,8 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     let adderKey: string | null = null;
     // Only a ticket minted for the owner, or the legacy bare-`o` owner leg, seats the owner.
     let ownerSession = false;
+    // When what admits this session ends by itself: the ticket's, or a bare link's own end.
+    let endsAt: number | null = null;
     const claimedOwnerId = url.searchParams.get('o');
     // Gate-only projection — the upgrade uses only ownerId/teamId. A document
     // in the Trash (docs/specs/013-workspace/trash.md) reads as missing, so no
@@ -131,7 +160,10 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     // trusted an unverified, teammate-visible value, so a removed member
     // (or anyone who learned a member id) could keep joining the room.
     const ticket = url.searchParams.get('t');
-    const admission = ticket ? await consumeWsTicket(env, ticket, id) : null;
+    // On the house: whoever asked for the ticket paid for it then, and the network he comes from may be past its grace.
+    const admission = ticket
+      ? await onTheHouse(env, ctx, () => consumeWsTicket(env, ticket, id))
+      : null;
     const ticketRole = admission?.role ?? null;
     // The bare-`o` owner match is PERSONAL documents only, mirroring the
     // REST access rule (auth/document-access.ts): a TEAM document's owner
@@ -161,6 +193,7 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     if (admission) {
       ({ role, tabScope, shareCode, account, personTag, workbenchPairing, adderKey } = admission);
       ownerSession = admission.owner;
+      endsAt = admission.endsAt ?? null;
     } else if (isOwnerUpgrade) {
       role = 'edit';
       ownerSession = true;
@@ -173,6 +206,7 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
         role = link.role;
         tabScope = link.tabId;
         shareCode = link.code;
+        endsAt = link.expiresAt ?? null;
         console.info('[room-upgrade] legacy leg admitted', { leg: 'share', documentId: id });
       }
     }
@@ -195,6 +229,11 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
       const attempt = p === null ? null : { value: p, rateKey: clientRateKey(request) };
       if (!(await sharePasswordOk(env, id, attempt))) return forbidden();
     }
+    // Who pays for what this session sends and changes (docs/specs/016-platform/written-rows.md "Who pays"): whoever
+    // minted the ticket, else the network it comes from.
+    const payer = admission?.payer ?? writtenPayer();
+    const pausedUntil = await payForConnection(env, payer);
+    if (pausedUntil !== null) return writesPaused(pausedUntil);
     // Presence identity is no longer forwarded: the DO assigns each session a
     // fresh ephemeral id for its broadcast presence / cursor (docs/specs/015-api/public-api-and-tokens.md §6), so
     // the real owner id never reaches the room and a joiner can't spoof
@@ -235,13 +274,15 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     // The document this room serves, so a Participant's write knows its row; the room is named after it, and the
     // header is set on every path for the same reason as the headers above.
     forwarded.headers.set('X-Verified-Document', id);
-    // Who pays for the rows this session's changes write (docs/specs/016-platform/written-rows.md "Who pays"): whoever
-    // minted the ticket, else the network it comes from. Set on every path as the headers above.
-    forwarded.headers.set(SESSION_PAYER_HEADER, admission?.payer ?? writtenPayer() ?? '');
+    // Who pays, set on every path as the headers above.
+    forwarded.headers.set(SESSION_PAYER_HEADER, payer ?? '');
+    // Until when the room may believe all of this (docs/specs/015-api/api.md "An admission has an end"). Set on every
+    // path as the headers above.
+    forwarded.headers.set(ADMISSION_UNTIL_HEADER, String(admissionUntil(endsAt, Date.now())));
     // The caller's network, hashed with the document id (docs/specs/012-collaboration/vote-integrity.md): what
     // caps a poll's answers from one network. Set on every path for the same reason as the headers above.
     forwarded.headers.set('X-Verified-Network', await networkTagFor(id, clientRateKey(request)));
-    return stub.fetch(forwarded);
+    return answerToUpgrade(await stub.fetch(forwarded));
   }
 
   return null;

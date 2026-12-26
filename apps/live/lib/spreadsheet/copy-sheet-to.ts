@@ -10,9 +10,11 @@ import {
   type Sheet,
   type SheetsCtx,
 } from '@livedoc/sheets';
-import { ApiError, apiCreateDocument, apiDeleteDocument } from '@/lib/api-client';
+import { ApiError, apiDeleteDocument } from '@/lib/api-client';
 import { apiAddWorkbookSheet, apiDeleteWorkbookSheet } from '@/lib/api/workbook-sheets';
 import { debugLog } from '@/lib/debug-log';
+import { makeDocument } from '@/lib/new-document/make-document';
+import type { SaveLocationId } from '@/lib/save-locations';
 import { track } from '@/lib/telemetry';
 import { sheetRefusalMessage } from '@/components/sheets/sheet-refusals';
 import { sendFileParts, type PartsProgress } from './send-file-parts';
@@ -42,6 +44,8 @@ export async function copySheetTo(
   ownerId: string,
   source: CopySource,
   target: CopyToTarget,
+  // Where a new one is stored: beside the spreadsheet copied from (offline-mode.md "What is made from a document").
+  where: SaveLocationId,
   onProgress: PartsProgress,
 ): Promise<CopiedSheet> {
   const files = await import('@livedoc/sheets/files');
@@ -59,13 +63,17 @@ export async function copySheetTo(
     const documentId = crypto.randomUUID();
     let created = false;
     try {
-      await apiCreateDocument(ownerId, {
-        id: documentId,
-        name: UNTITLED_SPREADSHEET,
-        tabs: [newSheetTab(tabId, title)],
-        sheets: [{ id: seed.id, tabId, title, layout: seed.layout, cells: seed.cells }],
-        workbook: WorkbookRecord.copied(source.record),
-      });
+      await makeDocument(
+        ownerId,
+        {
+          id: documentId,
+          name: UNTITLED_SPREADSHEET,
+          tabs: [newSheetTab(tabId, title)],
+          sheets: [{ id: seed.id, tabId, title, layout: seed.layout, cells: seed.cells }],
+          workbook: WorkbookRecord.copied(source.record),
+        },
+        where,
+      );
       created = true;
       await sendFileParts({ ownerId, documentId, shareCode: null, tabId: null }, parts, onProgress);
       return done(documentId, UNTITLED_SPREADSHEET);

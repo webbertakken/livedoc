@@ -214,6 +214,23 @@ export function drawPage(
   });
 }
 
+/** Draws the content of a page loaded, as it stands in the reader: no mark on it, no field. */
+export function drawContent(file: ReaderFile, page: number, scale: number): PageBitmap | null {
+  const { p } = file;
+  const view = turnedView(
+    clampSide(p.FPDF_GetPageWidthF(page)),
+    clampSide(p.FPDF_GetPageHeightF(page)),
+    0,
+  );
+  const { width, height } = drawnSize(view.width, view.height, scale);
+  const bitmap = p.FPDFBitmap_CreateEx(width, height, BITMAP_BGRA, 0, 0);
+  if (!bitmap) return null;
+  p.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, WHITE);
+  p.FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, 0, RENDER_FLAGS & ~ANNOTATIONS);
+  const rgba = pictureOf(file, bitmap, width, height);
+  return { width, height, rgba, toView: matrixOf(file, page, view) };
+}
+
 /**
  * Draws a page on paper, all on it shrunk as `shrink` says of the page as shown, but what the header and footer set
  * `set` draws: that stands over it at its own size (document-tools.md "Shrinking the page to make room").

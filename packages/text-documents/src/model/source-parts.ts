@@ -1,9 +1,20 @@
 // The parts of a file a text document keeps and does not draw (docs/specs/034-text-documents/standard-mapping.md "Kept
 // content"): an OpenDocument package's entries, an OOXML package's parts with the relationships that name them.
 import { resolvePartName } from '@livedoc/office-packages';
-import type { KeptEntry, OdfSource, OoxmlSource } from './text-document';
+import type { FilesOwn, KeptEntry, OdfSource, OoxmlSource } from './text-document';
 
 type Source = OdfSource | OoxmlSource;
+
+/** What is the file's own, of what is left: an entry is named by its part and its id, which for a person is a name. */
+function ownLeft(own: FilesOwn, out: ReadonlySet<string>, left: OoxmlSource['relationships']) {
+  const named = new Set([...left].flatMap(([from, held]) => held.map(({ id }) => `${from}#${id}`)));
+  const gone = [...out].map((part) => `${part}#`);
+  return {
+    parts: own.parts.filter((part) => !out.has(part)),
+    relationships: own.relationships.filter((name) => named.has(name)),
+    entries: own.entries.filter((name) => !gone.some((part) => name.startsWith(part))),
+  };
+}
 
 export const SourceParts = {
   of: (source: Source | undefined): readonly KeptEntry[] =>
@@ -20,7 +31,10 @@ export const SourceParts = {
       if (kept === null) out.add(part.name);
       return kept ?? [];
     });
-    if (source.format === 'odf') return { ...source, entries: parts };
+    if (source.format === 'odf') {
+      const own = source.own && { parts: source.own.parts.filter((name) => !out.has(name)) };
+      return { ...source, entries: parts, ...(own ? { own } : {}) };
+    }
     const relationships = new Map(
       [...source.relationships]
         .filter(([from]) => !out.has(from))
@@ -29,6 +43,7 @@ export const SourceParts = {
           held.filter((r) => r.external || !out.has(resolvePartName(from, r.target) ?? '')),
         ]),
     );
-    return { ...source, parts, relationships };
+    const own = source.own && ownLeft(source.own, out, relationships);
+    return { ...source, parts, relationships, ...(own ? { own } : {}) };
   },
 } as const;

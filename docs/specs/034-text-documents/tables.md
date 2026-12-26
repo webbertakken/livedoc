@@ -205,6 +205,9 @@ note ([Standard mapping](standard-mapping.md#the-model)).
   properties; a table its alignment, indent and kept properties). Its header rows are the leading rows of header
   cells, and its column widths those of its first row's cells. The live state holds the same elements, as it does
   paragraphs ([Live editing and storage](live-editing-and-storage.md)).
+- A table that does not add up (a width the other cells of its column do not have, a cell too few: two people at once
+  may leave one) is repaired by an Editor's page as it opens or changes. Nobody else's page repairs it: that is an edit
+  of the writing, which somebody who only suggests may not make.
 - A cell holds blocks as the body does: paragraphs, lists, breaks inside a paragraph, tables.
 - Header rows are drawn as `th scope="col"` cells `(default)`, read by a screen reader as column headers.
 - A cell side with no line shows a faint dashed guide on screen, never printed `(default)`, so a table without lines

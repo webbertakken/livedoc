@@ -1,15 +1,32 @@
 // A text document tab's live state and undo, held for the visit to its document
 // (docs/specs/034-text-documents/live-editing-and-storage.md "Kept across tab switches"): the surface unmounts when
 // another tab shows, the binding to the room and the body's undo manager stay, and the surface mounting again takes
-// them at once. Light on purpose (no Yjs here): the document page ends the visit through it.
+// them at once. Light on purpose (no Yjs here): the document page ends the visit through it. A state whose change the
+// room refused is opened again from the room's, in the same hold ("Refused edits").
 import { TEXT_DOCUMENT_HELD_TABS } from '@livedoc/text-documents';
 import { debugLog } from '@/lib/debug-log';
 
 /** What is held: anything that closes, over a document that is destroyed after it. */
-export type HeldBinding = { close: () => void; doc: { destroy: () => void } };
+export type HeldBinding = {
+  close: () => void;
+  doc: { destroy: () => void };
+  /** Told once, when the room refuses a change made in it; none for a state in This Browser. */
+  onRefused?: (listener: () => void) => () => void;
+};
 
 /** An undo manager, as the store sees it. */
 type Destroyable = { destroy: () => void };
+
+// How long after a failed reading of the state it is read again. Safe range: 2 to 30 s.
+const RENEW_AGAIN_MS = 5_000;
+// A page whose every new state is refused in its turn, whatever its author does, is not to ask without end: after this
+// many renewals within a minute each waits twice as long as the last, half a minute at most. Safe range: 2 to 10.
+const RENEWALS_AT_ONCE = 3;
+const RENEWALS_WINDOW_MS = 60_000;
+const RENEWAL_WAIT_MS = 1_000;
+const RENEWAL_WAIT_MAX_MS = 30_000;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type ReleaseReason = 'visit-ended' | 'tab-deleted' | 'reopened' | 'over-cap' | 'failed';
 
@@ -35,6 +52,11 @@ type Entry = {
   fingerprint: string;
   link: { current: unknown };
   binding: Promise<HeldBinding>;
+  /** Opens the state again, settling what was made in the refused one, and shows it. */
+  renew: (refused: HeldBinding) => Promise<HeldBinding>;
+  shown: () => void;
+  /** When it was opened again, of late. */
+  renewals: number[];
   /** The binding once it has landed, so letting go closes it at once. */
   landed: HeldBinding | null;
   users: number;
@@ -61,6 +83,45 @@ function release(entry: Entry, why: ReleaseReason): void {
   else if (why !== 'failed') entry.binding.then(close, () => {});
 }
 
+/** The binding is the entry's: from here on, one the room refuses a change of is opened again. */
+function land(entry: Entry, binding: HeldBinding): void {
+  entry.landed = binding;
+  binding.onRefused?.(() => void renew(entry, binding));
+}
+
+// Its author goes on in the refused state meanwhile, however long the room is away; what they write is settled last.
+async function renew(entry: Entry, refused: HeldBinding): Promise<void> {
+  entry.renewals = [
+    ...entry.renewals.filter((at) => at > Date.now() - RENEWALS_WINDOW_MS),
+    Date.now(),
+  ];
+  const over = entry.renewals.length - RENEWALS_AT_ONCE;
+  if (over > 0) {
+    const ms = Math.min(RENEWAL_WAIT_MAX_MS, RENEWAL_WAIT_MS * 2 ** (over - 1));
+    debugLog('[text-document] renewal waits', { tabId: entry.tabId, ms });
+    await wait(ms);
+  }
+  while (!entry.released) {
+    let next: HeldBinding;
+    try {
+      next = await entry.renew(refused);
+    } catch (error) {
+      debugLog('[text-document] renew failed', { tabId: entry.tabId, error: String(error) });
+      await wait(RENEW_AGAIN_MS);
+      continue;
+    }
+    if (entry.released) return close(next);
+    // Undo and redo would bring the refused change back: they start afresh with the state.
+    entry.undo?.manager.destroy();
+    entry.undo = null;
+    entry.binding = Promise.resolve(next);
+    land(entry, next);
+    debugLog('[text-document] renewed', { tabId: entry.tabId, isShown: entry.users > 0 });
+    if (entry.users > 0) entry.shown();
+    return refused.doc.destroy();
+  }
+}
+
 function close(binding: HeldBinding): void {
   binding.close();
   binding.doc.destroy();
@@ -81,14 +142,17 @@ function trim(): void {
 
 /**
  * Hold a tab's state: the one held when its fingerprint (reader, share code, room or This Browser) is the same, else
- * opened. `open` receives the link the state reaches its surface through; it points at the surface holding it now.
+ * opened. `open` receives the link the state reaches its surface through; it points at the surface holding it now;
+ * and, to open it again, the binding the room refused a change of. `renewed`: the state was opened again, and the
+ * surface showing it holds it anew, at once.
  */
 export function holdTextDocument<B extends HeldBinding, L>(input: {
   documentId: string;
   tabId: string;
   fingerprint: string;
   link: L;
-  open: (link: { readonly current: L }) => Promise<B>;
+  open: (link: { readonly current: L }, refused: B | null) => Promise<B>;
+  renewed?: (link: L) => void;
 }): HeldTextDocument<B> {
   const key = keyOf(input.documentId, input.tabId);
   let entry = held.get(key);
@@ -101,13 +165,17 @@ export function holdTextDocument<B extends HeldBinding, L>(input: {
     entry.link.current = input.link;
   } else {
     const link = { current: input.link as unknown };
+    const linked = link as { readonly current: L };
     const created: Entry = {
       documentId: input.documentId,
       tabId: input.tabId,
       fingerprint: input.fingerprint,
       link,
-      binding: input.open(link as { readonly current: L }),
+      binding: input.open(linked, null),
+      renew: (refused) => input.open(linked, refused as B),
+      shown: () => input.renewed?.(linked.current),
       landed: null,
+      renewals: [],
       users: 0,
       hiddenSince: 0,
       shownTab: null,
@@ -116,7 +184,7 @@ export function holdTextDocument<B extends HeldBinding, L>(input: {
     };
     created.binding.then(
       (binding) => {
-        if (!created.released) created.landed = binding;
+        if (!created.released) land(created, binding);
       },
       () => release(created, 'failed'),
     );

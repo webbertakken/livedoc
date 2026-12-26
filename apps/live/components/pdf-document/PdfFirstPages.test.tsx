@@ -99,6 +99,7 @@ const props = {
   chrome: null,
   present: true,
   sequence: async () => true,
+  offer: async () => 'taken' as const,
 };
 
 /** Everything under way answered, up to what still waits: a render's effects may ask for more. */
@@ -395,6 +396,66 @@ describe('the workspace', () => {
     expect(screen.queryByTestId('workspace')).not.toBeNull();
     expect(starts.engine).not.toHaveBeenCalled();
     expect(workspace.deps).toBeNull();
+  });
+
+  // The session's read may settle after a PDF kept in This Browser has opened, and with it whose request this is.
+  describe('when who the person is becomes known late', () => {
+    const known = { ...props, scope: { ...props.scope, ownerId: 'ada-account' } };
+    const mounts = () => logged().filter((line) => line.includes('workspace-mounted'));
+
+    it('stays, with nothing opened before it again, once it took the first pages’ place', async () => {
+      reads.loadState.mockResolvedValue(read(new Uint8Array([1, 1, 2, 3])));
+      const { rerender } = render(<PdfFirstPages {...props} />);
+      await settle();
+      code.load(Workspace);
+      await settle();
+      const [shown, deps] = [screen.getByTestId('workspace'), workspace.deps];
+
+      rerender(<PdfFirstPages {...known} />);
+      await settle();
+      code.load(Workspace);
+      await settle();
+
+      expect(screen.getByTestId('workspace')).toBe(shown);
+      expect(workspace.deps).toBe(deps);
+      expect(first()).toBeNull();
+      expect(starts.engine).toHaveBeenCalledOnce();
+      expect(mounts()).toHaveLength(1);
+    });
+
+    it('mounts once on the PDF opened for that person, where its code was still to come', async () => {
+      const { rerender } = await opened();
+      const before = code.load;
+      rerender(<PdfFirstPages {...known} />);
+      await settle();
+      before(Workspace);
+      await settle();
+      expect(screen.queryByTestId('workspace')).toBeNull();
+
+      answerOpen(OPENED);
+      await settle();
+      code.load(Workspace);
+      await act(() => vi.advanceTimersByTimeAsync(PDF_FIRST_PAGE_WAIT_MS));
+
+      expect(reads.loadState.mock.calls).toEqual([[props.scope], [known.scope]]);
+      expect(screen.queryByTestId('workspace')).not.toBeNull();
+      expect(mounts()).toHaveLength(1);
+    });
+
+    it('mounts once with nothing to show, where its code was in and page one was not drawn', async () => {
+      const { rerender } = await opened();
+      code.load(Workspace);
+      await settle();
+      reads.loadState.mockResolvedValue(read(new Uint8Array([1, 1, 2, 3])));
+      rerender(<PdfFirstPages {...known} />);
+      await settle();
+      code.load(Workspace);
+      await settle();
+
+      expect(first()).toBeNull();
+      expect(screen.queryByTestId('workspace')).not.toBeNull();
+      expect(mounts()).toEqual(['[pdf] workspace-mounted by=nothing-to-show']);
+    });
   });
 
   it('hands its own code that cannot load to the host', async () => {

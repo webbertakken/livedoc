@@ -10,7 +10,9 @@ import { useState, type ReactNode } from 'react';
 import { ChevronRightIcon, lucideGlyph, SOLID_BRAND_DARK_CONTROL } from '@livedoc/ui';
 import { lucideLink, lucideLock, lucideUsers } from '@livedoc/icons/lucide';
 import { ThisBrowserIcon } from '@/components/primitives/explorer-icons';
-import { SHARE_STATE_META, type ShareState } from './share-states';
+import { useDeletingBrowser } from '@/hooks/ui/useDeletingBrowser';
+import type { LegendPlace } from './legend-place';
+import { SHARE_STATE_META, useShareStateDescription, type ShareState } from './share-states';
 
 const LockGlyph = lucideGlyph(lucideLock, 14);
 const LinkGlyph = lucideGlyph(lucideLink, 14);
@@ -139,6 +141,7 @@ function HeroText({
   shown: boolean;
 }) {
   const m = SHARE_STATE_META[state];
+  const description = useShareStateDescription(state);
   const look = LOOK[state];
   return (
     <div
@@ -152,7 +155,7 @@ function HeroText({
         <span className={look.ink}>{look.icon}</span>
         {m.label}
       </p>
-      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">{m.description}</p>
+      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">{description}</p>
     </div>
   );
 }
@@ -263,30 +266,31 @@ function ThisBrowserRow({
 export function VisibilityLegend({
   current,
   onManage,
-  align = 'center',
+  floating,
 }: {
   current: ShareState;
-  // Centred under the pill (the header), under the top bar's share-state icon (`title`: from its left edge on a phone,
-  // where the icon sits beside the brand, centred from `sm` up), or laid out by a host that places it (`floating`: the
-  // Explorer's card portals it over the panel, whose scroll would clip it).
-  align?: 'center' | 'title' | 'floating';
+  // Where the host placed it in the window, above or below the pill; centred under the pill when absent.
+  floating?: LegendPlace;
   // Opens Share; absent where the reader may not change who can see the document.
   onManage?: () => void;
 }) {
   // A hovered stop shows its audience in the hero; leaving puts the current state back.
   const [peek, setPeek] = useState<ShareState | null>(null);
   const shown = peek ?? current;
+  // Where the browser would delete the document, the button names what keeps it: the same Share dialog, whose gate
+  // offers it.
+  const syncNamed = useDeletingBrowser() !== null && current === 'offline';
   return (
-    // The top padding bridges the gap to the pill, so the pointer can cross into the legend.
+    // The padding bridges the gap to the pill, so the pointer can cross into the legend.
     <div
       aria-hidden
       data-visibility-legend=""
-      className={`w-[20rem] max-w-[calc(100vw-2rem)] pt-2 text-left ${
-        align === 'floating'
-          ? ''
-          : align === 'title'
-            ? 'absolute top-full z-10 -left-2 sm:left-1/2 sm:-translate-x-1/2'
-            : 'absolute top-full z-10 left-1/2 -translate-x-1/2'
+      className={`w-[20rem] max-w-[calc(100vw-2rem)] text-left ${
+        !floating
+          ? 'absolute top-full left-1/2 z-10 -translate-x-1/2 pt-2'
+          : 'bottom' in floating
+            ? 'pb-2'
+            : 'pt-2'
       }`}
     >
       <div className="animate-dialog-in overflow-hidden rounded-surface border border-slate-200 bg-white pb-3 shadow-2xl shadow-slate-900/15 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/50">
@@ -301,7 +305,7 @@ export function VisibilityLegend({
               onClick={onManage}
               className={`group flex w-full items-center justify-center gap-2 rounded-menu bg-brand-700 px-3 py-2 text-supporting text-white shadow-sm shadow-brand-500/30 transition hover:bg-brand-800 ${SOLID_BRAND_DARK_CONTROL}`}
             >
-              Change Who Can See This
+              {syncNamed ? 'Sync Document' : 'Change Who Can See This'}
               <span className="transition-transform duration-micro group-hover:translate-x-0.5">
                 <ChevronRightIcon size={13} />
               </span>

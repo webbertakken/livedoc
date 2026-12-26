@@ -179,6 +179,8 @@ describe('the PDF document as a live tab kind', () => {
     });
     // Its live changes are bounded by their bytes, never by characters.
     expect(PDF_LIVE_TAB.state.insertedCharacters(highlightUpdate('m1'))).toBe(0);
+    // Its stored file is its content, so the empty document clean-up never takes it.
+    expect(PDF_LIVE_TAB.state.everWritten([])).toBe(true);
   });
 
   it('reads the stored file a PDF tab names, and none from another kind', async () => {
@@ -371,6 +373,21 @@ describe('share roles', () => {
     expect(unreadable.status).toBe(409);
     expect(await unreadable.json()).toEqual({ error: 'update_unreadable' });
     expect(await storedUpdates(db.env, PDF_LIVE_TAB, 't1')).toHaveLength(1);
+  });
+
+  // kinds-outside-the-canvas.md "Whose id a change is under".
+  it('refuses by name a change under a client id the room holds others under', async () => {
+    const turned = (degrees: 90 | 180) => {
+      const doc = PdfLiveChanges.load();
+      doc.clientID = 1111;
+      PdfChange.apply(doc, PdfChange.turnPage(PageName.ofObject(4), null, degrees)!);
+      return PdfLiveChanges.encode(doc);
+    };
+    expect((await call('POST', UPDATES, 'ada', turned(90))).status).toBe(204);
+    expect((await call('POST', UPDATES, 'ada', turned(90))).status).toBe(204);
+    const otherwise = await call('POST', UPDATES, 'guest', turned(180), 'EDITCODE');
+    expect(otherwise.status).toBe(409);
+    expect(await otherwise.json()).toEqual({ error: 'change_id_taken' });
   });
 
   it('refuses a Participant’s posted mark that is not their own by name', async () => {

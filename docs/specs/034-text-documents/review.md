@@ -239,6 +239,10 @@ office kinds; this spec says what a text document puts in them.
   carrying the sender's own key added, edited or deleted, threads begun with one, resolved or reopened, and the
   sender's own key added to or taken from a reaction; anything else asks for Editing and is refused whole
   ([Share roles](live-editing-and-storage.md#share-roles)). A session with no key may read and never comment.
+- **What is somebody else's stays the very one it was**: a thread, a comment or its reactions taken out and written
+  again with the same words is another one, and a reply or an edit on its way to the old one would be lost, so that
+  asks for Editing too. So does an entry that no reader reads as a thread or a comment. The readers pass over one that
+  is there, and read a time that no date can say as none.
 - **An Editor's update is not judged** (default): an Editor may rewrite the whole document, comments included, as
   Google's editor may delete any comment; the editor writes only its own key on what it adds, and a key written for
   someone else by a crafted update is an Editor's to make, as any other edit is.
@@ -352,7 +356,8 @@ office kinds; this spec says what a text document puts in them.
   mark is an object's insertion ("Add: Footnote"); what is typed in its note is suggested as in any note, and rejecting
   the mark takes the note away with it, its suggestions too (default).
 - **Pasting** inserts as typing does; what is pasted from suggested text arrives plain in Editing.
-- **Undo** takes back one's own suggestions step by step, as any edit.
+- **Undo** takes back one's own suggestions step by step, as any edit; for a Participant, not one that others accepted,
+  rejected or wrote in meanwhile ([Undo](live-editing-and-storage.md#undo)).
 - The refusal lines show for 5 seconds (`SUGGESTING_NOTICE_MS`, (default)) in the status band.
 - **A Participant** sees an Editor's menus, toolbar and context menu in Suggesting, as Google's Commenter does
   ([Office shell](../004-interface-design/office-shell.md#modes)). What can be suggested runs: Edit's Undo, Redo, Cut,
@@ -491,12 +496,26 @@ table are suggestions (director, 2026-11-29: a snapshot on the merged cell):
   before notes.
 - **The room judges a Participant's update** (fork D7): it is theirs when the writing (each body and each story
   touched, a story judged as a body is; a note new in the update, named only by the sender's own suggested
-  footnote marks, is theirs whole), read with the sender's own
+  footnote marks, is theirs whole: without their suggestions it holds one empty paragraph at most, in whatever
+  look, and nobody's suggestion; an object inside their own suggested table, row or cell is their own suggestion
+  without a mark of its own, one with somebody else's mark never is), read with the sender's own
   suggestions rejected, is the same before and after, so it adds, changes or withdraws only the sender's own
   suggestions, never anyone's writing or anyone else's suggestion; anything else asks for Editing and is refused
   whole. A picture's media is theirs to add when each entry is new (none already held is changed), reads as media,
   holds no more than an upload may (`MAX_IMAGE_BYTES`, 10 MB) and is named by a picture of the sender's own suggested
   insertion in the writing after the update. The comments' rules stand beside it. An Editor's update is not judged, as with comments.
+- **The judge rejects as Reject does**, with the same code, and asks more, since a writing that reads the same may be
+  another one:
+  - **Only what a Participant may write**: each element, attribute and mark new in the update is on the closed list of
+    what the writing may hold (`LiveShape`), in its place and in its shape. A test holds the list and the editor's
+    schema to each other, so a new node, mark or attribute is refused until somebody puts it on the list.
+  - **What is not theirs is the very one it was**: words and blocks taken out and written again are new ones, and what
+    an Editor types in the old ones meanwhile is lost, as are the comments on them. A paragraph in which a suggestion
+    of theirs stands (with those their breaks tie to it) and a table whose cells they merge or split may be written
+    anew, since the editor splits and merges so; there the words alone are compared.
+  - **Everybody else's marks** are as they were, inside the sender's own suggestion too, and no id of theirs is one
+    that a suggestion of somebody else's carries.
+  - **The key is the room's word, the name the sender's**, as on a comment.
 - **Limits**: at most `TEXT_DOCUMENT_SUGGESTIONS_MAX` suggestions (5,000, (default)) in one document; the editor
   makes none past it and the room refuses a Participant's update past it.
 - **In the files**: a suggestion leaves as each format's tracked change ([Standard mapping](standard-mapping.md)) and
@@ -782,6 +801,10 @@ director, 2026-11-27). Only where the host has email configured
 | **Participant** | Add, reply, resolve, react, mention | Make (D7), reply, reject own (one or all mine); never accept; review and preview | None, Editors only       |
 | **Viewer**      | None, as Google's Viewer            | None: drawn as not yet made, no cards or panels, as Google's Viewer              | None, as Google's Viewer |
 
+Whoever sees no versions receives nothing they are drawn from: a Participant's page holds the document without what was
+deleted in it, and an Editor's all that was ever written
+([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
+
 ### What a Viewer receives
 
 A Viewer sees no comments and no suggestions, as someone Google lets only view (director, 2026-11-27). Hiding them in
@@ -800,6 +823,7 @@ tools read them, so the room never sends them:
   (`UndrawnReview`):
   - A comment goes out whole, with its marks. So does every part that holds comments or lists who commented, with what
     names it: Word's `comments*.xml` and `people.xml`, the versions LibreOffice saves in the file.
+    What the file's own list says of such a part goes too: for `people.xml` it holds their names.
   - Another file put in whole (Word's `w:altChunk`) goes out with its part: nothing here reads or draws it (default).
   - A tracked change stays, its writer replaced by "Someone" and its date taken out; an OpenDocument one, which has to
     have a date, reads 1 January 1970, and what its writer said of it goes (default).

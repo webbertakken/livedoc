@@ -53,6 +53,7 @@ function setup(initial = form(), place: { folderId?: string } = { folderId: 'f1'
         formTabId: 'ftab',
         ownerId: 'me',
         canEdit,
+        connects: true,
         place,
         setSheet,
       }),

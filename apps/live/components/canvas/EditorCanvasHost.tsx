@@ -1,5 +1,6 @@
 'use client';
 
+import { overPrivateAnswer } from '@/lib/private-answer';
 import { CanvasNotePopover } from '@/components/notes/CanvasNotePopover';
 import { mergeAiElements } from '@/lib/ai-merge';
 import { TagColoursProvider } from '@/components/canvas/TagColoursContext';
@@ -157,6 +158,7 @@ export function EditorCanvasHost() {
     insertLibraryShape,
     addText,
     aiCapable,
+    aiProviders,
     aiPanelPosition,
     aiPanelVisible,
     anyWelcomeOpen,
@@ -671,6 +673,7 @@ export function EditorCanvasHost() {
               documentId={documentId}
               documentName={documentName}
               aiEnabled={aiCapable}
+              provider={aiProviders.storm}
               acts={suggestionActions}
             />
           ) : null}
@@ -773,7 +776,8 @@ export function EditorCanvasHost() {
                   broadcastCursor(null);
                   return;
                 }
-                broadcastCursor(x !== null && y !== null ? { x, y } : null);
+                const at = x !== null && y !== null ? { x, y } : null;
+                broadcastCursor(at && !overPrivateAnswer(activeTab.elements, at) ? at : null);
               }}
               onSelectMarquee={selectMarquee}
               canvasTool={canvasTool}
@@ -1336,6 +1340,7 @@ export function EditorCanvasHost() {
                       onApplyElements: applyAiElements,
                       ownerId: selfParticipant.id,
                       tabId: activeTab.id,
+                      provider: aiProviders.assistant,
                     }
                   : undefined
               }

@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { COMMENTS_LEFT, madeWithout } from '../comments-taken';
+import { HIDDEN_LEFT } from '../hidden-information';
+import { TakenWords } from './taken-words';
 import { PDF } from '@libpdf/core';
 import type { PdfEngine, PdfOpened } from '../engine-contract';
 import { PDF_MAX_TREE_DEPTH, PDF_PROPERTY_MAX_CHARS } from '../limits';
@@ -379,12 +382,35 @@ describe("drawing with a person's layers", () => {
       lines.push(line),
     );
     await logged.open(stored);
-    const left = await logged.withoutComments(stored);
+    const left = madeWithout(await logged.withoutComments(stored));
     expect(new TextDecoder().decode(left!.subarray(0, 5))).toBe('%PDF-');
     expect(await logged.withoutComments(Uint8Array.of(0))).toBeNull();
     expect(lines.filter((line) => line.startsWith('[pdf] comments-left-out'))).toEqual([
       '[pdf] comments-left-out notes=0 replies=0 words=0',
     ]);
+    await logged.close();
+  });
+
+  // files-print-and-sync.md "Taken out of the file"
+  it('hands over no copy that still says a comment, and logs which', async () => {
+    const lines: string[] = [];
+    const logged = pdfEngineOver(await startReader(readerWasm()), undefined, (line) =>
+      lines.push(line),
+    );
+    const saved = vi.spyOn(TakenWords.prototype, 'saved').mockResolvedValue(COMMENTS_LEFT);
+    expect(await logged.withoutComments(stored)).toBe(COMMENTS_LEFT);
+    expect(await logged.flatten(stored, 'both')).toBe(COMMENTS_LEFT);
+    expect(
+      await logged.removeHidden(stored, {
+        kinds: new Set(['marks'] as const),
+        marks: 'flatten',
+        keepTitle: true,
+      }),
+    ).toBe(HIDDEN_LEFT);
+    saved.mockRestore();
+    expect(lines.filter((line) => line.startsWith('[pdf] comments-left '))).toEqual(
+      ['without-comments', 'flatten', 'hidden'].map((of) => `[pdf] comments-left of=${of}`),
+    );
     await logged.close();
   });
 

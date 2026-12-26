@@ -90,6 +90,16 @@ describe('the built CLI package', () => {
     expect(bundle).toMatch(/node_modules\/\.pnpm\/pako@/);
   });
 
+  // Redacting a PDF and removing what it hides are a person's acts (CLI54): the CLI carries neither's code.
+  it('leaves redacting and removing hidden information out, a stub in their place', async () => {
+    const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
+    for (const module of ['apply-redactions', 'remove-hidden'])
+      expect(bundle).not.toContain(`pdf-documents/src/engine/${module}.ts`);
+    expect(bundle).toContain('scripts/person-only-stub.mjs');
+    // A module of the engine is named by its path, as the stub is: one that returned would be seen.
+    expect(bundle).toContain('pdf-documents/src/engine/engine.ts');
+  });
+
   // CLI54: the reader is the package's one dependency, pinned to the editor's version, its binary never bundled.
   it('depends on the reader the editor pins, and bundles none of it', async () => {
     const pdf = JSON.parse(

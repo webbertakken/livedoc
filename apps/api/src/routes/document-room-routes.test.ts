@@ -35,6 +35,9 @@ import { networkTagFor } from '../vote-integrity';
 import { personTagFor } from '../person-tag';
 import { adderKeyFor } from '../adder-key';
 import { signOwnerId } from '../auth/owner-signature';
+import { bindTestRowLedgers } from '../test-rows-ledger';
+import { PAYER_GRACE_ROWS, PAYER_ROWS_PER_DAY } from '../written-rows/ceilings';
+import { ROWS_PAID_AHEAD } from '../written-rows/room-frames';
 
 // A DOCUMENT_ROOM binding that records the Request it was handed, so a test can
 // inspect the forwarded headers.
@@ -255,6 +258,27 @@ describe('WebSocket upgrade — trust headers', () => {
     expect(seen[0]!.headers.get('X-Verified-Owner')).toBe('0');
   });
 
+  // docs/specs/016-platform/written-rows.md "Frames".
+  it('has whoever minted the ticket pay for the connection, and opens none past his grace', async () => {
+    db.getDocumentMeta.mockResolvedValue({ ownerId: 'someone-else', teamId: 'team-1' });
+    db.consumeWsTicket.mockResolvedValue({ role: 'edit', payer: 'account:a' });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { env, seen } = roomEnv();
+    const rows = bindTestRowLedgers(env);
+    const upgrade = () =>
+      handleDocumentRoomRoutes(
+        makeTestRouteContext('GET', '/api/documents/d1/ws?t=TICKET-1', { headers: SPOOFED, env }),
+      );
+
+    expect((await upgrade())?.status).toBe(REACHED_ROOM);
+    expect(rows.used('account:a')).toBe(ROWS_PAID_AHEAD);
+    expect(seen[0]!.headers.get('X-Verified-Payer')).toBe('account:a');
+
+    rows.of('account:a').settle('account:a', 0, PAYER_ROWS_PER_DAY.account + PAYER_GRACE_ROWS);
+    expect((await upgrade())?.status).toBe(429);
+    expect(seen).toHaveLength(1);
+  });
+
   // docs/specs/012-collaboration/facilitator.md "Who may take it": every editor joins by ticket, so the owner
   // bit comes from the mint, and a pre-set header never survives either way.
   it("seats the owner from an owner's ticket", async () => {
@@ -320,6 +344,7 @@ describe('POST room-ticket', () => {
           origin: 'https://w.example',
           level: 'view',
           expiresAt: 1,
+          connection: false,
         },
       }),
     );
@@ -334,6 +359,7 @@ describe('POST room-ticket', () => {
       adderKey: null,
       owner: true,
       payer: null,
+      endsAt: null,
     });
   });
 
@@ -356,6 +382,7 @@ describe('POST room-ticket', () => {
       adderKey: adderKey,
       owner: true,
       payer: null,
+      endsAt: null,
     });
   });
 
@@ -376,6 +403,7 @@ describe('POST room-ticket', () => {
       adderKey: null,
       owner: false,
       payer: null,
+      endsAt: null,
     });
   });
 
@@ -495,6 +523,7 @@ describe('WebSocket upgrade: tab scope', () => {
       adderKey: await adderKeyFor('d1', 'visitor'),
       owner: false,
       payer: null,
+      endsAt: null,
     });
   });
 });

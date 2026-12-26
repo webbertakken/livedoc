@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { withoutDeletedContent } from '@livedoc/live-updates';
 import {
   LiveSuggestions,
   LiveThreads,
@@ -7,7 +8,12 @@ import {
 } from '@livedoc/text-documents';
 import { adderKeyFor } from '../adder-key';
 import { createShareLink } from '../db/share';
-import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
+import {
+  appendLiveTabUpdate,
+  readLiveTabState,
+  replaceStateStatements,
+  storedUpdates,
+} from '../live-tabs/live-tab-store';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { handleDocuments } from '../routes/documents';
 import { makeTestRouteContext } from '../routes/test-route-context';
@@ -289,6 +295,30 @@ describe('a text document changeset', () => {
 });
 
 describe('reverting a text document changeset', () => {
+  // live-editing-and-storage.md "Thinning": text thinned away cannot be written again, and the revert says so.
+  it('changes nothing once the deleted text is no longer kept', async () => {
+    const { changeset } = await (
+      await submit({ ops: 'edit "Hello world" "Hi"' })
+    ).json<{ changeset: { id: string } }>();
+    const state = await readLiveTabState(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
+    await db.env.DOCUMENT_DB.batch(
+      replaceStateStatements(
+        db.env,
+        TEXT_DOCUMENT_LIVE_TAB,
+        't1',
+        withoutDeletedContent(state),
+        Date.now(),
+      ),
+    );
+
+    const revert = await call('POST', `/api/documents/D/changesets/${changeset.id}/revert`, {
+      token: true,
+    });
+
+    expect(await revert.json()).toMatchObject({ changeset: null });
+    expect(await texts()).toEqual(['Hi', 'Second line']);
+  });
+
   it('undoes exactly that changeset, once, and keeps what was written since', async () => {
     const first = await (
       await submit({ ops: 'edit "Hello" "Hi"\ncomment "Second" "Why?"' })

@@ -8,6 +8,7 @@ import { json } from '../responses';
 import { takeLegacyState } from './legacy-handover';
 import {
   ACCESS_CHANGED_CLOSE,
+  ADMISSION_LAPSED_REASON,
   DOCUMENT_MIGRATED_CLOSE,
   DOCUMENT_MIGRATED_REASON,
   WORKBENCH_ENDED_CLOSE,
@@ -17,18 +18,19 @@ import {
   levelAtLeast,
   parseBuildId,
   parseStoredLevel,
-  ROOM_FULL_CLOSE,
-  ROOM_FULL_REASON,
   ROOM_PING,
   ROOM_PONG,
   roomIsFull,
+  senderShownFor,
   settleContentOp,
+  SYSTEM_SENDER,
   VIEWER_COPY_CHANGED_CLOSE,
   type AccessLevel,
 } from '@livedoc/api-schema';
 import { opForTheWire, stampCommentAuthor } from '@livedoc/document';
 import { RoomParticipantWrites } from '../room-participant';
 import { RoomLedgerStore } from '../room-ledger-store';
+import { RoomPicks } from '../room-picks';
 import { RoomLivePoll } from '../room-live-poll';
 import { RoomSelectionStore, selectionFromOp, type LiveSession } from '../room-selections';
 import {
@@ -75,13 +77,19 @@ import {
   type ViewerCopyReader,
   type ViewerCopyState,
 } from '../text-documents/room-viewer-copies';
-import { viewerOpOf, type ViewerOps } from './room-viewer-ops';
+import { lastStaleOnly, readerOpOf, type ForReaders, type ReaderOps } from './room-reader-ops';
 import { getTab } from '../db/tabs';
 import { tabShowsEveryCard } from '@livedoc/items';
 import { RoomScopedStructure } from '../room-scoped-structure';
 import { answerInternal, type InternalRoom } from '../room-internal';
 import { rosterFrames, type RosterEntry } from '../room-roster';
-import { sessionMatchesAccessClose, type AccessCloseMatch } from '../room-access';
+import {
+  admittedPersonOf,
+  sessionMatchesAccessClose,
+  type AccessCloseMatch,
+  type AdmittedPerson,
+} from '../room-access';
+import { renewalCovers, type AdmissionRenewal, type RenewalOutcome } from '../room-admission';
 import type { FacilitatorState } from '../facilitator';
 import { RoomFacilitator } from '../room-facilitator';
 
@@ -102,10 +110,13 @@ import type { RouteIdentity } from './document-route';
 import type { ImportAnswer } from '@livedoc/sheets';
 import type { RangeReadQuery } from '../routes/sheet-range-read';
 import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
+import { RoomAdmissions } from './room-admissions';
+import { askedAtDoor } from './room-door';
 import { RoomWake } from './room-wake';
 import { rowLedger } from '../written-rows/ledger-client';
 import { withMeteredRows } from '../written-rows/metered-d1';
 import { Payer, PAYER_HEADER } from '../written-rows/payer';
+import { RoomFrames } from '../written-rows/room-frames';
 import { meteredStorage, overlay, RoomRows } from '../written-rows/room-rows';
 import { roomIsolate, ServerTiming, withServerTiming } from '../server-timing';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
@@ -114,10 +125,12 @@ import type { SheetRoomRun, SplitSpreadsheet } from '../sheets-migration/sheet-m
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
 import {
   newSessionAttachment,
+  payerOfSession,
   readSessionAttachment,
   verifiedSessionOf,
   type SessionAttachment,
 } from '../room-session';
+import { roomFullAnswer } from '../room-full';
 
 // One Durable Object instance per document id. Holds the set of currently
 // connected WebSockets plus their participant identity, and broadcasts
@@ -182,18 +195,16 @@ const OP_LOG_LIMIT = 256;
 // identity across a hibernation wake (docs/specs/012-collaboration/resync-without-reload.md).
 const ORDER_STATE_KEY = 'order-state';
 
-// How far ahead of the last op the stored seq runs while ops flow, and how long a quiet room takes to store the seq
-// itself: shorter than the 10 s after which the runtime may let a quiet room go. Safe ranges 16 to 512, and 1 to 8 s.
+// How far ahead of the last op the stored seq runs while ops flow. Safe range 16 to 512.
 const ORDER_AHEAD = 64;
 const NOT_STORED = -1;
-const ORDER_RESTS_MS = 5_000;
+
+// The WebSocket protocol's own "try again later" (RFC 6455, registered with IANA).
+const TRY_AGAIN_LATER_CLOSE = 1013;
 
 // Close code for a socket whose share link was revoked or rescoped. In the
 // 4000-4999 application range; the client reloads or leaves on the op itself.
 const SHARE_LINK_CHANGED_CLOSE = 4003;
-
-const payerOfSession = (session: SessionAttachment): Payer =>
-  Payer.read(session.payer) ?? Payer.unnamed;
 
 // When this session may write again, as the counter last said while the room was awake; null when it may.
 const pauseOfSession = ({ pausedUntil = 0 }: SessionAttachment): number | null =>
@@ -207,6 +218,10 @@ const storesNothing = (gate: AdmittedOp, op: unknown): boolean =>
   gate.kind === 'relay' &&
   gate.presence &&
   (op as { kind?: unknown } | null)?.kind !== 'poll-answer';
+
+// Every frame passes here on its way out: an op carries its sender only where the one rule lets it (room-sender.ts).
+const signedAsShown = (message: ServerMessage): ServerMessage =>
+  message.kind === 'op' ? { ...message, from: senderShownFor(message.op, message.from) } : message;
 
 export class DocumentRoom extends DurableObject<Env | undefined> {
   state: DurableObjectState;
@@ -257,6 +272,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // The collaboration ledger (docs/specs/012-collaboration/collab-race-hardening.md phase 3) and the running poll
   // (docs/specs/012-collaboration/collab-race-hardening.md), each in its own module; see room-ledger-store / room-live-poll.
   ledger: RoomLedgerStore;
+  private readonly picks: RoomPicks;
   poll: RoomLivePoll;
   // The poll answers in flight, in arrival order (relayPollAnswer). Awaited by tests.
   pollAnswers: Promise<void>;
@@ -290,15 +306,34 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private readonly sheetNotices: RoomSheetNotices | null;
   // The text document tabs' Viewer copies (live-editing-and-storage.md "A Viewer's copy"); none without storage.
   private readonly viewerCopies: RoomViewerCopies | null;
-  // What Viewers receive in place of each sequenced op (room-viewer-ops.ts), and which sockets are a Viewer's.
-  private readonly viewerOps: ViewerOps = new WeakMap();
-  private readonly viewerSockets = new WeakMap<WebSocket, boolean>();
+  // What everybody but an Editor receives in place of each sequenced op (room-reader-ops.ts), and each socket's level.
+  private readonly readerOps: ReaderOps = new WeakMap();
+  private readonly socketLevels = new WeakMap<WebSocket, AccessLevel>();
   // The same, by the op kind a kind's replacement is asked with.
   private readonly liveTabReplacements: ReadonlyMap<string, RoomLiveTabs>;
   // Whom the rows written here are charged to, and whether they may write more (written-rows/room-rows.ts).
   readonly rows: RoomRows;
+  // What comes in on the sockets, paid for by whoever sends it (written-rows/room-frames.ts).
+  private readonly frames = new RoomFrames({
+    spend: (payer, rows) => this.rows.spend(payer, rows),
+    startAnew: () => this.state.waitUntil(this.startAnew()),
+  });
   // The document's content in this room's SQLite (room-content.ts).
   private readonly content: RoomContent;
+  // Until when each session is let in, and what waits while its page shows its access again (room-admissions.ts).
+  private readonly admissions = new RoomAdmissions({
+    readSession: (ws) => this.readSession(ws),
+    take: (ws, msg) => this.takeFrame(ws, msg),
+    lapse: (ws) => {
+      console.info('[room-access] admission lapsed', {
+        documentId: this.readSession(ws)?.documentId ?? null,
+      });
+      this.endSessions((each) =>
+        each === ws ? [ACCESS_CHANGED_CLOSE, ADMISSION_LAPSED_REASON] : null,
+      );
+    },
+    after: (ms, work) => this.rows.after(ms, work),
+  });
   // A tab-scoped session's structure check (docs/specs/013-workspace/tab-scoped-share-links.md "Structure").
   private readonly scopedStructure = new RoomScopedStructure(() => this.content.tabStore());
 
@@ -309,9 +344,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // the env it works with, its own storage by the state it works with. Nothing here holds either uncounted.
     const env = bindings && withMeteredRows(bindings);
     super(given, env);
-    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, (payer, until) =>
-      this.keepPause(payer, until),
-    );
+    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, {
+      answered: (payer, until) => this.keepPause(payer, until),
+      quiet: () => this.storeExactOrder(),
+      stopped: (payer) => this.closeSessionsOfPayer(payer),
+    });
     const state = env?.WRITTEN_ROWS_LEDGER
       ? overlay(given, { storage: meteredStorage(given.storage, (written) => rows.add(written)) })
       : given;
@@ -322,9 +359,16 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       armAlarm: () => this.armAlarm(),
       prepare: (documentId) => this.prepareForRpc(documentId),
       beforeWrite: () => (rows.owesMuch ? rows.ready() : null),
+      layTables: (lay) => rows.layTables(lay),
+    });
+    this.picks = new RoomPicks({
+      store: () => this.content.tabStore(),
+      readLedger: (tabId) => this.ledger.read(tabId),
+      sequence: (op) => this.sequenceMutation(SYSTEM_SENDER, op),
     });
     this.participantWrites = new RoomParticipantWrites({
       env: this.content.env,
+      after: rows.after,
       enqueue: (step) => this.queueTabWrite(step),
       sequence: (from, op, except) => this.sequenceMutation(from, op, except),
       sendTo: (ws, payload) => this.sendTo(ws, payload),
@@ -337,6 +381,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         ? new RoomLiveTabVersions({
             env: roomEnv,
             versioned: frame === 'pdf' ? PDF_VERSIONED : TEXT_DOCUMENT_VERSIONED,
+            kv: () => this.state.storage.kv,
             storedUpdates: (tabId) =>
               storedUpdates(
                 roomEnv,
@@ -391,12 +436,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       ? new RoomViewerCopies({
           env: roomEnv,
           storedUpdates: (tabId) => storedUpdates(roomEnv, TEXT_DOCUMENT_LIVE_TAB, tabId),
-          hasViewers: (leaving) =>
-            this.state.getWebSockets().some((ws) => ws !== leaving && this.isViewer(ws)),
+          hasViewers: (leaving) => this.sockets().some((ws) => ws !== leaving && this.isViewer(ws)),
           closeViewers: () =>
             this.closeSockets((ws) =>
               this.isViewer(ws) ? [VIEWER_COPY_CHANGED_CLOSE, 'viewer-copy-changed'] : null,
-            ),
+            ).length,
         })
       : null;
     const viewers = this.viewerCopies;
@@ -406,11 +450,12 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         new RoomLiveTabs(kind, {
           env: roomEnv,
           enqueue: (step) => this.queueTabWrite(step),
-          enqueueGathering: (step) => this.queueGathering(step),
-          sequence: (from, op, except, forViewers) =>
-            this.sequenceMutation(from, op, except, forViewers),
+          gathering: { enqueue: (step) => this.queueGathering(step), after: rows.after },
+          sequence: (from, op, except, forReaders) =>
+            this.sequenceMutation(from, op, except, forReaders),
           sendTo: (ws, payload) => this.sendTo(ws, payload),
           position: () => ({ epoch: this.epoch, seq: this.seq }),
+          isHere: (ws) => this.state.getWebSockets().includes(ws),
           // Who wrote what, for a text document's versions and its notification window's removals.
           ...((versions || notices) && kind === TEXT_DOCUMENT_LIVE_TAB
             ? {
@@ -468,6 +513,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       closeAllIfTrashed: (op) => this.closeAllIfTrashed(op),
       clearAgentsFor: (op) => this.clearAgentsFor(op),
       closeSessionsForAccessChange: (close) => this.closeSessionsForAccessChange(close),
+      renewAdmission: (renewal) => this.renewAdmission(renewal),
       purge: () => this.purge(),
       handleAgentPresence: (req, u) => this.handleAgentPresence(req, u),
       handleQaWrite: (req) => this.handleQaWrite(req),
@@ -497,7 +543,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       armAlarm: () => this.armAlarm(),
     });
     this.pollAnswers = Promise.resolve();
-    this.selections = new RoomSelectionStore(state.storage);
+    this.selections = new RoomSelectionStore(state.storage, rows.after);
     // The keepalive (see the hibernation notes above): answered by the runtime, never by this class. Absent from a
     // test double of the state, and from a runtime without the hibernation API.
     if (typeof WebSocketRequestResponsePair !== 'undefined')
@@ -634,15 +680,15 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // that quiet comes back further on than any op it handed out: its clients re-hydrate, and no seq is given twice.
   private persistOrder(): void {
     if (this.seq > this.storedSeq) this.storeOrder(this.seq + ORDER_AHEAD);
-    if (this.orderRest !== null) clearTimeout(this.orderRest);
-    this.orderRest = setTimeout(() => {
-      this.orderRest = null;
-      if (this.storedSeq !== this.seq) this.storeOrder(this.seq);
-    }, ORDER_RESTS_MS);
+    this.rows.stir();
   }
 
   private storedSeq = 0;
-  private orderRest: ReturnType<typeof setTimeout> | null = null;
+
+  private storeExactOrder(): void {
+    if (this.storedSeq === NOT_STORED || this.storedSeq === this.seq) return;
+    this.storeOrder(this.seq);
+  }
 
   private storeOrder(seq: number): void {
     this.storedSeq = seq;
@@ -655,15 +701,20 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       method
     ];
     if (typeof rpc !== 'function') throw new TypeError(`no room RPC ${method}`);
-    return this.rows.run(Payer.read(payer) ?? Payer.unnamed, () => rpc.apply(this, args));
+    return this.rows.serve(Payer.read(payer) ?? Payer.unnamed, async () => rpc.apply(this, args));
   }
 
   override fetch(request: Request): Promise<Response> {
     const payer = Payer.read(request.headers.get(PAYER_HEADER)) ?? Payer.unnamed;
-    return this.rows.run(payer, () => this.answerFetch(request));
+    return this.rows.serve(payer, () => this.answerFetch(request));
   }
 
   private async answerFetch(request: Request): Promise<Response> {
+    const asked = askedAtDoor(request);
+    if (asked) {
+      const documentId = request.headers.get(DOCUMENT_ID_HEADER)!;
+      return this[asked.door](documentId, asked.request, asked.identity);
+    }
     this.wake.take();
     const notReady = await this.ensureReady(request);
     if (notReady) return notReady;
@@ -674,16 +725,14 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected WebSocket', { status: 426 });
     }
+    // Never taken by a full room, which would have to stay awake for it (room-full.ts).
+    if (this.isFull(request.headers.get(DOCUMENT_ID_HEADER))) return roomFullAnswer();
     const pair = new WebSocketPair();
     // WebSocketPair is a 2-property record keyed `0`/`1`. The "client"
     // side is returned to the connecting peer; the "server" side is
     // owned by this Durable Object.
     const client = pair[0];
     const server = pair[1];
-    // A full room answers the upgrade and closes it at once (docs/specs/015-api/api.md "A room holds at most
-    // 100 connections"): the close code is the only thing a browser can read, an HTTP refusal reads as 1006.
-    if (this.turnAwayIfFull(server, request.headers.get(DOCUMENT_ID_HEADER)))
-      return new Response(null, { status: 101, webSocket: client });
     // Server-resolved facts (set by the api worker before forwarding the upgrade): room-session.ts.
     const v = verifiedSessionOf(request);
     const tabShowsAll = await this.scopedTabShowsAll(v.documentId, v.tabScope);
@@ -701,6 +750,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       v.documentId,
       tabShowsAll,
       v.payer ?? null,
+      v.until ?? null,
     );
     // A share session whose link changed while it was joining is told now (room-link-recheck.ts).
     this.state.waitUntil(this.recheckJoinedLink(server));
@@ -730,7 +780,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     console.info('[room-link] joined on a changed link', { kind: op.kind });
     const told = linkOpFor(op, session, this.isViewer(ws));
     if (told) this.sendTo(ws, { kind: 'op', from: 'system', op: told });
-    this.closeSockets((each) => (each === ws ? [SHARE_LINK_CHANGED_CLOSE, op.kind] : null));
+    this.endSessions((each) => (each === ws ? [SHARE_LINK_CHANGED_CLOSE, op.kind] : null));
   }
 
   // Whether the one tab a scoped session is confined to already shows every card (a board or plan view): only then
@@ -749,14 +799,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return tabShowsEveryCard(tab?.elements ?? []);
   }
 
-  // Turn an upgrade away when the room already holds ROOM_MAX_CONNECTIONS sockets: accepted only to be closed
-  // with ROOM_FULL_CLOSE, never handed to the hibernation runtime, so it holds no session and receives nothing.
-  turnAwayIfFull(server: WebSocket, documentId: string | null = null): boolean {
-    const connections = this.state.getWebSockets().length;
+  /** Whether the room holds ROOM_MAX_CONNECTIONS sockets already, and turns the next one away. */
+  isFull(documentId: string | null = null): boolean {
+    const connections = this.sockets().length;
     if (!roomIsFull(connections)) return false;
     console.warn('[room] full', { documentId, connections });
-    server.accept();
-    server.close(ROOM_FULL_CLOSE, ROOM_FULL_REASON);
     return true;
   }
 
@@ -777,10 +824,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     documentId: string | null = null,
     tabShowsAll = false,
     payer: string | null = null,
+    until: number | null = null,
   ): void {
     if (this.storedSeq === NOT_STORED) this.storeOrder(this.seq);
-    // Asked now, so the first change is judged by an answer.
-    this.rows.pausedUntil(Payer.read(payer) ?? Payer.unnamed);
     ws.serializeAttachment(
       newSessionAttachment(
         {
@@ -796,6 +842,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
           documentId,
           tabShowsAll,
           payer,
+          until,
         },
         crypto.randomUUID(),
       ),
@@ -805,6 +852,23 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // may evict this DO between events. NOT ws.accept(), which would pin
     // the DO in memory for the socket's whole life.
     this.state.acceptWebSocket(ws);
+  }
+
+  // Every session's socket. The runtime also lists one the room closed until its other side closes too, which a page
+  // that means to stay never does; it is no session any more.
+  private sockets(): WebSocket[] {
+    return this.state.getWebSockets().filter((ws) => !this.admissions.hasEnded(ws));
+  }
+
+  // The one way a frame leaves for a session: at once, or once its page has shown its access again. A send that
+  // throws met a socket that died without the runtime noticing yet; the runtime reaps it, its rate window goes here.
+  private deliver(ws: WebSocket, frame: string): void {
+    if (!this.admissions.sendsNow(ws, frame)) return;
+    try {
+      ws.send(frame);
+    } catch {
+      this.opRates.delete(ws);
+    }
   }
 
   // Read a socket's session attachment (room-session.ts); frames from a null one are dropped.
@@ -826,36 +890,28 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Used by the addressed presence ops (the Avatar-mode shove, docs/specs/008-canvas/avatar-mode.md):
   // everyone else has no use for the packet, and fanning it out would leak who
   // is being pushed to the whole room.
-  sendToPresence(presenceId: string, payload: ServerMessage, except?: WebSocket): void {
+  sendToPresence(presenceId: string, message: ServerMessage, except?: WebSocket): void {
+    const payload = signedAsShown(message);
     const serialized = JSON.stringify(payload);
-    for (const ws of this.state.getWebSockets()) {
+    for (const ws of this.sockets()) {
       if (ws === except) continue;
       const attachment = ws.deserializeAttachment() as SessionAttachment | null;
       if (attachment?.presence?.id !== presenceId) continue;
       const out = this.frameFor(ws, payload, serialized, this.drawingReader());
-      if (out === null) return;
-      try {
-        ws.send(out);
-      } catch {
-        this.opRates.delete(ws);
-      }
+      if (out !== null) this.deliver(ws, out);
       return;
     }
   }
 
-  broadcast(payload: ServerMessage, except?: WebSocket): void {
+  broadcast(message: ServerMessage, except?: WebSocket): void {
+    const payload = signedAsShown(message);
     const serialized = JSON.stringify(payload);
     // One reader for the frame: a tab's drawing_of is read once however many scoped sockets ask.
     const drawingOf = this.drawingReader();
-    for (const ws of this.state.getWebSockets()) {
+    for (const ws of this.sockets()) {
       if (ws === except) continue;
       const out = this.frameFor(ws, payload, serialized, drawingOf);
-      if (out === null) continue;
-      try {
-        ws.send(out);
-      } catch {
-        this.opRates.delete(ws);
-      }
+      if (out !== null) this.deliver(ws, out);
     }
   }
 
@@ -874,8 +930,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       const told = linkOpFor(payload.op, this.readSession(ws), this.isViewer(ws));
       return told && JSON.stringify({ ...payload, op: told });
     }
-    // A Viewer receives a text document's copy, never the document (room-viewer-ops.ts).
-    const seen = this.isViewer(ws) ? viewerOpOf(payload.op, this.viewerOps, 'drop') : payload.op;
+    // Below an Editor, never what a live tab's update deleted of its own (room-reader-ops.ts).
+    const seen = readerOpOf(payload.op, this.levelOf(ws), { forReaders: this.readerOps });
     if (seen === null) return null;
     const scope = this.scopeOf(ws);
     const op = scope === null ? seen : opForScope(seen, scope, drawingOf);
@@ -896,14 +952,18 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private drawingReader(): DrawingOf {
     return storedDrawingOf(this.content.tabStore());
   }
-  // Whether a socket is a Viewer's: its server-verified level, an unknown one read as a Viewer's (share-roles.md I2).
-  // Fixed for the life of the session (a changed level closes it), so read once per socket.
-  private isViewer(ws: WebSocket): boolean {
-    const known = this.viewerSockets.get(ws);
+  // A socket's server-verified level, an unknown one read as a Viewer's (share-roles.md I2). Fixed for the life of the
+  // session (a changed level closes it), so read once per socket.
+  private levelOf(ws: WebSocket): AccessLevel {
+    const known = this.socketLevels.get(ws);
     if (known !== undefined) return known;
-    const viewer = parseStoredLevel(this.readSession(ws)?.verifiedRole) === 'view';
-    this.viewerSockets.set(ws, viewer);
-    return viewer;
+    const level = parseStoredLevel(this.readSession(ws)?.verifiedRole);
+    this.socketLevels.set(ws, level);
+    return level;
+  }
+
+  private isViewer(ws: WebSocket): boolean {
+    return this.levelOf(ws) === 'view';
   }
 
   private scopeOf(ws: WebSocket): string | null {
@@ -919,27 +979,81 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private closeSessionsOfChangedLink(op: unknown): void {
     if (!isShareLinkOp(op)) return;
     const { kind, code } = op;
-    this.closeSockets((ws) =>
+    this.endSessions((ws) =>
       this.readSession(ws)?.shareCode === code ? [SHARE_LINK_CHANGED_CLOSE, kind] : null,
     );
   }
 
-  // Close every socket `pick` gives a close code and reason, shedding each one's rate window.
-  // Returns how many it closed.
-  private closeSockets(pick: (ws: WebSocket) => [code: number, reason: string] | null): number {
-    let closed = 0;
-    for (const ws of this.state.getWebSockets()) {
+  // Close every socket `pick` gives a close code and reason, shedding each one's rate window: from here on
+  // nothing is sent to it or taken from it, whether or not its page closes too. Returns those it closed.
+  private closeSockets(pick: (ws: WebSocket) => [code: number, reason: string] | null) {
+    const closed: WebSocket[] = [];
+    for (const ws of this.sockets()) {
       const close = pick(ws);
       if (!close) continue;
+      this.admissions.end(ws);
       try {
         ws.close(...close);
       } catch {
         // Already gone.
       }
       this.opRates.delete(ws);
-      closed++;
+      closed.push(ws);
     }
     return closed;
+  }
+
+  // A payer past his grace too (docs/specs/016-platform/written-rows.md "Frames"): his pages try again by themselves,
+  // and are let in the next day.
+  private closeSessionsOfPayer(payer: Payer): void {
+    const closed = this.endSessions((ws) => {
+      const session = this.readSession(ws);
+      const his = session !== null && Payer.write(payerOfSession(session)) === Payer.write(payer);
+      return his ? [TRY_AGAIN_LATER_CLOSE, 'writes-paused'] : null;
+    });
+    console.warn('[room] payer stopped', { group: payer.group, closed });
+  }
+
+  // Ends every connection, as the runtime does with an update of docs.nu, and stores all that waits first. The pages
+  // join again and catch up.
+  private async startAnew(): Promise<void> {
+    console.warn('[room] starts anew: a closed socket went on sending');
+    try {
+      await this.settledWrites();
+      this.storeExactOrder();
+      await this.rows.settle();
+      await this.state.storage.sync();
+    } finally {
+      this.state.abort('a closed socket went on sending');
+    }
+  }
+
+  // Close sessions while the room goes on for the others: they leave the list, the baton and what they held now,
+  // not when their own page gets round to closing.
+  private endSessions(pick: (ws: WebSocket) => [code: number, reason: string] | null): number {
+    const closed = this.closeSockets(pick);
+    for (const ws of closed) this.sessionOver(ws);
+    return closed.length;
+  }
+
+  // A page the room asked showed its access again (docs/specs/015-api/api.md "An admission has an end"). Its
+  // session goes on as what it was admitted with, and as who it is now; one that may do less now starts over.
+  private renewAdmission(renewal: AdmissionRenewal): RenewalOutcome {
+    const ws = this.admissions.askedWith(renewal.ask);
+    const session = ws && this.readSession(ws);
+    if (!ws || !session) return 'unknown';
+    if (!renewalCovers(session, renewal)) {
+      console.info('[room-access] renewal narrowed', { documentId: session.documentId ?? null });
+      this.endSessions((each) => (each === ws ? [ACCESS_CHANGED_CLOSE, 'access-changed'] : null));
+      return 'narrowed';
+    }
+    const { shareCode, account, personTag, workbenchPairing, adderKey, owner, payer } = renewal;
+    const now = { shareCode, account, personTag, workbenchPairing, adderKey, payer };
+    const { pausedUntil, ...rest } = session;
+    // A pause is its payer's: another one starts without it.
+    const pause = pausedUntil !== undefined && payer === session.payer ? { pausedUntil } : {};
+    this.admissions.renew(ws, { ...rest, ...pause, ...now, isOwner: owner }, renewal.until);
+    return 'renewed';
   }
 
   // Close every session an access change affects (room-access.ts). The editor reloads on the
@@ -949,10 +1063,21 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       close.match === 'workbench'
         ? [WORKBENCH_ENDED_CLOSE, 'workbench-ended']
         : [ACCESS_CHANGED_CLOSE, 'access-changed'];
-    const closed = this.closeSockets((ws) =>
+    const closed = this.endSessions((ws) =>
       sessionMatchesAccessClose(this.readSession(ws), close) ? code : null,
     );
+    if (close.match === 'people') this.noteOwner(close.people);
     console.info('[room-access] closed', { match: close.match, closed });
+  }
+
+  // The document may have changed hands: each session of the people who stay learns whether it is the owner's.
+  private noteOwner(people: readonly AdmittedPerson[]): void {
+    for (const ws of this.sockets()) {
+      const session = this.readSession(ws);
+      const person = admittedPersonOf(session, people);
+      if (session && person && person.owner !== (session.isOwner ?? false))
+        ws.serializeAttachment({ ...session, isOwner: person.owner } satisfies SessionAttachment);
+    }
   }
 
   // The document is gone for good: tell the other holders of its shared tabs it left, end every session, then drop
@@ -963,10 +1088,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     await this.content.leaveShares();
     this.closeSockets(() => [DOCUMENT_TRASHED_CLOSE, 'document-purged']);
     this.opLog = [];
-    for (const tabs of this.liveTabs.values()) tabs.letGathered();
+    for (const tabs of this.liveTabs.values()) tabs.forget();
     this.selections.forget();
-    if (this.orderRest !== null) clearTimeout(this.orderRest);
-    this.orderRest = null;
+    // Nothing is left to store in the next quiet moment.
+    this.storedSeq = this.seq;
     await this.ledger.settled();
     await this.state.storage.deleteAlarm();
     await this.state.storage.deleteAll();
@@ -985,21 +1110,27 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Put a mutation into the ordered stream: a seq, the catch-up log, every
   // socket but the sender's, and the ledger. One path for a peer's op and for
   // one the worker made (docs/specs/012-collaboration/collab-race-hardening.md), so the two can't drift. Returns the seq.
-  // `forViewers`: what Viewers receive in place of the op (room-viewer-ops.ts), where the op is a text document's.
+  // `forReaders`: what everybody but an Editor receives in place of the op (room-reader-ops.ts), where it is a live
+  // tab's.
   private sequenceMutation(
     from: string,
     op: unknown,
     except?: WebSocket,
-    forViewers?: unknown,
+    forReaders?: ForReaders,
   ): number {
-    if (forViewers !== undefined && typeof op === 'object' && op !== null)
-      this.viewerOps.set(op, forViewers);
+    if (forReaders && typeof op === 'object' && op !== null) this.readerOps.set(op, forReaders);
     const seq = ++this.seq;
     this.persistOrder();
-    this.opLog.push({ seq, from, op });
+    // What was picked on a card not revealed yet stays here, in the ledger.
+    const sent = this.picks.sealed(op);
+    // Kept as it was sent, so a replay names nobody the live relay did not.
+    this.opLog.push({ seq, from: senderShownFor(op, from), op: sent });
     if (this.opLog.length > OP_LOG_LIMIT) this.opLog.shift();
-    this.broadcast({ kind: 'op', from, op, seq, epoch: this.epoch }, except);
+    this.broadcast({ kind: 'op', from, op: sent, seq, epoch: this.epoch }, except);
     this.ledger.record(op, seq);
+    void this.picks
+      .tellRevealed(op)
+      .catch((error: unknown) => console.error('[room] picks-not-told', { error: String(error) }));
     return seq;
   }
 
@@ -1105,6 +1236,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // may have just been re-materialized from cold — everything this needs
   // beyond flood control comes from the socket's attachment.
   override webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
+    if (!this.frames.came(ws)) return;
     // Drop an oversized frame before parsing / broadcasting it: ops are
     // re-broadcast opaquely to every peer, so without a cap one socket
     // could fan a multi-MB payload out to the whole room. Far above any
@@ -1112,19 +1244,26 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // protocol and parse to nothing.
     const raw = typeof message === 'string' ? message : '';
     if (raw.length > MAX_MESSAGE_CHARS) return;
-    let msg: ClientMessage;
+    let msg: ClientMessage | null;
     try {
-      msg = JSON.parse(raw) as ClientMessage;
+      msg = JSON.parse(raw) as ClientMessage | null;
     } catch {
       return;
     }
+    if (!msg) return;
     // Per-session frame-rate cap (sliding 1s window). The decision is
     // admitFrame in document-room-rules; this is the socket plumbing.
     const decision = admitFrame(this.opRates.get(ws), Date.now(), OP_RATE_CAP);
     this.opRates.set(ws, decision.rate);
     if (!decision.admit) return;
+    this.frames.answeredWithAll(ws, msg.kind);
+    if (this.admissions.takesNow(ws, msg, raw.length)) this.takeFrame(ws, msg);
+  }
+
+  // One frame of a session that is let in, its rows charged to that session's payer.
+  private takeFrame(ws: WebSocket, msg: ClientMessage): void {
     const session = this.readSession(ws);
-    if (!session) return;
+    if (!session || session.ended) return;
     this.rows.run(payerOfSession(session), () => this.take(ws, session, msg));
   }
 
@@ -1158,7 +1297,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // What the counter answered about a payer, kept on his sessions: they outlive the room's sleep, and cost no row. One
   // whose pause is over has his pages send what they kept now, not at their own next try.
   private keepPause(payer: Payer, until: number): void {
-    for (const ws of this.state.getWebSockets()) {
+    for (const ws of this.sockets()) {
       const session = this.readSession(ws);
       if (!session || Payer.write(payerOfSession(session)) !== Payer.write(payer)) continue;
       const { pausedUntil: before, ...rest } = session;
@@ -1203,7 +1342,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       const build = parseBuildId(this.env?.BUILD_ID);
       this.sendTo(ws, { kind: 'format', format: DOCUMENT_FORMAT, ...(build ? { build } : {}) });
       // The running poll, and every answer so far (docs/specs/012-collaboration/collab-race-hardening.md).
-      for (const op of this.poll.replayOps()) this.sendTo(ws, { kind: 'op', from: 'system', op });
+      for (const op of this.poll.replayOps(session.personTag ?? null))
+        this.sendTo(ws, { kind: 'op', from: SYSTEM_SENDER, op });
       this.broadcastPresence();
       this.noteMultiplayer();
       const token = msg.facilitatorToken;
@@ -1309,7 +1449,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       : { op: content };
     if (!admitted) return;
     const clientOp = admitted.op;
-    if (gate.participantAnswers) {
+    if (gate.roomWrites) {
       this.participantWrites.scheduleAnswers(
         session.documentId ?? null,
         (clientOp as { tabId?: unknown }).tabId,
@@ -1423,13 +1563,13 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       { epoch, lastSeq },
       { epoch: this.epoch, seq: this.seq, opLog: this.opLog },
     );
-    // A tab-scoped session replays its own tab and its drawing tabs only, like the live relay; a Viewer its text
-    // documents' copies, or their tabs' `stale` where the copy's ops are gone.
+    // A tab-scoped session replays its own tab and its drawing tabs only, like the live relay; everybody but an
+    // Editor a live tab's `stale`, once a tab, and reads its state then.
     const scope = this.scopeOf(ws);
-    const viewer = this.isViewer(ws);
+    const level = this.levelOf(ws);
     const drawingOf = this.drawingReader();
     const visible = ops.flatMap((o) => {
-      const seen = viewer ? viewerOpOf(o.op, this.viewerOps, 'stale') : o.op;
+      const seen = readerOpOf(o.op, level, { forReaders: this.readerOps, replayed: true });
       const op = seen === null || scope === null ? seen : opForScope(seen, scope, drawingOf);
       if (op === null) return [];
       return [op === o.op ? o : { ...o, op }];
@@ -1438,23 +1578,15 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       kind: 'catchup',
       epoch: this.epoch,
       seq: this.seq,
-      ops: visible,
+      ops: level === 'edit' ? visible : lastStaleOnly(visible),
       resync,
     };
-    try {
-      ws.send(JSON.stringify(payload));
-    } catch {
-      this.opRates.delete(ws);
-    }
+    this.sendTo(ws, payload);
   }
 
   /** Deliver one frame to one socket. */
   private sendTo(ws: WebSocket, payload: ServerMessage): void {
-    try {
-      ws.send(JSON.stringify(payload));
-    } catch {
-      this.opRates.delete(ws);
-    }
+    this.deliver(ws, JSON.stringify(signedAsShown(payload)));
   }
 
   // One live poll answer (docs/specs/012-collaboration/vote-integrity.md). The poll decides the key from what the
@@ -1481,6 +1613,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       return;
     }
     this.broadcast({ kind: 'op', from: sender.id, op: outcome.op }, ws);
+    // Which of the poll's answers is theirs is theirs alone to know (docs/specs/012-collaboration/live-poll.md).
+    this.sendTo(ws, { kind: 'op', from: SYSTEM_SENDER, op: outcome.told });
   }
 
   // Who this session follows (docs/specs/012-collaboration/follow-me-viewport.md "Who follows whom"): kept on the
@@ -1506,8 +1640,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   // Tell `target` who follows them, on their socket alone; `except` is a socket on its way out.
   private sendFollowers(target: string, except?: WebSocket): void {
-    const sessions = this.state
-      .getWebSockets()
+    const sessions = this.sockets()
       .filter((s) => s !== except)
       .map((s) => this.readSession(s))
       .map((s) => ({ presenceId: s?.presence?.id, following: s?.following }));
@@ -1520,7 +1653,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   /** The one connected socket wearing this presence id. */
   private socketByPresence(presenceId: string): WebSocket | null {
-    for (const ws of this.state.getWebSockets()) {
+    for (const ws of this.sockets()) {
       if (this.readSession(ws)?.presence?.id === presenceId) return ws;
     }
     return null;
@@ -1605,14 +1738,27 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // the socket from getWebSockets() itself; our job is only to shed the
   // rate window (so the map can't leak) and re-announce the roster.
   override webSocketClose(ws: WebSocket): void {
-    this.rows.runAfterWork(() => this.dropSession(ws));
+    this.sessionOver(ws);
   }
 
   override webSocketError(ws: WebSocket): void {
-    this.rows.runAfterWork(() => this.dropSession(ws));
+    this.sessionOver(ws);
   }
 
+  // Whoever leaves pays for what his leaving writes, not whoever wrote here last.
+  private sessionOver(ws: WebSocket): void {
+    const session = this.readSession(ws);
+    const payer = session ? payerOfSession(session) : Payer.unnamed;
+    this.rows.run(payer, () => this.dropSession(ws));
+  }
+
+  // Sessions already seen off, so the close event of one the room ended itself changes nothing.
+  private readonly dropped = new WeakSet<WebSocket>();
+
   private dropSession(ws: WebSocket): void {
+    this.admissions.forget(ws);
+    if (this.dropped.has(ws)) return;
+    this.dropped.add(ws);
     this.opRates.delete(ws);
     const leaving = this.readSession(ws);
     // The last Viewer leaving lets the Viewer copies go, on the write queue so no stored update is midway.
@@ -1636,7 +1782,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // against, so an entry whose socket is gone never holds anything.
   private liveSessions(): Map<string, LiveSession> {
     const live = new Map<string, LiveSession>();
-    for (const ws of this.state.getWebSockets()) {
+    for (const ws of this.sockets()) {
       const session = this.readSession(ws);
       const p = session?.presence;
       if (!p) continue;
@@ -1656,7 +1802,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // hello'd roster can grow; the decision and its session rule live in
   // room-multiplayer.ts.
   private noteMultiplayer(): void {
-    const sockets = this.state.getWebSockets();
+    const sockets = this.sockets();
     const sessions = sockets.map((ws) => this.readSession(ws));
     const decision = multiplayerDecision(
       sessions.map((s) => ({ present: Boolean(s?.presence), multiplayer: s?.multiplayer })),
@@ -1684,7 +1830,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Send each client the roster minus its own entry (room-roster.ts).
   broadcastPresence(except?: WebSocket): void {
     const entries: RosterEntry[] = [];
-    for (const ws of this.state.getWebSockets()) {
+    for (const ws of this.sockets()) {
       if (ws === except) continue;
       const session = this.readSession(ws);
       entries.push({
@@ -1700,13 +1846,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (agentEntries.length < this.agents.live().length)
       void this.agents.sweep().then(() => this.armAlarm());
     for (const { ws, participants, agents } of rosterFrames(entries, agentEntries)) {
-      try {
-        ws.send(JSON.stringify({ kind: 'presence', participants, agents } satisfies ServerMessage));
-      } catch {
-        // Dead socket: the runtime reaps it from getWebSockets(); we only
-        // shed the in-memory rate entry so the map can't leak.
-        this.opRates.delete(ws);
-      }
+      this.sendTo(ws, { kind: 'presence', participants, agents });
     }
   }
 
@@ -1755,14 +1895,14 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     documentId: string,
     onlyTabId: string | null,
     redactAuthorsFor: string | null,
-    viewer = false,
+    copierLevel: AccessLevel = 'edit',
     review: CopiedReviewChoice | null = null,
   ): Promise<DocumentCopy | null> {
     return (await this.content.rpc(documentId)).exportCopy(
       documentId,
       onlyTabId,
       redactAuthorsFor,
-      viewer,
+      copierLevel,
       review,
     );
   }
@@ -1867,7 +2007,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Every session ends once the Sheets migration changed the document or put it back ("Open editors", D532): each
   // editor loads the document again as it now is.
   private closeSessionsOfMigration(documentId: string): void {
-    const count = this.closeSockets(() => [DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON]);
+    const count = this.closeSockets(() => [
+      DOCUMENT_MIGRATED_CLOSE,
+      DOCUMENT_MIGRATED_REASON,
+    ]).length;
     console.info(`[sheets-migrate] sessions.closed ${documentId} count=${count}`);
   }
 
@@ -1882,6 +2025,12 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Never through `rpc`, whose gate may move content or take a handover: the read leaves the room's storage as it was.
   async contentSummary(documentId: string): Promise<ContentSummary> {
     return this.content.summaryWithoutWriting(documentId);
+  }
+
+  // The empty document clean-up's question (docs/specs/013-workspace/empty-document-cleanup.md "The sweep"): read as the
+  // summaries' refresh reads, never through `rpc`.
+  async recountContent(documentId: string): Promise<ContentSummary> {
+    return this.content.recountWithoutWriting(documentId);
   }
 
   // The Pages migration's dry run (docs/specs/034-text-documents/migration.md "Running it"): counts, read as the
@@ -1909,7 +2058,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   }
 
   private closeSessionsOfPagesMigration(documentId: string): void {
-    const count = this.closeSockets(() => [DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON]);
+    const count = this.closeSockets(() => [
+      DOCUMENT_MIGRATED_CLOSE,
+      DOCUMENT_MIGRATED_REASON,
+    ]).length;
     console.info(`[migrate-pages] sessions.closed ${documentId} count=${count}`);
   }
 
