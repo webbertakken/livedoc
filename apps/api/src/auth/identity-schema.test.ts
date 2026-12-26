@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,10 +14,15 @@ describe('identity schema', () => {
     expect(await pendingIdentitySql(MIGRATIONS)).toBe('');
   });
 
-  it('compiles the missing tables when a migration is absent', async () => {
+  it('compiles the missing tables when the migrations stop before them', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'identity-schema-'));
     try {
-      cpSync(MIGRATIONS, dir, { recursive: true, filter: (src) => !src.endsWith('_identity.sql') });
+      const files = readdirSync(MIGRATIONS).sort();
+      const identity = files.findIndex((file) => file.endsWith('_identity.sql'));
+      expect(identity).toBeGreaterThan(0);
+      // Later migrations may read the identity tables, so leaving out that one file alone would not replay.
+      for (const file of files.slice(0, identity))
+        copyFileSync(join(MIGRATIONS, file), join(dir, file));
       expect(await pendingIdentitySql(dir)).toContain('create table "identity_users"');
     } finally {
       rmSync(dir, { recursive: true, force: true });
