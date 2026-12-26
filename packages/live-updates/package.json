@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@livedoc/document": "workspace:*",
+    "lib0": "^0.2.120",
     "yjs": "^13.6.33"
   },
   "devDependencies": {

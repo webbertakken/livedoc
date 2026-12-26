@@ -372,7 +372,7 @@ function applyOne(ctx: Context, line: TextOpLine): Outcome {
 export function applyTextChangeset(
   input: TextChangesetInput,
 ): TextChangesetApplied | TextChangesetRefused {
-  const doc = TextDocumentState.load(input.state);
+  const doc = TextDocumentState.loadStanding(input.state);
   try {
     const tabs = liveTabList(doc);
     const asked = input.documentTab;
