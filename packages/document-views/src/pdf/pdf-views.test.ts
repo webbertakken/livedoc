@@ -215,7 +215,7 @@ describe('a PDF view', () => {
 
   it('signatures: signer, time, what it covers, its check and what a certification allows', () => {
     expect(view('signatures', input).slice(1)).toEqual([
-      '1. "Grace Hopper" · D:20261201120000Z · covers an earlier state · intact · certifies, allowing filling fields',
+      '1. "Grace Hopper" · D:20261201120000Z · covers an earlier state · changed since it was signed, the signed version intact · certifies, allowing filling fields',
     ]);
     expect(view('signatures', { ...input, reading: { ...reading, signatures: [] } })[1]).toBe(
       'no signatures',
@@ -270,7 +270,7 @@ describe('a PDF view', () => {
     expect(view('marks', shown)[1]).toBe('a1b2 Note · page 2 · "Unknown author"');
     expect(view('comments', shown)[1]).toBe('gone · page unknown · resolved');
     expect(view('signatures', shown)[1]).toBe(
-      '1. "Grace Hopper" · no time given · covers an earlier state · intact',
+      '1. "Grace Hopper" · no time given · covers an earlier state · changed since it was signed, the signed version intact',
     );
     expect(pdfView('find', input)).toMatchObject({ ok: false });
     expect([isPdfViewName('marks'), isPdfViewName('graph')]).toEqual([true, false]);

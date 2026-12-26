@@ -264,6 +264,14 @@ export const PDF_MAX_SIGNATURES_CHECKED = 200;
 /** (default) Rows whose later changes are read as the Signatures panel shows them, each opening its signed version
  * (signing.md "Limits"). Safe range: 1 to 200. */
 export const PDF_MAX_LATER_CHANGES_READ = 20;
+/** (default) Saves after a signature that are read for what they changed; past it, the changes can't be listed whole
+ * (signing.md "Limits"). Safe range: 10 to 1,000. */
+export const PDF_LATER_REVISIONS_MAX = 200;
+/** (default) The objects one save packs together, read to 64 MiB inflated. Safe range: 8 MiB to 256 MiB. */
+export const PDF_LATER_REVISIONS_MAX_BYTES = 67_108_864;
+/** (default) Objects looked through to see which page, mark or field a change belongs to; past it, the changes can't
+ * be listed whole. Safe range: 20,000 to 1,000,000. */
+export const PDF_LATER_OBJECTS_MAX = 200_000;
 /** (default) Kept drawn signatures one person keeps, and as many initials (signing.md "Limits"). Safe range: 1 to 20. */
 export const PDF_KEPT_SIGNATURES = 5;
 /** (default) A drawn signature's picture as kept or placed, 1 MiB: larger is drawn smaller first (signing.md
@@ -275,6 +283,9 @@ export const PDF_SIGNATURE_WIDTH_PT = 180;
 export const PDF_INITIALS_WIDTH_PT = 72;
 /** (default) One signature's bytes read; a signature with its certificates is tens of kilobytes. */
 export const PDF_SIGNATURE_MAX_BYTES = 1_048_576;
+/** (default) How far before a signature's bytes its own dictionary is looked for, 64 KiB: a dictionary without them
+ *  is a few hundred bytes. Safe range: 16 KiB to 1 MiB. */
+export const PDF_SIGNATURE_DICTIONARY_MAX_BYTES = 65_536;
 /** (default) A certificate file read to sign with (signing.md "Limits"); real ones are a few kilobytes. */
 export const PDF_CERTIFICATE_FILE_MAX_BYTES = 1_048_576;
 /** (default) Room kept in a signed file for the signature's bytes, 32 KiB (signing.md "Limits"): a B-B signature with
@@ -501,7 +512,7 @@ export const PDF_FILL_TEXT_PADDING_PT = 4;
 /** (default) A fill Text's size on a page with no text, in points; safe range 6 to 24. */
 export const PDF_FILL_TEXT_SIZE_PT = 12;
 
-/** (default) Room kept in the file for a signature with its time stamp token (signing.md "A trusted time stamp"): a
+/** (default) Room kept in the file for a signature with its time stamp token (signing.md "A time stamp"): a
  *  token with its authority's certificates is a few kilobytes more than B-B. Safe range: 40,960 to 131,072. */
 export const PDF_TIME_STAMPED_RESERVED_BYTES = 65_536;
 /** (default) A time stamp query relayed (signing.md "The relay"): a real one is under 100 bytes. Safe range: 256 to

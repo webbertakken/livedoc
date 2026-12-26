@@ -935,6 +935,12 @@ export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayB
   return signedWith(await textPdf(1), key, certificate, reason, 0);
 }
 
+/** `bytes` signed with a certificate made here, as the signed fixture is. */
+export async function signedCopy(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  const { key, certificate } = await selfSigned();
+  return signedWith(bytes, key, certificate, 'I approve', 0);
+}
+
 /** The bytes signed by the key and certificate given, for the reason given, `hours` after 14:02:03 UTC on 21 Nov 2026. */
 async function signedWith(
   bytes: Uint8Array<ArrayBuffer>,

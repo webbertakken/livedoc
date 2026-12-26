@@ -349,7 +349,7 @@ export {
   type Certification,
   type SignatureCheck,
   type SignatureTimeStamp,
-  type SignatureRead,
+  type SignatureSaid,
   type SignerCertificate,
 } from './file-signature';
 export {

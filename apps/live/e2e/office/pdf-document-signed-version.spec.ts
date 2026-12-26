@@ -26,7 +26,8 @@ test('a signature signed before later changes opens its signed version, read onl
   const rows = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(rows).toHaveCount(2);
   const first = rows.nth(0);
-  await expect(first).toContainText('The file before later changes');
+  await expect(first).toContainText('Changed since it was signed');
+  await expect(first).toContainText('The signed version, before later changes, is intact');
   // What changed after it (signing.md: the changes listed under what a signature covers).
   await expect(first.getByRole('list', { name: 'Changes after this signature' })).toHaveText(
     '1 more signature',

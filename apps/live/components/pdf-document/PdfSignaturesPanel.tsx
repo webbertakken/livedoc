@@ -11,6 +11,7 @@ import {
   lucideCircleCheck,
   lucideCircleHelp,
   lucideDownload,
+  lucideHistory,
   lucideTriangleAlert,
 } from '@livedoc/icons/lucide';
 import type { IconPrim } from '@livedoc/icons';
@@ -18,7 +19,6 @@ import {
   PDF_MAX_LATER_CHANGES_READ,
   type FileSignature,
   type PdfEngine,
-  type SignatureCheck,
 } from '@livedoc/pdf-documents';
 import { Glyph, Prims } from '@livedoc/ui';
 import { OFFICE_PANEL_START } from '@/components/office/OfficePanel';
@@ -29,15 +29,17 @@ import {
   PDF_SIGNATURES_COPY,
   signatureCertificateName,
   signatureRow,
+  type SignatureRowWords,
 } from '@/lib/pdf-document/pdf-signatures';
 import type { LaterChangesRead, PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
 
-const GLYPHS: Readonly<Record<SignatureCheck, readonly IconPrim[]>> = {
+const GLYPHS: Readonly<Record<SignatureRowWords['glyph'], readonly IconPrim[]>> = {
   intact: lucideCircleCheck,
   changed: lucideTriangleAlert,
   unchecked: lucideCircleHelp,
   'not-yet': lucideCircleHelp,
+  'changed-since': lucideHistory,
 };
 
 const BUTTON =
@@ -78,7 +80,7 @@ function SignatureRow({
 }) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
-  const row = signatureRow(signature);
+  const row = signatureRow(signature, {}, changes?.phase === 'read' ? changes.changes : null);
   return (
     <li
       aria-label={row.label}
@@ -91,7 +93,7 @@ function SignatureRow({
       <span className="flex items-start gap-2 text-body font-medium">
         <span aria-hidden="true" className="mt-0.5 flex shrink-0 text-(--office-icon)">
           <Glyph size={16} units={24}>
-            <Prims prims={GLYPHS[signature.check]} />
+            <Prims prims={GLYPHS[row.glyph]} />
           </Glyph>
         </span>
         {row.state}

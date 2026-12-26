@@ -1,22 +1,34 @@
-// Trusted time stamps (docs/specs/035-pdf-documents/signing.md "The signatures panel": A trusted time stamp is read
-// from the signature's own bytes, A document time stamp's row): a signature's token in its unsigned time stamp
+// Time stamps (docs/specs/035-pdf-documents/signing.md "The signatures panel": A time stamp is read from
+// the signature's own bytes, A document time stamp's row): a signature's token in its unsigned time stamp
 // attribute (RFC 3161 appendix A), or a document time stamp's contents, the token itself. Its time shows only where
 // the token's imprint is the digest of what it stamped (the signature's value, or the bytes the range covers) and its
-// signature verifies against the authority's certificate it carries. Who issued that certificate is not checked.
+// signature verifies against the authority's certificate it carries, one made for time stamps and valid at that time.
+// Who issued that certificate is not checked: whoever makes one may give it any name, so it is never called trusted.
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import { DOCUMENT_TIME_STAMP, type SignatureTimeStamp } from '../file-signature';
 
 export { DOCUMENT_TIME_STAMP } from '../file-signature';
 import { certificateFacts, signedDataOf, signerCertificateOf } from './signer';
+import { sameBytes } from './syntax-values';
 
 // id-aa-signatureTimeStampToken.
 const SIGNATURE_TIME_STAMP = '1.2.840.113549.1.9.16.2.14';
+// What a certificate says it is for, and that it is for time stamps (RFC 3161 2.3).
+const EXTENDED_KEY_USAGE = '2.5.29.37';
+const TIME_STAMPING = '1.3.6.1.5.5.7.3.8';
 
-const sameBytes = (a: ArrayBuffer, b: Uint8Array): boolean => {
-  const x = new Uint8Array(a);
-  return x.length === b.length && x.every((byte, at) => byte === b[at]);
-};
+/** Whether the certificate says it is for time stamps, and `time` lies inside its validity. */
+function stampsAt(certificate: pkijs.Certificate, time: Date): boolean {
+  const usage = certificate.extensions?.find(({ extnID }) => extnID === EXTENDED_KEY_USAGE)
+    ?.parsedValue as unknown;
+  return (
+    usage instanceof pkijs.ExtKeyUsage &&
+    usage.keyPurposes.includes(TIME_STAMPING) &&
+    certificate.notBefore.value <= time &&
+    time <= certificate.notAfter.value
+  );
+}
 
 /** A token read against what it stamped: its time and authority, a stamp of other bytes, or nothing checkable. */
 export type TokenRead =
@@ -34,10 +46,15 @@ export async function readToken(token: pkijs.SignedData, stamped: Uint8Array): P
     const digest = crypto.getAlgorithmByOID(info.messageImprint.hashAlgorithm.algorithmId);
     if (!('name' in digest)) return { state: 'unchecked' };
     const digested = await crypto.digest(digest.name, stamped.slice());
-    if (!sameBytes(digested, info.messageImprint.hashedMessage.valueBlock.valueHexView))
+    if (
+      !sameBytes(
+        new Uint8Array(digested),
+        info.messageImprint.hashedMessage.valueBlock.valueHexView,
+      )
+    )
       return { state: 'changed' };
     const certificate = signerCertificateOf(token);
-    if (!certificate) return { state: 'unchecked' };
+    if (!certificate || !stampsAt(certificate, info.genTime)) return { state: 'unchecked' };
     // For a token pkijs checks the imprint against `data` itself: what was time-stamped.
     const verified = await token.verify({
       signer: 0,
