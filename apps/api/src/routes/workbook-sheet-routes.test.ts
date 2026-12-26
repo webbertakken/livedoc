@@ -117,6 +117,8 @@ describe('adding a sheet', () => {
 
   it('refuses a sheet past 200, leaving no tab', async () => {
     for (let i = 0; i < 199; i++) storedSheet(`sheet${String(i).padStart(4, '0')}`, `S${i}`, 1, 1);
+    // The sheets were there before: the route has none of them to index.
+    kit.sql.sql.exec('DELETE FROM outbox');
     const res = await add();
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ error: 'sheets_full' });
