@@ -101,7 +101,8 @@ test('what is typed before closing the tab offline arrives when it is opened aga
   await peer.keyboard.type(' Kept in this browser.');
   // The browser keeps what the room has not confirmed; closed before the room ever heard it, only that copy holds it.
   await expect.poll(() => peer.evaluate(copiesKept, COPIES)).toBe(1);
-  await peer.close({ runBeforeUnload: true });
+  // Asked to close, a tab is still there for a moment: the network comes back once it has gone.
+  await Promise.all([peer.waitForEvent('close'), peer.close({ runBeforeUnload: true })]);
   await expect(page.locator(BODY)).toHaveText('Agenda.');
 
   // Opened again with the room reachable: the copy merges and goes to everyone.
