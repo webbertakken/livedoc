@@ -2,6 +2,7 @@
 import { PDF, PdfArray, PdfDict, PdfName, PdfRef, PdfStream, PdfString } from '@libpdf/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rawPdf, readerWasm, stream } from '../testing/fixtures';
+import { allSaid } from '../testing/hidden-ways';
 import { WAY_BOX } from '../testing/redaction-ways';
 import { applyRedactions } from './apply-redactions';
 import { startReader, type Pdfium } from './reader';
@@ -20,6 +21,7 @@ async function appliedTo(
     annots = '',
     content = 'BT /F1 12 Tf 60 130 Td (3. SECRETWORD) Tj ET',
     trailer = '',
+    redact = '',
   } = {},
 ) {
   const file = rawPdf(
@@ -29,7 +31,7 @@ async function appliedTo(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R ${annots}] >>`,
       stream('', content),
       '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-      `<< /Type /Annot /Subtype /Redact /Rect [${WAY_BOX.join(' ')}] >>`,
+      `<< /Type /Annot /Subtype /Redact /Rect [${WAY_BOX.join(' ')}] ${redact} >>`,
       ...objects,
     ],
     trailer,
@@ -38,7 +40,12 @@ async function appliedTo(
   const applied = await applyRedactions(pdfium, file, null);
   if (!applied.ok) throw new Error(applied.why);
   const pdf = await PDF.load(applied.bytes);
-  return { names: applied.names, pdf, resolve: (ref: PdfRef) => pdf.getObject(ref) };
+  return {
+    bytes: applied.bytes,
+    names: applied.names,
+    pdf,
+    resolve: (ref: PdfRef) => pdf.getObject(ref),
+  };
 }
 
 /** Bookmarks one after another, from object 8, under the outline at 7. */
@@ -189,7 +196,7 @@ describe('the rest of what a file calls things', () => {
   });
 });
 
-it('a link taken off keeps nothing of itself where the structure tree still names it', async () => {
+it('a link taken off leaves the structure tree with the tag that held it alone', async () => {
   const { pdf, resolve } = await appliedTo(
     [
       '<< /Type /Annot /Subtype /Link /Rect [60 100 90 120] /A << /S /URI /URI (https://example.com/withheld) >> >>',
@@ -198,14 +205,18 @@ it('a link taken off keeps nothing of itself where the structure tree still name
     ],
     { catalog: '/StructTreeRoot 8 0 R', annots: '7 0 R' },
   );
-  const [element] = pdf
-    .getCatalog()
-    .getDict('StructTreeRoot', resolve)!
-    .getArray('K', resolve)!
-    .toArray();
-  const link = (resolve(element as PdfRef) as PdfDict)
-    .getDict('K', resolve)!
-    .getDict('Obj', resolve)!;
-  expect([...link.keys()].map(({ value }) => value).toSorted()).toEqual(['Subtype', 'Type']);
+  const tree = pdf.getCatalog().getDict('StructTreeRoot', resolve)!;
+  expect(tree.getArray('K', resolve)).toHaveLength(0);
   expect(pdf.getPages()[0]!.dict.getArray('Annots', resolve) ?? new PdfArray([])).toHaveLength(0);
+});
+
+it('a redaction applied leaves nothing its tag still says of why it was made', async () => {
+  const { bytes } = await appliedTo(
+    [
+      '<< /Type /StructTreeRoot /K [8 0 R] >>',
+      '<< /S /Annot /P 7 0 R /Alt (Withheld for Ann) /K << /Type /OBJR /Obj 6 0 R /Pg 3 0 R >> >>',
+    ],
+    { catalog: '/StructTreeRoot 7 0 R', redact: '/Contents (Withheld for Ann) /T (Ben)' },
+  );
+  expect(allSaid(bytes)).not.toMatch(/Withheld for Ann|Ben/u);
 });

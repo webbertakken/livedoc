@@ -3,6 +3,7 @@
 // rewrite leaves out. The writer's own save counted objects anew, which the repo's patch of it changes.
 import { PDF, PdfName } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
+import { madeWithout } from '../comments-taken';
 import type { OfficeComment } from '@livedoc/document';
 import type { PdfEngine } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
@@ -104,7 +105,7 @@ describe("a rewrite keeps every object's number", () => {
     const { engine, bytes } = await baked(unnamedPdf(), (doc) =>
       PdfThreads.begin(doc, DRAWING, comment, null),
     );
-    const flat = await engine.flatten(bytes, 'fields');
+    const flat = madeWithout(await engine.flatten(bytes, 'fields'));
     if (!flat) throw new Error('not flattened');
     expect(await answered(flat.bytes)).toBe(`Ink ${DRAWING}`);
   });
