@@ -845,6 +845,9 @@ export const PDF_VERSION_NAME_MAX_CHARS = 100;
  */
 export const PDF_SEARCH_READ_PAGES_A_DRAIN = 50;
 export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;
+/** The most pages a server reads for an agent: a page takes half a millisecond of a processor however little it holds,
+ *  and a small file can hold a great many. Safe range 1,000 to 20,000. */
+export const PDF_SERVER_READ_MAX_PAGES = 5_000;
 /**
  * (default) The largest bake of another PDF document a changeset's pages insert-from carries between two rooms: one
  * room RPC carries at most 32 MiB serialised (developers.cloudflare.com/workers/runtime-apis/rpc). Safe range 1 to 31 MiB.

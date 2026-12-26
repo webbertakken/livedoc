@@ -166,7 +166,7 @@ export async function handleLiveTabVersionRoutes(
   if (!level) return deniedEdit(ctx, meta, tabId);
   if (!(await routes.isTab(env, place))) return json({ error: routes.notFound }, { status: 404 });
 
-  const authors = new LiveTabAuthors(env, routes.tables, routes.tag, Date.now);
+  const authors = new LiveTabAuthors(env, routes.tables, Date.now);
   if (reading && segments.length === 6) {
     const rows = await versionRows(env, routes.tables, tabId);
     const listed = {

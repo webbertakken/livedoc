@@ -47,7 +47,8 @@ Views of the kind in `@livedoc/document-views` ([Document views](../024-agents/d
   document's blobs do not hold), the view reads the stored file, and its header says
   `live changes not in the text: <reason>`; marks, threads and field values still come from the live changes.
 - A file the room cannot open, or one protected with a password, answers `pdf_protected` or `pdf_unreadable`.
-- A stored file past `PDF_SERVER_READ_MAX_BYTES` answers `pdf_too_large_for_server`, before anything is read.
+- A stored file past `PDF_SERVER_READ_MAX_BYTES` answers `pdf_too_large_for_server` before anything is read, and one
+  of more than `PDF_SERVER_READ_MAX_PAGES` pages before a page is.
 - Views are served at `GET /api/documents/:id/pdf-documents/:tabId/view?view=<name>` `(default)`, with `pages`
   (`3-7`, `text` and `find`), `q` (`find`), `budget`, `door` and `json`, as every view takes them
   ([Document views](../024-agents/document-views.md)).
@@ -253,6 +254,7 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 | ------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
 | `PDF_VIEW_MAX_CHARS`           | 60,000  | `(default)` One view's answer; more is asked for by page range                              |
 | `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB  | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
+| `PDF_SERVER_READ_MAX_PAGES`    | 5,000   | `(default)` The most pages the api reads for a view: about half a millisecond a page.       |
 | `PDF_INSERT_FROM_MAX_BYTES`    | 30 MiB  | `(default)` A bake `pages insert-from` carries between rooms, under one room call's 32 MiB  |
 | `PDF_PREVIEW_MAX_PX`           | 2,000   | `(default)` A preview's longer side                                                         |
 | `PDF_PREVIEW_WIDTH_PX`         | 1,000   | `(default)` A preview's width where none is asked                                           |
