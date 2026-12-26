@@ -48,6 +48,7 @@ class Gathered {
   }
 }
 
+// `strm` is private in pako's types: it alone holds what was inflated and not yet handed over.
 type Inflating = {
   readonly strm: { readonly output: Uint8Array | null; readonly next_out: number };
   ended: boolean;

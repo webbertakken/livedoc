@@ -108,7 +108,6 @@
     "@livedoc/oxlint-config": "workspace:*",
     "@livedoc/vitest-config": "workspace:*",
     "@types/node": "^26.6.4",
-    "@types/pako": "^3.0.0",
     "@vitest/coverage-v8": "^5.0.5",
     "jpeg-js": "0.4.4",
     "oxlint": "^1.88.0",
