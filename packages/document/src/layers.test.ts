@@ -28,6 +28,8 @@ import {
   stampNewElementLayers,
   tabLayers,
   visibleLayerElements,
+  hiddenLayersHoldElements,
+  withoutHiddenLayers,
   type Element,
   type Layer,
   type ShapeElement,
@@ -468,5 +470,69 @@ describe('layerBands — office floors', () => {
       shape('room', 'room', 800),
     ];
     expect(order(office)).toEqual(['room', 'rug', 'table']);
+  });
+});
+
+// docs/specs/006-document/layers.md "Who takes a hidden layer".
+describe('withoutHiddenLayers', () => {
+  const layers = [
+    { id: 'l1', name: 'Base' },
+    { id: 'l2', name: 'For me', visible: false },
+  ];
+  const box = (id: string, layerId?: string) => ({ id, type: 'shape', layerId }) as never;
+  const arrow = (id: string, from: object, to: object, layerId = 'l1') =>
+    ({ id, type: 'arrow', from, to, layerId }) as never;
+  const on = (elementId: string) => ({ kind: 'pinned', elementId, anchor: 'n' });
+  const onArrow = (arrowId: string) => ({ kind: 'on-arrow', arrowId, t: 0.5 });
+  const ids = (tab: { elements: { id: string }[] }) => tab.elements.map((el) => el.id);
+
+  it('takes out a hidden layer with everything on it, its name included', () => {
+    const tab = { elements: [box('a', 'l1'), box('b', 'l2')], layers };
+    const out = withoutHiddenLayers(tab);
+    expect(ids(out)).toEqual(['a']);
+    expect(out.layers).toEqual([{ id: 'l1', name: 'Base' }]);
+  });
+
+  it('takes the arrows that would point at nothing, an arrow on such an arrow too', () => {
+    const tab = {
+      elements: [
+        box('a', 'l1'),
+        box('b', 'l1'),
+        box('gone', 'l2'),
+        arrow('kept', on('a'), on('b')),
+        arrow('loose', on('a'), on('gone')),
+        arrow('looser', on('b'), onArrow('loose')),
+      ],
+      layers,
+    };
+    expect(ids(withoutHiddenLayers(tab))).toEqual(['a', 'b', 'kept']);
+  });
+
+  it('reads an element without a layer as on the bottom one', () => {
+    const bottomHidden = [
+      { ...layers[0]!, visible: false },
+      { id: 'l2', name: 'Top' },
+    ];
+    const tab = { elements: [box('a'), box('b', 'l2')], layers: bottomHidden };
+    expect(ids(withoutHiddenLayers(tab))).toEqual(['b']);
+  });
+
+  it('is the same tab when nothing is hidden', () => {
+    const tab = { elements: [box('a')] };
+    expect(withoutHiddenLayers(tab)).toBe(tab);
+  });
+});
+
+describe('hiddenLayersHoldElements', () => {
+  const layers = [
+    { id: 'l1', name: 'Base' },
+    { id: 'l2', name: 'For me', visible: false },
+  ];
+  const box = (id: string, layerId: string) => ({ id, type: 'shape', layerId }) as never;
+
+  it('is true only when a hidden layer holds something', () => {
+    expect(hiddenLayersHoldElements({ elements: [box('a', 'l2')], layers })).toBe(true);
+    expect(hiddenLayersHoldElements({ elements: [box('a', 'l1')], layers })).toBe(false);
+    expect(hiddenLayersHoldElements({ elements: [] })).toBe(false);
   });
 });

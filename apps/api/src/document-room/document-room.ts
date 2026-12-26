@@ -1755,14 +1755,14 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     documentId: string,
     onlyTabId: string | null,
     redactAuthorsFor: string | null,
-    viewer = false,
+    copierLevel: AccessLevel = 'edit',
     review: CopiedReviewChoice | null = null,
   ): Promise<DocumentCopy | null> {
     return (await this.content.rpc(documentId)).exportCopy(
       documentId,
       onlyTabId,
       redactAuthorsFor,
-      viewer,
+      copierLevel,
       review,
     );
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tabToExcalidrawText } from './excalidraw-export';
 import type { Element, Tab } from '@livedoc/document';
-import { createPath, DEFAULT_BACKGROUND_COLOR } from '@livedoc/document';
+import { createPath, createShape, DEFAULT_BACKGROUND_COLOR } from '@livedoc/document';
 import { STROKE_PRESSURE_MAX_ERROR, encodeStrokePoints } from '@livedoc/document';
 
 const tab = (elements: Element[], over: Partial<Tab> = {}): Tab => ({
@@ -403,5 +403,33 @@ describe('arrow export', () => {
     expect(arrow!.startArrowhead).toBe('diamond_outline');
     expect(arrow!.endArrowhead).toBe('diamond_outline');
     expect(label!).toMatchObject({ type: 'text', containerId: 'ar', text: 'yes' });
+  });
+});
+
+// docs/specs/006-document/layers.md "Who takes a hidden layer": Excalidraw has no layers, so there it would be shown.
+describe('tabToExcalidrawText, hidden layers', () => {
+  it('leaves out what is on a hidden layer, and the arrows pinned to it', () => {
+    const layers = [
+      { id: 'l1', name: 'Base' },
+      { id: 'l2', name: 'For me', visible: false },
+    ];
+    const box = (id: string, label: string, layerId: string) =>
+      ({ ...createShape('square', 0, 0), id, label, layerId }) as Element;
+    const pinned = (elementId: string) => ({ kind: 'pinned', elementId, anchor: 'n' });
+    const arrow = {
+      id: 'arrow',
+      type: 'arrow',
+      from: pinned('shown'),
+      to: pinned('hidden'),
+      layerId: 'l1',
+      label: 'tells',
+    } as unknown as Element;
+    const elements = [box('shown', 'Our team', 'l1'), box('hidden', 'For me alone', 'l2'), arrow];
+
+    const text = tabToExcalidrawText({ id: 't', name: 'T', elements, layers });
+
+    expect(text).toContain('Our team');
+    expect(text).not.toContain('For me alone');
+    expect(parse(text).elements.some((el) => el.type === 'arrow')).toBe(false);
   });
 });

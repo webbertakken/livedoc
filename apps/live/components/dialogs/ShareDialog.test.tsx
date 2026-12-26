@@ -277,3 +277,24 @@ describe('ShareDialog, a Viewer pass on a text document', () => {
     expect(screen.queryByText(LIMIT)).toBeNull();
   });
 });
+
+// docs/specs/006-document/layers.md "Who takes a hidden layer": what a link's holder may still find is said as it is made.
+describe('ShareDialog, a pass on a document with a hidden layer', () => {
+  const LIMIT =
+    "Hidden layers are hidden, not secret: people who can't edit may still find them with developer tools.";
+  const tabs = [
+    { id: 't1', name: 'Pricing' },
+    { id: 't2', name: 'Plan', hiddenContent: true },
+  ];
+
+  it('says so for a Viewer and a Participant, while the pass opens that tab', () => {
+    renderDialog({ tabs });
+    expect(screen.queryByText(LIMIT)).toBeNull();
+    for (const role of [/Viewer/, /Participant/]) {
+      fireEvent.click(screen.getByRole('radio', { name: role }));
+      expect(screen.getByText(LIMIT)).toBeTruthy();
+    }
+    fireEvent.change(screen.getByLabelText('Tabs this link opens'), { target: { value: 't1' } });
+    expect(screen.queryByText(LIMIT)).toBeNull();
+  });
+});
