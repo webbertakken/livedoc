@@ -115,6 +115,31 @@ offers it for every server-only feature.
 - Until then every import and `IMAGE` is `#REF!` "This spreadsheet is saved only in this browser: sync it to fetch
   data from the web"; nothing is fetched and the api is never asked (default, D74).
 - Taking a spreadsheet offline keeps its Allow Access with the workbook; its imports wait again until it is synced.
+- A formula whose address depends on another document is `#ERROR!` "This address depends on a card or a range of
+  another document, read with your access, so it is not sent to the web" ([below](#what-the-web-is-asked)).
+
+## What the web is asked
+
+A spreadsheet reads other documents with its reader's own access: a range through `IMPORTRANGE`, cards through the
+`CARD` functions ([Formulas](formulas.md#who-reads-what)).
+Whoever wrote a formula may not be allowed to see what it reads in somebody else's page.
+
+- **The rule**: what a spreadsheet asks of the web is the same for everyone who opens it.
+  No address, and neither whether, which nor how many are asked, depends on a card or a range of another document.
+- **How it holds**: once a formula has read a card or a range, the engine works the spreadsheet out a second time with
+  every other document withheld, and that **shared reading** alone asks the web, for every formula that may fetch.
+  It never held what was read, so no function, reference or array carries it out, one added later included.
+- **What a cell reads**: an import the shared reading asks for too gives its answer, whatever else the formula reads
+  (`=IMPORTDATA(rate)*SUM(B1:B3)` over a range works); any other is the `#ERROR!` above (default, D823).
+- **Pictures**: every picture the shared reading shows is fetched as the spreadsheet opens, at most 200, drawn or not,
+  since which are drawn would tell; an `IMAGE` of any other address is the `#ERROR!` above (default, D823).
+- The cards of a spreadsheet naming no cards' document tell nothing, so they start no shared reading.
+- **Links**: a `HYPERLINK` whose address is not typed as it stands, in a spreadsheet that has read another document,
+  opens after **Open This Link?**, which shows the whole address, for every way of opening it (default, D824).
+- **What the page saves by itself** never holds a value read elsewhere: automatic row heights are worked out as they
+  are drawn and never saved, and a chart keeps no last read in the document once another document was read.
+- What a person does on purpose with what they see is theirs: a paste of values, Fit to Data on a column, a filter by
+  values, a file they download.
 
 ## Fetching
 
@@ -172,4 +197,8 @@ offers it for every server-only feature.
   followed; every volatile read refused; nothing drawn without the page; 200 kept, not refreshed (default).
 - **D73** The pictures IMAGE shows: PNG, JPEG, GIF, WebP, AVIF, BMP, icons, known by their first bytes; at most 10 MB
   (default).
+- **D823** A range or card and the web in one spreadsheet: the shared reading, rather than refusing either for the whole
+  spreadsheet or marking values one by one; pictures all fetched at opening, at most 200 (default).
+- **D824** A worked-out link where another document was read: asked about with its whole address, never refused, since
+  a range of addresses to follow is an ordinary use (default).
 - **D74** Imports and IMAGE in a This Browser spreadsheet: `#REF!` naming the reason, until Sync Document (default).

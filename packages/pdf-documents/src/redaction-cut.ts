@@ -123,7 +123,32 @@ const meets = (outline: CutOutline, [left, bottom, right, top]: Box): boolean =>
     return next !== undefined && insideSpan(point, next, [left, bottom, right, top]) !== null;
   });
 
+/** An outline as it fills: closed, whether or not it says so. */
+const filled = (outline: CutOutline): CutOutline =>
+  outline.closed ? outline : { ...outline, closed: true };
+
+/** Whether a point is within what the outlines fill, or on ground they go round. */
+const within = (outlines: readonly CutOutline[], x: number, y: number): boolean =>
+  outlines.some(({ points }) => {
+    let inside = false;
+    points.forEach((a, at) => {
+      const b = points[(at + 1) % points.length]!;
+      if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x)
+        inside = !inside;
+    });
+    return inside;
+  });
+
 export const RedactionCut = {
+  /** Whether an edge of what an outline fills passes under a box. */
+  edgeUnder: (outline: CutOutline, boxes: readonly Box[]): boolean =>
+    boxes.some((box) => meets(filled(outline), box)),
+
+  /** Whether what the outlines fill reaches under a box, an edge of it or its inside. */
+  fillsUnder: (outlines: readonly CutOutline[], box: Box): boolean =>
+    outlines.some((outline) => meets(filled(outline), box)) ||
+    within(outlines, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+
   /** Whether any run of the outlines passes under a box. */
   touches: (outlines: readonly CutOutline[], boxes: readonly Box[]): boolean =>
     outlines.some((outline) => boxes.some((box) => meets(outline, box))),

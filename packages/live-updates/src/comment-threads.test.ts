@@ -173,6 +173,58 @@ describe('CommentThreads', () => {
   });
 });
 
+describe('a thread holding what no page of ours writes', () => {
+  /** A thread of one honest comment, and what is put beside it or into it. */
+  const withOdd = (put: (thread: LiveThread, comments: Y.Map<unknown>) => void) => {
+    const root = rootOf();
+    CommentThreads.begin(root, 't', {}, comment('c1', 5), null);
+    const thread = root.get('t')!;
+    put(thread, thread.get('comments') as Y.Map<unknown>);
+    return bodyOf(root, 't');
+  };
+
+  it('reads no thread in what is no map, and passes over a comment that is none', () => {
+    for (const odd of [5, null, 'x', { comments: {} }, [1]]) {
+      expect(CommentThreads.body(odd as unknown as LiveThread)).toBeNull();
+      expect(withOdd((_, comments) => comments.set('c0', odd))?.comments.map((c) => c.id)).toEqual([
+        'c1',
+      ]);
+    }
+    expect(withOdd((_, comments) => (comments.delete('c1'), comments.set('c0', 5)))).toBeNull();
+  });
+
+  it('reads a time no date can say as none, so every card and file has a date to write', () => {
+    for (const at of [1e300, -9e15, Number.NaN, Number.POSITIVE_INFINITY, 'now']) {
+      const read = withOdd((_, comments) => {
+        (comments.get('c1') as Y.Map<unknown>).set('at', at);
+        (comments.get('c1') as Y.Map<unknown>).set('edited', at);
+      })!.comments[0]!;
+      expect(read.at).toBe(0);
+      expect(read).not.toHaveProperty('edited');
+      expect(() => new Date(read.at).toISOString()).not.toThrow();
+    }
+  });
+
+  it('reads an author as words alone', () => {
+    const authorOf = (author: unknown) =>
+      withOdd((_, comments) => (comments.get('c1') as Y.Map<unknown>).set('author', author))!
+        .comments[0]!.author;
+    expect(authorOf({ key: 5, name: {}, initials: [], colour: null, fromFile: 'yes' })).toEqual({
+      name: '',
+      colour: '',
+    });
+    for (const odd of [null, 5, 'Ada', new Y.Map([['name', 'Ada']])])
+      expect(authorOf(odd)).toEqual({ name: '', colour: '' });
+    const whole = { key: 'k', name: 'A', initials: 'A', colour: '#1', fromFile: true } as const;
+    expect(authorOf(whole)).toEqual(whole);
+    expect(authorOf({ name: 'A', colour: '', fromComparison: true })).toEqual({
+      name: 'A',
+      colour: '',
+      fromComparison: true,
+    });
+  });
+});
+
 describe('byFirstComment', () => {
   it('orders threads by their first comment’s time, then id', () => {
     const thread = (id: string, at: number) => ({ id, comments: [comment('c', at)] });

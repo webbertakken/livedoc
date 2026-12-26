@@ -3,13 +3,13 @@
 // of its time stamp, asked through the revocation relay, appended as a DSS in one revision; issuer certificates are
 // never fetched. Where no issuer gives anything, nothing is added. A file that cannot take an addition is refused.
 import { PDF } from '@libpdf/core';
-import { signedEnd, signedFields } from './signed-fields';
+import { signedFields } from './signed-fields';
 import type { Signed } from './certificate-signing';
 import { gatheredAny, relayRevocation, type RevocationRelay } from './revocation-relay';
 
 /** The name of the signed field whose byte range ends at `signedBytes`; null where none does. */
-const fieldEndingAt = (pdf: PDF, signedBytes: number): string | null =>
-  signedFields(pdf).find((field) => signedEnd(field) === signedBytes)?.name ?? null;
+const fieldEndingAt = (pdf: PDF, file: Uint8Array, signedBytes: number): string | null =>
+  signedFields(pdf, file).find((field) => field.signedBytes === signedBytes)?.name ?? null;
 
 /** `bytes` with the verification information of the signature signed at `signedBytes` appended. */
 export async function addVerificationInformation(
@@ -24,7 +24,7 @@ export async function addVerificationInformation(
     return { ok: false, reason: 'failed' };
   }
   if (pdf.canSaveIncrementally() !== null) return { ok: false, reason: 'damaged' };
-  const name = fieldEndingAt(pdf, signedBytes);
+  const name = fieldEndingAt(pdf, bytes, signedBytes);
   if (!name) return { ok: false, reason: 'failed' };
   const relayed = relayRevocation(relay);
   try {

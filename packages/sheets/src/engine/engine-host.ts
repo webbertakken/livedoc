@@ -16,6 +16,9 @@ export class EngineHost {
   // Formula cells to work out and send, in order; \`next\` is the first not yet done.
   private queue: CellAt[] = [];
   private next = 0;
+  // The pictures the page was last told of, as JSON; a Plan Sheet's page is told of none, its cards its own document's.
+  private images = 'null';
+  private tellsImages = false;
   private readonly post: (out: EngineOut) => void;
   private readonly clock: () => number;
 
@@ -27,6 +30,8 @@ export class EngineHost {
   receive(msg: EngineIn): void {
     this.rev = msg.rev;
     if (msg.t === 'load') {
+      this.images = 'null';
+      this.tellsImages = msg.limits === 'spreadsheet';
       this.wb = new Workbook({
         sheets: msg.sheets.map(sheetFromJson),
         locale: msg.locale,
@@ -91,6 +96,7 @@ export class EngineHost {
       }
       part.push([at.r, at.c, wb.formulaResult(at.sheetId, at.r, at.c)]);
     }
+    this.tellImages(wb);
     for (const [sheetId, cells] of parts) this.post({ t: 'values', rev: this.rev, sheetId, cells });
     // Working out may forget more (a spill landing on cells others read).
     this.collect();
@@ -101,9 +107,18 @@ export class EngineHost {
     return false;
   }
 
+  private tellImages(wb: Workbook): void {
+    const urls = this.tellsImages ? wb.webImages() : null;
+    const told = JSON.stringify(urls);
+    if (!urls || told === this.images) return;
+    this.images = told;
+    this.post({ t: 'web-images', rev: this.rev, urls: [...urls] });
+  }
+
   // Queue what the engine forgot, and tell the page those cells wait; and ask the page for imports.
   private collect(): void {
     const wb = this.wb!;
+    this.tellImages(wb);
     const asks = wb.takeImportAsks();
     if (asks.length > 0) this.post({ t: 'imports', rev: this.rev, asks });
     const forgotten = wb.takeForgotten();

@@ -429,3 +429,70 @@ describe('the calculation order set', () => {
     expect(PdfLiveChanges.calculationOrder(doc)).toBeNull();
   });
 });
+
+describe('live changes that hold what no page writes', () => {
+  const readers: readonly (keyof typeof PdfLiveChanges)[] = [
+    'marks',
+    'fieldValues',
+    'textBoxEdits',
+    'addedShapes',
+    'addedPictures',
+    'addedLinks',
+    'headerFooters',
+    'watermarks',
+    'backgrounds',
+    'removed',
+    'pageTurns',
+    'pageBoxes',
+    'recognised',
+    'pagePlaces',
+  ];
+  const oddities: readonly (() => unknown)[] = [
+    () => 5,
+    () => null,
+    () => 'x',
+    () => ({ kind: 'mark' }),
+    () => [1],
+    () => new Y.Array(),
+    () => new Y.Text('x'),
+    () => new Y.XmlElement('p'),
+    () => new Y.Map(),
+  ];
+  const holding = (root: (typeof PDF_ROOTS)[number], odd: () => unknown) => {
+    const doc = PdfLiveChanges.load();
+    PdfLiveChanges.addMark(doc, highlight('m1'));
+    PdfThreads.begin(
+      doc,
+      'm1',
+      { id: 'c1', text: 'hi', at: 1, author: { name: 'Ada', colour: '#111' } },
+      null,
+    );
+    doc.getMap<unknown>(root).set('p:1', odd());
+    return doc;
+  };
+
+  it('reads all the rest of it, whatever stands in whichever root', () => {
+    for (const root of PDF_ROOTS)
+      for (const odd of oddities) {
+        const doc = holding(root, odd);
+        for (const reader of readers)
+          expect(() => (PdfLiveChanges[reader] as (doc: Y.Doc) => unknown)(doc)).not.toThrow();
+        expect(PdfLiveChanges.marks(doc).map((mark) => mark.id)).toEqual(['m1']);
+        expect(PdfThreads.read(doc).map((thread) => thread.mark)).toEqual(['m1']);
+      }
+  });
+
+  it('lets a field be filled and cleared over an entry that is none', () => {
+    const value = { field: 'p:1', value: 'Ada', by: 'Ada', at: 1 };
+    for (const odd of oddities) {
+      const doc = holding('fieldValues', odd);
+      expect(PdfLiveChanges.fieldValues(doc)).toEqual([]);
+      expect(() => PdfChange.inverse(doc, PdfChange.fill(value))).not.toThrow();
+      expect(PdfChange.apply(doc, PdfChange.fill(value))).toBeNull();
+      expect(PdfLiveChanges.fieldValues(doc)).toEqual([value]);
+      const other = holding('fieldValues', odd);
+      PdfChange.apply(other, PdfChange.clearField('p:1'));
+      expect(other.getMap('fieldValues').size).toBe(0);
+    }
+  });
+});

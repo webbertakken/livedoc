@@ -264,6 +264,14 @@ export const PDF_MAX_SIGNATURES_CHECKED = 200;
 /** (default) Rows whose later changes are read as the Signatures panel shows them, each opening its signed version
  * (signing.md "Limits"). Safe range: 1 to 200. */
 export const PDF_MAX_LATER_CHANGES_READ = 20;
+/** (default) Saves after a signature that are read for what they changed; past it, the changes can't be listed whole
+ * (signing.md "Limits"). Safe range: 10 to 1,000. */
+export const PDF_LATER_REVISIONS_MAX = 200;
+/** (default) The objects one save packs together, read to 64 MiB inflated. Safe range: 8 MiB to 256 MiB. */
+export const PDF_LATER_REVISIONS_MAX_BYTES = 67_108_864;
+/** (default) Objects looked through to see which page, mark or field a change belongs to; past it, the changes can't
+ * be listed whole. Safe range: 20,000 to 1,000,000. */
+export const PDF_LATER_OBJECTS_MAX = 200_000;
 /** (default) Kept drawn signatures one person keeps, and as many initials (signing.md "Limits"). Safe range: 1 to 20. */
 export const PDF_KEPT_SIGNATURES = 5;
 /** (default) A drawn signature's picture as kept or placed, 1 MiB: larger is drawn smaller first (signing.md
@@ -275,6 +283,9 @@ export const PDF_SIGNATURE_WIDTH_PT = 180;
 export const PDF_INITIALS_WIDTH_PT = 72;
 /** (default) One signature's bytes read; a signature with its certificates is tens of kilobytes. */
 export const PDF_SIGNATURE_MAX_BYTES = 1_048_576;
+/** (default) How far before a signature's bytes its own dictionary is looked for, 64 KiB: a dictionary without them
+ *  is a few hundred bytes. Safe range: 16 KiB to 1 MiB. */
+export const PDF_SIGNATURE_DICTIONARY_MAX_BYTES = 65_536;
 /** (default) A certificate file read to sign with (signing.md "Limits"); real ones are a few kilobytes. */
 export const PDF_CERTIFICATE_FILE_MAX_BYTES = 1_048_576;
 /** (default) Room kept in a signed file for the signature's bytes, 32 KiB (signing.md "Limits"): a B-B signature with
@@ -501,7 +512,7 @@ export const PDF_FILL_TEXT_PADDING_PT = 4;
 /** (default) A fill Text's size on a page with no text, in points; safe range 6 to 24. */
 export const PDF_FILL_TEXT_SIZE_PT = 12;
 
-/** (default) Room kept in the file for a signature with its time stamp token (signing.md "A trusted time stamp"): a
+/** (default) Room kept in the file for a signature with its time stamp token (signing.md "A time stamp"): a
  *  token with its authority's certificates is a few kilobytes more than B-B. Safe range: 40,960 to 131,072. */
 export const PDF_TIME_STAMPED_RESERVED_BYTES = 65_536;
 /** (default) A time stamp query relayed (signing.md "The relay"): a real one is under 100 bytes. Safe range: 256 to
@@ -736,6 +747,16 @@ export const PDF_PICTURE_CUT_MARGIN_PX = 1;
 export const PDF_PICTURE_CUT_JPEG_QUALITY = 95;
 /** (default) The most pixels a picture is decoded to be cut: 2^26, 256 MB as RGBA. 2^24 to 2^27. */
 export const PDF_PICTURE_CUT_MAX_PIXELS = 67_108_864;
+/** (default) Drawings of forms, patterns, masks and glyphs read for the redactions of one file (redaction-and-protection.md
+ *  "What applying does to the content"); more is refused. 1,000 to 100,000. */
+export const PDF_REDACTION_DRAWINGS_MAX = 20_000;
+/** (default) A pattern's repeats under redactions its cell is cut by; with more, the whole cell goes. 9 to 400. */
+export const PDF_REDACTION_TILES_MAX = 64;
+/** (default) How far a line's own width may reach under a redaction it runs beside, in points, before its run is cut: a
+ *  table's rule at the edge of a mark stays. 0 to 2. */
+export const PDF_REDACTION_STROKE_SLACK_PT = 1;
+/** (default) How far within a redaction the check after applying looks, in points: what a file's numbers round by. 0.01 to 0.5. */
+export const PDF_REDACTION_CHECK_SLACK_PT = 0.05;
 /** (default) A redaction's overlay words, in characters (redaction-and-protection.md "A redaction mark"). 20 to 1000. */
 export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
 /**
@@ -744,6 +765,16 @@ export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
  * title. 2 to 10.
  */
 export const PDF_REDACTION_PHRASE_MIN_CHARS = 3;
+/** (default) The shortest text under a redaction, by its letters and digits, that is taken out of the middle of a word of
+ *  a name written another way (redaction-and-protection.md "Names that repeat the words"): shorter, "Ann" would leave
+ *  "ual report". 4 to 12. */
+export const PDF_REDACTION_NAME_INSIDE_MIN_CHARS = 6;
+/** (default) The most lines of a redaction each also compared alone with the names of a file: a heading and what stands
+ *  under it. 1 to 10. */
+export const PDF_REDACTION_PHRASE_LINES = 3;
+/** (default) How far above a redaction a bookmark's place still is at what it covers, in points: a line of a heading.
+ *  0 to 72. */
+export const PDF_REDACTION_PLACE_ABOVE_PT = 24;
 /** (default) A redaction mark's outline, in points (redaction-and-protection.md "A redaction mark"). 0.5 to 4. */
 export const PDF_REDACTION_OUTLINE_PT = 1.5;
 /** (default) A redaction's overlay words until a size is chosen, in points (redaction-and-protection.md). 6 to 24. */

@@ -237,6 +237,9 @@ dialog, for every level. The copy is the person's own and keeps the format.
   ([What a Viewer receives](review.md#what-a-viewer-receives)).
 - **Include resolved comments and suggestions**, off, shown only while the one above is on: off, resolved threads are
   left out. A settled suggestion is not kept, so only threads are resolved.
+- **What was deleted** in the document, a comment or a word, is in no copy, whatever is chosen: a copy starts without
+  versions and without what they are drawn from
+  ([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
 - **Make a copy** (primary) and Cancel. While the copy is made the primary reads "Making a copy…" and the dialog stays;
   made, the copy opens in a new browser tab (opened at the press, so no pop-up blocker stops it, and closed again on a
   refusal) and the dialog closes. A refusal is said in the dialog: "The copy

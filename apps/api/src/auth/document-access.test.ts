@@ -537,13 +537,14 @@ describe('resolveDocumentGrant', () => {
       documentId: 'diag-1',
       createdAt: 0,
       expiry: 'never',
-      expiresAt: null,
       tabId: 'tab-2',
+      expiresAt: 5_000,
     });
     expect(await grant(null, 'SCOPED23')).toEqual({
       role: 'view',
       tabScope: 'tab-2',
       shareCode: 'SCOPED23',
+      endsAt: 5_000,
     });
   });
 

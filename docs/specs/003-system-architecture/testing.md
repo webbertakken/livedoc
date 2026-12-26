@@ -117,6 +117,9 @@ export default defineProject({ test: { environment: 'jsdom' } });
   with `applyMigration`, and compare every row. A rebuilt **parent** table
   cascades into its children on `DROP TABLE`, so this is the only test that
   can see that loss.
+- **A test database compiles each statement once.** `compiled` (`src/test-document-sql.ts`) keeps it for that database,
+  and `forgetCompiled` lets them all go after a script that may change the tables. A test that changes them with
+  `sql.exec` of its own, then reads `SELECT *` through the double, calls it too.
 - **Every test database refuses what D1 refuses.** D1 caps a compound SELECT
   at **five terms** at one level (`too many terms in compound SELECT`), where
   `node:sqlite` allows 500, and a Durable Object's SQLite holds the same limit;
@@ -269,7 +272,9 @@ rather than minutes later on CI.
 - **The tests that reach a change** (`scripts/git-hooks/reached-tests.mjs`) are the ones `vitest related` finds for:
   - the changed files: a test runs when its imports lead to one, through other workspaces too;
   - every file that reads files or starts a program: what such a test depends on is in no import. These are the guards
-    over a site's whole source and the tests of fixtures, and they run on every push of their workspace.
+    over a site's whole source and the tests of fixtures, and they run on every push of their workspace;
+  - save the helpers most of a suite imports that read one place alone (`READS_ONLY`: the test database reads the
+    migrations), which count when something in that place changed.
 - A workspace runs its whole suite when its own `package.json` or Vitest config changed.
 - The help app's tests run too whenever a changed file sits outside `apps/` and `packages/`, since its guards (repo
   paths and spec links in docs and code) read the whole repository and `--affected` assigns a root file to no workspace.

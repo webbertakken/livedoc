@@ -10,6 +10,7 @@ import {
   startBlankDocument,
   switchToTab,
   test,
+  openImport,
 } from './fixtures';
 
 // The document's tabs by name, as the tab list shows them (docs/specs/007-editor/toolbar-layout.md "The tab list").
@@ -287,11 +288,7 @@ test.describe('importing draw.io files from the Explorer', () => {
 
   test('each diagram becomes its own document, after the list', async ({ page, pageErrors }) => {
     await startBlankDocument(page);
-    await page.goto('/explorer/recent');
-    await page
-      .getByRole('toolbar', { name: 'Import from' })
-      .getByRole('button', { name: 'Import from draw.io' })
-      .click();
+    await openImport(page, 'draw.io');
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Choose files', exact: true }).click();
     await (

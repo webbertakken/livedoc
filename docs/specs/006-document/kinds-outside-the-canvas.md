@@ -150,6 +150,9 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   that it cannot be read yet, because it stands on changes the room lacks. A kind that declares no such reading asks
   `edit` for every update. A Viewer's update is
   never read.
+- **Reading the same is not being the same**: a kind compares what is not the sender's by Yjs' own identity as well as
+  by its words or values, since what is taken out and written again loses the changes on their way to it; and it takes
+  nothing from a Participant that its own readers do not read.
 - **A refusal reaches its sender alone**, as `<op kind>-refused` naming the tab and why: `limit` (the limit
   passed) or `name` (`level_too_low`, `not_your_mark`). Nothing of a refused update is stored or relayed. An update that cannot be
   read yet is refused untold: it follows one the room refused, whose sender has been told already. The door answers
@@ -172,7 +175,29 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   and its characters and stored bytes join the content summary. Logged `digest` with every count the kind's digest
   holds (a text document's characters, words and pages; a PDF's pages and marks too), how many images it names,
   its bytes and how long it took.
-- **Copies**: a copied document's live tabs carry their state, stored as chunks under the new tab ids.
+- <a id="what-a-reader-receives-of-the-past"></a>**What a reader receives of the past**: the stored state keeps
+  every word, comment, mark and value that was ever deleted, since the versions are drawn from it.
+  Nobody receives what was deleted unless they may see the version history.
+  - The kind declares who sees its versions, and which of its roots no version shows (a PDF document's comment
+    threads). The version doors and every state and update sent to a reader ask that one declaration
+    (`apps/api/src/live-tabs/live-tab-past.ts`); a kind that declares none does not compile.
+  - **An Editor** receives the whole state, everything ever written in the document included: a link that lets
+    someone edit gives them its past too. A document whose past must not go along is shared as a copy.
+  - **A reader who sees the versions and is no Editor** (a PDF document's Participant) receives the state without what
+    was deleted in the roots no version shows; an earlier term's version comes without those roots.
+  - **Everybody else** receives the state with nothing deleted in it.
+  - Every id stays, so the state vector is the room's own, a catch-up by `since` reads the same state, and what such a
+    reader writes, undoes or receives merges with the whole state the room keeps.
+  - **A relayed update** reaches everybody but an Editor without what it deletes of its own writing: one made offline
+    holds what was typed and taken back. Where the update alone cannot tell, they are told the tab's `stale`.
+  - **A replayed update** reaches everybody but an Editor as the tab's `stale`, once a tab: words typed and deleted
+    while they were away would come one after the other.
+  - The room keeps each state it cleared as long as the tab's revision stands, up to `CLEARED_STATES_MAX_BYTES` for
+    all its tabs. Clearing drops the deleted content unread first, so its memory follows what stands: a state of
+    12.5 MB, 98% of its 480,000 items deleted, is cleared within 12 MB of heap to 0.5 MB. Logged `past-cleared`.
+- **Copies**: a copied document's live tabs carry their state, stored as chunks under the new tab ids. A copy has no
+  versions, so it starts with nothing deleted in it, whoever makes it and however it is made: the room clears every
+  state a new document starts from.
 - Kinds: the text document (`text-document`, tables `text_document_*`) and the PDF document (`pdf`, tables `pdf_*`).
 
 **In the editor**, a live tab kind's surface is bound to the room the same way too (`apps/live/lib/live-tab/`), the

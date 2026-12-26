@@ -28,6 +28,7 @@ export {
   type XmlParse,
 } from './xml/xml-tree';
 export { escapeXmlAttribute, escapeXmlText, XML_DECLARATION } from './xml/xml-write';
+export { startTagsIn, type StartTag } from './xml/start-tags';
 export { isSafeEntryName } from './odf/entry-names';
 export { ODF_MEDIA_TYPES, ODF_NS, ODF_VERSION } from './odf/odf-namespaces';
 export {

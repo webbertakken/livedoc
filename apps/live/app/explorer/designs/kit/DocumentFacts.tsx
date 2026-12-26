@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { useRelativeNow } from '@/lib/relative-time';
 import { actionDetail, personName, VERB_PHRASES } from '../../home/home-copy';
-import type { PaneDocument } from '../../views';
+import { SHARED_CHIP, type PaneDocument } from '../../pane-document';
 import { useDesignData } from './DesignData';
 import { changedLine, contentsLine, generatedBy } from './facts';
 import { usePlaceOf } from './places';
@@ -45,6 +45,7 @@ export function DocumentFacts({ document: doc }: { document: PaneDocument }) {
           </Fact>
         ) : null}
         {contents ? <Fact name="Holds">{contents}</Fact> : null}
+        {doc.shared ? <Fact name="Your role">{SHARED_CHIP[doc.shared.role]}</Fact> : null}
       </dl>
       <div className="mt-3 empty:hidden">
         <DocumentRowTags documentId={doc.id} line />

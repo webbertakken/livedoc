@@ -13,14 +13,14 @@ import {
   type WorkbookRecord,
 } from '@livedoc/sheets';
 import { listItems } from '../db';
-import type { DocumentRouteContext } from './context';
+import type { DocumentRouteContext, RouteContext } from './context';
 import { forCaller, itemCaller } from './item-route-kit';
 import { planTabs } from './plan-route';
 
 const SHARE_HEADERS = ['X-Share-Code', 'X-Share-Password'];
 
 /** The request as the asker alone: no share link, no tab named, so another document is gated by who they are. */
-export function ownAccess(ctx: DocumentRouteContext): DocumentRouteContext {
+export function ownAccess<C extends RouteContext>(ctx: C): C {
   const headers = new Headers(ctx.request.headers);
   for (const name of SHARE_HEADERS) headers.delete(name);
   const url = new URL(ctx.url.pathname, ctx.url.origin);

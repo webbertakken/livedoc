@@ -1,5 +1,6 @@
 import {
   signedThenMarkedPdf,
+  signedThenRewordedPdf,
   twiceSignedPdf,
   visiblySignedPdf,
 } from '@livedoc/pdf-documents/testing';
@@ -26,7 +27,8 @@ test('a signature signed before later changes opens its signed version, read onl
   const rows = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(rows).toHaveCount(2);
   const first = rows.nth(0);
-  await expect(first).toContainText('The file before later changes');
+  await expect(first).toContainText('Changed since it was signed');
+  await expect(first).toContainText('The signed version, before later changes, is intact');
   // What changed after it (signing.md: the changes listed under what a signature covers).
   await expect(first.getByRole('list', { name: 'Changes after this signature' })).toHaveText(
     '1 more signature',
@@ -95,6 +97,32 @@ test('a mark another reader added after a signature is listed under what it cove
     '1 mark added on page 1',
   );
   await page.screenshot({ path: test.info().outputPath('pdf-signature-later-changes.png') });
+  expectNoPageErrors(pageErrors);
+});
+
+// signing.md "What came after a signature is said whole": a harmless mark never stands for the page's other words.
+test('other words put on a page after a signature are named before the mark beside them', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Reworded lease.pdf', await signedThenRewordedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
+  const row = page
+    .getByRole('list', { name: 'Signatures' })
+    .locator('li[data-pdf-signature]')
+    .first();
+  await expect(row).toContainText('Changed since it was signed');
+  await expect(
+    row.getByRole('list', { name: 'Changes after this signature' }).getByRole('listitem'),
+  ).toHaveText(['What page 1 shows was changed', '1 mark added on page 1']);
+  await page.screenshot({ path: test.info().outputPath('pdf-signature-reworded.png') });
   expectNoPageErrors(pageErrors);
 });
 

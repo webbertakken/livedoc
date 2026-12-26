@@ -58,5 +58,8 @@ export type EngineOut =
   | { t: 'values'; rev: number; sheetId: string; cells: CellValue[] }
   // Every waiting cell has its value.
   | { t: 'settled'; rev: number }
+  // A spreadsheet's formulas read another document: every picture of the web its page may fetch, and fetches, shown or
+  // not (imports.md "What the web is asked"). Sent before any value that tells what was read.
+  | { t: 'web-images'; rev: number; urls: string[] }
   // Imports for the page to fetch and answer with `imported`.
   | { t: 'imports'; rev: number; asks: ImportAsk[] };

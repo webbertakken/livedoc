@@ -5,6 +5,7 @@ import {
   TimelineStack,
   HomeOverview,
 } from '@/components/illustrations/explorer-feeds';
+import { ExplorerSplitHome } from '@/components/illustrations/explorer-split';
 
 export const metadata = helpMetadata({
   title: 'Home',
@@ -20,15 +21,23 @@ export const metadata = helpMetadata({
   categorySlug="explorer"
 >
 
-**Home** is the page the [Explorer](/explorer) opens on, and the first row of its sidebar, above the [Inbox](/help/explorer/activity/) and the **Timeline**. It answers the two questions you bring back with you, on one screen: **what was I working on?** and **what happened while I was away?**
+**Home** is the page the [Explorer](/explorer) opens on, and the first row of its menu. It answers the two questions you bring back with you, on one screen: **what was I working on?** and **what happened while I was away?**
 
-Home opens like every Explorer page: its title, **Help** and **New Document** across the top, and the search field in the header to find any document.
+<Figure caption="Home: the documents you use most on one line, over the ones that changed last, with the chosen one large beside them.">
+  <ExplorerSplitHome />
+</Figure>
+
+- **Most Used**, across the top, holds the documents you opened, edited or made on the most days in the last 90 days, as pictures. Click one to open it.
+- **Recent**, below, lists every document you can open, the ones that changed last first ([Recent Documents](/help/explorer/recent/)). When somebody else worked on one, its row says who did what, such as "Priya commented and edited", in colour when it happened since you last looked.
+- **The preview** shows the document you click, with what happened to it lately.
 
 Your first visit looks different. With nothing made yet, Home welcomes you and offers ways to start instead: a blank for every mode and the most popular templates, each one click from a new document. If you have used LiveDoc before and see nothing, **Sign In** brings your documents back; **Import from** brings in boards from other tools. Once you have a document, Home shows your work instead.
 
-Under its title, Home is one column: **Jump Back In**, then **Recent Activity**, each with its link at the right of its heading.
+Opening a document is private: it counts towards your own Most Used, and nobody else ever sees that you opened it.
 
-<Figure caption="Home: the documents you use most and last, then what other people did, grouped by day.">
+The next two sections describe Home in the [Classic design](/help/explorer/explorer-page/#choosing-a-design), where it is one column: **Jump Back In**, then **Recent Activity**, each with its link at the right of its heading.
+
+<Figure caption="Home in the Classic design: the documents you use most and last, then what other people did, grouped by day.">
   <HomeOverview />
 </Figure>
 
@@ -45,8 +54,6 @@ On a computer or a tablet they sit as thumbnails in four rows of four, with no t
 
 Each document shows a picture of what is drawn on it, with its name underneath; click one to open it. A document saved only in this browser wears the **This Browser** pill and takes its place like any other, counted in this browser. Documents in the [Trash](/help/account-and-data/trash/), and ones whose share link has lapsed or whose team you have left, never appear. With nothing yet to show, the section says "The documents you use most and last will gather here."
 
-Opening a document is private: it counts towards your own Jump Back In, and nobody else ever sees that you opened it.
-
 **See More** opens [Recent](/help/explorer/recent/): the 12 most recently changed documents you can open, newest first, with the same filters as the rest of the Explorer. Its breadcrumb leads back to Home.
 
 ## Recent Activity
@@ -55,7 +62,7 @@ Below Jump Back In, **Recent Activity** lists what **everyone** did to documents
 
 "Documents you can open" means your own, your teams', and those shared with you through a link that still works. A link that only reaches [one tab](/help/collaboration/sharing/one-tab/) adds nothing here.
 
-Your own actions read **You**. Something an AI tool or script did for you with your API token (through the [MCP server](/help/tools/ai/) or the [CLI](/help/developers/cli/)) is yours too: it shows as you, with a small **Automation** label after your name. A day you edited a document yourself and through an agent shows as two entries, the second labelled. Actions from before the label existed carry none.
+Your own actions read **You**. Something an AI tool or script did for you with your API token (through the [MCP server](/help/tools/ai/) or the [CLI](/help/developers/cli/)) is yours too: it shows as you, and a day you edited a document yourself and through an agent is one entry.
 
 When several people worked on the same document on the same day, they share **one entry**: their pictures overlap and one sentence says what they did, such as "Priya, Sam and Lee commented, edited and assigned you an action in Payments architecture", with where it lives, how many updates there were and the time of the latest underneath. Click it to see every action underneath, newest first. A sentence names at most three people, then "and 2 others".
 
@@ -65,11 +72,11 @@ Recent Activity has no filters, on purpose. Whether someone simply looked at a d
 
 **See Timeline**, at the end of the heading, opens the **Timeline**: everything that has happened, team and account events included, with filters and a calendar (below).
 
-Visiting Home counts as having caught up: the count on the sidebar's Home row clears, just as reading the Timeline clears it.
+Visiting Home counts as having caught up, in every design: what was new is no longer marked, just as reading the Timeline clears it.
 
 ## The Timeline
 
-The **Timeline** is the full feed of everything that has happened across your documents, teams and account, including what you did yourself. It has its own row in the sidebar's Overview group, under the Inbox; you can also open it from **See Timeline** on Home (or at `/explorer/timeline`).
+The **Timeline** is the full feed of everything that has happened across your documents, teams and account, including what you did yourself. Open it from **Library** in the Explorer's menu, from the **More** menu in the top bar, or at `/explorer/timeline`. In the [Classic design](/help/explorer/explorer-page/#choosing-a-design) it has its own row under the Inbox, and **See Timeline** on Home leads to it.
 
 <Figure caption="One group per day, one card per event, coloured by what happened; a card with nothing left to open is dimmed.">
   <TimelineFeed />
@@ -93,7 +100,7 @@ If a document lives in a team's shared library, everyone in that team sees its e
 That is the question the Timeline exists to answer, so it keeps a watermark of when you last read it.
 
 - **Anything that arrived since then is marked `New`.** The mark is per reader: your teammate's has its own.
-- **The sidebar's Home row carries a count** of what you haven't seen, so you can tell from any other Explorer section that something happened. It counts **other people's** events only, because a number that goes up because _you_ moved a document is not news.
+- **In the Classic design, the sidebar's Home row carries a count** of what you haven't seen, so you can tell from any other Explorer section that something happened. It counts **other people's** events only, because a number that goes up because _you_ moved a document is not news.
 - The watermark moves forward when you visit Home or read the feed, and only from the top of it, so paging back through last month never marks the month as read.
 
 ### Reading a day

@@ -7,7 +7,7 @@ import type { DocumentListItem, Folder, SharedWithItem } from '@/lib/api-client'
 import { groupDocumentsByFolder } from '@/lib/folder-tree';
 import { isInThisBrowser } from '@/lib/document-space';
 import type { TeamDocumentRow } from '@/hooks/persistence/useTeamLibrariesSweep';
-import { sharedToPaneDocument, type PaneDocument, type SelectedNode } from './views';
+import { sharedToPaneDocument, type PaneDocument, type SelectedNode } from './pane-document';
 import {
   RECENT_LIMIT,
   isLensSet,

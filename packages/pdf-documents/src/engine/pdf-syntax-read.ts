@@ -57,7 +57,12 @@ const ESCAPES: Readonly<Record<string, number>> = {
 };
 
 /** How deep values nest and how long one string runs before the syntax is refused. */
-export type SyntaxBounds = { readonly depth: number; readonly stringBytes: number };
+export type SyntaxBounds = {
+  readonly depth: number;
+  readonly stringBytes: number;
+  /** A key written twice in one dictionary is refused: readers differ on which of the two counts. */
+  readonly keysOnce?: boolean;
+};
 
 const FDF_BOUNDS: SyntaxBounds = {
   depth: PDF_FDF_MAX_DEPTH,
@@ -253,6 +258,7 @@ export class Scanner {
       }
       if (this.peek() !== ch('/')) throw new Refused('syntax');
       const key = this.name();
+      if (this.bounds.keysOnce && entries.has(key)) throw new Refused('syntax');
       entries.set(key, this.value(depth + 1));
     }
   }
@@ -274,15 +280,23 @@ export class Scanner {
     return body;
   }
 
-  /** Steps past a stream's body, to just after `endstream`. */
-  skipStream(): void {
+  /** Where the next `endstream` begins. */
+  private endOfStream(): number {
     const end = [...'endstream'].map(ch);
     for (let at = this.at; at + end.length <= this.bytes.length; at += 1)
-      if (end.every((b, n) => this.bytes[at + n] === b)) {
-        this.at = at + end.length;
-        return;
-      }
+      if (end.every((b, n) => this.bytes[at + n] === b)) return at;
     throw new Refused('syntax');
+  }
+
+  /** How long a stream's body is up to its end mark, from just after `stream`; nothing moves. */
+  lengthToEnd(): number {
+    const lineEnd = this.peek() === 13 ? 2 : 1;
+    return this.endOfStream() - this.at - lineEnd;
+  }
+
+  /** Steps past a stream's body, to just after `endstream`. */
+  skipStream(): void {
+    this.at = this.endOfStream() + 'endstream'.length;
   }
 }
 

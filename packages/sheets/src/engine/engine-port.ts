@@ -144,6 +144,10 @@ export class EnginePort {
       this.imports?.ask(out.asks);
       return;
     }
+    if (out.t === 'web-images') {
+      this.copy.acceptWebImages(out.urls);
+      return;
+    }
     if (out.t === 'stale-all') {
       this.copy.markAllStale();
       return;

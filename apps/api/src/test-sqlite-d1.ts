@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { DocumentDb } from './document-room/document-db';
 import { migrateDocumentSchema } from './document-room/document-schema';
 import { assertD1Compound } from './test-d1-compound';
-import { nodeDocumentSql, nodeTransaction, totalChanges } from './test-document-sql';
+import {
+  compiled,
+  forgetCompiled,
+  nodeDocumentSql,
+  nodeTransaction,
+  totalChanges,
+} from './test-document-sql';
 import { withTestDocumentRooms } from './test-document-room';
 import type { DocumentEnv, Env } from './types';
 
@@ -81,6 +87,7 @@ function runMigration(sql: DatabaseSync, file: string): void {
   const migration = readFileSync(MIGRATIONS_DIR + file, 'utf8');
   assertD1Compound(migration);
   sql.exec(migration);
+  forgetCompiled(sql);
 }
 
 // Run the one migration whose file name starts with `prefix` (e.g. '0049'),
@@ -172,8 +179,7 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
   const statement = (query: string, args: SQLInputValue[]) => {
     assertD1Compound(query);
     const rows = () =>
-      sql
-        .prepare(query)
+      compiled(sql, query)
         .all(...args)
         .map((row) => ({ ...row }));
     return {
@@ -187,7 +193,7 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
       // count, as D1 does; a read answers its rows.
       all: async () => {
         await flush();
-        const prepared = sql.prepare(query);
+        const prepared = compiled(sql, query);
         const before = totalChanges(sql);
         if (prepared.columns().length > 0) {
           const results = rows();
@@ -221,7 +227,7 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
       run: async () => {
         await flush();
         const before = totalChanges(sql);
-        const res = sql.prepare(query).run(...args);
+        const res = compiled(sql, query).run(...args);
         return {
           success: true,
           meta: {
@@ -234,7 +240,7 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
       // What D1's batch hands back per statement: a read's rows, a write's
       // change count. Synchronous, so nothing interleaves inside a batch.
       batchResult: () => {
-        const prepared = sql.prepare(query);
+        const prepared = compiled(sql, query);
         const before = totalChanges(sql);
         const written = () => ({ rows_written: totalChanges(sql) - before });
         if (prepared.columns().length > 0) {
@@ -273,6 +279,7 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
     exec: async (query: string) => {
       assertD1Compound(query);
       sql.exec(query);
+      forgetCompiled(sql);
       return { count: 0, duration: 0 };
     },
     batch: async (statements: { batchResult: () => unknown }[]) => {

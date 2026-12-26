@@ -3,8 +3,8 @@
 // and recalculation"). The workbook provides it; functions never reach the workbook itself.
 import type { CardSource } from '../cards';
 import type { PivotArray } from '../pivot/pivot-resolve';
-import type { ImportAccess, ImportRequest } from '../imports/import-request';
-import type { ImportRead } from './import-book';
+import type { ImportRequest } from '../imports/import-request';
+import type { ImageAccess, ImportRead } from './import-book';
 import type { FormulaMeaning } from '../formula/meaning';
 import type { SheetsCtx } from '../formula/stored';
 import type { Value } from '../formula/values';
@@ -103,16 +103,16 @@ export type Frame = {
   // Today and now in the viewer's local time, as serials.
   now(): number;
   rand(): number;
-  cards: CardSource | null;
+  // The cards of the cards' document, the read noted; null while they load.
+  cards(): CardSource | null;
   // A formula cell's value worked out afresh with each swapped cell read as its stand-in (engine/what-if.ts).
   workOut(target: CellAt, swaps: readonly Swap[]): Value;
-  // Mark the formula volatile (it recalculates on every change; `name` the function that makes it so) or a card reader.
+  // Mark the formula volatile (it recalculates on every change; `name` the function that makes it so).
   volatile(name: string): void;
-  readsCards(): void;
   // An import's answer as the formula reads it (imports.md); null where no editor fetches for the engine.
   importOf(request: ImportRequest): ImportRead | null;
-  // Whether the formula may fetch (IMAGE), the read noted; null where no editor fetches for the engine.
-  importAccess(): ImportAccess | null;
+  // Whether the formula may show the picture at `url`, the read noted; null where no editor fetches for the engine.
+  imageAccess(url: string): ImageAccess | null;
   // What `run` gives, and whether it read NOW, RAND, RANDARRAY or RANDBETWEEN, directly or through cells.
   watchNow<T>(run: () => T): [T, boolean];
   // Set only while a cell's chart is asked for (Workbook.sparklineOf): each SPARKLINE worked out reports its chart.

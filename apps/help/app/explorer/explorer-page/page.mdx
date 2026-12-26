@@ -1,12 +1,12 @@
 import { ArticleLayout } from '@/components/ArticleLayout';
 import { helpMetadata } from '@/lib/seo';
-import { MyDocumentsTree } from '@/components/illustrations/explorer';
 import { ExplorerPageLayout } from '@/components/illustrations/explorer-structure';
+import { ExplorerSplitLayout } from '@/components/illustrations/explorer-split';
 
 export const metadata = helpMetadata({
   title: 'Explorer Page',
   description:
-    'Find your way around the full-page Explorer: the Overview, Spaces and More sidebar groups, list or card views, and folders to organise your documents.',
+    'Find your way around the full-page Explorer: the menu of folders and teams, one list with a preview beside it, and how to choose another design.',
   path: '/help/explorer/explorer-page/',
 });
 
@@ -17,59 +17,73 @@ export const metadata = helpMetadata({
   categorySlug="explorer"
 >
 
-The full-page [Explorer](/explorer) is the complete library view, modelled on a desktop file browser: a sidebar on the left to navigate, and the page you picked on the right, with its folders and documents. Opening `/explorer` takes you to **Home**. It is where all your documents live, organised into folders by project, customer, or topic. (For the compact version inside the editor, see the [Explorer panel](/help/explorer/explorer-panel/).)
+The full-page [Explorer](/explorer) is your complete library: a menu on the left with your folders and teams, one list of documents, and the document you pick large beside it. It opens on **Home**. (For the compact version inside the editor, see the [Explorer panel](/help/explorer/explorer-panel/).)
 
-The sidebar is one tree in three groups: **Overview**, **Spaces** and **More**. Every document lives in exactly one place, **Documents**, a team, or this browser, and everything else in the sidebar is a view that gathers documents from wherever they live. Search sits in the top bar: type there to search, or pick a filter, and the page you are on narrows to what matches ([Search and filter documents](/help/explorer/filters/)). Making things happens in the page header, with the **New** button on Home, Timeline, Recent, Favourites, search results, Documents and inside a folder. Its face makes a blank of what you made last (**New Diagram** at first) and opens it at once, with no template picker in the way. The arrow beside it opens a menu of everything you can start: **Diagram**, **Whiteboard**, **Brainstorm**, **Page**, **Sheet**, **Board**, **Slides**, **Form** and **Workshop**. Click one to make it blank, or press its number, 1 to 9; hover one and every template it has scrolls beside it, in groups, to start from instead. On Documents and in a folder, **New Folder** (**New Subfolder** inside a folder) ends that menu. Wherever New Document is (except Home), an **Import from** menu sits beside it. Pages that aren't a place a document lands (Inbox, Shared With Me, Tags, the Library pages, Trash, a team, This Browser) have no New Document.
+<Figure caption="A folder open in the Explorer: the menu on the left, the folder's list under its path, and the chosen document beside it.">
+  <ExplorerSplitLayout />
+</Figure>
 
-<Figure caption="The full-page Explorer: the sidebar's three groups on the left, and Documents in the card view on the right.">
+Every document lives in exactly one place: **Documents**, a team, or this browser. Everything else is a view that gathers documents from wherever they live.
+
+## The menu
+
+- **Home** is what the Explorer opens on ([Home](/help/explorer/timeline/)): the documents you use most, over the ones that changed last.
+- **Inbox** lists the open [actions and comment threads](/help/explorer/activity/) waiting on you, with their count.
+- **Shared With Me** gathers every document other people have [shared with you](/help/explorer/shared-with-you/).
+- **Documents** is [your own library](/help/explorer/personal-space/), with the folders you create under it. Its own menu (its **⋯** button or a right-click) holds **Use as Default for** ([Default folders](/help/explorer/folders/default-folders/)).
+- **Each team** you belong to sits under it, with the team's shared folders ([Team spaces](/help/explorer/team-spaces/)).
+- **This Browser** lists the documents saved only in this browser ([Offline Mode](/help/privacy-and-security/offline-mode/)). It shows only while there is at least one.
+- **Library**, at the foot, holds the places you look up now and then, on one line over the page: **Favourites**, [Tags](/help/explorer/tags/), [Timeline](/help/explorer/timeline/#the-timeline), [Image Gallery](/help/explorer/image-gallery/), [Themes](/help/explorer/themes-library/) and [Shape Libraries](/help/explorer/shape-libraries/).
+- **Trash** holds deleted documents for 30 days, ready to restore.
+
+**Invites** appears while a team invite is waiting for you, and **New Team** while you have no team yet; after that, New Team is in the **More** menu (the **⋯** in the top bar). If you are not signed in, a **Sign in to access Teams** card sits there instead (a self-hosted copy without sign-in shows neither).
+
+Every row starts closed, so the menu is as long as you make it. What you open stays open in this browser. On a phone, the menu button at the top left opens the same menu as a drawer.
+
+## The list
+
+Pick a folder, in the menu or in the list, and it takes the list's place. The path to it stands above the list, and each step of the path leads back.
+
+- **Folders come first**, each with how much it holds and when something in it last changed. Then come its documents, newest first.
+- **All, By You, Generated and Others**, above the list, show whose documents you want to see: everything, what you made by hand, what an AI tool made for you, or what belongs to other people.
+- **The Filter button** at the top of the list opens the [filter chips](/help/explorer/filters/), and the search field in the top bar searches the place you are in.
+- **Small marks after a name** say what is different about a document: a star for a favourite, a sparkle for one an AI tool made, an icon for one that is shared, in a team, or saved only in this browser, and coloured dots for your tags. Rest the pointer on a mark to read it.
+
+## The preview
+
+Click a document to see it large beside the list, with where it lives, when it changed and by whom, what it holds, its tags and what happened to it lately. **Double-click** it, press **Enter**, or press **Open** to open it.
+
+On a phone or a tablet, or in a window too narrow for the preview, a tap opens the document straight away. Press **Space** on any document for a larger picture of it, and use the arrow keys to look through the ones around it.
+
+## Making something new
+
+**New** in the top bar makes a blank of what you made last (**New Diagram** at first) and opens it at once, with no template picker in the way. In a folder, the new document goes into that folder. The arrow beside it opens a menu of everything you can start: **Diagram**, **Whiteboard**, **Brainstorm**, **Page**, **Sheet**, **Board**, **Slides**, **Form** and **Workshop**. Click one to make it blank, or press its number, 1 to 9; hover one and every template it has scrolls beside it, in groups, to start from instead. On Documents and in a folder, **New Folder** (**New Subfolder** inside a folder) ends that menu.
+
+**Import From**, for boards from other tools, is in the **More** menu.
+
+## Using the keyboard
+
+In the list, **Up** and **Down** move between rows. **Right** opens a folder, or goes to the preview from a document. **Left** goes back to the folder above, and from the top of a space to the menu. A letter jumps to the next name that starts with it, **F2** renames, and **Delete** moves a document to the Trash. **X** selects a document, and Shift with the arrow keys selects several.
+
+The menu is a single stop when you press Tab. The arrow keys move up and down in it, **Right** opens a row and **Left** closes it (or moves to its parent), and **Enter** or **Space** goes there. On a folder, or on Documents, **Shift+F10** (or the **Menu** key) opens its menu.
+
+## Choosing a design
+
+The Explorer can be drawn in five ways. All of them show the same documents and offer the same actions, so you can switch whenever you like:
+
+- **Split** is the one described here, and what everyone starts with.
+- **Classic** is the Explorer as it was before: a sidebar in three groups, and [list, card and details views](/help/explorer/list-and-card-views/).
+- **Daybook** lists documents by day, with the year beside them to jump along.
+- **Index** is one large search field over a dense table.
+- **Lightbox** is a wall of pictures, as large or small as you like.
+
+To switch, open the **More** menu in the top bar and choose **Design**. In Classic, the **Design** button is in the bar at the bottom. Your choice is kept in this browser.
+
+<Figure caption="The Classic design: the sidebar's three groups on the left, and Documents in the card view on the right.">
   <ExplorerPageLayout />
 </Figure>
 
-## Overview
-
-- **Home** is what the Explorer opens on ([Home](/help/explorer/timeline/)): the documents you use most and last, and what other people did while you were away. Its **See More** link opens [Recent](/help/explorer/recent/), which has no sidebar row of its own. The row carries a badge when something has happened since you last looked.
-- **Inbox** lists the open [actions and comment threads](/help/explorer/activity/) waiting on you, with a badge counting the open actions and Plan cards assigned to you.
-- **Timeline** is the [full feed](/help/explorer/timeline/#the-timeline) of everything that has happened across your documents, teams and account, your own doings included. Home's **See Timeline** link opens it too.
-- **Shared With Me** gathers every document other people have [shared with you](/help/explorer/shared-with-you/) into one list, kept apart from your own library so collaborator work and your own never get mixed up. Its badge counts them.
-
-## Spaces
-
-Your spaces are the top-level folders of the tree.
-
-- **Documents** is [your own library](/help/explorer/personal-space/). Beneath it sit the folders you create; opening it lists those folders, then the documents you have not filed. This is where you do the filing: moving documents into folders with **Change Folder**, renaming, and nesting folders inside folders. Its own menu (its **⋯** button or a right-click) holds **Use as Default for** ([Default folders](/help/explorer/folders/default-folders/)).
-- **Each team** you belong to sits beside it, and expands to the team's shared folders ([Team spaces](/help/explorer/team-spaces/)). Its badge counts the members once there is more than one.
-- **Invites** appears while a team invite is waiting for you.
-- **New Team** creates a team. If you are not signed in, a **Sign in to access Teams** card sits here instead (a self-hosted copy without sign-in shows neither).
-
-<Figure caption="Documents is a folder tree: folders you can nest as deep as you like, and the documents at its root.">
-  <MyDocumentsTree />
-</Figure>
-
-## More
-
-- **This Browser** lists the documents saved only in this browser ([Offline Mode](/help/privacy-and-security/offline-mode/)). It shows only while there is at least one. They are yours, like everything in Documents, and every row and card of one carries a **This Browser** pill: hover or focus it to read that it lives only in this browser, and click it for the Offline Mode guide. Their menus offer **Sync Document** to move one to your account, while a cloud document's menu offers **Take Offline** to do the reverse.
-- **Library** expands (it has no page of its own) to **Tags** first, which opens the [Tags page](/help/explorer/tags/) (your documents grouped by the coloured tags you put on them) and expands to a row for each tag, then the [Image gallery](/help/explorer/image-gallery/) (every image you have uploaded, with where each is used), [Themes](/help/explorer/themes-library/) (your custom themes, ready to edit or reuse) and [Shape libraries](/help/explorer/shape-libraries/).
-- **Trash** holds deleted documents for 30 days, ready to restore.
-
-## Moving around with the keyboard
-
-The sidebar is a single stop when you press Tab. Then the **arrow keys** move up and down, **Right** opens a row and **Left** closes it (or moves to its parent), **Home** and **End** jump to the first and last rows, **Enter** or **Space** opens the row, and typing a letter jumps to the next row starting with it. On a folder, or on Documents, **Shift+F10** (or the **Menu** key) opens its menu.
-
-Every row starts closed, so the sidebar is as long as you make it (Library opens by itself when you are on one of its pages). What you open stays open in this browser.
-
-With [power user mode](/help/user-interface/power-user-mode/) and Minimal chrome on, the group titles give way to thin lines between the groups, with nothing above Home.
-
-Each page is named after its row: **Home**, **Shared With Me**, **Documents**, **This Browser**, **Image Gallery** and the rest, in the page heading, the browser tab and the breadcrumb.
-
-## List or card view
-
-Every browse view (Documents, your folders, Recent, Favourites, Search results, This Browser, and a team's shared library) can be shown three ways, switched with the **List view** / **Card view** / **Details view** toggle at the top-right of the pane:
-
-- **List** packs documents into compact rows, best for scanning a long library by name and date.
-- **Card** shows each document as a tile with a thumbnail of its first tab, best for recognising a document by its shape at a glance.
-- **Details** lays everything out as a table you can sort by any column: type, comments, access, size and dates.
-
-Cards are the starting view. Your choice is remembered on this device, so the Explorer always opens the way you left it. [List, Card and Details Views](/help/explorer/list-and-card-views/) covers the three layouts and the snapshot previews in detail.
+In Classic, the sidebar has three groups: **Overview** (Home, Inbox, Timeline and Shared With Me), **Spaces** (Documents and your teams) and **More** (This Browser, Library and Trash). New Document, Import from and the view toggle sit at the top of each page, and clicking a document opens it.
 
 ## Duplicating a Document
 
@@ -84,9 +98,9 @@ To make a copy of a document, open its menu (the **⋯** button on its row or ca
 
 If the copy can't be made, a message says so ("Could not duplicate “Roadmap”. Try again.") and nothing is created.
 
-## Finding your way around
+## Signed in or not
 
-Whichever row you pick, the main pane on the right shows its contents. Inside a folder, a breadcrumb under the title traces the folder path so you can click any step to jump back up. On a phone, the menu button beside the page title opens the same sidebar as a drawer from the left; picking a page closes it. Everything works whether or not you are signed in: a guest sees the documents and folders their own browser owns, and can sign in later to carry that work into an account.
+Everything works whether or not you are signed in: a guest sees the documents and folders their own browser owns, and can sign in later to carry that work into an account.
 
 <Tip>
   New here? Start with [Documents](/help/explorer/personal-space/) to learn folders, then let
