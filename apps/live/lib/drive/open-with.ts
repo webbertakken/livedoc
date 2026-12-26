@@ -1,8 +1,6 @@
-// Drive's "Open with" (docs/specs/022-drive-mirror/drive-mirror.md, "Open with";
-//). Google opens `/drive/open?state=...`; the browser
-// reads the file's appProperties and decides: open the document, offer
-// **Import a copy** or, for a copy of a mirrored file, **Import as new
-// document**, or say the file cannot be opened.
+// Drive's "Open with" (docs/specs/022-drive-mirror/drive-mirror.md, "Open with"): the browser reads the file's
+// appProperties and decides: open the document, offer **Import a copy** or, for a copy of a mirrored file, **Import as
+// new document**, or say the file cannot be opened.
 
 import { parseDocumentEnvelope } from '@livedoc/document';
 import {
@@ -10,51 +8,12 @@ import {
   DRIVE_FILE_MIME,
   DRIVE_PROP_DOCUMENT_ID,
   DRIVE_PROP_ORIGIN,
-  isDriveFileId,
 } from '@livedoc/api-schema';
 import { DriveApiError, type DriveClient } from './drive-client';
 import type { LivedocPort } from './livedoc-port';
 import { driveLog, driveWarn } from './log';
 import { importAsNewDocument, type CopyPort } from './open-with-copy';
-
-export type OpenWithState = { fileId: string; resourceKey?: string };
-
-// Google's `state` query value: `{"ids":["ID"],"resourceKeys":{...},"action":"open",...}`.
-// Untrusted: only a well-formed open of one Drive id is accepted.
-export function parseOpenState(search: string): OpenWithState | null {
-  const raw = new URLSearchParams(search).get('state');
-  if (!raw) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== 'object') return null;
-  const s = parsed as { ids?: unknown; action?: unknown; resourceKeys?: unknown };
-  if (s.action !== 'open' || !Array.isArray(s.ids) || !isDriveFileId(s.ids[0])) return null;
-  const fileId = s.ids[0];
-  const keys =
-    s.resourceKeys && typeof s.resourceKeys === 'object'
-      ? (s.resourceKeys as Record<string, unknown>)
-      : {};
-  const key = keys[fileId];
-  return typeof key === 'string' && key ? { fileId, resourceKey: key } : { fileId };
-}
-
-export type OpenWithImportReason = 'no-access' | 'foreign' | 'no-id' | 'copy';
-
-export type OpenWithOutcome =
-  | { kind: 'open'; documentId: string }
-  | { kind: 'import'; reason: OpenWithImportReason; name: string }
-  | { kind: 'error'; reason: 'unreadable' | 'not-livedoc' };
-
-// The telemetry type of an outcome (docs/specs/022-drive-mirror/drive-mirror.md, "Telemetry").
-export function openWithTelemetryType(
-  outcome: OpenWithOutcome,
-): 'Opened' | 'ImportOffered' | 'Error' {
-  return outcome.kind === 'open' ? 'Opened' : outcome.kind === 'import' ? 'ImportOffered' : 'Error';
-}
+import type { OpenWithImportReason, OpenWithOutcome, OpenWithState } from './open-with-state';
 
 export async function resolveOpenWith(
   deps: {

@@ -29,6 +29,7 @@ const SMALL_PAGE_MODULES = [
   'app/oauth/consent/page.tsx',
   'app/oauth/device/page.tsx',
   'components/drive/DriveConnected.tsx',
+  'components/drive/DriveOpen.tsx',
   'app/workbench/pair/PairWorkbench.tsx',
 ];
 const staticImports = (src: string) =>
@@ -45,6 +46,17 @@ describe('every route’s first load', () => {
     const src = read('components/drive/DriveMirrorProvider.tsx');
     expect(staticImports(src)).not.toContain('@/lib/drive/browser-engine');
     expect(src).toContain("import('@/lib/drive/browser-engine')");
+  });
+
+  // docs/specs/022-drive-mirror/drive-mirror.md "Open with": the page asks for a token first, and reads nothing before.
+  it('loads what reads a Drive file beside the token, not with the page', () => {
+    const page = read('components/drive/DriveOpen.tsx');
+    const imports = staticImports(page);
+    for (const heavy of ['open-with', 'open-with-browser', 'livedoc-port', 'drive-rest-client']) {
+      expect(imports, heavy).not.toContain(`@/lib/drive/${heavy}`);
+    }
+    expect(page).toContain("import('@/lib/drive/open-with-browser')");
+    expect(staticImports(read('lib/drive/open-with-state.ts'))).toEqual(['@livedoc/api-schema']);
   });
 
   it('loads the open path’s early reads only at a document’s address', () => {

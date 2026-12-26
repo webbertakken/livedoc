@@ -109,6 +109,8 @@ Next renders the root not-found slot inside the layout, so its code is part of e
   ([Drive mirror](../022-drive-mirror/drive-mirror.md)); every other tab, and every person without
   Drive, never downloads it. The token source every signed-in tab needs lives apart from it
   (`lib/drive/browser-tokens.ts`).
+- `/drive/open` asks Google for a token before it can read a file. What reads the file and makes a copy of it
+  (`lib/drive/open-with-browser.ts`) carries the document model, so it loads beside that token, never with the page.
 - What the root layout mounts imports the api module it calls (`lib/api/self`, `lib/api/preferences`),
   never the api client's barrel (`lib/api-client`): the barrel names every call the editor makes, and
   with it the offline store and the document model, on sign-in and on a form's page alike. The small
