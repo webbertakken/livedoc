@@ -6,7 +6,7 @@
 // reader holds, an unchanged workbook answers so without working anything out. A document that is no spreadsheet and
 // one the reader may not open are refused alike, so a link never tells which.
 import type { WorkbookLinkResponse } from '@livedoc/api-schema';
-import { linkedSheet, SheetLimits, Workbook } from '@livedoc/sheets';
+import { linkedSheet, SERVER_READS_MAX, SheetLimits, Workbook } from '@livedoc/sheets';
 import { getDocumentMeta } from '../db';
 import { readWorkbook } from '../db/workbook';
 import { json } from '../responses';
@@ -63,6 +63,7 @@ export async function readWorkbookLink(
     getDocumentMeta(ctx.env, documentId),
   ]);
   const wb = new Workbook({
+    readsInAll: SERVER_READS_MAX,
     sheets,
     locale: record.settings.locale,
     timeZone: record.settings.timeZone,

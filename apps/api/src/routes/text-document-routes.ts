@@ -31,9 +31,11 @@ import {
 } from '@livedoc/api-schema';
 import { viewerStateOf } from '../text-documents/room-viewer-copies';
 import { galleryMediaRead } from '../text-documents/gallery-media';
-import { getDocumentMeta } from '../db';
+import { getDocumentMeta, pictureVersions } from '../db';
+import type { Picture } from '../drawings/draw-on-server';
+import { keptPicture } from '../drawings/kept-pictures';
 import { downloadFileName } from '@livedoc/office-packages';
-import { CORS_HEADERS, json } from '../responses';
+import { CORS_HEADERS, json, notFound } from '../responses';
 import { postLiveTabUpdate, readViewerCopyState } from '../room-client';
 import { readLiveTabFor } from '../live-tabs/live-tab-past';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
@@ -105,54 +107,83 @@ export async function handleTextDocumentRoutes(
   const state = viewer ? viewerStateOf(stored, { documentId, tabId }) : stored;
   if (!state) return viewerCopyUnavailable();
   const type = ctx.url.searchParams.get('type') ?? 'odt';
-  if (isTextDocumentExportType(type))
-    return exportResponse(ctx, { state, format: tab.format, name: meta.name, type, started });
-  if (!isTextDocumentFileType(type)) return json({ error: 'file_type_unknown' }, { status: 400 });
-  // The file is derived from the live state; its title is the document's name, written on save.
-  const live = TextDocumentState.document(TextDocumentState.loadStanding([state]), tab.format);
-  // Gallery media are read back first; a picture whose bytes cannot be read is left out, and said so.
-  const read = await galleryMediaRead(env, documentId, live);
-  for (const key of read.unavailable)
-    console.warn(
-      `[text-document] picture-unavailable document=${documentId} tab=${tabId} media=${key}`,
-    );
-  const document = { ...read.document, metadata: { ...live.metadata, title: meta.name } };
-  // The other format is a converted copy (fork C1): the document keeps its format, the losses counted.
-  const written = writeTextDocumentFile(document, type);
-  const file = written.bytes;
-  const losses = written.losses.reduce((sum, loss) => sum + loss.count, 0);
-  console.info(
-    `[text-document] file-written document=${documentId} tab=${tabId} type=${type} format=${tab.format} rev=${rev} losses=${losses} bytes=${file.byteLength} ms=${Date.now() - started}`,
+  if (!isTextDocumentExportType(type) && !isTextDocumentFileType(type))
+    return json({ error: 'file_type_unknown' }, { status: 400 });
+  // Written once for each state of the document (document-snapshots.md "Drawn once"): its live revision, and its save,
+  // for the drawings in it are tabs of their own.
+  const saved = await pictureVersions(env, documentId, tabId);
+  const made = await keptPicture(
+    {
+      documentId,
+      tabId,
+      of: `text/${type}/${viewer ? 'viewer' : 'whole'}/${meta.name}`,
+      version: `${rev}.${saved?.document ?? '-'}`,
+    },
+    async () => {
+      const asked = { state, format: tab.format, name: meta.name, started };
+      const picture = isTextDocumentExportType(type)
+        ? await exportFile(ctx, { ...asked, type })
+        : await nativeFile(ctx, { ...asked, type, rev });
+      return { picture, keep: true };
+    },
+    ctx.waitUntil,
   );
-  return bytesResponse(file, {
-    'Content-Type': FILE_MEDIA_TYPES[type],
-    'Content-Disposition': `attachment; filename="${fileNameOf(meta.name, type)}"`,
-    // The live revision the file was written from (live-editing-and-storage.md "Revision and hash").
-    ETag: tabEtag(rev),
-    [TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER]: String(read.unavailable.length),
-    [TEXT_DOCUMENT_CONVERSION_LOSSES_HEADER]: String(losses),
-  });
+  return made?.type === 'file' ? bytesResponse(made.body, made.headers ?? {}) : notFound();
 }
 
-// An export (files-and-print.md "Downloading"): written from the state with every pending suggestion accepted, as print
-// has it. A Viewer's state is already their copy. The Web Page and the EPUB carry pictures: gallery media are read
-// back first, as for the native files, and a picture whose bytes cannot be read is its alt text, said so.
-async function exportResponse(
+type FileAsked = { state: Uint8Array; format: TextDocumentFormat; name: string; started: number };
+type WrittenFile = Extract<Picture, { type: 'file' }>;
+
+// The file is derived from the live state; its title is the document's name, written on save.
+async function nativeFile(
   ctx: DocumentRouteContext,
   {
     state,
     format,
     name,
     type,
+    rev,
     started,
-  }: {
-    state: Uint8Array;
-    format: TextDocumentFormat;
-    name: string;
-    type: TextDocumentExportType;
-    started: number;
-  },
-): Promise<Response> {
+  }: FileAsked & { type: TextDocumentFileType; rev: number },
+): Promise<WrittenFile> {
+  const documentId = ctx.segments[2]!;
+  const tabId = ctx.segments[4]!;
+  const live = TextDocumentState.document(TextDocumentState.loadStanding([state]), format);
+  // Gallery media are read back first; a picture whose bytes cannot be read is left out, and said so.
+  const read = await galleryMediaRead(ctx.env, documentId, live);
+  for (const key of read.unavailable)
+    console.warn(
+      `[text-document] picture-unavailable document=${documentId} tab=${tabId} media=${key}`,
+    );
+  const document = { ...read.document, metadata: { ...live.metadata, title: name } };
+  // The other format is a converted copy (fork C1): the document keeps its format, the losses counted.
+  const written = writeTextDocumentFile(document, type);
+  const file = written.bytes;
+  const losses = written.losses.reduce((sum, loss) => sum + loss.count, 0);
+  console.info(
+    `[text-document] file-written document=${documentId} tab=${tabId} type=${type} format=${format} rev=${rev} losses=${losses} bytes=${file.byteLength} ms=${Date.now() - started}`,
+  );
+  return {
+    type: 'file',
+    body: file,
+    headers: {
+      'Content-Type': FILE_MEDIA_TYPES[type],
+      'Content-Disposition': `attachment; filename="${fileNameOf(name, type)}"`,
+      // The live revision the file was written from (live-editing-and-storage.md "Revision and hash").
+      ETag: tabEtag(rev),
+      [TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER]: String(read.unavailable.length),
+      [TEXT_DOCUMENT_CONVERSION_LOSSES_HEADER]: String(losses),
+    },
+  };
+}
+
+// An export (files-and-print.md "Downloading"): written from the state with every pending suggestion accepted, as print
+// has it. A Viewer's state is already their copy. The Web Page and the EPUB carry pictures: gallery media are read
+// back first, as for the native files, and a picture whose bytes cannot be read is its alt text, said so.
+async function exportFile(
+  ctx: DocumentRouteContext,
+  { state, format, name, type, started }: FileAsked & { type: TextDocumentExportType },
+): Promise<WrittenFile> {
   const documentId = ctx.segments[2]!;
   const tabId = ctx.segments[4]!;
   const settled = settledDocument(TextDocumentState.loadStanding([state]), format);
@@ -170,11 +201,15 @@ async function exportResponse(
   console.info(
     `[text-document] file-written document=${documentId} tab=${tabId} type=${type} left-out=${read.unavailable.length} bytes=${file.byteLength} ms=${Date.now() - started}`,
   );
-  return bytesResponse(file, {
-    'Content-Type': EXPORT_MEDIA_TYPES[type],
-    'Content-Disposition': `attachment; filename="${downloadFileName(name, EXPORT_EXTENSIONS[type], 'Untitled')}"`,
-    [TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER]: String(read.unavailable.length),
-  });
+  return {
+    type: 'file',
+    body: file,
+    headers: {
+      'Content-Type': EXPORT_MEDIA_TYPES[type],
+      'Content-Disposition': `attachment; filename="${downloadFileName(name, EXPORT_EXTENSIONS[type], 'Untitled')}"`,
+      [TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER]: String(read.unavailable.length),
+    },
+  };
 }
 
 // A Viewer's state, answered by the room from the tab's Viewer copy (live-editing-and-storage.md "A Viewer's copy"): with

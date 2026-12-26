@@ -851,6 +851,9 @@ export const PDF_SEARCH_READ_PAGES_BY_WORKER = 250;
  * a Worker's 128 MB (docs/research/pdf-documents/servers.md). Safe range 8 to 48 MiB.
  */
 export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;
+/** The most pages a server reads for an agent: a page takes half a millisecond of a processor however little it holds,
+ *  and a small file can hold a great many. Safe range 1,000 to 20,000. */
+export const PDF_SERVER_READ_MAX_PAGES = 5_000;
 /**
  * (default) What a file may ask of a server, counted before the engine has it (performance.md "What a file asks for").
  * The most the corpus and a book of 1,000 pages ask: 2,070 objects, 1,000 pages, 4.8 MiB unpacked, 0.9 MiB of content on

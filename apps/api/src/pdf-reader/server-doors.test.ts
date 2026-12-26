@@ -3,7 +3,9 @@
 // of a thousand pages is read by them.
 import { serialize } from 'node:v8';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bookPdf, nestedFormsPdf } from '@livedoc/pdf-documents/testing/hostile';
+import { PDF_SERVER_READ_MAX_PAGES } from '@livedoc/pdf-documents';
+import { rawPdf } from '@livedoc/pdf-documents/testing';
+import { bookPdf, catalog, nestedFormsPdf, pageTree } from '@livedoc/pdf-documents/testing/hostile';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { makePdfDocument, storeBlob } from '../pdf-documents/pdf-room-test-kit';
 import { pdfFileReading } from '../pdf-documents/pdf-search-text';
@@ -86,6 +88,17 @@ function notPlain(value: unknown, at = 'answer'): string[] {
   if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype) return [at];
   return Object.entries(value).flatMap(([key, entry]) => notPlain(entry, `${at}.${key}`));
 }
+
+// agents.md "What a view reads": a small file can hold a great many pages.
+it('refuses an agent’s view of a file of more pages than a server reads', async () => {
+  const pages = PDF_SERVER_READ_MAX_PAGES + 1;
+  const kids = Array.from({ length: pages }, (_, at) => `${3 + at} 0 R`);
+  const page = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 9 9] >>';
+  await stored(rawPdf([catalog(), pageTree(kids.join(' '), pages), ...kids.map(() => page)]));
+  expect(await refusal(await ask('GET', 'pdf-documents/t1/view?view=overview'))).toBe(
+    '413 pdf_too_large_for_server',
+  );
+});
 
 describe('an honest file of 1,000 pages', () => {
   it('is read for search, and by an agent', { timeout: 30_000 }, async () => {

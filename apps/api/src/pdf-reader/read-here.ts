@@ -5,6 +5,7 @@ import { blobKeyOf } from '@livedoc/document';
 import {
   applyPdfChangeset,
   PDF_INSERT_FROM_MAX_BYTES,
+  PDF_SERVER_READ_MAX_PAGES,
   PDF_SIGNATURE_ADDITION_MAX_BYTES,
   pdfDigest,
   PdfLiveChanges,
@@ -162,7 +163,11 @@ const forAgents = ({ stored, file, live }: Loaded) => ({
   liveChanges: live,
 });
 
-const byEngine = <T extends { readonly refusal: PdfReadRefusal | 'page_not_found' }>(read: T) => ({
+const byEngine = <
+  T extends { readonly refusal: PdfReadRefusal | 'page_not_found' | 'pdf_too_large_for_server' },
+>(
+  read: T,
+) => ({
   ...read,
   found: 'engine',
 });
@@ -186,7 +191,7 @@ export const readHere = (files: Files): PdfReader => ({
       const load = await loaded(files, tab);
       if (!load.ok) return load;
       const read = await onEngine((engine, { readPdfForAgents }) =>
-        readPdfForAgents(engine, forAgents(load)),
+        readPdfForAgents(engine, { ...forAgents(load), mostPages: PDF_SERVER_READ_MAX_PAGES }),
       );
       if (!read.ok) return byEngine(read);
       const letters = read.reading.pages.reduce((sum, { text }) => sum + text.length, 0);
