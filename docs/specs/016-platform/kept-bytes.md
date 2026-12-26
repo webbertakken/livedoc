@@ -66,8 +66,9 @@ Each document's content lies in its room, a database of its own, whose bytes cos
 - A room tells its size with its summary, in steps of 256 KB, and it counts for the document's owner.
 - **A new document and a copy are asked for whole**, by the size of their content, before they are listed: a copy is a
   request of a few bytes that keeps as much as its source.
-- **What is open grows and is never refused**: it is told. Past the ceiling the owner makes no further document until
-  something goes.
+- **What is open grows, and no ceiling of bytes refuses it**: it is told. Past the ceiling the owner makes no further
+  document until something goes. How much his rooms grow in a day has its end in
+  [written rows](./written-rows.md#what-a-room-keeps).
 
 ## Copies
 

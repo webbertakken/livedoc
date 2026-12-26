@@ -50,7 +50,10 @@ async function roomsOf() {
       sendTo,
       position: () => ({ epoch: 'e', seq: 0 }),
       ...(stored ? { stored } : {}),
-      ...(gathers ? { enqueueGathering: (step) => step() } : {}),
+      // Its timer never goes off: a test stores what was gathered itself.
+      ...(gathers
+        ? { gathering: { enqueue: (step) => step(), after: () => () => undefined } }
+        : {}),
       ...(saysWhoIsHere ? { isHere: (ws) => !gone.has(ws) } : {}),
     });
     return { room, sequence, sendTo };
