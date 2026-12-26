@@ -17,6 +17,8 @@ Whoever sits there next sees none of it, and none of it reaches their account.
 - A browser's guest, its documents in This Browser and its [collab key](../012-collaboration/participant-responses.md)
   belong to the browser, whoever signs in.
 
+[kept-stamps]: ../035-pdf-documents/custom-stamps.md#where-they-are-kept
+
 ## When it forgets
 
 One function forgets (`forgetAccount` in `apps/live/lib/forget-account.ts`), and every ending calls it:
@@ -42,7 +44,8 @@ The landing page asks the server nothing, so it learns of an ending elsewhere on
 - **The names of default folders** ([Default folders](../013-workspace/default-folders.md)) `(default)`.
 - **Pages cut or copied from a PDF document**, which carry its name and share code `(default)`.
 - **Each browser tab's own memory** of the Explorer place it came from, a document just deleted, recent errors and
-  which answer to a running poll was its own: every tab forgets its own as it learns that the account has left.
+  which answer to a running poll or card of an open estimate was its own: every tab forgets its own as it learns that
+  the account has left.
   A page still open never gives that answer again for whoever is here next, who is asked afresh.
 
 ## What stays
@@ -50,7 +53,8 @@ The landing page asks the server nothing, so it learns of an ending elsewhere on
 - **The machine's settings**: Reduce Motion, the interface's sizes, and telemetry when it was off.
   Leaving never turns telemetry on.
 - **How the app looks and which tools are in hand**: panels, pens, recent fonts and emoji, the avatar.
-- **Documents in This Browser**, and the browser's guest, in [its cookie](auth-and-guest-access.md#the-guest-cookie) too.
+- **Documents in This Browser**, with the [stamps and drawn signatures kept beside them][kept-stamps], and the browser's
+  guest, in [its cookie](auth-and-guest-access.md#the-guest-cookie) too.
 - **Marks by a random id** that name nothing and open nothing, such as a document's zoom or a dismissed tip.
 - **Unsent work**, below, under its maker's id.
 - What the browser itself caches of pages and pictures, by its own rules.
@@ -63,7 +67,9 @@ Work the server does not hold yet is never thrown away without a word.
 
 - **Changes to a text document, a PDF document or a sheet** that its room has not confirmed stay, as their maker's.
   They are sent only when that account opens the document here again; another person is neither shown nor sending them.
-  The same holds for what an open page keeps in its memory while it makes a refused change again.
+  The same holds for what an open page is still settling after
+  [a refusal](../006-document/kinds-outside-the-canvas.md#a-change-the-room-refuses): once its maker has left it is sent
+  no more, and waits in their copy.
 - **An unsent bug report**, its screenshot included, stays as its writer's.
 - Two people's unsent work on one document lies side by side; neither replaces the other's.
 - What a guest left is taken over by the account that signs in.

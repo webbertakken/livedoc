@@ -151,9 +151,14 @@ export function partlyShown(file: ReaderFile, onPage: () => void = () => {}): Pa
 /**
  * Makes each picture at `places` an object of the file's own, where it was drawn from within its page's content (an
  * inline image): taken off the page and put back in its place, the reader writes it as one. False where one is within a
- * form, or a page's content could not be written.
+ * form, or a page's content could not be written. `lifted` is told of each page once its pictures are its own, before
+ * it is written.
  */
-export function liftInline(file: ReaderFile, places: readonly PicturePlace[]): boolean {
+export function liftInline(
+  file: ReaderFile,
+  places: readonly PicturePlace[],
+  lifted: (index: number, page: number) => void = () => {},
+): boolean {
   const { p } = file;
   const pages = new Map<number, number[]>();
   for (const { page, path } of places) {
@@ -170,6 +175,7 @@ export function liftInline(file: ReaderFile, places: readonly PicturePlace[]): b
           if (!object || !p.FPDFPage_RemoveObject(page, object)) return false;
           if (!p.FPDFPage_InsertObjectAtIndex(page, object, at)) return false;
         }
+        lifted(index, page);
         return p.FPDFPage_GenerateContent(page);
       }) === true,
   );

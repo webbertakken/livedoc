@@ -42,6 +42,7 @@ const STAYS = [
   'livedoc-offline',
   'livedoc:v2:live-tab-parting:',
   'livedoc:v2:local-move-dismissed:',
+  'livedoc:v2:kept-stamps',
   // How the app looks and which tools are in hand.
   'livedoc:explorer-details-sort',
   'livedoc:explorer-inbox-filter',

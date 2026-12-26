@@ -133,6 +133,22 @@ describe('a picture that shows only in part', () => {
     expect((await pageContentsOf(removed.bytes))[0]).not.toContain('BI ');
   });
 
+  it('is not cut where its page would no longer draw what stands beside it', async () => {
+    const samples = RAMP.map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    const inline = `q 100 0 0 100 0 0 cm BI /W 8 /H 8 /CS /RGB /BPC 8 /F /AHx ID ${samples}> EI Q`;
+    const beside = 'q 1 0 0 rg 10 10 20 20 re f Q';
+    const bytes = croppedPicturesPdf([{ content: `${inline} ${beside}`, crop: '0 0 50 100' }]);
+    // The reader writes the page without its last object: what it lost is seen, whatever it is.
+    const generate = pdfium.FPDFPage_GenerateContent.bind(pdfium);
+    const written = vi.spyOn(pdfium, 'FPDFPage_GenerateContent').mockImplementation((page) => {
+      pdfium.FPDFPage_RemoveObject(page, pdfium.FPDFPage_GetObject(page, 1));
+      return generate(page);
+    });
+    expect(await removing(bytes)).toBe(PICTURE_UNCUT);
+    expect(lines).toContain('[pdf] page-lost again');
+    written.mockRestore();
+  });
+
   it('is cut to its own clip, turned and within a form as well', async () => {
     const bytes = croppedPicturesPdf([
       {

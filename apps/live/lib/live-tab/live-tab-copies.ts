@@ -6,6 +6,10 @@
 // transaction and closes it, so no tab of the browser holds it between calls. A browser without IndexedDB, or one that
 // refuses, rejects.
 
+import { isRecord } from '@livedoc/document';
+import { isLiveTabRefusal } from '@livedoc/api-schema';
+import type { DroppedChanges } from './live-tab-settling';
+
 /** Every database of such copies, so that deleting an account finds them all. */
 export const LIVE_TAB_COPY_DATABASES = {
   textDocument: 'livedoc-text-documents',
@@ -28,16 +32,11 @@ export type LiveTabCopy = CopyKey & {
   on?: string;
   /** What the copy holds beyond the room, as its kind reads it. */
   beyond?: unknown;
-  /** What of it was written here: the first clock past it, by each client id it was written under. */
-  own?: readonly (readonly [client: number, end: number])[];
+  /** The same changes one by one, in the order they were made: a refusal of one costs that one alone. */
+  steps?: readonly Uint8Array[];
+  /** What the room refused before, until its author puts it away. */
+  dropped?: DroppedChanges;
 };
-
-const isOwn = (own: unknown): own is NonNullable<LiveTabCopy['own']> =>
-  Array.isArray(own) &&
-  own.every(
-    (pair: unknown) =>
-      Array.isArray(pair) && pair.length === 2 && pair.every((n) => typeof n === 'number'),
-  );
 
 function open(database: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -83,6 +82,15 @@ async function run<T>(
   }
 }
 
+const isSteps = (steps: unknown): steps is readonly Uint8Array[] =>
+  Array.isArray(steps) && steps.every((step) => step instanceof Uint8Array);
+
+const isDropped = (dropped: unknown): dropped is DroppedChanges =>
+  isRecord(dropped) &&
+  isLiveTabRefusal(dropped.refusal) &&
+  Array.isArray(dropped.words) &&
+  dropped.words.every((words) => typeof words === 'string');
+
 export type LiveTabCopyStore = {
   /** The copy left for this tab, or null. */
   read: (key: CopyKey) => Promise<LiveTabCopy | null>;
@@ -112,7 +120,8 @@ function parseCopy(key: CopyKey, found: unknown): LiveTabCopy | null {
     savedAt: copy.savedAt,
     ...(typeof copy.on === 'string' ? { on: copy.on } : {}),
     ...(copy.beyond === undefined ? {} : { beyond: copy.beyond }),
-    ...(isOwn(copy.own) ? { own: copy.own } : {}),
+    ...(isSteps(copy.steps) ? { steps: copy.steps } : {}),
+    ...(isDropped(copy.dropped) ? { dropped: copy.dropped } : {}),
   };
 }
 
@@ -151,32 +160,9 @@ export function liveTabCopies(database: CopyDatabase, account: string | null): L
   };
 }
 
-const leftToNext = new Map<string, LiveTabCopy>();
-const leftSlot = (tag: string, key: CopyKey, account: string | null) =>
-  [tag, ...slotOf(key, account)].join(' ');
-
-/**
- * What a binding of a kind left to the next one of its tab, by the kind's tag: held in the page's memory and not only
- * in the databases, so a browser that keeps no copy loses no word either. It is its maker's as a stored copy is.
- */
-export const LeftToNext = {
-  leave(tag: string, copy: LiveTabCopy, account: string | null): void {
-    leftToNext.set(leftSlot(tag, copy, account), copy);
-  },
-  /** What was left for this person, which is handed over once; a guest's goes with the guest who signed in. */
-  take(tag: string, key: CopyKey, account: string | null): LiveTabCopy | null {
-    for (const slot of [leftSlot(tag, key, account), leftSlot(tag, key, null)]) {
-      const left = leftToNext.get(slot);
-      if (left && leftToNext.delete(slot)) return left;
-    }
-    return null;
-  },
-} as const;
-
 /** Drop every copy of an account that was deleted: nobody can send them any more. */
 export async function forgetLiveTabCopies(account: string): Promise<void> {
   const ending = ofAccount(account);
-  for (const slot of [...leftToNext.keys()]) if (slot.endsWith(ending)) leftToNext.delete(slot);
   for (const database of Object.values(LIVE_TAB_COPY_DATABASES)) {
     const keys = await run(database, 'readonly', (store) => store.getAllKeys());
     for (const key of keys) {

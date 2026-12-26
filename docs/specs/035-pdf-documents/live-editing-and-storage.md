@@ -839,10 +839,10 @@ A change past a limit is refused whole and named: `pdf_too_many_marks`, `pdf_too
 someone who can edit it to open it." for a Participant on a file only an Editor's rewrite can replace).
 
 The room's refusal of a frame reaches its sender alone, as `pdf-refused` with the limit passed or the refusal's
-name. The surface then drops its live changes and reads them again from the room, in place: the pages stay drawn, and
-what it shows is what everyone holds `(default)`. Nothing of the refused change stays in this browser, so it is
-never sent again; a change made in the moment before the refusal was heard goes with it, as the room would have
-refused it too. It says "This PDF has more unsaved changes than fit." `(default)` for a limit, the level's line
+name. The surface then drops the change and reads the live changes again from the room, in place: the pages stay drawn,
+and what it shows is what everyone holds `(default)`. Nothing of the refused change stays in this browser, so it is
+never sent again; what was made after it is settled on the state as it is read
+([A change the room refuses](../006-document/kinds-outside-the-canvas.md#a-change-the-room-refuses)). It says "This PDF has more unsaved changes than fit." `(default)` for a limit, the level's line
 of [Editing modes](editing-modes.md#errors), or "You can change your own marks." for `not_your_mark`
 ([Marks](marks.md#errors)), logging `[pdf] change-dropped`. Undo's steps before it end
 ([Undo](#undo)).

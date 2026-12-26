@@ -2168,6 +2168,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tabs,
     commitTabs,
     ownerId: selfParticipant.id,
+    documentId,
     place: spreadsheetPlace,
     toast: (message) => toast.error(message),
     openTab: setActiveId,

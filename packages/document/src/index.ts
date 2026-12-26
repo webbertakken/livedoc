@@ -750,6 +750,7 @@ export * from './plan-only';
 // Per-participant responses (docs/specs/012-collaboration/participant-responses.md) + the collaboration element family
 // (docs/specs/012-collaboration/estimate-card.md to docs/specs/009-elements/chair.md). Both leaf modules, for the factories cycle.
 export * from './responses';
+export * from './sealed-picks';
 export * from './collab-shapes';
 export * from './agenda-current';
 // Quiz (docs/specs/012-collaboration/quiz.md). A leaf module, for the same cycle.

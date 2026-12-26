@@ -1408,7 +1408,7 @@ export const PALETTE_TILES: PaletteTileDef[] = [
   {
     id: 'collab:idea-box',
     tileGroup: 'ask',
-    blurb: 'Anonymous ideas, held until you open it',
+    blurb: 'Anonymous ideas, hidden until you open it',
     section: 'tools',
     toolGroup: 'behaviour',
     label: 'Add Idea Box',

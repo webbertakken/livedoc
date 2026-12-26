@@ -8,6 +8,7 @@
 import type { DocumentRouteContext, RouteContext, WorkbenchContext } from '../routes/context';
 import { handleDocumentRequest } from '../routes/documents';
 import { storageFullResponse } from '../kept-bytes/storage-full';
+import { pathSegments } from '../path-segments';
 import { json } from '../responses';
 import { roomFailureMarks } from '../safe-read-retry';
 import type { DocumentEnv } from '../types';
@@ -61,7 +62,7 @@ export function documentRouteContext(
     request,
     env,
     url,
-    segments: url.pathname.replace(/^\//, '').split('/'),
+    segments: pathSegments(url),
     sessionAccountId: identity.sessionAccountId,
     verifiedAccountId: identity.verifiedAccountId,
     accountEmail: identity.accountEmail,

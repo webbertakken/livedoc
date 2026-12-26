@@ -151,6 +151,16 @@ describe('importSpreadsheetFile threads', () => {
       resolved: true,
       comments: [expect.objectContaining({ text: 'Check', author: 'Ada' })],
     });
+    // A spreadsheet in This Browser holds none: left out, and said.
+    const here = await importSpreadsheetFile(
+      { fileName: 'Notes.ods', name: 'Notes', bytes: bytesOf(data) },
+      made(),
+      fakePort({ threads: null }),
+    );
+    expect(here).toMatchObject({
+      ok: true,
+      report: [{ k: 'threads_left', count: 1, names: ['Notes'] }],
+    });
   });
 });
 

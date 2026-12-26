@@ -16,6 +16,8 @@ export const EXPLORER_RETURN_KEY = 'livedoc:explorer-return';
 export const DELETE_UNDO_HANDOFF_KEY = 'livedoc:deleted-document';
 // Which of a running poll's unsigned answers was given here.
 export const POLL_OWN_ANSWER_KEY = 'livedoc:poll-own-answer';
+// What was picked on an estimate card before its reveal.
+export const OWN_PICKS_KEY = 'livedoc:own-picks';
 export const RECENT_ERRORS_STORAGE_KEY = 'livedoc:bug-report:recent-errors';
 export const BUG_REPORT_DRAFT_KEY = 'livedoc:v2:bug-report-draft';
 export const BUG_REPORT_DRAFT_SCREENSHOT_KEY = 'livedoc:v2:bug-report-draft-screenshot';
@@ -43,6 +45,7 @@ export const FORGOTTEN_TAB_KEYS: readonly string[] = [
   EXPLORER_RETURN_KEY,
   DELETE_UNDO_HANDOFF_KEY,
   POLL_OWN_ANSWER_KEY,
+  OWN_PICKS_KEY,
   RECENT_ERRORS_STORAGE_KEY,
 ];
 

@@ -530,6 +530,49 @@ describe('the history and one changeset', () => {
   });
 });
 
+// docs/specs/012-collaboration/estimate-card.md "Who holds a pick"
+describe('the picks of an estimate card not revealed', () => {
+  const PICK = 'pick-thirteen';
+  const estimate: Element = {
+    ...box('est'),
+    shape: 'estimate',
+    responses: [{ participantId: 'ann', value: PICK, at: 1 }],
+  } as Element;
+  const picks = (db: SqliteD1) =>
+    (stored(db)[0] as { responses?: { value: string }[] }).responses?.map((r) => r.value);
+
+  it.each([
+    ['a changed label', { op: 'set', target: 'est', fields: { label: 'Checkout' } }],
+    ['another shape', { op: 'set', target: 'est', fields: { shape: 'square' } }],
+    ['a removal', { op: 'rm', target: 'est' }],
+  ])('are in neither the answer, the record nor the revert of %s', async (_name, operation) => {
+    quiet();
+    const { db } = await setUp([], [estimate]);
+    const res = await submit(db, { operations: [operation] });
+    expect(res.status).toBe(200);
+    const answer = await res.text();
+    const { changeset } = JSON.parse(answer) as { changeset: { id: string } };
+    const path = `/api/documents/D/changesets/${changeset.id}`;
+    const record = await (await call(db, 'GET', path)).text();
+    const reverted = await (await call(db, 'POST', `${path}/revert`)).text();
+    expect(record).toContain('est');
+    for (const told of [answer, record, reverted]) expect(told).not.toContain(PICK);
+    expect(picks(db)).toEqual([PICK]);
+  });
+
+  it('come through a replace with the elements as an agent read them', async () => {
+    quiet();
+    const { db } = await setUp([], [estimate]);
+    const read = await call(db, 'GET', '/api/documents/D/tabs/t1', undefined, { token: true });
+    const { tab } = await read.json<{ tab: { elements: Element[] } }>();
+    const elements = tab.elements.map((el) => ({ ...el, label: 'Checkout' }));
+    const res = await submit(db, { replace: { elements, layout: 'preserve' } });
+    expect(res.status).toBe(200);
+    expect(stored(db)[0]).toMatchObject({ label: 'Checkout' });
+    expect(picks(db)).toEqual([PICK]);
+  });
+});
+
 describe('reverting', () => {
   it('applies the inverse as a new changeset by the reverter, and a second revert changes nothing', async () => {
     quiet();

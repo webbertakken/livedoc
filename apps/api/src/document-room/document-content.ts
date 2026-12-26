@@ -6,6 +6,7 @@
 import { levelAtLeast, parseStoredLevel, type AccessLevel } from '@livedoc/api-schema';
 import {
   withoutHiddenLayers,
+  withoutWhatIsClosed,
   withTabLinksRemapped,
   type Element,
   type Tab,
@@ -168,6 +169,20 @@ function tabDataWithoutHiddenLayers(
   }
 }
 
+// A stored tab's body with its idea boxes and its unrevealed estimate cards empty: in a copy of their own, whoever may not
+// open them here may (docs/specs/012-collaboration/idea-box.md "In a copy").
+function tabDataWithoutWhatIsClosed(data: string): string {
+  if (!(data.includes('"idea-box"') || data.includes('"estimate"'))) return data;
+  try {
+    const body = JSON.parse(data) as Pick<Tab, 'elements'>;
+    if (!Array.isArray(body.elements)) return data;
+    return JSON.stringify({ ...body, elements: withoutWhatIsClosed(body.elements) });
+  } catch {
+    // The copy of a body nobody can read is as unreadable as its source.
+    return data;
+  }
+}
+
 // The source's half: every tab (or a tab-scoped visitor's one tab), its comments redacted for a copier other than the
 // owner (an author id is a guest's credential), with the items it shows and the sheets of the copied tabs; a text
 // document's live state keeps of its review what `review` asks (files-and-print.md "Make a copy"). Null when the
@@ -207,7 +222,7 @@ export async function exportDocumentCopy(
     const told = redactAuthorsFor === null ? data : redactTabDataAuthors(data, redactAuthorsFor);
     return levelAtLeast(level, 'edit')
       ? { data: told, elementCount }
-      : tabDataWithoutHiddenLayers(told, elementCount);
+      : tabDataWithoutHiddenLayers(tabDataWithoutWhatIsClosed(told), elementCount);
   };
   const tabs = tabRows.map((row) => ({
     id: row.id,

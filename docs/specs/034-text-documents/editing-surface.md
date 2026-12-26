@@ -56,7 +56,8 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
 - **Star** ("Star", "Starred", `aria-pressed`): LiveDoc's favourites, for everyone the document opens for.
 - **Move** (a folder glyph, "Move"): the shared folder picker over Documents and the person's teams, for whoever
   files the document (its owner or a member of its team); File > Move opens it too.
-- **Save status**: one glyph and its words, for whoever may edit the writing (a Viewer saves nothing, so sees none):
+- **Save status**: one glyph and its words, for whoever may change something here: an Editor, and a Participant, whose
+  suggestions and comments are saved as edits are (a Viewer saves nothing, so sees none):
 
   | Status       | When                                             | Glyph       | Words                                       |
   | ------------ | ------------------------------------------------ | ----------- | ------------------------------------------- |
