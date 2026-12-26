@@ -145,8 +145,18 @@ export class RoomLiveTabVersions {
     } catch (error) {
       console.warn(`${this.tag} author-record-failed ${where} error=${errorName(error)}`);
     }
+    try {
+      const trigger = this.counted(place);
+      if (trigger) await this.take(place, { kind: 'automatic', trigger });
+    } catch (error) {
+      console.warn(`${this.tag} version-failed ${where} error=${errorName(error)}`);
+    }
+  }
+
+  /** Counts an update into its tab's window; names what ends it, closing it, or null while it stays open. */
+  private counted(place: VersionPlace): 'updates' | 'time' | null {
     const now = this.now();
-    const window = this.windows.get(place.tabId) ?? this.openWindow(place.tabId, now);
+    const window = this.windows.get(place.tabId) ?? this.openWindow(place, now);
     window.updates += 1;
     const { caps } = this.versioned;
     const trigger =
@@ -155,16 +165,9 @@ export class RoomLiveTabVersions {
         : now - window.since >= caps.everyMs
           ? 'time'
           : null;
-    if (!trigger) {
-      this.windows.set(place.tabId, window);
-      return;
-    }
-    this.closeWindow(place.tabId);
-    try {
-      await this.take(place, { kind: 'automatic', trigger });
-    } catch (error) {
-      console.warn(`${this.tag} version-failed ${where} error=${errorName(error)}`);
-    }
+    if (trigger) this.closeWindow(place.tabId);
+    else this.windows.set(place.tabId, window);
+    return trigger;
   }
 
   /**
@@ -275,11 +278,12 @@ export class RoomLiveTabVersions {
   }
 
   /** The tab's window, taken up where the room slept or was deployed, else begun now and kept. */
-  private openWindow(tabId: string, now: number): VersionWindow {
+  private openWindow({ documentId, tabId }: VersionPlace, now: number): VersionWindow {
     const kv = this.deps.kv?.();
     const kept = kv?.get(windowKey(tabId));
     if (typeof kept === 'number') return { since: kept, updates: 0 };
     kv?.put(windowKey(tabId), now);
+    console.info(`${this.tag} version-window document=${documentId} tab=${tabId}`);
     return { since: now, updates: 0 };
   }
 
