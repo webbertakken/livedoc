@@ -4,7 +4,7 @@
 // file and its password, then whom it names, the reason, place and contact details, this computer's time, what the
 // signature will cover, Show it on a page with its Graphic, Lock the fields after signing where the file has fields,
 // Certify where an Editor signs a file with no signature yet ("Certified files"),
-// the trusted time stamp and its verification information where the host names an authority, and Sign. It steps
+// the time stamp and its verification information where the host names an authority, and Sign. It steps
 // aside while a visible signature's place is chosen. While it reads or signs nothing can be changed. Signed with no
 // verification information come, it stays to say so, with Done. What it decides is usePdfCertificateSigning's.
 import { useId } from 'react';
@@ -171,7 +171,7 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
             onChange={(e) => signing.setTimeStamp(e.target.checked)}
             className="size-icon-row accent-(--office-primary)"
           />
-          Add a trusted time stamp from {signing.timeStampAuthority}
+          Add a time stamp from {signing.timeStampAuthority}
         </label>
       ) : null}
       {signing.timeStampAuthority && signing.timeStamp ? (

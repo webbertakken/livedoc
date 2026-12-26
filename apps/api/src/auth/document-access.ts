@@ -61,6 +61,8 @@ export type DocumentGrant = {
   role: ShareRole;
   tabScope: string | null;
   shareCode: string | null;
+  // When that link ends by itself (docs/specs/013-workspace/share-link-expiry.md); null or absent when it does not.
+  endsAt?: number | null;
 };
 
 // `owner` is the hybrid identity (account id OR unsigned X-Owner-Id guest
@@ -95,7 +97,12 @@ export async function resolveDocumentGrant(
   // short call sites fail CLOSED on a protected document rather than silently
   // bypassing the gate.
   if (!(await sharePasswordOk(env, documentId, sharePassword))) return null;
-  return { role: link.role, tabScope: link.tabId, shareCode: link.code };
+  return {
+    role: link.role,
+    tabScope: link.tabId,
+    shareCode: link.code,
+    endsAt: link.expiresAt ?? null,
+  };
 }
 
 const FULL_EDIT: DocumentGrant = { role: 'edit', tabScope: null, shareCode: null };

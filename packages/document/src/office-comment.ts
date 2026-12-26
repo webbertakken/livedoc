@@ -1,6 +1,6 @@
 // A comment of an office document's thread (docs/specs/034-text-documents/review.md "How a comment is kept";
 // docs/specs/029-sheets/review.md "Comments"): the one shape a text document's and a spreadsheet's threads hold, so
-// the thread parts, the Inbox rows and the files read them alike. A LEAF module: types and one constant.
+// the thread parts, the Inbox rows and the files read them alike. A LEAF module: types, one constant and what a time is.
 
 /** The colour a file's comment author is drawn in: neutral, never a person's (034-text-documents/review.md and
  *  035-pdf-documents/comments.md, "From the file"). */
@@ -31,3 +31,10 @@ export type OfficeComment = {
   /** Each emoji's reactors by key, sorted; an emoji with none is absent. */
   readonly reactions?: Readonly<Record<string, readonly string[]>>;
 };
+
+/** The furthest a date reaches from the epoch on either side, in milliseconds: past it no calendar has a day. */
+const DATE_REACH_MS = 8.64e15;
+
+/** Whether a value is a time that a date can say. Asked of every time that comes from somebody's browser. */
+export const isDateTime = (value: unknown): value is number =>
+  typeof value === 'number' && Math.abs(value) <= DATE_REACH_MS;

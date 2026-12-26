@@ -255,21 +255,21 @@ describe('CertificateSignatureDialog', () => {
     });
   });
 
-  // signing.md "A trusted time stamp": offered where the host names an authority, ticked as handed; the time line says
+  // signing.md "A time stamp": offered where the host names an authority, ticked as handed; the time line says
   // whose time it is; an authority that did not answer offers Sign without it.
-  describe('a trusted time stamp', () => {
+  describe('a time stamp', () => {
     const DETAILS = { step: 'details', now: new Date(2026, 11, 4, 17, 20) } as const;
 
     it('is not offered where no authority is named', () => {
       shown(DETAILS);
-      expect(screen.queryByRole('checkbox', { name: /trusted time stamp/ })).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: /time stamp/ })).toBeNull();
       expect(screen.getByText('Time from this computer: 4 December 2026, 17:20')).toBeTruthy();
     });
 
     it('is offered by the authority’s name, and the time line says whose time it is', () => {
       const signing = shown({ ...DETAILS, timeStampAuthority: 'DigiCert' });
       const tick = screen.getByRole<HTMLInputElement>('checkbox', {
-        name: 'Add a trusted time stamp from DigiCert',
+        name: 'Add a time stamp from DigiCert',
       });
       expect(tick.checked).toBe(true);
       expect(screen.getByText('Time from DigiCert’s time stamp, added as you sign')).toBeTruthy();

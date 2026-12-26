@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { bytesOfBase64 } from '@livedoc/office-packages';
+import { PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
 
 // Mock the api-client boundary so the test exercises only the pure
 // remapping logic inside duplicateDocument, not the network.
@@ -28,7 +29,11 @@ vi.mock('./offline/offline-store', () => ({
 const applied = vi.fn((_state: Uint8Array, _choice: { comments: boolean; resolved: boolean }) =>
   Uint8Array.of(9),
 );
-vi.mock('@livedoc/text-documents', () => ({ CopiedReview: { applied } }));
+const WHOLE_REVIEW = { comments: true, resolved: true };
+vi.mock('@livedoc/text-documents', () => ({
+  CopiedReview: { applied },
+  WHOLE_REVIEW: { comments: true, resolved: true },
+}));
 
 vi.mock('./offline/offline-partings', () => ({
   offlineRecordWithPartings: vi.fn(async (rec: unknown) => rec),
@@ -47,6 +52,18 @@ import {
 } from './offline/offline-store';
 import { ApiError } from './api/core';
 import { duplicateDocument } from './duplicate-document';
+
+/** A PDF tab's live changes with one field filled, and another filled and emptied again. */
+const filledPdf = (): Uint8Array => {
+  const doc = PdfLiveChanges.load();
+  const fields = doc.getMap<string>('fields');
+  fields.set('name', 'Ada');
+  fields.set('number', 'EMPTIED');
+  fields.delete('number');
+  return PdfLiveChanges.encode(doc);
+};
+const fieldsOf = (state: Uint8Array) => PdfLiveChanges.load([state]).getMap('fields').toJSON();
+const holdsEmptied = (state: Uint8Array) => new TextDecoder().decode(state).includes('EMPTIED');
 
 const mLoadDocument = vi.mocked(apiLoadDocument);
 const mLoadTab = vi.mocked(apiLoadTab);
@@ -178,7 +195,9 @@ describe('duplicateDocument', () => {
     await duplicateDocument('owner', 'src');
     const payload = mCreate.mock.calls[0]![1];
     const copied = payload.tabs!.find((t) => t.name === 'Tab t1')!;
-    expect(payload.textDocuments).toEqual([{ tabId: copied.id, state: 'AQID' }]);
+    // Without a choice the whole review, and never the state as it was read: what was deleted stays behind.
+    expect(applied).toHaveBeenCalledExactlyOnceWith(Uint8Array.of(1, 2, 3), WHOLE_REVIEW);
+    expect(payload.textDocuments).toEqual([{ tabId: copied.id, state: 'CQ==' }]);
     expect(vi.mocked(apiLoadTextDocumentState)).toHaveBeenCalledWith(
       expect.objectContaining({ documentId: 'src', tabId: 't1' }),
     );
@@ -200,7 +219,8 @@ describe('duplicateDocument', () => {
     expect(written.id).toBe(newId);
     expect(written.textDocuments).toHaveLength(1);
     expect(written.textDocuments![0]!.tabId).not.toBe('t1');
-    expect(written.textDocuments![0]!.state).toEqual(Uint8Array.of(4));
+    expect(applied).toHaveBeenCalledExactlyOnceWith(Uint8Array.of(4), WHOLE_REVIEW);
+    expect(written.textDocuments![0]!.state).toEqual(Uint8Array.of(9));
     expect(mCreate).not.toHaveBeenCalled();
     vi.mocked(isOfflineId).mockImplementation(async () => false);
   });
@@ -245,7 +265,7 @@ describe('duplicateDocument', () => {
     mLoadDocument.mockResolvedValue(sourceDocument([{ id: 't1' }]));
     const key = 'c'.repeat(64);
     mLoadTab.mockResolvedValue({ ...tab('t1'), kind: 'pdf', blob: key, size: 9 } as never);
-    const state = { tabId: 't1', state: Uint8Array.of(8), savedAt: 2 };
+    const state = { tabId: 't1', state: filledPdf(), savedAt: 2 };
     vi.mocked(offlineGetRecord).mockImplementation(async (id) =>
       id === 'src'
         ? ({ id: 'src', pdfDocuments: [state, { ...state, tabId: 'not-copied' }] } as never)
@@ -256,7 +276,11 @@ describe('duplicateDocument', () => {
     expect(made.tabs).toMatchObject([{ kind: 'pdf', blob: key, size: 9 }]);
     const written = vi.mocked(offlinePutRecord).mock.calls.at(-1)![0];
     expect(written.id).toBe(newId);
-    expect(written.pdfDocuments).toEqual([{ ...state, tabId: made.tabs![0]!.id }]);
+    expect(written.pdfDocuments).toMatchObject([{ tabId: made.tabs![0]!.id, savedAt: 2 }]);
+    const copied = written.pdfDocuments![0]!.state;
+    expect(fieldsOf(copied)).toEqual({ name: 'Ada' });
+    expect(holdsEmptied(state.state)).toBe(true);
+    expect(holdsEmptied(copied)).toBe(false);
     expect(mCreate).not.toHaveBeenCalled();
     vi.mocked(isOfflineId).mockImplementation(async () => false);
   });
@@ -273,7 +297,7 @@ describe('duplicateDocument', () => {
       size: 9,
     } as never);
     const read = { id: 'src', pdfDocuments: [] };
-    const late = { tabId: 't1', state: Uint8Array.of(9), savedAt: 3 };
+    const late = { tabId: 't1', state: filledPdf(), savedAt: 3 };
     vi.mocked(offlineGetRecord).mockImplementation(async (id) =>
       id === 'src' ? (read as never) : ({ id, name: 'Flow copy', tabs: [] } as never),
     );
@@ -285,7 +309,8 @@ describe('duplicateDocument', () => {
     expect(vi.mocked(offlineRecordWithPartings)).toHaveBeenCalledWith(read);
     const made = vi.mocked(offlineCreateDocument).mock.calls.at(-1)![0];
     const written = vi.mocked(offlinePutRecord).mock.calls.at(-1)![0];
-    expect(written.pdfDocuments).toEqual([{ ...late, tabId: made.tabs![0]!.id }]);
+    expect(written.pdfDocuments).toMatchObject([{ tabId: made.tabs![0]!.id, savedAt: 3 }]);
+    expect(fieldsOf(written.pdfDocuments![0]!.state)).toEqual({ name: 'Ada' });
     vi.mocked(isOfflineId).mockImplementation(async () => false);
   });
 
@@ -304,13 +329,16 @@ describe('duplicateDocument', () => {
     const pdf = { ...tab('t1'), kind: 'pdf', blob: 'a'.repeat(64), size: 9 };
     mLoadDocument.mockResolvedValue(sourceDocument([{ id: 't1' }]));
     mLoadTab.mockResolvedValue(pdf as never);
-    vi.mocked(apiLoadPdfState).mockResolvedValue({ update: Uint8Array.of(1, 2, 3) } as never);
+    vi.mocked(apiLoadPdfState).mockResolvedValue({ update: filledPdf() } as never);
     await duplicateDocument('owner', 'src');
     const payload = mCreate.mock.calls[0]![1];
     const copied = payload.tabs![0]!;
     expect(copied).toMatchObject({ kind: 'pdf', blob: pdf.blob, size: 9 });
     expect(copied.id).not.toBe('t1');
-    expect(payload.pdfDocuments).toEqual([{ tabId: copied.id, state: 'AQID' }]);
+    expect(payload.pdfDocuments).toEqual([{ tabId: copied.id, state: expect.any(String) }]);
+    const seeded = bytesOfBase64(payload.pdfDocuments![0]!.state)!;
+    expect(fieldsOf(seeded)).toEqual({ name: 'Ada' });
+    expect(holdsEmptied(seeded)).toBe(false);
     expect(vi.mocked(apiLoadPdfState)).toHaveBeenCalledWith(
       expect.objectContaining({ documentId: 'src', tabId: 't1', shareCode: null }),
     );
@@ -318,7 +346,6 @@ describe('duplicateDocument', () => {
 
   // "Copies, the Trash and versions": the dialog's Copy comments chooses which threads come with the copy.
   it('seeds and records a PDF copy with the threads its review choice keeps', async () => {
-    const { PdfLiveChanges, PdfThreads } = await import('@livedoc/pdf-documents');
     const live = PdfLiveChanges.load();
     const remark = {
       id: 'c1',

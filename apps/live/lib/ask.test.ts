@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { ASK_BRIEFS } from '@livedoc/storm-reading';
 import { AI_DAILY_LIMIT_TEXT } from './ai-daily-limit';
-import { ASK_FAILURES, ASK_UNREACHABLE, askFailure, askModel, askedNotice } from './ask';
+import { ASK_FAILURES, askFailure, askModel, askedNotice } from './ask';
 import { note, orderFlow } from './change-board.fixture';
 
 // The Ask popover's model (docs/specs/021-event-storming/asks.md "Where an ask starts"): what the scope offers, who
@@ -28,6 +28,7 @@ const model = (over: Partial<Parameters<typeof askModel>[0]> = {}) =>
     hand: 'cli',
     lanes: null,
     aiEnabled: true,
+    provider: 'Google',
     thisBrowser: false,
     board: BOARD,
     ...over,
@@ -103,11 +104,17 @@ describe('the ask popover’s model', () => {
 
   it('says a board in This Browser is out of an agent’s reach, and still asks the built-in model', () => {
     const cli = model({ thisBrowser: true });
-    expect(cli).toMatchObject({ prompt: null, unreachable: ASK_UNREACHABLE });
-    expect(ASK_UNREACHABLE).toBe(
-      'This board is saved only in this browser, so an agent cannot reach it. Use the built-in model, or save it to your account.',
+    expect(cli.prompt).toBeNull();
+    expect(cli.unreachable).toBe(
+      'This board is saved only in this browser, so an agent cannot reach it. Save it to your account, or use the built-in model, which sends the board to Google.',
     );
     expect(model({ thisBrowser: true, hand: 'built-in' }).unreachable).toBeNull();
+  });
+
+  it('never points at a built-in model the deployment does not have', () => {
+    expect(model({ thisBrowser: true, aiEnabled: false, provider: undefined }).unreachable).toBe(
+      'This board is saved only in this browser, so an agent cannot reach it. Save it to your account first.',
+    );
   });
 
   it('reads the About and counts what was declined', () => {

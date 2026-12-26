@@ -1,4 +1,4 @@
-// signing.md "A trusted time stamp": signed with the authority's time stamp over the signature's value (B-T), through
+// signing.md "A time stamp": signed with the authority's time stamp over the signature's value (B-T), through
 // the relay's address with the headers given; the file intact, sound to qpdf and poppler, and judged a signature and
 // nothing else by the room. An authority that does not answer refuses the signing as `no_answer`, never B-B unasked.
 import { execFileSync } from 'node:child_process';

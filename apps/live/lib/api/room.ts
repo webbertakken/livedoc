@@ -7,6 +7,7 @@
 // so it stays here next to the connect helper.
 import {
   ACCESS_CHANGED_CLOSE,
+  ADMISSION_LAPSED_REASON,
   DOCUMENT_MIGRATED_CLOSE,
   DOCUMENT_TRASHED_CLOSE,
   isMutationOpKind,
@@ -24,6 +25,7 @@ import {
   type RoomOutgoing,
 } from '@livedoc/api-schema';
 import { opForTheWire } from '@livedoc/document';
+import type { RoomRenewal } from './documents';
 import { splitPresenceFrame } from '../agent-presence-rows';
 import { noteServerBuild, noteServerDocumentFormat } from '../server-release';
 import { noteWritesPaused, noteWritesTaken } from '../writes-paused';
@@ -85,6 +87,8 @@ export type RoomHandlers = {
   onResync?: () => void;
 };
 
+export const TICKET_REFUSED = Symbol('ticket refused');
+
 // connectRoom's options: the ticket that admits the socket, and how to mint a fresh one for a reconnect.
 type RoomConnectOptions = {
   // One-time room ticket (docs/specs/015-api/api.md "Realtime model"), minted over authenticated REST via
@@ -94,7 +98,10 @@ type RoomConnectOptions = {
   ticket?: string | null;
   // A ticket is spent by the upgrade it admits (ws-tickets.ts deletes it), so a reconnect that sent the
   // first one again was refused, and the session lost the room for good. Called before every reconnect.
-  mintTicket?: () => Promise<string | null>;
+  // `TICKET_REFUSED`: the api lets this page in no more.
+  mintTicket?: () => Promise<string | null | typeof TICKET_REFUSED>;
+  // Show this page's access again when the room asks (docs/specs/015-api/api.md "An admission has an end").
+  renewAdmission?: (ask: string) => Promise<RoomRenewal>;
   // Who we follow, read at every (re)connect: the room keeps a follow on the socket, so a new socket says it again.
   readFollowing?: () => string | null;
 };
@@ -201,6 +208,8 @@ export function connectRoom(
   let parked = false;
   // Turned away by a full room since we last joined, so the warning is said once (see onRoomFull).
   let roomFull = false;
+  // The room let this page go because it did not answer in time (a tab the browser froze): the gates decide again.
+  let lapsed = false;
 
   // Ordering cursor for reconnect catch-up (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 1): the last
   // epoch + seq we applied off an ordered op. On reopen we hand these to the
@@ -238,6 +247,15 @@ export function connectRoom(
     if (typeof seq === 'number') lastSeq = seq;
     if (typeof epoch === 'string') lastEpoch = epoch;
     handlers.onOp(from, op);
+  };
+
+  // This page may not be here any more: stop for good, and let the caller load it again through the gates.
+  const accessEnded = () => {
+    if (closed) return;
+    closed = true;
+    settleTimings(false);
+    if (ws && isOpen()) ws.close();
+    handlers.onAccessChanged?.();
   };
 
   // The current socket's keepalive, stopped when the caller closes the connector (a dead socket may never fire close).
@@ -340,6 +358,7 @@ export function connectRoom(
           roomFull = false;
           settleTimings(true);
           const frame = splitPresenceFrame(msg);
+          lapsed = false;
           handlers.onPresence(frame.participants, frame.agents);
         } else if (msg.kind === 'facilitator') handlers.onFacilitator?.(msg);
         else if (msg.kind === 'selection-released') handlers.onSelectionReleased?.(msg);
@@ -353,6 +372,14 @@ export function connectRoom(
         else if (msg.kind === 'writes-paused') {
           if (msg.until > 0) noteWritesPaused(msg.until);
           else noteWritesTaken();
+        }
+        // Until we have shown our access again the room sends and takes nothing; it keeps both meanwhile. No answer is
+        // no answer: the room then lets us go, and we join again.
+        else if (msg.kind === 'renew') {
+          void options.renewAdmission?.(msg.ask).then((outcome) => {
+            debugLog(`[room] admission ${outcome}`);
+            if (outcome === 'refused') accessEnded();
+          });
         } else if (msg.kind === 'op') applyOp(msg.from, msg.op, msg.seq, msg.epoch);
         else if (msg.kind === 'cursor') {
           // Our own op's seq, or where the stream stood when we joined. A
@@ -396,10 +423,10 @@ export function connectRoom(
         handlers.onDocumentTrashed?.();
         return;
       }
-      if (event?.code === ACCESS_CHANGED_CLOSE) {
-        closed = true;
-        settleTimings(false);
-        handlers.onAccessChanged?.();
+      if (event?.code === ACCESS_CHANGED_CLOSE && event.reason === ADMISSION_LAPSED_REASON)
+        lapsed = true;
+      else if (event?.code === ACCESS_CHANGED_CLOSE) {
+        accessEnded();
         return;
       }
       if (event?.code === DOCUMENT_MIGRATED_CLOSE) {
@@ -448,8 +475,10 @@ export function connectRoom(
   const reopen = async () => {
     reconnectTimer = null;
     if (options.mintTicket) {
-      ticket = await options.mintTicket();
+      const minted = await options.mintTicket();
       if (closed) return;
+      if (minted === TICKET_REFUSED && lapsed) return accessEnded();
+      ticket = minted === TICKET_REFUSED ? null : minted;
     }
     open();
   };

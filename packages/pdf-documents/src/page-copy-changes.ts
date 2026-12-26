@@ -2,7 +2,7 @@
 // "Moving and duplicating": What a copy holds): its marks, each a mark of its own; the deletions of the file's marks
 // and links on it; the edits to its text boxes, pictures and shapes and the boxes grouped by hand, under the copy's
 // name; and the words recognised on it (scans.md). Never its threads, field values or named places. Pure: the changes are made by the caller, in one changeset.
-import type * as Y from 'yjs';
+import * as Y from 'yjs';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageCopy } from './page-copy';
@@ -54,11 +54,11 @@ export function pageCopyChanges({
       changes.push(PdfChange.removeFromFile(`${target}${id.slice(source.length)}`, kind));
   }
   for (const root of BY_OBJECT)
-    for (const [key, entry] of doc.getMap<Y.Map<unknown>>(root).entries())
-      if (key.startsWith(`${source}/`) && typeof entry.toJSON === 'function')
+    for (const [key, entry] of doc.getMap<unknown>(root).entries())
+      if (key.startsWith(`${source}/`) && entry instanceof Y.Map)
         changes.push({ root, id: `${target}${key.slice(source.length)}`, put: entry.toJSON() });
-  const recognised = doc.getMap<Y.Map<unknown>>('recognised').get(source);
-  if (recognised && typeof recognised.toJSON === 'function')
+  const recognised = doc.getMap<unknown>('recognised').get(source);
+  if (recognised instanceof Y.Map)
     changes.push({ root: 'recognised', id: target, put: recognised.toJSON() });
   return changes;
 }

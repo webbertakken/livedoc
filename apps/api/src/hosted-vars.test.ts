@@ -32,6 +32,7 @@ interface HostedVarsModule {
   wranglerVarFlags: (vars: Record<string, string>) => string[];
   buildEnv: (vars: Record<string, string>) => string[];
   activeVersionIds: (status: unknown) => string[];
+  setVars: (view: unknown) => Record<string, string>;
   VERSION_READ_WAITS_MS: readonly number[];
   isVersionNotYetReadable: (error: unknown) => boolean;
   readFreshVersion: <T>(
@@ -272,6 +273,16 @@ describe('hosted-vars script', () => {
     ]);
     expect(hostedVarDrift({ TELEMETRY_ENABLED: 'true' }, plainVars(view))).toEqual([]);
     expect(plainVars({}).size).toBe(0);
+  });
+
+  it('tells which secrets a version holds, by name alone', async () => {
+    const { setVars } = await load();
+    expect(setVars(view)).toEqual({
+      TELEMETRY_ENABLED: 'true',
+      IMAGE_MAX_PER_OWNER: '50',
+      BETTER_AUTH_SECRET: 'set',
+    });
+    expect(setVars({})).toEqual({});
   });
 });
 

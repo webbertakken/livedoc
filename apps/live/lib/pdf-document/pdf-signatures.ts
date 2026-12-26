@@ -43,6 +43,7 @@ export const PDF_SIGNATURES_COPY = {
   changesReading: 'Reading what changed…',
   changesFailed: 'What changed couldn’t be read.',
   changesLater: 'Open Details to read what changed',
+  verificationAdded: 'Verification information added',
   changesOther: 'Other changes LiveDoc can’t list',
   pagesChanged: 'Pages changed',
   signedNotice: 'This PDF is signed. Reviewing keeps its signatures valid.',
@@ -60,6 +61,13 @@ const STATE: Readonly<Record<SignatureCheck, string>> = {
   'not-yet': 'Checked when you open its details',
 };
 
+/** An intact signature's words where the file changed after it: the change comes first, for a hurried reader. */
+const CHANGED_SINCE = {
+  glyph: 'changed-since',
+  state: 'Changed since it was signed',
+  covers: 'The signed version, before later changes, is intact',
+} as const;
+
 const COVERS: Readonly<Record<FileSignature['covers'], string | null>> = {
   'whole-file': 'The whole file',
   'earlier-state': 'The file before later changes',
@@ -71,6 +79,13 @@ const CERTIFIES: Readonly<Record<NonNullable<FileSignature['certifies']>, string
   fields: 'Certified: filling fields and signing allowed',
   'fields-and-marks': 'Certified: filling fields, signing and marks allowed',
 };
+
+/** Whether the signature holds, but for an earlier version than the file that is open. */
+export const holdsEarlierOnly = ({ check, covers }: FileSignature): boolean =>
+  check === 'intact' && covers === 'earlier-state';
+
+const stateOf = (signature: FileSignature): string =>
+  holdsEarlierOnly(signature) ? CHANGED_SINCE.state : STATE[signature.check];
 
 /** A signature LiveDoc found changed, or can't check. */
 const hasProblem = (signature: FileSignature): boolean =>
@@ -121,7 +136,8 @@ export function signedNotice(
 export type SignatureWords = { readonly locale?: string; readonly timeZone?: string };
 
 export type SignatureRowWords = {
-  readonly glyph: SignatureCheck;
+  /** What the check found; `changed-since` where it holds for an earlier version alone. */
+  readonly glyph: SignatureCheck | 'changed-since';
   readonly state: string;
   readonly signer: string;
   readonly covers: string | null;
@@ -138,18 +154,21 @@ export type SignatureRowWords = {
   readonly label: string;
 };
 
-/** Who it is by: the signer a certificate names, or, for a document time stamp, its authority. */
+/**
+ * Who it is by: the signer a certificate names, or, for a document time stamp, whom its certificate claims to be:
+ * anybody can make one under any name.
+ */
 function signedByOf({ encoding, signer, timeStamp }: FileSignature): string {
   if (encoding === DOCUMENT_TIME_STAMP)
     return timeStamp?.checked
-      ? `Time stamp by ${timeStamp.authority}`
+      ? `Time stamp that says it is by ${timeStamp.authority}`
       : PDF_SIGNATURES_COPY.noAuthority;
   return signer
     ? `Signed by ${[signer.name, signer.organisation].filter(Boolean).join(', ')}`
     : PDF_SIGNATURES_COPY.noSigner;
 }
 
-/** When it was signed: a checked time stamp's time and authority, else the signer's clock, said as which. */
+/** When it was signed: a checked time stamp's time and whom it claims to be by, else the signer's clock, said as which. */
 function whenOf(
   signature: FileSignature,
   at: number | null,
@@ -157,7 +176,7 @@ function whenOf(
 ): string | null {
   const stamp = signature.timeStamp;
   if (stamp?.checked)
-    return `${moment.format(stamp.time)} · Trusted time stamp by ${stamp.authority}`;
+    return `${moment.format(stamp.time)} · Time stamp that says it is by ${stamp.authority}, which LiveDoc hasn’t checked`;
   if (at === null) return null;
   const clock = stamp ? PDF_SIGNATURES_COPY.timeStampUnchecked : PDF_SIGNATURES_COPY.signerClock;
   return `${moment.format(at)} · ${clock}`;
@@ -207,13 +226,32 @@ export function signedFieldName(
 ): string {
   if (!signature) return `Signed field ${field.label || field.name}`;
   const who = [signedByOf(signature), signedMoment(signature, words)].filter(Boolean).join(', ');
-  return `${who}: ${STATE[signature.check]}`;
+  return `${who}: ${stateOf(signature)}`;
 }
 
-/** A row of the Signatures panel, in its order. */
+/** An intact signature's words where only verification information came after it. */
+const VERIFIED_SINCE = {
+  glyph: 'intact',
+  state: STATE.intact,
+  covers: 'The whole file, but for verification information added later',
+} as const;
+
+/** The glyph and words of what a signature holds for; `changes` once what came after it is read. */
+const holdsOf = (signature: FileSignature, changes: LaterChanges | null) => {
+  if (!holdsEarlierOnly(signature))
+    return {
+      glyph: signature.check,
+      state: STATE[signature.check],
+      covers: COVERS[signature.covers],
+    };
+  return changes && LaterChanges.verifiesOnly(changes) ? VERIFIED_SINCE : CHANGED_SINCE;
+};
+
+/** A row of the Signatures panel, in its order; `changes` is what came after the signature, once read. */
 export function signatureRow(
   signature: FileSignature,
   { locale, timeZone }: SignatureWords = {},
+  changes: LaterChanges | null = null,
 ): SignatureRowWords {
   const day = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
@@ -225,12 +263,12 @@ export function signatureRow(
   const { signer } = signature;
   const signedBy = signedByOf(signature);
   const at = PdfDate.read(signature.time);
-  const state = STATE[signature.check];
+  const { glyph, state, covers } = holdsOf(signature, changes);
   return {
-    glyph: signature.check,
+    glyph,
     state,
     signer: signedBy,
-    covers: COVERS[signature.covers],
+    covers,
     when: whenOf(signature, at, moment),
     reason: signature.reason ? `Reason: ${signature.reason}` : null,
     certifies: signature.certifies ? CERTIFIES[signature.certifies] : null,
@@ -251,18 +289,34 @@ export function signatureRow(
 /** "1 mark", "2 marks". */
 const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** Marks of one kind of change, with the pages they are on: "2 marks added on pages 1, 3". */
-const marksLine = (pages: readonly number[], done: string): string | null => {
-  if (pages.length === 0) return null;
+/** "page 1", "pages 1, 3". */
+const pagesNamed = (pages: readonly number[]): string => {
   const distinct = [...new Set(pages)].sort((a, b) => a - b);
-  const where = distinct.length === 1 ? `page ${distinct[0]}` : `pages ${distinct.join(', ')}`;
-  return `${counted(pages.length, 'mark', 'marks')} ${done} on ${where}`;
+  return distinct.length === 1 ? `page ${distinct[0]}` : `pages ${distinct.join(', ')}`;
 };
 
-/** The changes after a signature, a line each (signing.md "The signatures panel"); one line where none is listed. */
+/** Marks of one kind of change, with the pages they are on: "2 marks added on pages 1, 3". */
+const marksLine = (pages: readonly number[], done: string): string | null =>
+  pages.length === 0
+    ? null
+    : `${counted(pages.length, 'mark', 'marks')} ${done} on ${pagesNamed(pages)}`;
+
+/** The pages whose own words, pictures or fonts changed: "What page 1 shows was changed". */
+const drawnLine = (pages: readonly number[]): string | null =>
+  pages.length === 0
+    ? null
+    : `What ${pagesNamed(pages)} ${pages.length === 1 ? 'shows' : 'show'} was changed`;
+
+/**
+ * The changes after a signature, a line each (signing.md "The signatures panel"), first what a mark or a field would
+ * never explain; one line where none is listed.
+ */
 export function laterChangeLines(changes: LaterChanges): string[] {
   if (LaterChanges.isEmpty(changes)) return [PDF_SIGNATURES_COPY.changesOther];
   return [
+    drawnLine(changes.drawn),
+    changes.other ? PDF_SIGNATURES_COPY.changesOther : null,
+    changes.pages ? PDF_SIGNATURES_COPY.pagesChanged : null,
     marksLine(changes.marksAdded, 'added'),
     marksLine(changes.marksChanged, 'changed'),
     marksLine(changes.marksRemoved, 'removed'),
@@ -270,7 +324,7 @@ export function laterChangeLines(changes: LaterChanges): string[] {
     changes.signatures > 0
       ? `${changes.signatures} more ${changes.signatures === 1 ? 'signature' : 'signatures'}`
       : null,
-    changes.pages ? PDF_SIGNATURES_COPY.pagesChanged : null,
+    changes.verification ? PDF_SIGNATURES_COPY.verificationAdded : null,
   ].filter((line) => line !== null);
 }
 

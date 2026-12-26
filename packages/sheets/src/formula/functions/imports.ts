@@ -55,6 +55,7 @@ export function importFn(min: number, max: number, build: Build, localeAt?: numb
     const read = f.importOf(request);
     if (read === null) return err('#N/A', IMPORT_WORDS.noFetcher);
     if (read === 'blocked' || read === 'offline') return err('#REF!', IMPORT_WORDS[read]);
+    if (read === 'elsewhere') return err('#ERROR!', IMPORT_WORDS.elsewhere);
     if (read === 'pending') return PENDING;
     if ('error' in read) return err(read.error, read.why);
     if ('values' in read) return { rows: read.values };

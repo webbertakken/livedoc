@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hooksPathAction } from '../../../scripts/git-hooks/install.mjs';
 import {
@@ -8,6 +10,7 @@ import {
 } from '../../../scripts/git-hooks/pre-push.mjs';
 import {
   READS_FILES,
+  READS_ONLY,
   reachedTestsStep,
   relatedFiles,
 } from '../../../scripts/git-hooks/reached-tests.mjs';
@@ -85,6 +88,16 @@ describe('relatedFiles', () => {
     ]);
   });
 
+  it('names a helper that reads one place only when something there changed', () => {
+    const database = 'apps/api/src/test-sqlite-d1.ts';
+    expect(relatedFiles('apps/api', ['apps/api/src/a.ts'], [database])).toEqual(['src/a.ts']);
+    expect(relatedFiles('apps/api', ['apps/api/migrations/0200_a.sql'], [database])).toEqual([
+      'migrations/0200_a.sql',
+      'src/test-sqlite-d1.ts',
+    ]);
+    expect(relatedFiles('apps/api', [database], [database])).toEqual(['src/test-sqlite-d1.ts']);
+  });
+
   it("leaves out another workspace's manifest and test config, which would run the whole suite here", () => {
     const changed = [
       'package.json',
@@ -107,6 +120,15 @@ describe('reachedTestsStep', () => {
         ...['--run', '--passWithNoTests', 'a.ts'],
       ],
     });
+  });
+});
+
+describe('READS_ONLY', () => {
+  it('names helpers and places that are there', () => {
+    const missing = Object.entries(READS_ONLY)
+      .flat()
+      .filter((path) => !existsSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url))));
+    expect(missing).toEqual([]);
   });
 });
 
