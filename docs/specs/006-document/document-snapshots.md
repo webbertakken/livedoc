@@ -69,7 +69,8 @@ This is **render-on-read**, not render-on-save, on purpose:
 ### Drawn once
 
 Whatever the server draws of a tab, it draws once for each state of what the picture shows, and keeps it until that
-changes: the tab `render.svg` answers, a tab-scoped or named tab's live image, and a share card.
+changes: the tab `render.svg` answers, a tab-scoped or named tab's live image, a share card, and the file a
+spreadsheet or a text document downloads as.
 
 - **Kept where**: in the data centre's cache (the Workers Cache API), in a store of the api Worker's own that no
   request from outside can address. It costs nothing to keep and empties itself, so a picture far larger than its tab

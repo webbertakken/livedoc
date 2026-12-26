@@ -3,6 +3,7 @@
 // every pair on the tab.
 
 import {
+  boundsOfPoints,
   connectorBox,
   createRectTree,
   pathPassesThrough,
@@ -18,8 +19,10 @@ import {
 import { boxBounds } from './boxes';
 import type { DrawableArrow } from './context';
 
-// A long slanted run fills a wide rect it hardly touches, so it is planted in pieces. A curve's runs are short already.
+// A long slanted run fills a wide rect it hardly touches, so it is planted in pieces.
 const PIECES_PER_RUN = 8;
+// A curve is hundreds of short runs, one after the other: so many of them are looked for as one, and told apart only
+// where something comes near.
 const RUNS_OF_A_CURVE = 12;
 
 export type Run = { of: DrawableArrow; a: Point; b: Point };
@@ -60,26 +63,33 @@ const along = (a: Point, b: Point, t: number): Point => ({
   y: a.y + (b.y - a.y) * t,
 });
 
-function runsOf(of: DrawableArrow): Run[] {
-  return of.polyline.slice(1).map((b, i) => ({ of, a: of.polyline[i]!, b }));
+/** Consecutive points of a route: one run, or a stretch of a curve. */
+type Stretch = readonly Point[];
+
+function stretchesOf(route: readonly Point[]): Stretch[] {
+  const runs = route.length - 1 < RUNS_OF_A_CURVE ? 1 : RUNS_OF_A_CURVE;
+  const out: Stretch[] = [];
+  for (let i = 0; i < route.length - 1; i += runs) out.push(route.slice(i, i + runs + 1));
+  return out;
 }
 
-// Each piece answers for its run.
-function piecesOf(run: Run): (readonly [Run, Rect])[] {
-  const slanted = Math.abs(run.a.x - run.b.x) >= 1 && Math.abs(run.a.y - run.b.y) >= 1;
-  const pieces = slanted && run.of.polyline.length < RUNS_OF_A_CURVE ? PIECES_PER_RUN : 1;
-  return Array.from({ length: pieces }, (_, i) => [
-    run,
-    rectBetween(along(run.a, run.b, i / pieces), along(run.a, run.b, (i + 1) / pieces)),
-  ]);
+// The rects a stretch lies in: a curve's one, a slanted run's several.
+function rectsOf(stretch: Stretch): Rect[] {
+  if (stretch.length !== 2) return [boundsOfPoints(stretch)!];
+  const [a, b] = [stretch[0]!, stretch[1]!];
+  const slanted = Math.abs(a.x - b.x) >= 1 && Math.abs(a.y - b.y) >= 1;
+  const pieces = slanted ? PIECES_PER_RUN : 1;
+  return Array.from({ length: pieces }, (_, i) =>
+    rectBetween(along(a, b, i / pieces), along(a, b, (i + 1) / pieces)),
+  );
 }
 
 // A rect no edge of which is missed by a run that only touches it.
-const opened = (r: Rect): Rect => ({
-  x: r.x - 1,
-  y: r.y - 1,
-  width: r.width + 2,
-  height: r.height + 2,
+const opened = (r: Rect, by = 1): Rect => ({
+  x: r.x - by,
+  y: r.y - by,
+  width: r.width + 2 * by,
+  height: r.height + 2 * by,
 });
 
 export function neighboursOf(
@@ -102,10 +112,13 @@ export function neighboursOf(
       return layout ? [[d, opened(plateOf(layout))] as const] : [];
     }),
   );
-  const runs = createRectTree(
-    drawable
-      .flatMap(runsOf)
-      .flatMap((run) => piecesOf(run).map(([of, r]) => [of, opened(r)] as const)),
+  const stretches = createRectTree(
+    drawable.flatMap((of) =>
+      stretchesOf(of.polyline).flatMap((points) => {
+        const stretch = { of, points };
+        return rectsOf(points).map((rect) => [stretch, opened(rect)] as const);
+      }),
+    ),
   );
   let looked = 0;
   const seen = <T>(found: T[]): T[] => {
@@ -118,20 +131,25 @@ export function neighboursOf(
     boxesUnder(route, ends) {
       const own = new Set(ends);
       const under = new Set<BoxedElement>();
-      for (let i = 1; i < route.length; i++) {
-        const [a, b] = [route[i - 1]!, route[i]!];
-        for (const box of seen(boxTree.along([{ a, b, reach: rotationPad + 1 }])))
-          if (!own.has(box.id) && !under.has(box) && pathPassesThrough([a, b], box)) under.add(box);
+      for (const stretch of stretchesOf(route)) {
+        const [a, b] = [stretch[0]!, stretch[1]!];
+        const near =
+          stretch.length === 2
+            ? boxTree.along([{ a, b, reach: rotationPad + 1 }])
+            : boxTree.meeting(opened(boundsOfPoints(stretch)!, rotationPad + 1));
+        looked += stretch.length;
+        for (const box of seen(near))
+          if (!own.has(box.id) && !under.has(box) && pathPassesThrough(stretch, box))
+            under.add(box);
       }
       return [...under].sort((a, b) => paint.get(a.id)! - paint.get(b.id)!);
     },
     labelledNear: (rect) => seen(plates.meeting(rect)),
-    runsInto: (rect) => [
-      ...new Set(
-        seen(runs.meeting(opened(rect))).filter((run) =>
-          stretchReaches({ a: run.a, b: run.b, reach: 1 }, rect),
+    runsInto: (rect) =>
+      [...new Set(stretches.meeting(opened(rect)))].flatMap(({ of, points }) =>
+        seen(points.slice(1).map((b, i) => ({ of, a: points[i]!, b }))).filter(({ a, b }) =>
+          stretchReaches({ a, b, reach: 1 }, rect),
         ),
       ),
-    ],
   };
 }

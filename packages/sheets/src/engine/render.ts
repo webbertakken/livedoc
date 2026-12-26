@@ -346,11 +346,18 @@ type SheetFrame = { sheetId: string; width: number; height: number };
 export function renderModelsForTab(
   sheets: readonly SheetJson[],
   frames: readonly SheetFrame[],
-  opts: { locale?: string; cards?: CardSource | null; now?: () => number; font?: string } = {},
+  opts: {
+    locale?: string;
+    cards?: CardSource | null;
+    now?: () => number;
+    font?: string;
+    readsInAll?: number;
+  } = {},
 ): Map<string, SheetRenderModel> {
   const out = new Map<string, SheetRenderModel>();
   if (frames.length === 0 || sheets.length === 0) return out;
   const wb = new Workbook({
+    ...(opts.readsInAll === undefined ? {} : { readsInAll: opts.readsInAll }),
     sheets: sheets.map(sheetFromJson),
     locale: opts.locale ?? 'en-GB',
     cards: opts.cards ?? null,

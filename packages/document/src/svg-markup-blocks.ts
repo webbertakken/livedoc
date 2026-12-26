@@ -3,14 +3,20 @@
 // flags as polynomial (js/polynomial-redos); these walk the markup once with indexOf instead.
 
 /** The first `<g ...>...</g>` whose opening tag carries `attr` (e.g. `data-finish="marker"`), as [start, end), or null.
- *  The hand-drawn bodies it finds hold no nested group, so the group ends at the first `</g>` after it. */
+ *  The group ends at its own `</g>`, past those of the groups inside it. */
 export function markedGroup(markup: string, attr: string): [number, number] | null {
   const at = markup.indexOf(attr);
   if (at < 0) return null;
   const start = markup.lastIndexOf('<g', at);
-  const close = markup.indexOf('</g>', at);
-  if (start < 0 || close < 0 || markup.indexOf('>', start) < at) return null;
-  return [start, close + '</g>'.length];
+  if (start < 0 || markup.indexOf('>', start) < at) return null;
+  const tags = /<g[\s>]|<\/g>/g;
+  tags.lastIndex = at;
+  let open = 1;
+  for (let tag = tags.exec(markup); tag; tag = tags.exec(markup)) {
+    open += tag[0] === '</g>' ? -1 : 1;
+    if (open === 0) return [start, tags.lastIndex];
+  }
+  return null;
 }
 
 /** Every `<tag ...>...</tag>` block of the given tags replaced by `hold(block)`, in one pass. An opening tag with no

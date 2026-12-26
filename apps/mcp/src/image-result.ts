@@ -5,7 +5,7 @@
 // that genuinely needs a rasteriser lives here.
 
 import type { ItemsResponse, SheetsResponse } from '@livedoc/api-schema';
-import { renderModelsForTab, sheetFramesOf } from '@livedoc/sheets';
+import { renderModelsForTab, SERVER_READS_MAX, sheetFramesOf } from '@livedoc/sheets';
 import {
   cardSourceOf,
   readItemTypeCatalogue,
@@ -168,6 +168,7 @@ async function planContentFor(
     ...(sheets
       ? {
           sheets: renderModelsForTab(sheets.sheets, frames, {
+            readsInAll: SERVER_READS_MAX,
             cards: sheetCards && items ? cardSourceOf(items.items, itemTypes) : null,
             ...(tab.font ? { font: tab.font } : {}),
           }),

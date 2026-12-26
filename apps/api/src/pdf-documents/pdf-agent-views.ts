@@ -5,6 +5,7 @@
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   PDF_SERVER_READ_MAX_BYTES,
+  PDF_SERVER_READ_MAX_PAGES,
   PdfLiveChanges,
   type PdfAgentReading,
   type PdfEngine,
@@ -114,7 +115,13 @@ export async function readPdfTabForAgent(
   if (!loaded.ok) return loaded;
   const { stored, file, live, notBaked, rev } = loaded;
   const read = await withAgentEngine((engine, { readPdfForAgents }) =>
-    readPdfForAgents(engine, { stored, file, baked: file !== stored, liveChanges: live }),
+    readPdfForAgents(engine, {
+      stored,
+      file,
+      baked: file !== stored,
+      liveChanges: live,
+      mostPages: PDF_SERVER_READ_MAX_PAGES,
+    }),
   );
   if (!read.ok) return refusedRead(read.refusal, 'engine');
   return { ok: true, reading: read.reading, notBaked, rev };

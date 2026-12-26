@@ -9,6 +9,7 @@ import {
   IMPORT_VALUES_MAX,
   isError,
   RANGE_WORDS,
+  SERVER_READS_MAX,
   SheetLimits,
   Workbook,
   type ImportAnswer,
@@ -110,6 +111,7 @@ export async function answerRangeRead(
     return NOT_FOUND;
   }
   const wb = new Workbook({
+    readsInAll: SERVER_READS_MAX,
     sheets,
     locale: record.settings.locale,
     timeZone: record.settings.timeZone,

@@ -6,13 +6,14 @@
 // larger than itself, so there are never more than a handful of trees and an item is rebuilt a few times only.
 // Answers come back once each, in the order the items went in.
 
-import type { Rect } from './geometry-primitives';
+import { pointInRect, type Point, type Rect } from './geometry-primitives';
 import { stretchReaches, type Stretch } from './path-stretches';
 
 const LEAF_ITEMS = 8;
 
 type Item<T> = { value: T; rect: Rect; order: number };
-type Node<T> = { box: Rect; count: number } & (
+// `first` and `last`: the orders of the items in it.
+type Node<T> = { box: Rect; count: number; first: number; last: number } & (
   { items: readonly Item<T>[] } | { halves: readonly [Node<T>, Node<T>] }
 );
 
@@ -23,6 +24,8 @@ export type RectTree<T> = {
   meetsAny: (rect: Rect) => boolean;
   /** The items that overlap `rect`. */
   meeting: (rect: Rect) => T[];
+  /** The earliest item, from the `from`th on, whose rect holds the point (its edges included). */
+  firstHolding: (point: Point, from: number) => T | null;
   /** The items any of the stretches comes within its reach of. */
   along: (stretches: readonly Stretch[]) => T[];
 };
@@ -52,14 +55,20 @@ function boxAround(items: readonly Item<unknown>[]): Rect {
 function plant<T>(items: Item<T>[]): Node<T> {
   const box = boxAround(items);
   const count = items.length;
-  if (count <= LEAF_ITEMS) return { box, count, items };
+  const about = {
+    box,
+    count,
+    first: items.reduce((least, i) => Math.min(least, i.order), Infinity),
+    last: items.reduce((most, i) => Math.max(most, i.order), 0),
+  };
+  if (count <= LEAF_ITEMS) return { ...about, items };
   const middle =
     box.width >= box.height
       ? (i: Item<T>) => i.rect.x + i.rect.width / 2
       : (i: Item<T>) => i.rect.y + i.rect.height / 2;
   const sorted = [...items].sort((a, b) => middle(a) - middle(b));
   const half = count >> 1;
-  return { box, count, halves: [plant(sorted.slice(0, half)), plant(sorted.slice(half))] };
+  return { ...about, halves: [plant(sorted.slice(0, half)), plant(sorted.slice(half))] };
 }
 
 function* itemsOf<T>(node: Node<T>): Generator<Item<T>> {
@@ -78,6 +87,27 @@ function walk<T>(
     return walk(node.halves[0], test, visit) || walk(node.halves[1], test, visit);
   for (const item of node.items) if (test(item.rect) && visit(item)) return true;
   return false;
+}
+
+function earliestHolding<T>(
+  node: Node<T>,
+  point: Point,
+  from: number,
+  best: Item<T> | null,
+): Item<T> | null {
+  if (node.last < from || (best && node.first >= best.order) || !pointInRect(node.box, point))
+    return best;
+  if ('halves' in node) {
+    // The half that may hold the earlier one first, so the other is often passed over.
+    const [a, b] =
+      node.halves[0].first <= node.halves[1].first ? node.halves : [node.halves[1], node.halves[0]];
+    return earliestHolding(b, point, from, earliestHolding(a, point, from, best));
+  }
+  let found = best;
+  for (const item of node.items)
+    if (item.order >= from && (!found || item.order < found.order) && pointInRect(item.rect, point))
+      found = item;
+  return found;
 }
 
 export function createRectTree<T>(from: Iterable<readonly [T, Rect]> = []): RectTree<T> {
@@ -114,6 +144,11 @@ export function createRectTree<T>(from: Iterable<readonly [T, Rect]> = []): Rect
         ),
       ),
     meeting: (rect) => collect([(box) => overlap(box, rect)]),
+    firstHolding(point, from) {
+      let best: Item<T> | null = null;
+      for (const tree of trees) best = earliestHolding(tree, point, from, best);
+      return best && best.value;
+    },
     along: (stretches) => collect(stretches.map((s) => (box: Rect) => stretchReaches(s, box))),
   };
 }

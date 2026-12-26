@@ -34,7 +34,7 @@ import { readLiveTabState } from './live-tabs/live-tab-store';
 import { pdfBrowserThumbnailSvg } from './pdf-documents/pdf-browser-thumbnail';
 import { TEXT_DOCUMENT_LIVE_TAB } from './text-documents/text-document-live-tab';
 import { cardSourceOf, itemIdsShownOnTab, typesOf, type Item } from '@livedoc/items';
-import { renderModelsForTab, sheetFramesOf } from '@livedoc/sheets';
+import { renderModelsForTab, SERVER_READS_MAX, sheetFramesOf } from '@livedoc/sheets';
 // Static-import icon resolver (bundle size is fine in a Worker) so icon
 // elements render their real glyph in the snapshot / live image instead of
 // the renderer's box-with-label fallback.
@@ -367,6 +367,7 @@ async function renderTabBodyToSvg(
   };
   const sheets = frames.length
     ? renderModelsForTab(sheetJson, frames, {
+        readsInAll: SERVER_READS_MAX,
         cards: sheetCards && items ? cardSourceOf(cardItems(items), typesOf(catalogue)) : null,
         ...(tab.font ? { font: tab.font } : {}),
       })

@@ -9,10 +9,11 @@
 //   GET /api/documents/<id>/workbook/link?sheet=<sheetId>  a sheet read by another document (workbook-link-route.ts).
 import { refuseCopyOut } from './copy-out-gate';
 import { WorkbookRecord, type WorkbookFormat } from '@livedoc/sheets';
-import { workbookEngine } from '@livedoc/sheets';
+import { SERVER_READS_MAX, workbookEngine } from '@livedoc/sheets';
 import { writeSheetText, writeWorkbook } from '@livedoc/sheets/files';
 import { getDocumentMeta } from '../db';
 import { readWorkbook, readWorkbookRev } from '../db/workbook';
+import { keptPicture, type Drawn } from '../drawings/kept-pictures';
 import { tabEtag } from '@livedoc/api-schema';
 import { readKept } from '../db/workbook-kept';
 import { downloadFileName } from '@livedoc/office-packages';
@@ -69,29 +70,24 @@ async function file(ctx: DocumentRouteContext, documentId: string): Promise<Resp
   const asked = ctx.url.searchParams.get('format') ?? record.format;
   if (asked === 'csv' || asked === 'tsv') return sheetFile(ctx, documentId, record, asked);
   if (!WorkbookRecord.isFormat(asked)) return workbookRefused('file_type_unknown', 400);
-  const [meta, sheets, kept] = await Promise.all([
-    getDocumentMeta(ctx.env, documentId),
-    loadSpreadsheetSheets(ctx.env, documentId),
-    readKept(ctx.env, documentId),
-  ]);
-  const name = meta?.name ?? '';
-  // The file's kept content goes into files of its standard only (standard-mapping.md "Unknown content", D109).
-  // Its pictures' bytes from the gallery, for the images the document may serve (D626).
-  const pictures = await readWorkbookPictures(ctx.env, documentId, sheets);
+  const name = (await getDocumentMeta(ctx.env, documentId))?.name ?? '';
   // Its comment threads, for whoever may comment: a Viewer's file holds none (standard-mapping.md "Comments in the
   // file", D655).
   const comments = await gateParticipate(ctx, documentId, caller.ownerId, caller.teamId);
-  const threads = comments
-    ? fileThreadsBySheet(await readWorkbookThreads(ctx.env, documentId, null))
-    : undefined;
-  // The card functions' values from the cards' document, read with the downloader's own access (plan-links.md).
-  const engine = workbookEngine(sheets, record);
-  await fillSpreadsheetCards(engine, ctx, record);
-  const written = writeWorkbook(sheets, record, name, asked, kept, pictures, threads, engine);
-  const body = written.data;
-  console.info(
-    `[workbook] file written document=${documentId} rev=${rev ?? 'none'} format=${asked} sheets=${sheets.length} bytes=${body.byteLength} losses=${written.losses.length} threads=${threads ? [...threads.values()].flat().length : 'none'} ms=${Date.now() - started}`,
+  // Written once for each state of the workbook (document-snapshots.md "Drawn once"), by its rev and what else a file
+  // holds: the name in its metadata, and whether the reader's has the comments.
+  const made = await keptPicture(
+    {
+      documentId,
+      tabId: 'workbook',
+      of: `file/${asked}/${comments ? 'comments' : 'plain'}/${name}`,
+      version: String(rev),
+    },
+    () => writeFile(ctx, documentId, { record, name, asked, comments, rev, started }),
+    ctx.waitUntil,
   );
+  if (made?.type !== 'file') return workbookRefused('workbook_not_found', 404);
+  const { body } = made;
   return new Response(body, {
     status: 200,
     headers: {
@@ -102,6 +98,44 @@ async function file(ctx: DocumentRouteContext, documentId: string): Promise<Resp
       ...(rev === null ? {} : { ETag: tabEtag(rev) }),
     },
   });
+}
+
+type FileAsked = {
+  record: WorkbookRecord;
+  name: string;
+  asked: WorkbookFormat;
+  comments: boolean;
+  rev: number | null;
+  started: number;
+};
+
+// The file itself. One whose functions read cards holds what its reader may see of them, so it is that reader's alone.
+async function writeFile(
+  ctx: DocumentRouteContext,
+  documentId: string,
+  { record, name, asked, comments, rev, started }: FileAsked,
+): Promise<Drawn> {
+  const [sheets, kept] = await Promise.all([
+    loadSpreadsheetSheets(ctx.env, documentId),
+    readKept(ctx.env, documentId),
+  ]);
+  // The file's kept content goes into files of its standard only (standard-mapping.md "Unknown content", D109).
+  // Its pictures' bytes from the gallery, for the images the document may serve (D626).
+  const pictures = await readWorkbookPictures(ctx.env, documentId, sheets);
+  const threads = comments
+    ? fileThreadsBySheet(await readWorkbookThreads(ctx.env, documentId, null))
+    : undefined;
+  // The card functions' values from the cards' document, read with the downloader's own access (plan-links.md).
+  const engine = workbookEngine(sheets, record, SERVER_READS_MAX);
+  await fillSpreadsheetCards(engine, ctx, record);
+  const written = writeWorkbook(sheets, record, name, asked, kept, pictures, threads, engine);
+  console.info(
+    `[workbook] file written document=${documentId} rev=${rev ?? 'none'} format=${asked} sheets=${sheets.length} bytes=${written.data.byteLength} losses=${written.losses.length} threads=${threads ? [...threads.values()].flat().length : 'none'} overworked=${engine.overworked} ms=${Date.now() - started}`,
+  );
+  return {
+    picture: { type: 'file', body: written.data },
+    keep: rev !== null && !engine.usesCards(),
+  };
 }
 
 const TEXT_MEDIA_TYPES = {
@@ -122,7 +156,7 @@ async function sheetFile(
     getDocumentMeta(ctx.env, documentId),
     loadSpreadsheetSheets(ctx.env, documentId),
   ]);
-  const engine = workbookEngine(sheets, record);
+  const engine = workbookEngine(sheets, record, SERVER_READS_MAX);
   await fillSpreadsheetCards(engine, ctx, record);
   const written = writeSheetText(
     sheets,
@@ -132,6 +166,8 @@ async function sheetFile(
     engine,
   );
   if (!written) return workbookRefused('sheet_not_found', 404);
+  // CSV holds values alone, so one that was not worked out would be missing without a word.
+  if (engine.overworked) return workbookRefused('workbook_too_heavy', 413);
   const name = `${meta?.name ?? UNTITLED_SPREADSHEET} - ${written.title}`;
   const body = new TextEncoder().encode(written.text);
   console.info(
