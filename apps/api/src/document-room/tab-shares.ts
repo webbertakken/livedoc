@@ -7,15 +7,25 @@
 // queue (drainShares). A holder keeps the later write, by its time and then by the SHA-256 of its body, so every
 // holder settles on the same one. A copy taken in is sent on only to holders the sender did not list (no echo).
 //
+// The holders are documents of one owner: a holder that became somebody else's is parted from before anything is sent
+// and before anything is taken in (tab-share-owners.ts).
+//
 // Holders come and go by message too: `join` says a document now holds the tab, `leave` that one no longer does. A
 // holder that answers `gone` (it no longer holds the tab, or no longer exists) is dropped.
 
 import type { Tab } from '@livedoc/document';
-import type { SharedTabsSummary } from '@livedoc/api-schema';
 import { tabWriteStatements } from '../db/tabs';
 import { isSpreadsheet } from '../db/workbook';
 import type { DocumentEnv } from '../types';
 import { pooled, PUSH_CONCURRENCY } from './document-outbox';
+import {
+  ofOneOwner,
+  ownersOf,
+  partFromOtherOwners,
+  partFromSender,
+  type DocumentOwners,
+} from './tab-share-owners';
+import { addHolder, dropHolder, enqueue, holdersOf, type ShareKind } from './tab-share-rows';
 
 export type ShareMessage =
   // The tab as the sender holds it, and every holder the sender knows (itself first).
@@ -30,7 +40,8 @@ export type ShareMessage =
   | { kind: 'join'; tabId: string; member: string }
   | { kind: 'leave'; tabId: string };
 
-// `gone`: the receiver does not hold the tab, so the sender stops sending it.
+// `gone`: the receiver does not hold the tab, or shares none with this sender (another owner's), so the sender stops
+// sending it.
 export type ShareAnswer = 'ok' | 'gone';
 
 // What a document joining a tab's holders takes from the document it joins through.
@@ -72,53 +83,6 @@ async function storedTab(
     .first<StoredTab>();
 }
 
-async function holdersOf(env: DocumentEnv, tabId: string): Promise<string[]> {
-  const { results } = await env.DOCUMENT_DB.prepare(
-    'SELECT document_id FROM tab_shares WHERE tab_id = ? ORDER BY document_id',
-  )
-    .bind(tabId)
-    .all<{ document_id: string }>();
-  return results.map((r) => r.document_id);
-}
-
-function addHolder(env: DocumentEnv, tabId: string, holder: string): D1PreparedStatement {
-  return env.DOCUMENT_DB.prepare(
-    'INSERT OR IGNORE INTO tab_shares (tab_id, document_id) VALUES (?, ?)',
-  ).bind(tabId, holder);
-}
-
-// A holder dropped, with everything still owed to it about the tab.
-function dropHolder(env: DocumentEnv, tabId: string, holder: string): D1PreparedStatement[] {
-  return [
-    env.DOCUMENT_DB.prepare('DELETE FROM tab_shares WHERE tab_id = ? AND document_id = ?').bind(
-      tabId,
-      holder,
-    ),
-    env.DOCUMENT_DB.prepare('DELETE FROM share_outbox WHERE tab_id = ? AND to_document = ?').bind(
-      tabId,
-      holder,
-    ),
-  ];
-}
-
-// One share_outbox key, re-keyed when it was already there, so a drain in flight keeps the newer one.
-function enqueue(
-  env: DocumentEnv,
-  kind: 'body' | 'join' | 'leave',
-  tabId: string,
-  to: string,
-  member = '',
-): D1PreparedStatement[] {
-  return [
-    env.DOCUMENT_DB.prepare(
-      'DELETE FROM share_outbox WHERE kind = ? AND tab_id = ? AND to_document = ? AND member = ?',
-    ).bind(kind, tabId, to, member),
-    env.DOCUMENT_DB.prepare(
-      'INSERT INTO share_outbox (kind, tab_id, to_document, member) VALUES (?, ?, ?, ?)',
-    ).bind(kind, tabId, to, member),
-  ];
-}
-
 // ---------- Joining ------------------------------------------------------------------------------------------
 
 // The joining document's first step, asked of the document it joins through: the tab as held there and its
@@ -130,11 +94,13 @@ export async function sharedTabCopy(
 ): Promise<SharedTabCopy | null> {
   const tab = await storedTab(env, documentId, tabId);
   if (!tab) return null;
+  const holders = await holdersOf(env, tabId);
+  const owners = await ownersOf(env, [documentId, ...holders]);
   return {
     name: tab.name,
     data: tab.data,
     updatedAt: tab.updated_at,
-    members: [documentId, ...(await holdersOf(env, tabId))],
+    members: [documentId, ...holders.filter((h) => ofOneOwner(owners, documentId, h))],
     spreadsheet: await isSpreadsheet(env, documentId),
     pdf: tab.kind === 'pdf',
   };
@@ -258,15 +224,20 @@ export async function isLaterWrite(
   return incoming.name > held.name;
 }
 
-// What another holder (`from`) sent; one answer per message, in order.
+// What another holder (`from`) sent; one answer per message, in order. Throws when the owners cannot be read, so the
+// sender keeps what it sent and tries again.
 export async function receiveShares(
   env: DocumentEnv,
   documentId: string,
   from: string,
   messages: readonly ShareMessage[],
 ): Promise<ShareAnswer[]> {
+  const joining = messages.flatMap((m) => (m.kind === 'join' ? [m.member] : []));
+  const owners = await ownersOf(env, [documentId, from, ...joining]);
   const answers: ShareAnswer[] = [];
-  for (const message of messages) answers.push(await receiveOne(env, documentId, from, message));
+  for (const message of messages) {
+    answers.push(await receiveOne(env, documentId, from, message, owners));
+  }
   return answers;
 }
 
@@ -275,19 +246,28 @@ async function receiveOne(
   documentId: string,
   from: string,
   message: ShareMessage,
+  owners: DocumentOwners,
 ): Promise<ShareAnswer> {
   const { tabId } = message;
+  if (!ofOneOwner(owners, documentId, from) && owners.has(from)) {
+    await partFromSender(env, documentId, owners, from, tabId);
+    return message.kind === 'leave' ? 'ok' : 'gone';
+  }
   if (message.kind === 'leave') {
     await env.DOCUMENT_DB.batch(dropHolder(env, tabId, from));
     return 'ok';
   }
+  // No row for the sender or for this document: one of them is on its way out, and nobody owns both.
+  if (!ofOneOwner(owners, documentId, from)) return 'gone';
   const held = await storedTab(env, documentId, tabId);
   if (!held) return 'gone';
   // A sender this document has not listed yet (its join is still on its way) becomes a holder.
   const learn = addHolder(env, tabId, from);
   if (message.kind === 'join') {
     const statements = [learn];
-    if (message.member !== documentId) statements.push(addHolder(env, tabId, message.member));
+    if (message.member !== documentId && ofOneOwner(owners, documentId, message.member)) {
+      statements.push(addHolder(env, tabId, message.member));
+    }
     await env.DOCUMENT_DB.batch(statements);
     return 'ok';
   }
@@ -327,7 +307,7 @@ async function receiveOne(
 
 type ShareRow = {
   id: number;
-  kind: 'body' | 'join' | 'leave';
+  kind: ShareKind;
   tab_id: string;
   to_document: string;
   member: string;
@@ -340,11 +320,13 @@ export type ShareSend = (to: string, messages: ShareMessage[]) => Promise<ShareA
 // Send what share_outbox holds: at most SHARE_DRAIN_MAX messages, PUSH_CONCURRENCY at once, each a call to the
 // room it is for. A message sent is deleted by the id read, so one written again meanwhile stays; one that failed
 // stays for the next drain; a holder that answered `gone` is dropped, with whatever else it was owed about the tab.
+// A holder that became somebody else's is parted from first, so nothing owed to it is read.
 export async function drainShares(
   env: DocumentEnv,
   documentId: string,
   send: ShareSend,
 ): Promise<ShareDrain> {
+  await partFromOtherOwners(env, documentId);
   const rows = (
     await env.DOCUMENT_DB.prepare(
       'SELECT id, kind, tab_id, to_document, member FROM share_outbox ORDER BY id LIMIT ?',
@@ -384,6 +366,8 @@ export async function drainShares(
     }),
     PUSH_CONCURRENCY,
   );
+  // A holder that changed hands while this drain ran answers `gone` too: parted from, so the owner is told.
+  if (outcomes.some((o) => o.outcome === 'gone')) await partFromOtherOwners(env, documentId);
   let gone = 0;
   const done: number[] = [];
   for (const { row, outcome } of outcomes) {
@@ -425,22 +409,4 @@ async function bodyOf(
     updatedAt: tab.updated_at,
     members: [documentId, ...(await holdersOf(env, tabId))],
   };
-}
-
-// ---------- The notice ---------------------------------------------------------------------------------------
-
-// How many of the document's tabs other documents also hold, and how many documents: what deleting it or taking it
-// offline leaves in those ("Shared-tab notice").
-export async function sharedTabsSummary(
-  env: DocumentEnv,
-  documentId: string,
-): Promise<SharedTabsSummary> {
-  const row = await env.DOCUMENT_DB.prepare(
-    `SELECT COUNT(DISTINCT s.tab_id) AS tabs, COUNT(DISTINCT s.document_id) AS documents
-       FROM tab_shares s JOIN document_tabs dt ON dt.tab_id = s.tab_id
-      WHERE dt.document_id = ? AND s.document_id <> dt.document_id`,
-  )
-    .bind(documentId)
-    .first<SharedTabsSummary>();
-  return { tabs: row?.tabs ?? 0, documents: row?.documents ?? 0 };
 }

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { HoverCard } from '@livedoc/ui';
 import { NameEditor } from '@/components/primitives/NameEditor';
 import { SharedBadge } from '@/components/chrome/SharedBadge';
+import type { ReachOf } from '@/hooks/editor/useSharedTabsReach';
 import { NotebookSyncMark } from './NotebookSyncMark';
 
 export type DocumentNameProps = {
@@ -15,6 +16,8 @@ export type DocumentNameProps = {
   teamDocument?: boolean;
   // Saved only in this browser (docs/specs/006-document/offline-mode.md): "This Browser".
   offline?: boolean;
+  // The document whose tabs the icon's legend asks about; null for who may not manage sharing.
+  reachOf?: ReachOf | null;
   onOpenShare: () => void;
   onRename: (name: string) => void;
   // The session may not rename the document (a Viewer, a Participant): the name is text.
@@ -37,6 +40,7 @@ export function DocumentName({
   shareable,
   teamDocument = false,
   offline = false,
+  reachOf = null,
   onOpenShare,
   onRename,
   readOnly = false,
@@ -59,6 +63,7 @@ export function DocumentName({
         shareable={shareable}
         team={teamDocument}
         offline={offline}
+        reachOf={reachOf}
         onManage={showShare ? onOpenShare : undefined}
       />
       {/* Its own box: a rename ended from the keyboard hands focus to the first control here, the name
