@@ -5,11 +5,14 @@
 import type { PageMatrix } from '../engine-contract';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
 import type { Box } from '../mark';
+import { PageView } from '../page-view';
+import { boundsUnder } from '../redaction-boxes';
 import { PictureSamples, type ShownPart } from '../picture-samples';
-import { boxOf, overlaps, shows } from './hidden-page-objects';
+import { boxOf, overlaps, shows } from './page-judge';
 import { clipBoxOf } from './object-crop';
 import { compose, IDENTITY, matrixOf } from './object-matrix';
 import { shownBox } from './page-boxes-read';
+import { cutTo } from './page-leaves';
 import { rawBytes } from './read-pictures';
 import type { ReaderFile } from './reader-file';
 import { pictureKey } from './reduce-pictures';
@@ -40,32 +43,11 @@ type Placed = PicturePlace & {
   readonly shown: ShownPart;
 };
 
-const cutTo = (a: Box, b: Box): Box => [
-  Math.max(a[0], b[0]),
-  Math.max(a[1], b[1]),
-  Math.min(a[2], b[2]),
-  Math.min(a[3], b[3]),
-];
-
-/** The box around `box` drawn through `matrix`. */
-function around([left, bottom, right, top]: Box, [a, b, c, d, e, f]: PageMatrix): Box {
-  const xs = [left, right].flatMap((x) => [bottom, top].map((y) => a * x + c * y + e));
-  const ys = [left, right].flatMap((x) => [bottom, top].map((y) => b * x + d * y + f));
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-}
-
-/** `matrix` undone; null where it is flat, and draws nothing. */
-function undone([a, b, c, d, e, f]: PageMatrix): PageMatrix | null {
-  const det = a * d - b * c;
-  if (!Number.isFinite(1 / det)) return null;
-  return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
-}
-
 /** What `visible`, a box of the page, leaves of a picture drawn by `placed`, in the picture's own unit square. */
 function partOf(placed: PageMatrix, visible: Box): ShownPart {
-  const back = undone(placed);
+  const back = PageView.undone(placed);
   if (!back || visible[2] <= visible[0] || visible[3] <= visible[1]) return null;
-  const part = cutTo(around(visible, back), [0, 0, 1, 1]);
+  const part = cutTo(boundsUnder(visible, back), [0, 0, 1, 1]);
   return part[2] > part[0] && part[3] > part[1] ? part : null;
 }
 
@@ -92,7 +74,7 @@ function placesOn(file: ReaderFile, page: number, index: number): Placed[] {
     const placed = compose(own, outer);
     // An object's clip is held where the object is drawn: on the page, or in the form around it.
     const clip = clipBoxOf(file, object);
-    const left = clip ? cutTo(visible, around(clip, outer)) : visible;
+    const left = clip ? cutTo(visible, boundsUnder(clip, outer)) : visible;
     if (type === OBJECT_FORM) {
       const count = p.FPDFFormObj_CountObjects(object);
       for (let child = 0; child < count; child += 1)
@@ -128,10 +110,12 @@ function objectAt(file: ReaderFile, page: number, [first, ...rest]: readonly num
 }
 
 /** The pictures the file's pages show only in part. */
-export function partlyShown(file: ReaderFile): PartlyShownRead {
+export function partlyShown(file: ReaderFile, onPage: () => void = () => {}): PartlyShownRead {
   const places: Placed[] = [];
-  for (let index = 0; index < file.count; index += 1)
+  for (let index = 0; index < file.count; index += 1) {
     places.push(...(file.withPage(index, (page) => placesOn(file, page, index)) ?? []));
+    onPage();
+  }
   // A picture's bytes are read only where one of its size shows in part: most files draw every picture whole.
   const sizeOf = ({ width, height }: Placed) => `${width}x${height}`;
   const sizes = new Set(places.filter(isPart).map(sizeOf));
@@ -142,6 +126,7 @@ export function partlyShown(file: ReaderFile): PartlyShownRead {
     const raw = file.withPage(place.page, (page) =>
       rawBytes(file, objectAt(file, page, place.path)),
     );
+    onPage();
     if (!raw) {
       if (isPart(place)) unread += 1;
       continue;

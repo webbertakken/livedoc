@@ -17,7 +17,10 @@ export type HiddenKind =
   | 'earlierSaves'
   | 'overlapping'
   | 'privateData'
-  | 'links';
+  | 'links'
+  | 'otherData'
+  | 'accessibility'
+  | 'unread';
 
 /** The rows, in the table's order; recognised text of a scan is listed apart, after hidden text. */
 export const HIDDEN_KINDS: readonly HiddenKind[] = [
@@ -34,6 +37,9 @@ export const HIDDEN_KINDS: readonly HiddenKind[] = [
   'overlapping',
   'privateData',
   'links',
+  'otherData',
+  'accessibility',
+  'unread',
 ];
 
 /** What one kind found: how many, and the pages (by place in the file) it is on, where it is on pages. */
@@ -60,12 +66,16 @@ export type HiddenRemoved = {
   readonly flattened: readonly string[];
 };
 
-/** Why nothing was removed, where it is the person's to know: a picture that could not be cut to what shows. */
+/** Why nothing was removed, where it is the person's to know: a picture that could not be cut to what shows, */
 export const PICTURE_UNCUT = 'picture-uncut';
-export type HiddenRemovalRefusal = typeof PICTURE_UNCUT;
+/** and a file that, read again after, still held something of a row ticked. */
+export const HIDDEN_LEFT = 'hidden-left';
+export type HiddenRemovalRefusal = typeof PICTURE_UNCUT | typeof HIDDEN_LEFT;
 
-/** Listed only: overlapping objects are for a person to look at. */
-const LISTED_ONLY: ReadonlySet<HiddenKind> = new Set(['overlapping']);
+/** What removing cannot take away, which is listed and never said to be gone. */
+const LISTED_ONLY: ReadonlySet<HiddenKind> = new Set(['overlapping', 'accessibility', 'unread']);
+/** Rows there only where they found something: a warning, not a kind of data to look for. */
+const WARNINGS: ReadonlySet<HiddenKind> = new Set(['accessibility', 'unread']);
 /** Always removed: the rewrite is whole. */
 const ALWAYS: ReadonlySet<HiddenKind> = new Set(['earlierSaves']);
 /** Found, yet not ticked at first. */
@@ -74,7 +84,7 @@ const OFF_AT_FIRST: ReadonlySet<HiddenKind> = new Set(['links', 'recognisedText'
 export const HiddenInformation = {
   /** The file a removal answers with; null where it answered none, by name or not. */
   file: (answer: HiddenRemoved | HiddenRemovalRefusal | null): HiddenRemoved | null =>
-    answer === PICTURE_UNCUT ? null : answer,
+    typeof answer === 'string' ? null : answer,
 
   /** Nothing found of any kind. */
   none: (): HiddenFound =>
@@ -86,16 +96,24 @@ export const HiddenInformation = {
   tickable: (found: HiddenFound, kind: HiddenKind): boolean =>
     found[kind].count > 0 && !LISTED_ONLY.has(kind) && !ALWAYS.has(kind),
 
-  /** The rows ticked as the dialog opens: every one that found something, but those that start off. */
+  /** The rows ticked as the dialog opens: every one that found something, but those that start off; those always gone. */
   ticked: (found: HiddenFound): ReadonlySet<HiddenKind> =>
     new Set(
       HIDDEN_KINDS.filter(
-        (kind) => found[kind].count > 0 && !LISTED_ONLY.has(kind) && !OFF_AT_FIRST.has(kind),
+        (kind) =>
+          ALWAYS.has(kind) ||
+          (found[kind].count > 0 && !LISTED_ONLY.has(kind) && !OFF_AT_FIRST.has(kind)),
       ),
     ),
 
   /** Whether a row is always removed, its tick on and dimmed. */
   always: (kind: HiddenKind): boolean => ALWAYS.has(kind),
+
+  /** The rows to show: warnings first, and only where there are any, then every other in the table's order. */
+  rows: (found: HiddenFound): readonly HiddenKind[] => [
+    ...HIDDEN_KINDS.filter((kind) => WARNINGS.has(kind) && found[kind].count > 0),
+    ...HIDDEN_KINDS.filter((kind) => !WARNINGS.has(kind)),
+  ],
 
   /** Whether a row is listed only, with no tick. */
   listedOnly: (kind: HiddenKind): boolean => LISTED_ONLY.has(kind),

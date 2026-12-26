@@ -13,6 +13,7 @@ import {
   findHiddenInformation,
   HIDDEN_CHANGED,
   HIDDEN_PICTURE_UNCUT,
+  HIDDEN_STILL_LEFT,
   removeHiddenInformation,
   type HiddenOutcome,
   type PdfHiddenDeps,
@@ -24,6 +25,7 @@ import { usePdfSignedFirst } from './usePdfSignedFirst';
 const PROBLEMS: Readonly<Record<Exclude<HiddenOutcome, 'removed'>, string>> = {
   changed: HIDDEN_CHANGED,
   'picture-uncut': HIDDEN_PICTURE_UNCUT,
+  'hidden-left': HIDDEN_STILL_LEFT,
   failed: BAKE_FAILED_COPY,
 };
 

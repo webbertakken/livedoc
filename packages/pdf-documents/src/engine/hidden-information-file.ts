@@ -1,14 +1,15 @@
 // Remove hidden information in the file (docs/specs/035-pdf-documents/redaction-and-protection.md "What each row reads
 // and removes"): the rows the writer reads, counted with their pages, and taken away from a copy that is then written
-// whole, so what an earlier save left and what nothing reaches go with it. The rows drawn on pages (layers, hidden
-// text, cropped-off content, overlapping objects) are the page objects' (hidden-page-objects.ts); remove-hidden.ts
-// runs both.
+// whole. Most of them the walk over the file finds (file-walk.ts); marks, links, fields' values and actions, which a
+// reader sees or uses, are read here. The rows drawn on pages are the page objects' (hidden-page-objects.ts);
+// remove-hidden.ts runs all.
 import {
   PdfArray,
   PdfBool,
   PdfDict,
   PdfName,
   PdfRef,
+  PdfStream,
   PdfString,
   type PDF,
   type PdfObject,
@@ -16,15 +17,11 @@ import {
 import { FileSecurity } from '../file-security';
 import type { HiddenFinding, HiddenKind } from '../hidden-information';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
+import { takeFindings, walkFile, type FileWalk, type WalkFinding } from './file-walk';
+import { withoutJpegAsides } from './jpeg-asides';
+import { leftBehind } from './left-behind';
 import { readSecurity } from './properties-tabs-file';
-import {
-  dropEmbeddedFiles,
-  dropPrivateData,
-  dropScripts,
-  dropThumbnails,
-  fieldsOf,
-  treePairs,
-} from './reduce-discards';
+import { dropScripts, fieldsOf, treePairs } from './reduce-discards';
 
 /** The rows this module reads. */
 export type FileHiddenKind = Extract<
@@ -37,10 +34,9 @@ export type FileHiddenKind = Extract<
   | 'earlierSaves'
   | 'privateData'
   | 'links'
+  | 'otherData'
 >;
 
-/** LiveDoc's own page-piece entry, which is no other program's private data. */
-const OWN_PIECE = 'LiveDoc';
 /** Annotations no row of marks counts: fields, links, and the pop-ups of the marks that are counted. */
 const NOT_MARKS: ReadonlySet<string> = new Set(['Widget', 'Link', 'Popup']);
 
@@ -78,27 +74,55 @@ function holdsValue(pdf: PDF, value: PdfObject | undefined): boolean {
   return false;
 }
 
-/** How many updates were appended after the first save: an end-of-file marker each, two for a linearized file. */
-function updatesAppended(pdf: PDF, bytes: Uint8Array): number {
-  const marker = [37, 37, 69, 79, 70]; // %%EOF
-  let found = 0;
-  for (let at = 0; at + marker.length <= bytes.length; at += 1)
-    if (marker.every((byte, step) => bytes[at + step] === byte)) found += 1;
-  return Math.max(0, found - (pdf.isLinearized ? 2 : 1));
+/** How many things a finding of the walk holds: a list's items, a tree's pairs, or one. */
+function sizeOf(pdf: PDF, { value, at }: WalkFinding): number {
+  const held = resolved(pdf, value);
+  if (held instanceof PdfArray) return Math.max(1, held.length);
+  return at === 'EmbeddedFiles' && held instanceof PdfDict ? treePairs(pdf, held).length : 1;
 }
 
-/** Other programs' private entries: page-piece dictionaries of the catalogue and the pages. */
-function privateEntries(pdf: PDF): number {
-  let entries = 0;
-  for (const owner of [pdf.getCatalog(), ...pdf.getPages().map((page) => page.dict)]) {
-    const pieces = dictOf(pdf, owner.get('PieceInfo'));
-    if (pieces) for (const [key] of pieces) if (key.value !== OWN_PIECE) entries += 1;
+/** What the walk found of a row, and on which pages. */
+function walked(pdf: PDF, { findings }: FileWalk, row: HiddenKind): HiddenFinding {
+  const own = findings.filter((finding) => finding.row === row);
+  return {
+    count: own.reduce((sum, finding) => sum + sizeOf(pdf, finding), 0),
+    pages: pagesOf(own.map(({ page }) => page)),
+  };
+}
+
+/** The pages named, each once, in order. */
+export const pagesOf = (pages: Iterable<number | null>): number[] =>
+  [...new Set(pages)].filter((page) => page !== null).toSorted((a, b) => a - b);
+
+/** Two findings of one row as one. */
+export const joined = (one: HiddenFinding, other: HiddenFinding): HiddenFinding => ({
+  count: one.count + other.count,
+  pages: pagesOf([...one.pages, ...other.pages]),
+});
+
+/** A JPEG as the file holds it, by itself or packed no other way; null for any other picture. */
+const jpegOf = (picture: PdfObject): PdfStream | null => {
+  if (!(picture instanceof PdfStream) || picture.getName('Subtype')?.value !== 'Image') return null;
+  const filter = picture.get('Filter');
+  const only = filter instanceof PdfArray && filter.length === 1 ? filter.at(0) : filter;
+  return only instanceof PdfName && only.value === 'DCTDecode' ? picture : null;
+};
+
+/** The photographs that say something beside their picture, each with its bytes without that. */
+function* photographsSaying({ seen }: FileWalk): Generator<[PdfStream, Uint8Array]> {
+  for (const each of seen) {
+    const jpeg = jpegOf(each);
+    const bare = jpeg && withoutJpegAsides(jpeg.data);
+    if (jpeg && bare !== jpeg.data) yield [jpeg, bare!];
   }
-  return entries;
 }
 
-/** What the rows this module reads found in `pdf`, written as `bytes`. */
-export function findFileHidden(pdf: PDF, bytes: Uint8Array): Record<FileHiddenKind, HiddenFinding> {
+/** What the rows this module reads found in `pdf`, written as `bytes`, by the walk over it. */
+export function findFileHidden(
+  pdf: PDF,
+  bytes: Uint8Array,
+  walk: FileWalk = walkFile(pdf),
+): Record<FileHiddenKind, HiddenFinding> {
   const catalog = pdf.getCatalog();
   const pages = pdf.getPages().map((page) => annotationsOf(pdf, page.dict));
   const info = dictOf(pdf, pdf.context.info.trailer.get('Info'));
@@ -110,30 +134,26 @@ export function findFileHidden(pdf: PDF, bytes: Uint8Array): Record<FileHiddenKi
     : 0;
   const form = dictOf(pdf, catalog.get('AcroForm'));
   const values = fieldsOf(pdf).filter((field) => holdsValue(pdf, field.get('V'))).length;
-  const names = dictOf(pdf, catalog.get('Names'));
-  const embedded = dictOf(pdf, names?.get('EmbeddedFiles'));
   const security = readSecurity(pdf, false);
   const actions = [...security.wanted].reduce(
     (sum, [kind, count]) => (kind === 'script' ? sum : sum + count),
     0,
   );
   return {
-    metadata: counted(infoEntries + (catalog.has('Metadata') ? 1 : 0)),
+    metadata: joined(
+      counted(infoEntries + [...photographsSaying(walk)].length),
+      walked(pdf, walk, 'metadata'),
+    ),
     marks: onPages(pages.map((list) => list.filter((a) => !NOT_MARKS.has(subtypeOf(a))).length)),
     fieldValues: counted(values + (form?.has('XFA') ? 1 : 0)),
-    embeddedFiles: {
-      count:
-        (embedded ? treePairs(pdf, embedded).length : 0) +
-        pages.flat().filter((a) => subtypeOf(a) === 'FileAttachment').length,
-      pages: onPages(
-        pages.map((list) => list.filter((a) => subtypeOf(a) === 'FileAttachment').length),
-      ).pages,
-    },
-    scripts: counted(security.scripts + actions),
-    earlierSaves: counted(updatesAppended(pdf, bytes)),
-    privateData: counted(
-      pdf.getPages().filter((page) => page.dict.has('Thumb')).length + privateEntries(pdf),
+    embeddedFiles: joined(
+      walked(pdf, walk, 'embeddedFiles'),
+      onPages(pages.map((list) => list.filter((a) => subtypeOf(a) === 'FileAttachment').length)),
     ),
+    scripts: counted(security.scripts + actions),
+    earlierSaves: counted(leftBehind(pdf, bytes) + walk.loose.length),
+    privateData: walked(pdf, walk, 'privateData'),
+    otherData: walked(pdf, walk, 'otherData'),
     links: onPages(pages.map((list) => list.filter((a) => subtypeOf(a) === 'Link').length)),
   };
 }
@@ -160,13 +180,12 @@ function dropAnnotations(pdf: PDF, drop: (annotation: PdfDict) => boolean): void
   }
 }
 
-/** The information dictionary emptied but its title where kept, and the XMP taken away. */
+/** The information dictionary emptied but its title where kept. */
 function dropMetadata(pdf: PDF, keepTitle: boolean): void {
   const info = dictOf(pdf, pdf.context.info.trailer.get('Info'));
   if (info)
     for (const [key] of [...info])
       if (!(keepTitle && key.value === 'Title')) info.delete(key.value);
-  pdf.getCatalog().delete('Metadata');
 }
 
 /** Every value and default value emptied, each field's appearance drawn again empty, and the XFA taken away. */
@@ -223,7 +242,7 @@ function dropActions(pdf: PDF): void {
   }
 }
 
-/** Takes the rows `kinds` names away from `pdf`; marks are taken away here only where they are removed, not drawn. */
+/** Takes the rows `kinds` name away from `pdf`; marks are taken away here only where they are removed, not drawn. */
 export function removeFileHidden(
   pdf: PDF,
   kinds: ReadonlySet<HiddenKind>,
@@ -233,14 +252,23 @@ export function removeFileHidden(
   if (kinds.has('marks') && marks === 'remove')
     dropAnnotations(pdf, (annotation) => !NOT_MARKS.has(subtypeOf(annotation)));
   if (kinds.has('links')) dropAnnotations(pdf, (annotation) => subtypeOf(annotation) === 'Link');
-  if (kinds.has('embeddedFiles')) {
-    dropEmbeddedFiles(pdf);
+  if (kinds.has('embeddedFiles'))
     dropAnnotations(pdf, (annotation) => subtypeOf(annotation) === 'FileAttachment');
-  }
   if (kinds.has('fieldValues')) emptyFieldValues(pdf);
   if (kinds.has('scripts')) dropActions(pdf);
-  if (kinds.has('privateData')) {
-    dropThumbnails(pdf);
-    dropPrivateData(pdf);
-  }
+  const walk = walkFile(pdf);
+  takeFindings(walk.findings.filter(({ row }) => kinds.has(row)));
+  if (kinds.has('metadata'))
+    for (const [jpeg, bare] of photographsSaying(walk)) {
+      const packed = ['Filter', 'DecodeParms'].map((key) => [key, jpeg.get(key)] as const);
+      jpeg.setData(bare);
+      for (const [key, value] of packed) if (value) jpeg.set(key, value);
+    }
+  // A program's pieces, all taken, leave a list of nothing.
+  for (const owner of walkFile(pdf).seen)
+    if (owner instanceof PdfDict && dictOf(pdf, owner.get('PieceInfo'))?.size === 0)
+      owner.delete('PieceInfo');
 }
+
+/** Takes away every way back to what `pdf` leads to by no other: nothing of it is written then. */
+export const dropLoose = (pdf: PDF): void => takeFindings(walkFile(pdf).loose);

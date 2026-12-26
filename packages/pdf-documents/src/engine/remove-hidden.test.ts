@@ -14,7 +14,6 @@ import {
 } from '../testing/fixtures';
 import { LAYER_OFF_KEY } from './hidden-layers-file';
 import { startReader, type Pdfium } from './reader';
-import { ReaderFile } from './reader-file';
 import { findHidden, removeHidden } from './remove-hidden';
 
 let pdfium: Pdfium;
@@ -61,11 +60,12 @@ describe('findHidden', () => {
     const found = await findHidden(pdfium, hiddenPagesPdf(), null);
     // Notes, which is off, and the membership "not Plan".
     expect(found?.hiddenLayers).toEqual({ count: 2, pages: [0] });
-    // Invisible, white over nothing, off the shown page, wholly under a later picture.
-    expect(found?.hiddenText).toEqual({ count: 4, pages: [0] });
+    // Invisible, white over nothing, off the shown page, wholly under a later picture, and the last letters of a word
+    // under a square.
+    expect(found?.hiddenText).toEqual({ count: 5, pages: [0] });
     expect(found?.recognisedText).toEqual({ count: 1, pages: [1] });
     expect(found?.croppedContent).toEqual({ count: 3, pages: [0] });
-    expect(found?.overlapping).toEqual({ count: 1, pages: [0] });
+    expect(found?.overlapping).toEqual({ count: 0, pages: [] });
   });
 
   it('finds none of them in a file whose pages hide nothing', async () => {
@@ -81,12 +81,13 @@ describe('findHidden', () => {
 });
 
 describe('removeHidden', () => {
-  it('removes hidden text, and keeps the shown and overlapped text and the recognised text', async () => {
+  it('removes hidden text, and keeps the shown text, that of a word in part, and the recognised text', async () => {
     const { texts, written } = await removedFrom(['hiddenText']);
     for (const word of [WORDS.invisible, WORDS.white, WORDS.offPage, WORDS.covered])
       expect(texts[0]).not.toContain(word);
     expect(texts[0]).toContain(WORDS.shown);
-    expect(texts[0]).toContain(WORDS.overlapped);
+    expect(texts[0]).toContain(WORDS.overlapped.slice(0, 4));
+    expect(texts[0]).not.toContain(WORDS.overlapped);
     expect(texts[1]).toContain(WORDS.recognised);
     expect(written.kinds).toEqual(['hiddenText', 'earlierSaves']);
   });
@@ -161,14 +162,6 @@ describe('removeHidden', () => {
 
   it('answers none where a step cannot be written', async () => {
     const ticked = removal(['hiddenLayers', 'hiddenText']);
-    const generate = vi.spyOn(pdfium, 'FPDFPage_GenerateContent').mockReturnValue(false);
-    expect(await removeHidden(pdfium, hiddenPagesPdf(), ticked, null)).toBeNull();
-    generate.mockRestore();
-    vi.spyOn(ReaderFile.prototype, 'writtenWhole').mockImplementation(() => {
-      throw new Error('unwritten');
-    });
-    expect(await removeHidden(pdfium, hiddenPagesPdf(), ticked, null)).toBeNull();
-    vi.restoreAllMocks();
     vi.spyOn(PDF.prototype, 'save').mockRejectedValue(new Error('unsaved'));
     expect(await removeHidden(pdfium, hiddenPagesPdf(), ticked, null)).toBeNull();
     expect(await findHidden(pdfium, hiddenPagesPdf(), null)).toBeNull();
