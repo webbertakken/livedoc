@@ -15,7 +15,7 @@ import type { SheetJson, WorkbookRecord } from '@livedoc/sheets';
 import type { KeptContent, StoredAt } from '@livedoc/sheets/files';
 import type { LiveDoc, DocumentSummary, RecordedIntent, TabSummary } from '@livedoc/api-schema';
 import { utcDay } from '@livedoc/api-schema';
-import { drawnCount, migrateStoredTab, stampTabKind, tabKindOf } from '@livedoc/document';
+import { migrateStoredTab, stampTabKind } from '@livedoc/document';
 import type { Tab } from '@livedoc/document';
 import type { Item, ItemTypeCatalogue } from '@livedoc/items';
 import { debugLog } from '../debug-log';
@@ -28,6 +28,7 @@ import {
   type OfflineDocumentMeta,
   type OfflineRecordChange,
 } from './offline-backend';
+import { tabHoldsSomething } from './offline-contents';
 import {
   forgetOfflineId,
   isOfflineIdSync,
@@ -171,11 +172,7 @@ export async function recordToDocument(rec: OfflineDocumentRecord): Promise<Live
 // reading its state.
 function firstTabEmpty(rec: OfflineDocumentRecord): boolean {
   const first = rec.tabs[0];
-  // A PDF tab holds a file (docs/specs/035-pdf-documents/live-editing-and-storage.md "A PDF document in This Browser").
-  if (first && tabKindOf(first) === 'pdf') return false;
-  if (first && tabKindOf(first) === 'text-document')
-    return !rec.textDocuments?.some((t) => t.tabId === first.id);
-  return drawnCount(first ?? {}) === 0;
+  return !first || !tabHoldsSomething(rec, first);
 }
 
 // Project a record into a list row (drops tab bodies).

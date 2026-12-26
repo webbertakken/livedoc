@@ -451,7 +451,7 @@ as a different person than the one the session settles, even briefly
 - **The order that remains:** the session (and token), then the open read: a document by its address and a share link
   alike. A first visit mints its guest id between the two. A password-protected link answers its gate first, and
   opens once the password is right.
-- **A guest id this page minted has no row to read.** The api mints a guest id fresh (`POST /api/guest-id`), so its
+- **A guest id this page minted has no row to read.** The api says whether it made the guest id fresh (`POST /api/guest-id`, `returning` false); if so, its
   participant row cannot exist yet: the row is written, never asked for first, by the editor, by `/new` and by the
   early reads alike. A first visit pays the mint, not a read between it and the write.
 - **The open never waits for a write.** The participant row a first visit (or a signed-in name that changed) saves is

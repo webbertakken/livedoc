@@ -147,12 +147,58 @@ have cloud documents and offline documents side by side.
     refused): an edit it makes after another tab upgraded fails to save, stays on
     screen with the save-failure banner, and leaving asks first.
 - **Durability honesty (important).** An offline document has **no backup**:
-  clearing site data, some private-browsing sessions, and browser
-  storage-pressure eviction can delete it. We request
-  `navigator.storage.persist()` to reduce eviction risk, and we surface the
-  trade-off plainly — on the document (see the badge, and its legend), in the Share dialog before a Sync, and in
+  clearing site data, some private-browsing sessions, browser
+  storage-pressure eviction and, in WebKit, seven days without a visit
+  ([What WebKit deletes](#what-webkit-deletes)) can delete it. We request
+  `navigator.storage.persist()` to reduce eviction risk, once a page (`askToKeepStorage`), as the first
+  document that holds something is stored: something drawn, written, filed or filled in, never an empty page.
+  The store itself asks, so every way of writing a document does, and the write never waits for the answer:
+  Firefox puts the question to the person, who is asked again after 30 days at the earliest `(default)`.
+  We surface the trade-off plainly — on the document (see the badge, and its legend), in the Share dialog before a Sync, and in
   the help article. "Offline" means _yours only_, with the responsibility that
   implies.
+
+### What WebKit deletes
+
+WebKit deletes what a page's scripts stored, IndexedDB and `localStorage` alike, once the browser was used on seven
+days without a click, a tap or a key press on the site: its
+["7-Day Cap on All Script-Writeable Storage"](https://webkit.org/tracking-prevention/#7-day-cap-on-all-script-writeable-storage).
+A document in This Browser is gone with it, and nothing here can prevent that.
+
+- **Where.** Safari, and every other browser on an iPhone or iPad: they are all WebKit, and its tracking prevention is
+  [on by default in every app that shows web pages](https://webkit.org/blog/10882/app-bound-domains/), counting the
+  days that app was used. A person may switch it off; a page cannot tell.
+- **Days of use, not of the calendar.** A browser nobody opened deletes nothing. The words here say "seven days without
+  a visit", the soonest it can be.
+- **A web app is left alone.** WebKit
+  [skips the site of a Home Screen web app](https://webkit.org/tracking-prevention/#home-screen-web-application-domain-exempt-from-itp)
+  and one in the Mac's Dock. It keeps storage of its own, apart from Safari's, so it starts without the documents made
+  in Safari: adding one saves nothing that is already there. Only the help says so.
+- **`persist()` prevents nothing here.** WebKit grants it to a site it already leaves alone and to no other
+  (`NetworkStorageManager::persistOrigin` in its source asks for the very list its deletion skips), so a grant is not a
+  protection but a sign that the site needs none.
+- **What the server set stays.** A cookie from an answer of the site's own host is not script-writeable storage, which
+  is how a guest stays the owner of what is on the server
+  ([The guest cookie](../014-identity/auth-and-guest-access.md#the-guest-cookie)).
+
+So a document in This Browser says it, in WebKit alone, and beside it what keeps the document:
+
+- **The sentence.** "Safari also deletes it after seven days without a visit. Sync Document keeps it on LiveDoc." follows
+  the [pill's sentence](#this-browser-pill) wherever that is said: the pill, the badge and its legend, the Explorer's
+  marks and rows, and the save status. A browser that is not Safari reads "This browser also deletes it …". No other
+  colour, no banner and no announcement: it is a fact about the place, said where the place is named.
+- **Sync Document beside it.** The legend's button reads **Sync Document** instead of Change Who Can See This, and the
+  save status's details have the same as a link. Both open Share on
+  [its gate](#sharing-a-document-in-this-browser), for a guest and a signed-in person alike.
+- **Before it matters.** The list of This Browser, the move prompt after signing in and the question before Take Offline
+  each add "Safari also deletes them after seven days without a visit." (or "it").
+- **Nowhere else.** Chromium and Firefox keep a site's storage however long it goes unvisited, so nothing is said there,
+  nor in a web app, nor where WebKit granted persistent storage. Which browser it is, is read from the user agent
+  (`apps/live/lib/browser-storage/unvisited-deletion.ts`): no feature tells WebKit apart on every system.
+- **The help says it to everybody**, in
+  [Offline Mode](../../../apps/help/app/privacy-and-security/offline-mode/page.mdx),
+  [Guest vs Account](../../../apps/help/app/getting-started/guest-vs-account/page.mdx) and
+  [How Guest Identity Works](../../../apps/help/app/account-and-data/guest-identity/page.mdx).
 
 <!-- /legacy-names -->
 
@@ -251,7 +297,7 @@ Explorer lists follow after the paint.
   leaving the scale puts the current state back. **This Browser** (its browser-window icon, amber) stands
   apart below as "Or This Browser: never leaves this browser." (when current: "This Browser: saved only here,
   never on our servers.", tinted amber). For someone who may share, **Change Who Can See This** at the
-  foot opens Share, and the badge itself is a button that opens Share; for anyone else it is a focusable
+  foot opens Share (it reads **Sync Document** where [WebKit deletes](#what-webkit-deletes) the document), and the badge itself is a button that opens Share; for anyone else it is a focusable
   pill and the legend has no button. For the eye only: the badge carries the current state's words for
   assistive technology.
 - **Explorer.** Offline documents appear in Recent (and the other lists)
@@ -287,8 +333,8 @@ rows and its Current Document card, and the Trash.
   "This Browser", in an amber tone whose text meets 4.5:1 on its fill in light and
   dark mode; the ring meets 3:1 against the row.
 - **What it means, on hover and focus.** Its hover card reads "This Browser" over
-  "Lives only in this browser. Clearing this browser's site data deletes it."
-  The same sentence is the pill's accessible description (`aria-describedby`),
+  "Lives only in this browser. Clearing this browser's site data deletes it.", in WebKit with
+  [what it does there](#what-webkit-deletes). The same sentence is the pill's accessible description (`aria-describedby`),
   so a screen reader hears it without hovering.
 - **The guide is one click away.** The pill is a link to the Offline Mode help
   article (new tab, the editor's help-link telemetry), with its own focus ring.

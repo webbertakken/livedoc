@@ -10,7 +10,8 @@ import { useState, type ReactNode } from 'react';
 import { ChevronRightIcon, lucideGlyph, SOLID_BRAND_DARK_CONTROL } from '@livedoc/ui';
 import { lucideLink, lucideLock, lucideUsers } from '@livedoc/icons/lucide';
 import { ThisBrowserIcon } from '@/components/primitives/explorer-icons';
-import { SHARE_STATE_META, type ShareState } from './share-states';
+import { useDeletingBrowser } from '@/hooks/ui/useDeletingBrowser';
+import { SHARE_STATE_META, useShareStateDescription, type ShareState } from './share-states';
 
 const LockGlyph = lucideGlyph(lucideLock, 14);
 const LinkGlyph = lucideGlyph(lucideLink, 14);
@@ -139,6 +140,7 @@ function HeroText({
   shown: boolean;
 }) {
   const m = SHARE_STATE_META[state];
+  const description = useShareStateDescription(state);
   const look = LOOK[state];
   return (
     <div
@@ -152,7 +154,7 @@ function HeroText({
         <span className={look.ink}>{look.icon}</span>
         {m.label}
       </p>
-      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">{m.description}</p>
+      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">{description}</p>
     </div>
   );
 }
@@ -276,6 +278,9 @@ export function VisibilityLegend({
   // A hovered stop shows its audience in the hero; leaving puts the current state back.
   const [peek, setPeek] = useState<ShareState | null>(null);
   const shown = peek ?? current;
+  // Where the browser would delete the document, the button names what keeps it: the same Share dialog, whose gate
+  // offers it.
+  const syncNamed = useDeletingBrowser() !== null && current === 'offline';
   return (
     // The top padding bridges the gap to the pill, so the pointer can cross into the legend.
     <div
@@ -301,7 +306,7 @@ export function VisibilityLegend({
               onClick={onManage}
               className={`group flex w-full items-center justify-center gap-2 rounded-menu bg-brand-700 px-3 py-2 text-supporting text-white shadow-sm shadow-brand-500/30 transition hover:bg-brand-800 ${SOLID_BRAND_DARK_CONTROL}`}
             >
-              Change Who Can See This
+              {syncNamed ? 'Sync Document' : 'Change Who Can See This'}
               <span className="transition-transform duration-micro group-hover:translate-x-0.5">
                 <ChevronRightIcon size={13} />
               </span>

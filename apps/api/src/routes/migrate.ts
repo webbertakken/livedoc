@@ -2,6 +2,7 @@
 // auth-and-guest-access.md "Guest → account upgrade").
 
 import { isAccountIdShape } from '@livedoc/api-schema';
+import { forgottenGuestCookie } from '../auth/guest-cookie';
 import { verifyOwnerId } from '../auth/owner-signature';
 import { migrateOwnerId } from '../db';
 import { badRequest, forbidden, json, missingAuth, notFound } from '../responses';
@@ -35,13 +36,16 @@ export async function handleMigrate(ctx: RouteContext): Promise<Response> {
   if (!(await verifyOwnerId(env, fromOwnerId, stringOrNull(body.guestSignature)))) {
     return refused('signature', forbidden());
   }
-  return moved(await migrateOwnerId(env, fromOwnerId, sessionAccountId));
+  // The guest's rows are the account's now: the browser must not come back as that guest.
+  return moved(await migrateOwnerId(env, fromOwnerId, sessionAccountId), {
+    'Set-Cookie': forgottenGuestCookie(env, request),
+  });
 }
 
-function moved(migrated: typeof ZERO): Response {
+function moved(migrated: typeof ZERO, headers?: HeadersInit): Response {
   const rows = Object.values(migrated).reduce((sum, n) => sum + n, 0);
   console.info(`[migrate] moved rows=${rows}`);
-  return json({ migrated });
+  return json({ migrated }, { headers });
 }
 
 function refused(reason: string, response: Response): Response {

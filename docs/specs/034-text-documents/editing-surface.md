@@ -78,6 +78,8 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   A change of status is drawn after the frame it happens in, the status alone, so a keystroke's frame never waits on
   it ([Performance](performance.md)).
 
+- **Saved in This Browser** says in its details what the This Browser pill says, and in WebKit offers Sync Document there
+  ([Offline Mode → What WebKit deletes](../006-document/offline-mode.md#what-webkit-deletes)).
 - **Last edit**: none in the title row (Google moved it into File > Version history); for an Editor of a document
   stored in LiveDoc, the save status's details add "Last edit was 5 minutes ago by Ada" ("… by Someone" for an
   unrecorded sender; "just now" under a minute), read as the details open, a link that opens version

@@ -5,10 +5,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  THIS_BROWSER_DESCRIPTION,
-  THIS_BROWSER_LABEL,
-} from '@/components/primitives/ThisBrowserPill';
+import { THIS_BROWSER_LABEL, thisBrowserDescription } from '@/lib/this-browser-words';
 import { SharedBadge } from './SharedBadge';
 
 afterEach(cleanup);
@@ -32,14 +29,14 @@ describe('SharedBadge', () => {
     const badge = screen.getByText(THIS_BROWSER_LABEL).closest('[tabindex]') as HTMLElement;
     expect(badge.getAttribute('aria-label')).toBe(THIS_BROWSER_LABEL);
     const id = badge.getAttribute('aria-describedby');
-    expect(document.getElementById(id!)?.textContent).toBe(THIS_BROWSER_DESCRIPTION);
+    expect(document.getElementById(id!)?.textContent).toBe(thisBrowserDescription(null));
   });
 
   it('explains it in the legend on focus', () => {
     render(<SharedBadge shareable={false} offline />);
     const badge = screen.getByText(THIS_BROWSER_LABEL).closest('[tabindex]') as HTMLElement;
     fireEvent.focus(badge);
-    expect(screen.getAllByText(THIS_BROWSER_DESCRIPTION).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(thisBrowserDescription(null)).length).toBeGreaterThan(1);
   });
 
   it('keeps the other states named and described the same way', () => {

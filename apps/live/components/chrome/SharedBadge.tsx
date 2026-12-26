@@ -9,6 +9,7 @@ import {
   STATE_ICON_TONE,
   StateDot,
   StateIcon,
+  useShareStateDescription,
   type ShareState,
 } from './share-states';
 import { VisibilityLegend } from './VisibilityLegend';
@@ -81,6 +82,7 @@ export function SharedBadge({
 }) {
   const state: ShareState = offline ? 'offline' : shareable ? 'shared' : team ? 'team' : 'private';
   const meta = SHARE_STATE_META[state];
+  const description = useShareStateDescription(state);
   const [open, setOpen] = useState(false);
   const descriptionId = useId();
   // Leaving closes after a short grace, so a pointer slipping off the legend's edge does not snap it shut.
@@ -146,7 +148,7 @@ export function SharedBadge({
         />
       )}
       <span id={descriptionId} className="sr-only">
-        {meta.description}
+        {description}
       </span>
       {/* The badge legend (docs/specs/006-document/offline-mode.md follow-up): every visibility state with its
           meaning, current row highlighted. Anchored below the pill; the header
