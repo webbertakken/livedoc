@@ -14,7 +14,7 @@ import { gateClientOp } from '../room-op-gate';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { makeTestRouteContext } from '../routes/test-route-context';
 import { handleDocuments } from '../routes/documents';
-import { base64OfBytes } from '@livedoc/text-documents';
+import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { LOCK_SETTLES_MS, RoomLiveTabs, liveTabFrameOf } from './room-live-tabs';
 import { storedUpdates as storedOf } from './live-tab-store';
@@ -710,7 +710,10 @@ describe('what a room gathered', () => {
 // docs/specs/006-document/locked-tabs.md: once its tab is locked, a live tab takes comments and nothing else from
 // anyone, but what was on its way as the lock went out.
 describe('a locked live tab', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   const editor = {
     ws,
@@ -782,6 +785,26 @@ describe('a locked live tab', () => {
     setLock(db, true);
     expect(await room.accept({ ...editor, level }, comment(base))).toBe(true);
     expect(await storedUpdates(db.env, 't1')).toHaveLength(2);
+  });
+
+  it('refuses, untold, a change to a thread it has not received', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const db = sqliteD1();
+    const { room, sendTo } = await roomWith(db);
+    const base = TextDocumentState.fromBody(Body.of('Agreed'));
+    expect(await room.acceptPosted('D', 't1', base)).toBe('stored');
+    setLock(db, true);
+    const doc = TextDocumentState.load([base, bytesOfBase64(comment(base).update)]);
+    const before = TextDocumentState.stateVectorOf(TextDocumentState.encode(doc));
+    LiveThreads.resolve(doc, 'th', true, 'me');
+    const resolved = TextDocumentState.since(TextDocumentState.encode(doc), before);
+    const op = { kind: 'text-document', tabId: 't1', update: base64OfBytes(resolved) };
+    expect(await room.accept(editor, op)).toBe(false);
+    expect(await storedUpdates(db.env, 't1')).toHaveLength(1);
+    expect(sendTo).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      '[text-document] update-refused document=D tab=t1 reason=unreadable',
+    );
   });
 
   it('refuses a comment under a client id that is somebody else’s', async () => {

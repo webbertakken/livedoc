@@ -373,6 +373,17 @@ describe('share roles', () => {
     expect(await storedUpdates(db.env, PDF_LIVE_TAB, 't1')).toHaveLength(1);
   });
 
+  // docs/specs/006-document/locked-tabs.md
+  it('refuses by name an Editor’s posted change to a locked tab, and stores nothing', async () => {
+    db.sql.exec(
+      "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1 WHERE id = 't1'",
+    );
+    const res = await call('POST', UPDATES, 'guest', turnUpdate(), 'EDITCODE');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'tab_locked' });
+    expect(await storedUpdates(db.env, PDF_LIVE_TAB, 't1')).toEqual([]);
+  });
+
   // kinds-outside-the-canvas.md "Whose id a change is under".
   it('refuses by name a change under a client id the room holds others under', async () => {
     const turned = (degrees: 90 | 180) => {
@@ -583,6 +594,21 @@ describe('a frame from a Participant’s or a Viewer’s socket', () => {
         { adderKey: null },
       ),
     ).toBe('edit');
+  });
+
+  // docs/specs/006-document/locked-tabs.md "What a lock leaves".
+  it.each([
+    ['takes', 'the file a locked tab names', true],
+    ['refuses', 'a file for a locked tab that names none', false],
+  ])('%s a first change that names %s', (_answer, _file, taken) => {
+    const named = PdfLiveChanges.load();
+    PdfLiveChanges.setStored(named, { blob: key, pages: 2 });
+    const tab = {
+      kind: 'pdf',
+      locked: true,
+      ...(taken ? { blob: key, size: PDF.byteLength } : {}),
+    };
+    expect(PDF_LIVE_TAB.state.threadsAlone([], PdfLiveChanges.encode(named), tab)).toBe(taken);
   });
 
   it('holds a Participant to the stored file the tab names', async () => {
