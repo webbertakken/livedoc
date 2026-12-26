@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { LivePoll, RoomOutgoing } from '@livedoc/api-schema';
+import { ACCOUNT_ID_PREFIX, type LivePoll, type RoomOutgoing } from '@livedoc/api-schema';
+import { markBrowserAccount } from '@/lib/browser-account';
+import { forgetAccount } from '@/lib/forget-account';
+import { ownAnswerName } from '@/lib/poll-own-answer';
 
 const trackMock = vi.fn<typeof import('@/lib/telemetry').track>();
 vi.mock('@/lib/telemetry', () => ({
@@ -9,6 +12,8 @@ vi.mock('@/lib/telemetry', () => ({
 }));
 
 const { pollHostFor, useLivePoll } = await import('./useLivePoll');
+
+const ALICE = `${ACCOUNT_ID_PREFIX}alice`;
 
 const poll = (id: string): LivePoll => ({
   id,
@@ -191,6 +196,53 @@ describe('surviving reconnects and refreshes (docs/specs/012-collaboration/colla
     act(() => result.current.receiveOwnAnswerName('p1', 'n-me'));
     act(() => result.current.receivePoll(poll('p1')));
     expect(sentOps(send)).toHaveLength(2);
+  });
+
+  // docs/specs/014-identity/what-a-browser-keeps.md "What goes"
+  describe('as the browser changes hands', () => {
+    const answeredBy = (account: string | null) => {
+      markBrowserAccount(account);
+      const hook = withKey('me');
+      act(() => hook.result.current.receivePoll(poll('p1')));
+      act(() => hook.result.current.answerPoll('pizza'));
+      return hook;
+    };
+    afterEach(() => localStorage.clear());
+
+    it('does not give the answer of an account that left again as the next person’s', () => {
+      const { result, send } = answeredBy(ALICE);
+      act(() => result.current.receiveOwnAnswerName('p1', 'n-alice'));
+      forgetAccount(ALICE, { deleted: false });
+      act(() => result.current.receivePoll(poll('p1')));
+      act(() => result.current.receiveAnswer('p1', 'pizza', 'n-alice'));
+      expect(sentOps(send)).toHaveLength(1);
+      expect(result.current.myAnswer).toBeNull();
+      expect([...result.current.answers.entries()]).toEqual([['n-alice', 'pizza']]);
+    });
+
+    it('counts it once when the room had not named it before the account left', () => {
+      const { result, send } = answeredBy(ALICE);
+      forgetAccount(ALICE, { deleted: false });
+      act(() => result.current.receivePoll(poll('p1')));
+      act(() => result.current.receiveAnswer('p1', 'pizza', 'n-alice'));
+      expect(sentOps(send)).toHaveLength(1);
+      expect([...result.current.answers.entries()]).toEqual([['n-alice', 'pizza']]);
+    });
+
+    it('takes no name for it once the account has left', () => {
+      const { result } = answeredBy(ALICE);
+      forgetAccount(ALICE, { deleted: false });
+      act(() => result.current.receiveOwnAnswerName('p1', 'n-alice'));
+      expect(ownAnswerName('p1')).toBeNull();
+    });
+
+    it('keeps a guest’s answer as they sign in', () => {
+      const { result, send } = answeredBy(null);
+      markBrowserAccount(ALICE);
+      act(() => result.current.receivePoll(poll('p1')));
+      expect(sentOps(send)).toHaveLength(2);
+      expect(result.current.myAnswer).toEqual({ value: 'pizza' });
+    });
   });
 
   it('keeps nothing of its answer once the poll ends', () => {

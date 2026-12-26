@@ -41,8 +41,9 @@ The landing page asks the server nothing, so it learns of an ending elsewhere on
 - **PDF form entries it remembered** ([Fields](../035-pdf-documents/fields.md#remembered-entries)) `(default)`.
 - **The names of default folders** ([Default folders](../013-workspace/default-folders.md)) `(default)`.
 - **Pages cut or copied from a PDF document**, which carry its name and share code `(default)`.
-- **Each browser tab's own memory** of the Explorer place it came from, a document just deleted and recent errors: every
-  tab forgets its own as it learns that the account has left.
+- **Each browser tab's own memory** of the Explorer place it came from, a document just deleted, recent errors and
+  which answer to a running poll was its own: every tab forgets its own as it learns that the account has left.
+  A page still open never gives that answer again for whoever is here next, who is asked afresh.
 
 ## What stays
 

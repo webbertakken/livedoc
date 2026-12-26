@@ -14,6 +14,8 @@ export const DEFAULT_FOLDER_NAMES_PREFIX = 'livedoc:v2:default-folder-names:';
 export const PDF_PAGES_HELD_KEY = 'livedoc:v2:pdf-pages-held';
 export const EXPLORER_RETURN_KEY = 'livedoc:explorer-return';
 export const DELETE_UNDO_HANDOFF_KEY = 'livedoc:deleted-document';
+// Which of a running poll's unsigned answers was given here.
+export const POLL_OWN_ANSWER_KEY = 'livedoc:poll-own-answer';
 export const RECENT_ERRORS_STORAGE_KEY = 'livedoc:bug-report:recent-errors';
 export const BUG_REPORT_DRAFT_KEY = 'livedoc:v2:bug-report-draft';
 export const BUG_REPORT_DRAFT_SCREENSHOT_KEY = 'livedoc:v2:bug-report-draft-screenshot';
@@ -40,6 +42,7 @@ export const FORGOTTEN_TAB_KEYS: readonly string[] = [
   TAB_ACCOUNT_KEY,
   EXPLORER_RETURN_KEY,
   DELETE_UNDO_HANDOFF_KEY,
+  POLL_OWN_ANSWER_KEY,
   RECENT_ERRORS_STORAGE_KEY,
 ];
 
