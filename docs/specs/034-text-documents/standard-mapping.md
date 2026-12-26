@@ -230,7 +230,9 @@ shapes and text boxes, and constructs of newer versions of either standard.
   formatting of the run it sat in; **kept properties** are the file's own formatting element of a paragraph,
   run, style, list or section, written back as it was while the model's values read from it are unchanged, and
   rebuilt from the model, its unmapped children kept, once they change; **kept parts** are the package's other
-  entries (pictures, themes, settings, endnotes), written back with their relationships and media types.
+  entries (pictures, themes, settings, endnotes), written back with their relationships and media types, up to
+  `KEPT_PARTS_MAX_BYTES` together: the smallest are kept first, a larger one is emptied where it stands (a font, a
+  chart's workbook) or, when it is XML, left out with what names it, each told in the import report.
 - **Namespaces travel.** Kept XML carries the namespace bindings it needs; the document's root keeps the arriving
   root's declarations and OOXML's ignorable list, so kept content reads as it did.
 - **Relationship ids stay.** An OOXML relationship keeps its id; a new one (a link) is numbered after the highest kept
@@ -343,4 +345,5 @@ Each loss by direction; each is listed in the import, conversion or download rep
 | `PACKAGE_MAX_INFLATED_BYTES` | 200 MB    | (default) The byte budget across every entry of one import, the zip-bomb guard                                            |
 | `PACKAGE_MAX_ENTRIES`        | 5,000     | (default) Entries in one package                                                                                          |
 | `KEPT_CONTENT_MAX_BYTES`     | 1 MB      | (default) Kept XML per text document (blocks and inlines, not package entries); past it, the rest is dropped and reported |
+| `KEPT_PARTS_MAX_BYTES`       | 6 MB      | (default) The parts of a file LiveDoc does not draw, together; past it, the largest are left out and reported             |
 | `PICTURE_MAX_PIXELS`         | 100 M     | (default) A picture's width times height, read from its header; past it, `picture_too_large`                              |

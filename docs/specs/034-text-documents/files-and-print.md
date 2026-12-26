@@ -151,8 +151,8 @@ What a file held that the text document does not, kept in the document itself so
 (director, 2026-11-28):
 
 - **Opened**: what reading the file dropped (macros, signatures, scripts, frames and objects, fields that run things,
-  unsafe links, external links and remote pictures not followed, pictures of formats LiveDoc does not draw, parts of
-  tables, headers, footers, comments and suggestions it could not place) and what it kept untouched (content LiveDoc
+  unsafe links, external links and remote pictures not followed, pictures of formats LiveDoc does not draw, parts of the
+  file past their [size limit](standard-mapping.md#limits), parts of tables, headers, footers, comments and suggestions it could not place) and what it kept untouched (content LiveDoc
   does not edit, written back as it came), a line a kind, counted, naming up to three of what it was. The room writes
   it when it reads the file, so every copy and every person sees the same report.
 - **Converted**: each conversion between ODF and OOXML that the other format could not hold everything of, with the

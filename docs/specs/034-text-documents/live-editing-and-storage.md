@@ -380,7 +380,8 @@ copy** while it has Viewers (`ViewerCopy` in `@livedoc/text-documents`, `RoomVie
   (default), made from the suggestion's id alone. No item, client id, comment key or author of the real state is in
   it, so nothing of them can be read back from its bytes.
 - **Bytes are one value**: a kept part or a picture not yet in the gallery is taken over as it is and compared as
-  bytes, never walked or spelt out as text, so the copy weighs what the document weighs. The `source` map is read as
+  bytes, never walked or spelt out as text, so the copy weighs what the document weighs. They have a limit of their
+  own beside the state's, and an update longer than a row of the log goes on in the next one. The `source` map is read as
   one and copied without its comments and names ([Undrawn content](review.md#undrawn-content)).
 - **How it follows**: each update the room stores is applied to a mirror of the real state; the types it changed are
   copied over, and Viewers receive only what the copy gained, as the same `text-document` op with its `viewerCopy`
@@ -429,7 +430,8 @@ viewer_copy_unavailable`, and the Viewer sees the error state, never the real do
 | `TEXT_DOCUMENT_VERSION_NAME_MAX_CHARS` | 100       | (default) A name fits the panel's row in two lines                                                                                    |
 | `VIEWER_COPY_BUILD_BUDGET_MS`          | 1,000     | CPU to make a copy of the largest state: nine times the 111 ms measured on a 1.2 MB state with 1,600 suggestions                      |
 | `VIEWER_COPY_APPLY_BUDGET_MS`          | 25        | CPU to copy one update over: thirty times the slowest measured (0.84 ms)                                                              |
-| `VIEWER_COPY_STATE_MAX_BYTES`          | 1,900,000 | A copy past it is let go: about 60 MB of heap, and it compacts into one row under the row cap                                         |
+| `VIEWER_COPY_STATE_MAX_BYTES`          | 1,900,000 | A copy whose state, its undrawn bytes aside, passes it is let go: about 60 MB of heap                                                 |
+| `VIEWER_COPY_UNDRAWN_MAX_BYTES`        | 6 MB      | (default) The kept parts and pictures not yet in the gallery a copy holds beside it: `KEPT_PARTS_MAX_BYTES`                           |
 | `VIEWER_COPY_SOURCE_MAX_BYTES`         | 16 MB     | A stored state past it, history included, is not copied, before any of it is decoded                                                  |
 | `VIEWER_COPY_LOG_UPDATES`              | 500       | (default) The copy's log compacts into one row past it, as the state's does                                                           |
 

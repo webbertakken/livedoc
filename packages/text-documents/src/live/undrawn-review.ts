@@ -14,6 +14,7 @@ import {
   type XmlEditOf,
   type XmlName,
 } from '@livedoc/office-packages';
+import { SourceParts } from '../model/source-parts';
 import type { KeptEntry, OdfSource, OoxmlSource } from '../model/text-document';
 import { W_NS, W_STRICT_NS } from '../ooxml/ooxml-names';
 import type { Source } from './live-source';
@@ -184,39 +185,23 @@ function valueWithout(value: unknown): unknown {
     : Object.fromEntries(entries);
 }
 
-function ooxmlWithout(source: OoxmlSource): OoxmlSource {
-  const out = new Set<string>();
+function ooxmlWithout(source: OoxmlSource): Source {
+  const comments = new Set<string>();
   for (const [from, relationships] of source.relationships)
     for (const { type, target, external } of relationships) {
       const name = external ? undefined : resolvePartName(from, target);
-      if (name !== undefined && COMMENTS_RELATIONSHIP.test(type)) out.add(name);
+      if (name !== undefined && COMMENTS_RELATIONSHIP.test(type)) comments.add(name);
     }
-  const parts = source.parts.flatMap((part) => {
-    const kept =
-      out.has(part.name) || COMMENTS_TYPE.test(part.mediaType) ? null : partWithout(part);
-    if (kept === null) out.add(part.name);
-    return kept ?? [];
-  });
-  const relationships = new Map(
-    [...source.relationships]
-      .filter(([from]) => !out.has(from))
-      .map(([from, held]) => [
-        from,
-        held.filter((r) => r.external || !out.has(resolvePartName(from, r.target) ?? '')),
-      ]),
+  return SourceParts.map(source, (part) =>
+    comments.has(part.name) || COMMENTS_TYPE.test(part.mediaType) ? null : partWithout(part),
   );
-  return { ...source, parts, relationships };
 }
 
 /** LibreOffice's saved versions of the document: who saved each, what they said of it, and each one whole. */
 const SAVED_VERSIONS = /^(?:VersionList\.xml$|Versions\/)/;
 
-const odfWithout = (source: OdfSource): OdfSource => ({
-  ...source,
-  entries: source.entries.flatMap((entry) =>
-    SAVED_VERSIONS.test(entry.name) ? [] : (partWithout(entry) ?? []),
-  ),
-});
+const odfWithout = (source: OdfSource): Source =>
+  SourceParts.map(source, (entry) => (SAVED_VERSIONS.test(entry.name) ? null : partWithout(entry)));
 
 export const UndrawnReview = {
   /** Any value of the document (an attribute, a style, a text's formatting) without the review in the XML it keeps. */

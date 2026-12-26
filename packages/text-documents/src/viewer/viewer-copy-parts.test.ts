@@ -98,6 +98,8 @@ describe("a Viewer's copy of an opened file", () => {
     'google/features-gdocs.docx',
     'libreoffice/rich.docx',
     'libreoffice/rich.odt',
+    // Fourteen fonts, 4.4 MB of them.
+    'google/features-gdocs.odt',
   ])('holds every part of %s byte for byte, and weighs what the document weighs', async (name) => {
     const { document, state } = await opened(corpus(name));
     const copy = ViewerCopy.redacted([state]);

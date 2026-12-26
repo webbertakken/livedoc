@@ -7,7 +7,7 @@
 // type, and Viewers receive only what the copy gained. A Viewer never writes, so the copy is theirs alone to read.
 // What stays, the stated limit: where suggestions are, their ids and times, and the text a pending one would add.
 import * as Y from 'yjs';
-import { SOURCE_MAP, THREADS_MAP } from '../live/live-names';
+import { MEDIA_MAP, SOURCE_MAP, THREADS_MAP } from '../live/live-names';
 import { BODY_FRAGMENT, TAB_FRAGMENT_PREFIX } from '../live/live-root';
 import { readSource, syncSource } from '../live/live-source';
 import { STORY_PREFIX } from '../live/live-stories';
@@ -211,6 +211,18 @@ export class ViewerCopy {
       this.doc.off('update', take);
     }
     return gained;
+  }
+
+  /** The bytes of what the copy holds and does not draw: kept parts, pictures not yet in the gallery. */
+  get undrawnBytes(): number {
+    let sum = 0;
+    const add = (value: unknown): void => {
+      if (value instanceof Uint8Array) sum += value.byteLength;
+      else if (isObject(value)) Object.values(value).forEach(add);
+    };
+    for (const name of [SOURCE_MAP, MEDIA_MAP])
+      for (const v of this.doc.getMap(name).values()) add(v);
+    return sum;
   }
 
   /** The copy's state, or what it holds beyond a reader's state vector. */
