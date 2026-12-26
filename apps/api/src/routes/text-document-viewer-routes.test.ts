@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { base64OfBytes, LiveThreads, TextDocumentState, ViewerCopy } from '@livedoc/text-documents';
+import {
+  base64OfBytes,
+  LiveThreads,
+  readTextDocumentFile,
+  TextDocumentState,
+  ViewerCopy,
+} from '@livedoc/text-documents';
+import { MARK, OBJECT_FILES } from '@livedoc/text-documents/testing/object-files';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { createShareLink } from '../db/share';
+import { startingState } from '../live-tabs/live-tab-past';
 import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
 import { answerInternal, type InternalRoom } from '../room-internal';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
@@ -93,6 +101,35 @@ beforeEach(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
+
+// review.md "What the document no longer names": an Editor alone may bring back what was deleted.
+describe('the state door, once an object was deleted', () => {
+  it('hands its parts to an Editor alone, and a copy starts without them', async () => {
+    const read = await readTextDocumentFile(OBJECT_FILES['an object of an OpenDocument file']!());
+    if (!read.ok) throw new Error(read.rejection);
+    const doc = TextDocumentState.load([TextDocumentState.fromDocument(read.document)]);
+    await db.env.DOCUMENT_DB.prepare('DELETE FROM text_document_updates').run();
+    const store = () =>
+      appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1', TextDocumentState.encode(doc));
+    const holds = (state: ArrayBuffer) => latin1(state).includes(MARK);
+    const held = async (code?: string) => holds(await (await get(STATE, code)).arrayBuffer());
+    const copied = () =>
+      holds(startingState(TEXT_DOCUMENT_LIVE_TAB, TextDocumentState.encode(doc)).slice().buffer);
+    await store();
+    expect([await held(), await held('PARTCODE'), await held('VIEWCODE')]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(copied()).toBe(true);
+    doc.transact(() => TextDocumentState.body(doc).delete(1, 1));
+    await store();
+    expect(await held()).toBe(true);
+    expect(await held('PARTCODE')).toBe(false);
+    expect(await held('VIEWCODE')).toBe(false);
+    expect(copied()).toBe(false);
+  });
+});
 
 describe('the state door, for a Viewer', () => {
   it('answers a Viewer from the copy, a Participant and the owner from the document', async () => {

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { writeTestZip } from '@livedoc/office-packages/testing';
 import { readTextDocumentFile, writeTextDocumentFile } from '../files';
-import { MEDIA_MAP, SOURCE_MAP } from '../live/live-names';
+import { MEDIA_MAP, PICTURE, SOURCE_MAP } from '../live/live-names';
 import { readLiveDocument } from '../live/live-read';
 import { readSource, syncSource, writeSource, type Source } from '../live/live-source';
 import { writeLiveDocument } from '../live/live-write';
@@ -83,6 +83,7 @@ const odf = (entries: KeptEntry[]): Source => ({
   pageStyles: [],
   masterStyles: [],
   entries,
+  own: { parts: entries.map(({ name }) => name) },
 });
 const part = (name: string, mediaType: string, data: Uint8Array | string): KeptEntry => ({
   name,
@@ -123,6 +124,11 @@ describe("a Viewer's copy of an opened file", () => {
     const doc = TextDocumentState.load();
     const picture = { mediaType: 'image/png', bytes: new Uint8Array([137, 80, 78, 71]), part: 'p' };
     doc.getMap(MEDIA_MAP).set('p1', picture);
+    const paragraph = new Y.XmlElement('paragraph');
+    const placed = new Y.XmlElement(PICTURE);
+    placed.setAttribute('media', 'p1');
+    paragraph.insert(0, [placed]);
+    TextDocumentState.body(doc).insert(0, [paragraph]);
     const copy = ViewerCopy.redacted([Y.encodeStateAsUpdate(doc)]);
     expect(TextDocumentState.loadStanding([copy]).getMap(MEDIA_MAP).get('p1')).toEqual(picture);
   });

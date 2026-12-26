@@ -498,7 +498,14 @@ describe('ViewerCopy over every kind of type', () => {
     });
     step(() => table.delete(0, 1));
     step(() => real.getMap<unknown>('lists').set('l1', { kind: 'bullet' }));
-    step(() => real.getXmlFragment('story:n1').insert(0, [new Y.XmlElement('paragraph')]));
+    step(() => {
+      const paragraph = new Y.XmlElement('paragraph');
+      const mark = new Y.XmlElement('footnote');
+      mark.setAttribute('story', 'n1');
+      paragraph.insert(0, [mark]);
+      body.push([paragraph]);
+      real.getXmlFragment('story:n1').insert(0, [new Y.XmlElement('paragraph')]);
+    });
     // Taken up again, it goes on under its own client.
     copy.destroy();
     const restored = ViewerCopy.restore(stored, frames, client);

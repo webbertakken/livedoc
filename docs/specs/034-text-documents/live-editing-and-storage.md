@@ -422,6 +422,9 @@ copy** while it has Viewers (`ViewerCopy` in `@livedoc/text-documents`, `RoomVie
   suggestion mark's author replaced by `{ key: 'viewer:<suggestion id>', name: 'Someone', colour: '#5f6368' }`
   (default), made from the suggestion's id alone. No item, client id, comment key or author of the real state is in
   it, so nothing of them can be read back from its bytes.
+- **What is named now**: of the file's parts, the media and the stories, the copy holds what the document names
+  ([What the document no longer names](review.md#no-longer-named)). It is read again only after a change that may name
+  something or stop naming it; typing and new paragraphs do neither.
 - **Bytes are one value**: a kept part or a picture not yet in the gallery is taken over as it is and compared as
   bytes, never walked or spelt out as text, so the copy weighs what the document weighs. They have a limit of their
   own beside the state's, and an update longer than a row of the log goes on in the next one. The `source` map is read as

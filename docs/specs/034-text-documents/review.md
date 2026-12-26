@@ -829,6 +829,15 @@ tools read them, so the room never sends them:
     have a date, reads 1 January 1970, and what its writer said of it goes (default).
   - What may hold a review and cannot be read is left out: XML that names comments or writers and does not parse. A file
     inside the file that may hold one (a workbook with comments, a Word file) is emptied, its place kept (default).
+- <a id="no-longer-named"></a>**What the document no longer names** is an Editor's alone, who may undo and restore a
+  version. The live state keeps the parts of a deleted object
+  ([Gone when its anchor is](standard-mapping.md#gone-when-its-anchor-is)); nobody else receives them:
+  - A Viewer's copy holds the parts of the file, the pictures' media and the writing of headers and footnotes that the
+    document names now (`NamedParts`). What an Editor deletes leaves the copy, and what they undo comes back to it.
+  - A Participant's state has the same parts of the file emptied (`TextDocumentPast`), beside what was deleted from
+    the writing ([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
+    Each value keeps its id and none is deleted, so whatever the Participant sends back takes nothing from the room.
+  - A copy of a document starts without those parts, whoever makes it: it has no past to undo.
 - **Nothing else carries them**: a Viewer gets no Inbox rows and no email for the document's comments, mentions or
   assignments. The [changesets](../024-agents/agent-changesets.md#a-text-documents-changesets) of a text document are
   left out whole for a Viewer, in the document's list, by their id (`404`) and as the room's live notice: each names

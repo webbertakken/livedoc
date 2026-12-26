@@ -5,13 +5,17 @@
 import { CopiedThreads, WHOLE_REVIEW, type CopiedReviewChoice } from '@livedoc/live-updates';
 import { ViewerCopy } from '../viewer/viewer-copy';
 import { LiveSuggestions } from './live-suggestions';
+import { withoutUnnamedParts } from './unnamed-parts';
 
 export { WHOLE_REVIEW, type CopiedReviewChoice };
 
 export const CopiedReview = {
-  /** The state as a copy with these choices holds it, nothing deleted in it. */
+  /**
+   * The state as a copy with these choices holds it, nothing deleted in it: a copy has no past to undo, so neither is
+   * what nothing in the document names any more (review.md "What the document no longer names").
+   */
   applied: (state: Uint8Array, choice: CopiedReviewChoice): Uint8Array => {
-    if (choice.comments) return CopiedThreads.applied(state, choice);
+    if (choice.comments) return withoutUnnamedParts(CopiedThreads.applied(state, choice));
     const settled = CopiedThreads.applied(state, choice, (doc) => {
       LiveSuggestions.settleAll(doc, false, null);
     });

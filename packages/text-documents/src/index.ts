@@ -321,6 +321,7 @@ export {
   type TextDocumentRead,
   type TextDocumentWrite,
 } from './files';
+export { TextDocumentPast } from './live/text-document-past';
 export { conversionLosses, convertTextDocument, type ConversionLoss } from './convert';
 export {
   CONVERSION_LINES,

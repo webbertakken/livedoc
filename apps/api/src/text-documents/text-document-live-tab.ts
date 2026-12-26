@@ -7,11 +7,11 @@ import {
   TEXT_DOCUMENT_LOG_UPDATES,
   TEXT_DOCUMENT_MAX_CHARS,
   TEXT_DOCUMENT_MAX_STATE_BYTES,
+  TextDocumentPast,
   TextDocumentState,
   textDocumentDigest,
   textDocumentLevelAsked,
 } from '@livedoc/text-documents';
-import { LivePast } from '@livedoc/live-updates';
 import { liveTabKind } from '../live-tabs/live-tab-kind';
 
 // live-editing-and-storage.md "Thinning": below it a state loads in a fraction of the room's memory (default).
@@ -32,7 +32,7 @@ export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
   },
   writers: 'text_document_clients',
   state: {
-    past: LivePast,
+    past: TextDocumentPast,
     merge: (updates) => TextDocumentState.merge(updates),
     decodes: (update) => TextDocumentState.decodes(update),
     insertedCharacters: (update) => TextDocumentState.insertedCharacters(update),
