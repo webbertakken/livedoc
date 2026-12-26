@@ -9,6 +9,7 @@ import { writeLiveDocument } from './live/live-write';
 import type { Block } from './model/blocks';
 import type { TextDocument } from './model/text-document';
 import { TextDocumentState } from './text-document-state';
+import { restoreUpdate } from './versions/version-restore';
 import { CONSTRUCTS } from './testing/constructs';
 import {
   MARK,
@@ -90,6 +91,16 @@ describe('an object deleted from a document', () => {
     live.drop();
     expect(marked(await live.file())).toEqual([]);
     undo.undo();
+    expect(await live.file()).toEqual(before);
+  });
+
+  it('comes back whole with a restored version', async () => {
+    const live = await opened(chartFile());
+    const before = await live.file();
+    const version = Y.encodeSnapshot(Y.snapshot(live.doc));
+    live.drop();
+    const state = Y.encodeStateAsUpdate(live.doc);
+    Y.applyUpdate(live.doc, restoreUpdate([state], version)!);
     expect(await live.file()).toEqual(before);
   });
 

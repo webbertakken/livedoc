@@ -248,7 +248,24 @@ shapes and text boxes, and constructs of newer versions of either standard.
   `keptPresenceOf` and `keptShownText` in `@livedoc/text-documents`.
 - **Edited around.** Typing in a paragraph that holds a kept construct keeps it in its place among the characters.
 - **Styles and settings** the model does not read are kept whole, on the style or the document they belong to.
-- **Gone when its anchor is.** Deleting the paragraph that holds a kept construct deletes it, as any content.
+- <a id="gone-when-its-anchor-is"></a>**Gone when its anchor is.** Deleting the paragraph that holds a kept construct
+  deletes it, as any content, with every part of the file it named (`withStandingSource`):
+  - A file is written with the parts that are still reached: from the kept XML in the body, the headers, the footers and
+    the notes, along the relationships (Word) or links (OpenDocument) it names. A part reached is written whole, with
+    all it names itself: a chart with its workbook, colours and style, an OpenDocument object with its folder and the
+    picture that stands in for it.
+  - A part that holds an entry for each thing that names one keeps the entries still named: an endnote, a footnote that
+    a kept construct names, a building block that a control shows as its placeholder, a person who wrote a comment or a
+    change. The rest of the part stays as the file has it.
+  - Custom XML goes when no control is bound to it any more.
+  - **The file's own stays**: whatever nothing in the file named when it was opened (theme, settings, fonts, a
+    template's custom XML and building blocks, the versions LibreOffice saves), since nothing deleted can have been its
+    anchor. Reading a file records it (`own` in its source). A document opened before that was recorded loses what is
+    left of its objects, and keeps custom XML and building blocks, whose anchor nobody can tell (default).
+  - A file nothing was deleted from keeps every part, byte for byte.
+  - Undo and a restored version bring the construct back with its parts: they stay in the document's live state.
+  - Moved between the body, a header and a note, it keeps its parts. Pasted into another document, it is left out, and
+    the paste says so ([Clipboard](text-and-paragraphs.md#clipboard)).
 - **Never carried across formats.** Converting a text document drops its kept content, listed before the conversion
   runs ([Conversion](#conversion)).
 
