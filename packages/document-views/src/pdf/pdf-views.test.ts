@@ -222,6 +222,18 @@ describe('a PDF view', () => {
     );
   });
 
+  it('signatures: intact alone only where it holds for the whole file, else what the check found', () => {
+    const said = (over: Partial<(typeof reading.signatures)[number]>) => {
+      const signatures = [{ ...reading.signatures[0]!, certifies: null, ...over }];
+      return view('signatures', { ...input, reading: { ...reading, signatures } })[1];
+    };
+    expect(said({ covers: 'whole-file' })).toMatch(/ · covers the whole file · intact$/);
+    expect(said({ covers: 'unknown', check: 'unchecked' })).toMatch(
+      / · covers nothing known · unchecked$/,
+    );
+    expect(said({ check: 'changed' })).toMatch(/ · covers an earlier state · changed$/);
+  });
+
   it('find: every occurrence with its page and line, case and accents ignored, then the count', () => {
     expect(view('find', input, { q: 'RESUME' }).slice(1)).toEqual([
       'page 3: "Résumé scanned"',
