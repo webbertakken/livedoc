@@ -79,7 +79,7 @@ cpu_ms = 5_000
 [[unsafe.bindings]]
 name = "REGISTER_RATE_LIMITER"
 type = "ratelimit"
-namespace_id = "7030"
+namespace_id = "7050"
 simple = { limit = 5, period = 60 }
 
 # Workers Logs (docs/specs/016-platform/worker-logs.md): the worker's own log lines are kept in this Cloudflare
