@@ -34,7 +34,7 @@ function open(card: RegExp, props: { mayTakeHiddenLayers: boolean; tab?: Tab }) 
   render(<ExportTabDialog tab={tab} documentName="Doc" onClose={vi.fn()} {...props} />);
   fireEvent.click(screen.getByRole('button', { name: card }));
 }
-const text = () => (screen.getByRole('textbox') as HTMLTextAreaElement).value;
+const text = () => screen.getByRole<HTMLTextAreaElement>('textbox').value;
 
 afterEach(cleanup);
 
