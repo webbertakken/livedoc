@@ -140,7 +140,10 @@ function pagesInView(...numbers: number[]) {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
+      private readonly report: (entries: { isIntersecting: boolean }[]) => void;
+      constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+        this.report = report;
+      }
       observe(page: HTMLElement) {
         this.report([{ isIntersecting: numbers.includes(Number(page.dataset.printPage)) }]);
       }
