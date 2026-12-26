@@ -31,6 +31,8 @@ async function drawSquareAndClose(page: Page, x: number | null) {
   const bar = page.getByRole('region', { name: 'Drawing', exact: true });
   await expect(bar).toContainText('Drawing in');
   if (x !== null) {
+    // The canvas's code may come in after the bar: until then nobody hears the key.
+    await page.locator('[data-canvas-a11y-root]').waitFor();
     await page.keyboard.press('r');
     await page.mouse.click(x, 430);
     await page.keyboard.press('Escape');

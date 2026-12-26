@@ -117,7 +117,7 @@ export function patchTab(ts: Tab[], id: string, patch: Partial<Tab>): Tab[] {
 // `markTabLoaded`) OR it already carries elements (e.g. peer-delivered).
 // An unloaded, still-empty placeholder is never persisted. Callers that
 // don't pass the set (older tests) keep the unguarded behaviour.
-type TabSaveDiff = {
+export type TabSaveDiff = {
   changedTabs: Tab[];
   deletedIds: string[];
   orderChanged: boolean;

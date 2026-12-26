@@ -13,8 +13,9 @@ import { flushDocumentSavesBeacon, type connectRoom } from '@/lib/api-client';
 import { isDocumentDeleted } from '@/lib/document-tombstones';
 import { commitOpenEdit } from '@/lib/open-edit';
 import { useLatest } from '@/hooks/ui/useLatest';
-import { computeTabSaveDiff } from './editor-page-helpers';
+import type { RemoteOpJournal } from './save-baseline';
 import { relayParticipantChanges } from './tab-save-flow';
+import { unsavedChanges, type UnsettledSaves } from './unsettled-saves';
 import { isSaveFailing, isTabTooLarge } from '@/lib/save-health';
 
 /** Whether leaving now asks first: changes the server has not taken, while the last save failed or the browser is
@@ -40,6 +41,9 @@ export function useUnloadFlush(opts: {
   lastSavedTabsRef: MutableRefObject<Tab[]>;
   lastSavedNameRef: MutableRefObject<string>;
   loadedTabIdsRef: MutableRefObject<Set<string>>;
+  // What the server may hold that the baseline does not say (unsettled-saves.ts).
+  unsettledRef: MutableRefObject<UnsettledSaves>;
+  remoteOpJournalRef: MutableRefObject<RemoteOpJournal>;
   changesetSeen: ReadonlyMap<string, number>;
   // Set once the server has refused a write to this document: nothing sent can be accepted.
   writesForbiddenRef: MutableRefObject<boolean>;
@@ -58,12 +62,11 @@ export function useUnloadFlush(opts: {
       // The user just deleted this document (navigating to /explorer fires beforeunload): don't send its
       // tabs back and re-create it.
       if (isDocumentDeleted(o.documentId)) return null;
-      const diff = computeTabSaveDiff(
-        o.lastSavedTabsRef.current,
-        o.tabs,
-        o.lastSavedNameRef.current,
-        o.documentName,
-        o.loadedTabIdsRef.current,
+      const diff = unsavedChanges(
+        { tabs: o.lastSavedTabsRef.current, name: o.lastSavedNameRef.current },
+        o.unsettledRef.current,
+        o.remoteOpJournalRef.current,
+        { tabs: o.tabs, name: o.documentName, loadedTabIds: o.loadedTabIdsRef.current },
       );
       return diff.hasChanges ? diff : null;
     };
