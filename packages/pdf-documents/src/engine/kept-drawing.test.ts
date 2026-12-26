@@ -94,7 +94,7 @@ async function withoutHidden(resources: string, content: string, objects?: reado
     null,
   );
   if (!removed || typeof removed === 'string') throw new Error('not removed');
-  expect((await pageContentsOf(removed.bytes))[0]).not.toContain('3 Tr');
+  expect((await pageContentsOf(removed.bytes))[0]).not.toContain('hidden');
   return removed.bytes;
 }
 

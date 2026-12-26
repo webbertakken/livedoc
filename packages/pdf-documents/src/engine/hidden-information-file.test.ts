@@ -46,7 +46,7 @@ describe('findFileHidden', () => {
     expect(found.fieldValues).toEqual({ count: 2, pages: [] });
     expect(found.embeddedFiles).toEqual({ count: 2, pages: [0] });
     expect(found.links).toEqual({ count: 2, pages: [0] });
-    expect(found.privateData).toEqual({ count: 2, pages: [] });
+    expect(found.privateData).toEqual({ count: 2, pages: [0] });
     expect(found.earlierSaves).toEqual({ count: 0, pages: [] });
     expect(found.scripts.count).toBeGreaterThanOrEqual(4);
   });
