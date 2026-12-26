@@ -6,27 +6,26 @@
 // (or **Import as new document** for a copy of a mirrored file), or says the
 // file cannot be opened.
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@livedoc/ui';
-import { ApiError, apiDriveToken } from '@/lib/api-client';
+import { ApiError } from '@/lib/api/core';
+import { apiDriveToken } from '@/lib/api/drive';
 import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstrap';
 import { googleClientId } from '@/lib/drive/config';
-import { createDriveRestClient } from '@/lib/drive/drive-rest-client';
 import { requestBrowserAccessToken } from '@/lib/drive/google-scripts';
-import { createApiLivedocPort } from '@/lib/drive/livedoc-port';
 import { driveWarn } from '@/lib/drive/log';
 import {
-  importOpenWithCopy,
   openWithTelemetryType,
   parseOpenState,
-  resolveOpenWith,
   type OpenWithImportReason,
   type OpenWithOutcome,
   type OpenWithState,
-} from '@/lib/drive/open-with';
+} from '@/lib/drive/open-with-state';
 import { track } from '@/lib/telemetry';
 import { Body, Heading, LandingCard, PrimaryLink } from '@/components/chrome/LandingCard';
 import { useDriveMirror } from './drive-mirror-context';
+
+const loadOpenWith = () => import('@/lib/drive/open-with-browser');
 
 const noSubscription = () => () => {};
 let cachedSearch = '';
@@ -59,6 +58,11 @@ export function DriveOpen() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [token, setToken] = useState<string | null>(null);
 
+  // Beside the token, which takes a round trip or a click; one that does not load is told of where it is used, below.
+  useEffect(() => {
+    if (accountId && state) void loadOpenWith().catch(() => undefined);
+  }, [accountId, state]);
+
   // A token: the broker's, or a click away in browser-only mode.
   useEffect(() => {
     if (!accountId || drive.mode !== 'broker' || token) return;
@@ -76,26 +80,11 @@ export function DriveOpen() {
     };
   }, [accountId, drive.mode, token]);
 
-  const client = useCallback(
-    (accessToken: string) =>
-      createDriveRestClient({
-        fetch: (i, init) => fetch(i, init),
-        getAccessToken: async () => accessToken,
-      }),
-    [],
-  );
-
   useEffect(() => {
     if (!token || !state || !accountId) return;
     let live = true;
-    void resolveOpenWith(
-      {
-        drive: client(token),
-        port: createApiLivedocPort(accountId),
-        host: window.location.host,
-      },
-      state,
-    )
+    void loadOpenWith()
+      .then(({ openWithInBrowser }) => openWithInBrowser(accountId, token).resolve(state))
       .then((outcome) => {
         if (!live) return;
         track('Drive', 'Opened', openWithTelemetryType(outcome));
@@ -110,7 +99,7 @@ export function DriveOpen() {
     return () => {
       live = false;
     };
-  }, [token, state, accountId, client]);
+  }, [token, state, accountId]);
 
   const allowAccess = async () => {
     if (drive.mode === 'browser') {
@@ -124,15 +113,8 @@ export function DriveOpen() {
     if (!token || !state || !accountId) return;
     setPhase({ kind: 'importing' });
     try {
-      const id = await importOpenWithCopy(
-        {
-          drive: client(token),
-          port: createApiLivedocPort(accountId),
-          host: window.location.host,
-        },
-        state,
-        reason,
-      );
+      const { openWithInBrowser } = await loadOpenWith();
+      const id = await openWithInBrowser(accountId, token).importCopy(state, reason);
       window.location.assign(`/document/${encodeURIComponent(id)}`);
     } catch (err) {
       driveWarn('open-with-import-failed', {

@@ -5,6 +5,8 @@
 // (./offline-db). The record shape and every operation on it live in ./offline-store.ts.
 
 import type { Tab } from '@livedoc/document';
+import { askToKeepStorage } from '../browser-storage/ask-to-keep';
+import { holdsSomething } from './offline-contents';
 import { openOfflineDb } from './offline-db';
 import {
   DOCUMENTS_STORE,
@@ -171,7 +173,36 @@ const indexedDbBackend: OfflineBackend = {
     }),
 };
 
-let backend: OfflineBackend = indexedDbBackend;
+// The IndexedDB backend, asking the browser to keep what is stored once a document holds something
+// (docs/specs/006-document/offline-mode.md "Durability honesty"). At the store's own door, so no way of writing a
+// document can leave it out; after the write and never waited for, since a browser may put the question to the person.
+const keptBackend: OfflineBackend = {
+  ...indexedDbBackend,
+  put: async (rec) => {
+    await indexedDbBackend.put(rec);
+    if (holdsSomething(rec, rec.tabs)) void askToKeepStorage();
+  },
+  update: async (id, change) => {
+    let holding = false;
+    await indexedDbBackend.update(id, (rec) => {
+      const next = change(rec);
+      holding = !!next && next !== 'delete' && holdsSomething(next, next.tabs);
+      return next;
+    });
+    if (holding) void askToKeepStorage();
+  },
+  updateTab: async (id, tabId, change) => {
+    let holding = false;
+    await indexedDbBackend.updateTab(id, tabId, (meta, tab) => {
+      const next = change(meta, tab);
+      holding = !!next && holdsSomething(next.meta, [next.tab]);
+      return next;
+    });
+    if (holding) void askToKeepStorage();
+  },
+};
+
+let backend: OfflineBackend = keptBackend;
 
 // The current backend, for the offline modules, which read and rewrite whole records.
 export function offlineBackend(): OfflineBackend {
@@ -180,5 +211,5 @@ export function offlineBackend(): OfflineBackend {
 
 // Test seam behind ./offline-store's __setOfflineBackend, which also resets the id cache.
 export function setOfflineBackend(b: OfflineBackend | null): void {
-  backend = b ?? indexedDbBackend;
+  backend = b ?? keptBackend;
 }

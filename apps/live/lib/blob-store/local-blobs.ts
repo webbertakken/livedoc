@@ -81,7 +81,8 @@ export function localBlobs(deps: LocalBlobsDeps): LocalBlobs {
 
   return {
     async keepForDocument(key, bytes) {
-      await askToPersist();
+      // Never waited for: Firefox puts the question to the person, and the file is kept whatever they answer.
+      void askToPersist();
       try {
         await store.keep(key, bytes, now());
       } catch (error) {
