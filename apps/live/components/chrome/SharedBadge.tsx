@@ -12,6 +12,7 @@ import {
   useShareStateDescription,
   type ShareState,
 } from './share-states';
+import { legendPlace, type LegendPlace } from './legend-place';
 import { VisibilityLegend } from './VisibilityLegend';
 
 // The visibility pill rendered beside the document title, split out of
@@ -68,10 +69,11 @@ export function SharedBadge({
   portal = false,
   look = 'chip',
 }: {
-  // The labelled chip, or the top bar's round icon before the document's name (live-app.md "The top bar's middle").
+  // The labelled chip, or the bottom line's round icon before the document's name (toolbar-layout.md "The bottom line"),
+  // whose legend always opens over everything.
   look?: 'chip' | 'icon';
-  // Its legend opens over everything, right-aligned under the pill (the Explorer's card: the panel's scroll would
-  // clip a legend drawn inside it).
+  // Its legend opens over everything, beside the pill where the window has room (the Explorer's card: the panel's
+  // scroll would clip a legend drawn inside it).
   portal?: boolean;
   // Opens Share: the pill becomes a button and its legend offers Change Who Can See This. Absent where the
   // reader may not change who can see the document.
@@ -97,12 +99,13 @@ export function SharedBadge({
   };
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   const anchorRef = useRef<HTMLSpanElement>(null);
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const floating = portal || look === 'icon';
+  const [at, setAt] = useState<LegendPlace | null>(null);
   useEffect(() => {
-    if (!portal || !open) return;
+    if (!floating || !open) return;
     const r = anchorRef.current?.getBoundingClientRect();
-    if (r) setAt({ top: r.bottom, right: window.innerWidth - r.right });
-  }, [portal, open]);
+    if (r) setAt(legendPlace(r, { width: window.innerWidth, height: window.innerHeight }));
+  }, [floating, open]);
   const manage = onManage
     ? () => {
         setOpen(false);
@@ -155,22 +158,16 @@ export function SharedBadge({
           creates its own stacking context and doesn't clip overflow (the
           AuthControls menu relies on the same), so no portal is needed. */}
       {/* Every visibility state with its meaning, the current one marked (VisibilityLegend). */}
-      {open && !portal ? (
-        <VisibilityLegend
-          current={state}
-          onManage={manage}
-          align={look === 'icon' ? 'title' : 'center'}
-        />
-      ) : null}
-      {open && portal && at
+      {open && !floating ? <VisibilityLegend current={state} onManage={manage} /> : null}
+      {open && floating && at
         ? createPortal(
             <div
               className="fixed z-[var(--z-popover)]"
-              style={{ top: at.top, right: at.right }}
+              style={at}
               onMouseEnter={show}
               onMouseLeave={hide}
             >
-              <VisibilityLegend current={state} onManage={manage} align="floating" />
+              <VisibilityLegend current={state} onManage={manage} floating={at} />
             </div>,
             document.body,
           )

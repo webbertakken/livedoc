@@ -288,7 +288,8 @@ Explorer lists follow after the paint.
   assistive technology as the badge's description. It stays a status, not a
   link: the legend explains it in place.
 - **The visibility legend** (`VisibilityLegend`, on the badge's hover and focus, closing 120 ms after the
-  pointer leaves): a hero in the current state's tone, eyebrow **Who Can See This**, the state's icon and
+  pointer leaves; below the badge in the window's upper half, above it in the lower, where the bottom line has it, and
+  always whole within the window): a hero in the current state's tone, eyebrow **Who Can See This**, the state's icon and
   name, its sentence, and its **reach** drawn as rings around you, lit out to how far the document goes
   (Private: none; Shared: one, with people on it; Team: both); the words sit level with the
   rings, centred, and the hero keeps one height whichever audience it shows. Under it, the audiences on one

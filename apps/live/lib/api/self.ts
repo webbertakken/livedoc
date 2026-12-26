@@ -198,10 +198,12 @@ export async function apiAskReturningGuestId(): Promise<GuestAnswer | null> {
   return { ownerId: answer.ownerId, ownerSig: answer.ownerSig, returning: true };
 }
 
+type GuestIdBody = { ownerId: string | null; ownerSig: string | null; returning?: boolean };
+
 async function askGuestId(
   heldId: string | null,
   body: { returningOnly?: true },
-): Promise<{ ownerId: string | null; ownerSig: string | null; returning?: boolean } | null> {
+): Promise<GuestIdBody | null> {
   try {
     const res = await apiFetch(`${API_BASE}/guest-id`, {
       method: 'POST',
@@ -210,7 +212,7 @@ async function askGuestId(
     });
     await reportServerError(res, 'ask guest id');
     if (!res.ok) return null;
-    return await res.json();
+    return (await res.json()) as GuestIdBody;
   } catch {
     return null;
   }
