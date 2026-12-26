@@ -46,6 +46,7 @@ export {
   type LiveHeaders,
   type LiveStory,
 } from './live/live-stories';
+export { DroppedTextChanges } from './live/dropped-changes';
 export { textDocumentPageSvg } from './art/page-svg';
 export { BODY_FRAGMENT, TEXT_DOCUMENT_SEED_CLIENT, TextDocumentState } from './text-document-state';
 export {

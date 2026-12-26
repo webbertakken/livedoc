@@ -5,14 +5,18 @@
 // reader opens the file each of those is made something it does write (kept-resources.ts, stand-in-colours.ts), and
 // after it wrote the file the colours are put back. What a colour names is held meanwhile on its page, under a key of
 // LiveDoc's own: the reader writes only what is reached. Every step that writes a page anew goes through here.
-import { PdfDict, PdfRef, PdfStream, type PDF, type PdfObject } from '@libpdf/core';
+import { PdfDict, PdfRef, PdfStream, type PDF, type PDFPage, type PdfObject } from '@libpdf/core';
 import type { PdfEngineLog } from '../engine-contract';
+import type { Box } from '../mark';
 import { DEFAULT_SPACES, ResourceLender } from './borrowed-resources';
 import { inherited } from './inherited';
 import { entriesOf, KeptResources } from './kept-resources';
 import { contentStreamsOf, joinedContent, resolved } from './page-content';
 import { StandInColours, type StandIns, type StoodInFor } from './stand-in-colours';
 import { wholeStates } from './whole-states';
+import { clipsByWords } from './clips-by-words';
+import { outlinedWords } from './outlined-words';
+import { saidColours } from './said-colours';
 import { openWriter } from './writer';
 
 /** The page's entry that holds what its colours name while the reader has the file. */
@@ -89,6 +93,45 @@ function restorePage(pdf: PDF, page: PdfDict, standIns: StandIns | null): void {
   page.set('Resources', resources);
 }
 
+/** A page's sheet, the whole of what it can draw on. */
+function sheetOf(page: PDFPage): Box {
+  const { x, y, width, height } = page.getMediaBox();
+  return [x, y, x + width, y + height];
+}
+
+/** A page's content with what the reader would not write said as it does; null where it writes all of it. */
+function madeWhole(content: Uint8Array, sheet: Box, resources: KeptResources): Uint8Array | null {
+  const steps: readonly ((said: Uint8Array) => Uint8Array | null)[] = [
+    saidColours,
+    (said) => clipsByWords(said, sheet, resources.masks),
+    outlinedWords,
+    (said) => wholeStates(said, resources.states),
+  ];
+  const whole = steps.reduce((said, step) => step(said) ?? said, content);
+  return whole === content ? null : whole;
+}
+
+/**
+ * Each clip words make on the pages `indexes` made a soft mask that draws them, in the writer's copy of the file: a
+ * redaction then takes what it covers of them out of the mask, as out of any other (cut-under-redactions.ts).
+ */
+export function maskWordClips(pdf: PDF, indexes: Iterable<number>): void {
+  const lender = new ResourceLender(pdf);
+  const pages = pdf.getPages();
+  for (const index of indexes) {
+    const page = pages[index]!;
+    const content = joinedContent(contentStreamsOf(pdf, page.dict));
+    const named = inherited(pdf, page.dict, 'Resources') ?? new PdfDict();
+    const own = resolved(pdf, named);
+    if (!content || !(own instanceof PdfDict)) continue;
+    const resources = new KeptResources(pdf, named, own, lender);
+    const masked = clipsByWords(content, sheetOf(page), resources.masks, 'words');
+    if (!masked) continue;
+    page.dict.set('Contents', pdf.register(new PdfStream(undefined, masked)));
+    if (resources.ref) page.dict.set('Resources', resources.ref);
+  }
+}
+
 /** What is written anew, and what is drawn on it meanwhile. */
 export type KeepOptions = {
   readonly password: string | null;
@@ -115,7 +158,8 @@ export async function keepDrawing(
   const all = new Map<PdfDict, KeptResources>();
   const restoring = new Map<number, StandIns | null>();
   let changed = 0;
-  for (const [index, { ref, dict: page }] of pdf.getPages().entries()) {
+  for (const [index, held] of pdf.getPages().entries()) {
+    const { ref, dict: page } = held;
     if (!anew(index, ref.objectNumber)) continue;
     const named = inherited(pdf, page, 'Resources') ?? new PdfDict();
     const read = resolved(pdf, named);
@@ -123,21 +167,21 @@ export async function keepDrawing(
     const resources = all.get(own) ?? new KeptResources(pdf, named, own, lender);
     all.set(own, resources);
     const content = joinedContent(contentStreamsOf(pdf, page));
-    const states = content && wholeStates(content, resources.states);
+    const said = content && madeWhole(content, sheetOf(held), resources);
     const stood =
       content &&
       resources.unwritten.size > 0 &&
-      StandInColours.set(states ?? content, resources.unwritten, avoided);
-    const drawn = stood ? stood.content : states;
+      StandInColours.set(said ?? content, resources.unwritten, avoided);
+    const drawn = stood ? stood.content : said;
     const standIns = stood ? stood.standIns : null;
-    const held = heldOf(resources, standIns);
+    const kept = heldOf(resources, standIns);
     if (resources.ref) page.set('Resources', resources.ref);
     if (drawn) page.set('Contents', pdf.register(new PdfStream(undefined, drawn)));
-    if (held) {
-      page.set(HELD_KEY, held);
+    if (kept) {
+      page.set(HELD_KEY, kept);
       restoring.set(ref.objectNumber, standIns);
     }
-    if (resources.ref || drawn || held) changed += 1;
+    if (resources.ref || drawn || kept) changed += 1;
   }
   if (changed === 0) return asIs;
   log(`[pdf] drawing-kept pages=${changed} colours=${restoring.size}`);

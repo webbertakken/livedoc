@@ -8,11 +8,17 @@
 // safe.
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
-import type { PdfEngine } from '@livedoc/pdf-documents';
+import { COMMENTS_LEFT, type CommentsLeft, type PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import { track } from '@/lib/telemetry';
-import { BAKE_FAILED_COPY, bakeForDownload, bakeProblemOf, type ReadPicture } from './download-pdf';
+import {
+  BAKE_FAILED_COPY,
+  bakeForDownload,
+  bakeProblemOf,
+  COMMENTS_LEFT_COPY,
+  type ReadPicture,
+} from './download-pdf';
 
 type DownloadEngine = Pick<
   PdfEngine,
@@ -37,10 +43,13 @@ async function copyOf(
   as: PdfDownloadAs,
   pages: readonly number[],
   layersHidden: readonly string[] | null,
-): Promise<Uint8Array<ArrayBuffer> | null> {
+): Promise<Uint8Array<ArrayBuffer> | CommentsLeft | null> {
   if (as === 'flattened') {
     const merged = await engine.mergeLayers(baked, layersHidden);
-    return merged ? ((await engine.flatten(merged, 'both'))?.bytes ?? null) : null;
+    const flattened = merged && (await engine.flatten(merged, 'both'));
+    if (!flattened || flattened === COMMENTS_LEFT) return flattened;
+    // A redaction not yet applied is still a mark, and its comment leaves too.
+    return engine.withoutComments(flattened.bytes);
   }
   if (as === 'without-comments') return engine.withoutComments(baked);
   if (as === 'pages') return engine.keepPages(baked, pages);
@@ -101,9 +110,9 @@ export function usePdfDownload({
         });
         if (!baked.ok) return onProblem(bakeProblemOf(baked));
         const bytes = await copyOf(using, baked.bytes, as, pages, layersHidden);
-        if (!bytes) {
+        if (!bytes || bytes === COMMENTS_LEFT) {
           debugLog('[pdf] download failed', as);
-          return onProblem(BAKE_FAILED_COPY);
+          return onProblem(bytes === COMMENTS_LEFT ? COMMENTS_LEFT_COPY : BAKE_FAILED_COPY);
         }
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), baked.fileName);
         debugLog(`[pdf] download as=${as} ms=${Math.round(performance.now() - started)}`);

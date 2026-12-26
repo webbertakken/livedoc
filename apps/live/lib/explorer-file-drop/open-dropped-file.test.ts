@@ -114,7 +114,7 @@ describe('openDroppedFile', () => {
       ok: true,
       documentId: 'd3',
     });
-    expect(m.openTextDocumentFile).toHaveBeenCalledWith('ada', bytes, undefined, {
+    expect(m.openTextDocumentFile).toHaveBeenCalledWith('ada', bytes, 'livedoc', undefined, {
       folderId: 'f1',
     });
     expect(progress).toHaveBeenCalledWith(0.1);
@@ -162,7 +162,9 @@ describe('openDroppedFile', () => {
       ok: true,
       documentId: 'd4',
     });
-    expect(m.openSpreadsheetFile).toHaveBeenCalledWith('ada', bytes, progress, { folderId: 'f1' });
+    expect(m.openSpreadsheetFile).toHaveBeenCalledWith('ada', bytes, 'livedoc', progress, {
+      folderId: 'f1',
+    });
     expect(track).toHaveBeenCalledWith('Spreadsheet', 'Created', 'Import');
     expect(track).toHaveBeenCalledWith('Spreadsheet', 'Imported', 'Csv');
     m.openSpreadsheetFile.mockResolvedValue({ ok: false, message: 'Too large.' });

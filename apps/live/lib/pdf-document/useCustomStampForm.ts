@@ -11,6 +11,7 @@ import {
   type CustomStampRecord,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import type { SaveLocationId } from '@/lib/save-locations';
 import {
   keepPicture,
   stampNameOf,
@@ -26,10 +27,13 @@ type Chosen = { readonly bytes: Uint8Array<ArrayBuffer>; readonly name: string }
 
 export function useCustomStampForm<Held>({
   ownerId,
+  keeps,
   drawing,
   onMade,
 }: {
   ownerId: string;
+  // Where the stamp is kept, as the dialog says.
+  keeps: SaveLocationId;
   // The browser's drawing of pictures and pages (custom-stamp-drawing.ts), handed in so tests draw without one.
   drawing: PictureDrawing<Held>;
   onMade: (stamp: CustomStampRecord) => void;
@@ -95,16 +99,15 @@ export function useCustomStampForm<Held>({
     if (!ready || !kept) return;
     setMaking(true);
     setProblem(null);
-    const made = await makeCustomStamp(ownerId, {
-      picture: kept,
-      name: name.trim(),
-      category: category.trim(),
-      dynamic,
-    });
+    const made = await makeCustomStamp(
+      ownerId,
+      { picture: kept, name: name.trim(), category: category.trim(), dynamic },
+      keeps,
+    );
     setMaking(false);
     if (made.ok) onMade(made.stamp);
     else setProblem(made.problem);
-  }, [ready, kept, ownerId, name, category, dynamic, onMade]);
+  }, [ready, kept, ownerId, keeps, name, category, dynamic, onMade]);
 
   /** Everything forgotten: the dialog closed. */
   const reset = useCallback(() => {

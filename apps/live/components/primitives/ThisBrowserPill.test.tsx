@@ -4,7 +4,8 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { THIS_BROWSER_DESCRIPTION, ThisBrowserPill } from './ThisBrowserPill';
+import { thisBrowserDescription } from '@/lib/this-browser-words';
+import { ThisBrowserPill } from './ThisBrowserPill';
 
 afterEach(cleanup);
 
@@ -21,12 +22,12 @@ describe('ThisBrowserPill', () => {
     const pill = screen.getByRole('link', { name: /This Browser/ });
     const id = pill.getAttribute('aria-describedby');
     expect(id).toBeTruthy();
-    expect(document.getElementById(id!)?.textContent).toBe(THIS_BROWSER_DESCRIPTION);
+    expect(document.getElementById(id!)?.textContent).toBe(thisBrowserDescription(null));
   });
 
   it('warns that clearing the browser loses the document', () => {
-    expect(THIS_BROWSER_DESCRIPTION).toMatch(/only in this browser/);
-    expect(THIS_BROWSER_DESCRIPTION).toMatch(/site data/);
+    expect(thisBrowserDescription(null)).toMatch(/only in this browser/);
+    expect(thisBrowserDescription(null)).toMatch(/site data/);
   });
 
   it('links the Offline Mode guide in a new tab', () => {
@@ -61,6 +62,6 @@ describe('ThisBrowserPill', () => {
     expect(screen.queryByRole('link')).toBeNull();
     const button = screen.getByRole('button');
     expect(button.textContent).toContain('This Browser');
-    expect(button.textContent).toContain(THIS_BROWSER_DESCRIPTION);
+    expect(button.textContent).toContain(thisBrowserDescription(null));
   });
 });

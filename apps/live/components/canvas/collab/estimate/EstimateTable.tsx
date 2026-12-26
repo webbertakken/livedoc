@@ -8,6 +8,7 @@ import {
   estimateRank,
   estimateSpread,
   estimateSpreadLabel,
+  SEALED_PICK,
   type EstimateScale,
   type ParticipantResponse,
 } from '@livedoc/document';
@@ -64,14 +65,19 @@ export function EstimateTable({
     );
   }
 
+  // The picks follow the reveal from the room: until the last is here, those stay face down and nothing is said of
+  // the spread.
+  const waiting = responses.filter((r) => r.value === SEALED_PICK);
+  const known = responses.filter((r) => r.value !== SEALED_PICK);
   const spread = estimateSpread(
     scale,
-    responses.map((r) => r.value),
+    known.map((r) => r.value),
   );
-  const sorted = [...responses].sort(
+  const sorted = [...known].sort(
     (a, b) => estimateRank(scale, a.value) - estimateRank(scale, b.value),
   );
-  const unanimous = spread.kind === 'unanimous';
+  const complete = waiting.length === 0;
+  const unanimous = complete && spread.kind === 'unanimous';
   return (
     <div className="flex flex-col items-center gap-3">
       <span
@@ -82,12 +88,14 @@ export function EstimateTable({
             : { color: textColor, backgroundColor: tint(textColor, 0.08) }
         }
       >
-        {estimateSpreadLabel(spread)}
+        {complete ? estimateSpreadLabel(spread) : 'Turning over…'}
       </span>
       <div className="flex flex-wrap justify-center gap-2">
         {sorted.map((r, i) => {
           const end =
-            spread.kind === 'range' && (r.value === spread.low || r.value === spread.high);
+            complete &&
+            spread.kind === 'range' &&
+            (r.value === spread.low || r.value === spread.high);
           return (
             <Card
               key={r.participantId}
@@ -102,6 +110,11 @@ export function EstimateTable({
             </Card>
           );
         })}
+        {waiting.map((r) => (
+          <Card key={r.participantId} who={named(r.participantId)} textColor={textColor}>
+            {null}
+          </Card>
+        ))}
       </div>
     </div>
   );

@@ -415,7 +415,9 @@ export function OfficeTitleRow({
                 <OfficeMoveIcon />
               </OfficeIconButton>
             ) : null}
-            {saveStatus ? <OfficeSaveStatusShown source={saveStatus} /> : null}
+            {saveStatus ? (
+              <OfficeSaveStatusShown source={saveStatus} onSync={share?.onOpen} />
+            ) : null}
             {notice ? (
               <p role="status" className="truncate text-body text-slate-600 dark:text-slate-300">
                 {notice}

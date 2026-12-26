@@ -32,6 +32,7 @@ import {
   insertTextChangeset,
   type TextChangesetRecord,
 } from '../db/text-changesets';
+import { textNoLongerKept } from '../live-tabs/deleted-text';
 import { readLiveTabState } from '../live-tabs/live-tab-store';
 import { forbidden, json, notFound } from '../responses';
 import { postLiveTabUpdate, relayTextChangeset } from '../room-client';
@@ -385,6 +386,10 @@ export async function revertTextChangesetRoute(
   if (!step) return notFound();
   const threads = parts.threads ? (JSON.parse(parts.threads) as string[]) : [];
   const state = await readLiveTabState(ctx.env, TEXT_DOCUMENT_LIVE_TAB, record.tabId);
+  const undone = UndoSteps.decode(step);
+  // Thinned since (live-editing-and-storage.md "Thinning"): a revert would write back nothing in its place.
+  if (undone && textNoLongerKept(state, undone))
+    return nothing('the text it deleted is no longer kept');
   const update = revertTextChangeset([state], step, threads);
   if (!update) return nothing('no change');
   const [author, adderKey]: [Author, string] = await Promise.all([

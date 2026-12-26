@@ -73,6 +73,7 @@ const SESSION: WorkbenchContext = {
   origin: 'https://w.example',
   level: 'edit',
   expiresAt: 1,
+  connection: false,
 };
 
 const call = (method: string, path: string, headers: Record<string, string> = {}) =>

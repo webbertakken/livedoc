@@ -179,6 +179,8 @@ describe('the PDF document as a live tab kind', () => {
     });
     // Its live changes are bounded by their bytes, never by characters.
     expect(PDF_LIVE_TAB.state.insertedCharacters(highlightUpdate('m1'))).toBe(0);
+    // Its stored file is its content, so the empty document clean-up never takes it.
+    expect(PDF_LIVE_TAB.state.everWritten([])).toBe(true);
   });
 
   it('reads the stored file a PDF tab names, and none from another kind', async () => {

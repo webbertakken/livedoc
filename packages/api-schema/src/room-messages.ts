@@ -461,7 +461,8 @@ export type ClientMessage =
 // ---------------------------------------------------------------------
 
 /** The limit a live tab's refused update would pass (kinds-outside-the-canvas.md "Live state"). */
-export type LiveTabLimitName = 'characters' | 'state';
+export const LIVE_TAB_LIMIT_NAMES = ['characters', 'state'] as const;
+export type LiveTabLimitName = (typeof LIVE_TAB_LIMIT_NAMES)[number];
 /**
  * Why the room refused a live tab's update that passed no limit: its sender's level does not allow what it changes,
  * it changes a PDF's mark its sender does not own, it was made on something the tab's row no longer names (a PDF's
@@ -474,6 +475,11 @@ export const LIVE_TAB_REFUSAL_NAMES = [
   'tab_locked',
 ] as const;
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
+/** Why the room refused a live tab's update: the limit it would pass, or the name of another refusal. */
+export type LiveTabRefusal = LiveTabLimitName | LiveTabRefusalName;
+
+export const isLiveTabRefusal = (value: unknown): value is LiveTabRefusal =>
+  [...LIVE_TAB_LIMIT_NAMES, ...LIVE_TAB_REFUSAL_NAMES].some((name) => name === value);
 /**
  * Why the room refused a live tab's update for the client id it is under, which the refusal names: the id is somebody
  * else's, or the room holds other changes under it. The page that sent it makes the change again under a fresh one
@@ -594,10 +600,16 @@ export type RoomOp =
   // Only the room sends it; a client's `stale` is refused as no update.
   | { kind: 'text-document'; tabId: string; stale: true }
   // An update the room refused whole, to its sender alone ("Refused edits"): the limit it would pass, or the name
-  // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state").
-  | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName }
-  | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName }
-  | { kind: 'text-document-refused'; tabId: string; name: typeof LIVE_TAB_ID_TAKEN; client: number }
+  // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"). `ref`: the refused op's own.
+  | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName; ref?: number }
+  | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName; ref?: number }
+  | {
+      kind: 'text-document-refused';
+      tabId: string;
+      name: typeof LIVE_TAB_ID_TAKEN;
+      client: number;
+      ref?: number;
+    }
   // One Yjs update to a PDF document's live changes, base64 (docs/specs/035-pdf-documents/live-editing-and-storage.md
   // "Storage"); `stale` when the door stored one too large for a frame, and the room's refusal to its sender alone.
   // `on`: the stored file the change was made on; the room refuses one made on another.
@@ -616,9 +628,15 @@ export type RoomOp =
       at?: string;
     }
   | { kind: 'pdf-refused'; tabId: string; name: PdfReplacementRefusalName; replacement: true }
-  | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName }
-  | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName }
-  | { kind: 'pdf-refused'; tabId: string; name: typeof LIVE_TAB_ID_TAKEN; client: number }
+  | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName; ref?: number }
+  | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName; ref?: number }
+  | {
+      kind: 'pdf-refused';
+      tabId: string;
+      name: typeof LIVE_TAB_ID_TAKEN;
+      client: number;
+      ref?: number;
+    }
   | {
       kind: 'vote';
       tabId: string;

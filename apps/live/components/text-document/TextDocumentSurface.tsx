@@ -6,6 +6,7 @@
 // is one tab: its host keys it by the tab, so another tab mounts a fresh one.
 import { POPUP_FOCUS_ACTIONS } from '@/lib/office/popup-focus';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
@@ -13,10 +14,10 @@ import type * as Y from 'yjs';
 import { keymap } from 'prosemirror-keymap';
 import { baseKeymap } from 'prosemirror-commands';
 import { ySyncPlugin, yUndoPluginKey } from 'y-prosemirror';
-import { tableEditing } from 'prosemirror-tables';
 import { lazyPart } from '@/lib/lazy-part';
 import { tableResizePlugin } from '@/lib/text-document/text-document-table-resize-plugin';
 import { tableMovePlugin } from '@/lib/text-document/text-document-table-move-plugin';
+import { tableCellsPlugin } from '@/lib/text-document/text-document-table-cells';
 import { tableView } from '@/lib/text-document/text-document-table-dom';
 import { pictureCroppingPlugin } from '@/lib/text-document/text-document-picture-cropping-plugin';
 import { pictureView, type PictureSizingHooks } from '@/lib/text-document/text-document-pictures';
@@ -42,7 +43,14 @@ import {
   apiPostTextDocumentUpdate,
 } from '@/lib/api/text-documents';
 import { debugLog } from '@/lib/debug-log';
-import { openRoomYjs, type RoomYjsDeps } from '@/lib/text-document/room-yjs-provider';
+import {
+  openRoomYjs,
+  type RoomYjsBinding,
+  type RoomYjsDeps,
+} from '@/lib/text-document/room-yjs-provider';
+import type { DroppedSource, LiveTabRoomBinding } from '@/lib/live-tab/live-tab-room-binding';
+import { KeptPlace } from '@/lib/text-document/text-document-place';
+import { TextDocumentDroppedNotice } from './TextDocumentDroppedNotice';
 import { holdTextDocument } from '@/lib/text-document/held-text-documents';
 import { TextDocumentCopies } from '@/lib/text-document/text-document-copies';
 import { openingFailure, resettingOnCopyChange } from '@/lib/text-document/viewer-copy-reading';
@@ -280,10 +288,9 @@ const NO_PEERS: readonly TextDocumentPeer[] = [];
 // What a held state reaches the surface showing it through (live-editing-and-storage.md "Kept across tab switches").
 type HeldSurfaceLink = {
   readonly sends: boolean;
-  sequence: RoomYjsDeps['sequence'];
+  offer: RoomYjsDeps['offer'];
   copyChanged: () => void;
-  // The document held can never be the room's again (kinds-outside-the-canvas.md "Whose id a change is under").
-  reopen: () => void;
+  renewed: () => void;
 };
 
 export function TextDocumentSurface({
@@ -293,7 +300,7 @@ export function TextDocumentSurface({
   format,
   canEdit,
   level,
-  sequence,
+  offer,
   local = false,
   chrome = null,
   documents = NO_DOCUMENTS,
@@ -332,6 +339,8 @@ export function TextDocumentSurface({
   const [failure, setFailure] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [limitReached, setLimitReached] = useState<TextDocumentLimit | null>(null);
+  const [dropped, setDropped] = useState<DroppedSource | null>(null);
+  const keptPlace = useRef<KeptPlace | null>(null);
   const clipboardLeftOut = useRef<(count: number) => void>(() => {});
   // Picture files pasted or dropped, taken by Insert > Image's placing (objects.md "Inserting") once it is made.
   const takePictureFiles = useRef<TakePictureFiles>(() => false);
@@ -429,7 +438,7 @@ export function TextDocumentSurface({
     first: () => textDocumentFirstPanels(window.innerWidth),
   });
   const live = useRef({
-    sequence,
+    offer,
     canEdit,
     writes,
     textWrites,
@@ -439,7 +448,7 @@ export function TextDocumentSurface({
   });
   useLayoutEffect(() => {
     live.current = {
-      sequence,
+      offer,
       canEdit,
       writes,
       textWrites,
@@ -448,6 +457,9 @@ export function TextDocumentSurface({
       suggesting: suggesting.dispatch,
     };
   });
+  // Changes the lock kept out stay in this browser, and go to the room once the tab is unlocked.
+  const sendKept = useCallback(() => TextDocumentBus.resync(tabId), [tabId]);
+  const { notice: lockNotice, refused: lockRefused } = useOfficeLockNotice(lock, sendKept);
   // Where the person was in this tab, back when they return to it.
   const { noteViewChanged } = useSurfaceView({
     documentId,
@@ -492,15 +504,18 @@ export function TextDocumentSurface({
       get sends() {
         return gate.sends;
       },
-      sequence: (op) => live.current.sequence(op),
+      offer: (op) => live.current.offer(op),
       copyChanged: () => {
         debugLog('[text-document] viewer copy changed', { documentId, tabId });
-        link.reopen();
-      },
-      reopen: () => {
         held.drop('reopened');
         setState('loading');
         setAttempt((n) => n + 1);
+      },
+      // The room refused a change of theirs and the state is held anew ("Refused edits"): the editor is made on it
+      // before the next key, so nothing is typed into the old one, and the person stays where they were.
+      renewed: () => {
+        keptPlace.current = editor.current && KeptPlace.of(editor.current, scroller.current);
+        flushSync(() => setAttempt((n) => n + 1));
       },
     };
     // Load, then bind: the editor never sees an empty state, so it never invents a first paragraph. The state and its
@@ -510,7 +525,8 @@ export function TextDocumentSurface({
       tabId,
       fingerprint: `${ownerId ?? ''}|${shareCode ?? ''}|${local ? 'local' : 'room'}`,
       link,
-      open: (to) =>
+      renewed: (to) => to.renewed(),
+      open: (to, refused): Promise<LiveTabRoomBinding & Partial<RoomYjsBinding>> =>
         local
           ? openLocalYjs({
               documentId,
@@ -527,7 +543,8 @@ export function TextDocumentSurface({
               get canEdit() {
                 return to.current.sends;
               },
-              sequence: (op) => to.current.sequence(op),
+              offer: (op) => to.current.offer(op),
+              ...(refused?.past ? { past: refused.past() } : {}),
               post: (update) => apiPostTextDocumentUpdate(where, update),
               loadState: () => apiLoadTextDocumentState(where),
               // A Viewer whose copy the room let go opens the tab again from the new one (viewer-copy-reading.ts).
@@ -535,7 +552,6 @@ export function TextDocumentSurface({
                 (vector) => apiLoadTextDocumentStateSince(where, vector),
                 () => to.current.copyChanged(),
               ),
-              reopen: () => to.current.reopen(),
               copies: TextDocumentCopies,
             }),
     });
@@ -596,13 +612,17 @@ export function TextDocumentSurface({
           // Rows and columns moved by dragging their grips (tables.md "Working in a table").
           tableMovePlugin(),
           // Cells selected together, tables kept whole as they are edited (tables.md "In the editor").
-          tableEditing(),
+          tableCellsPlugin({ mayRepair: () => live.current.canEdit }),
           changes.plugin,
           // The live body's undo manager is held with the state, so undo outlives this editor; a preview's copy has
           // its own.
           ...textDocumentUndoPlugins({
             undoManager:
-              body.doc === doc ? held.undoFor(body, () => textDocumentUndoManager(body)) : null,
+              body.doc === doc
+                ? held.undoFor(body, () =>
+                    textDocumentUndoManager(body, () => live.current.canEdit),
+                  )
+                : null,
           }),
           textDocumentLimitPlugin({ onRefused: () => setLimitReached('characters') }),
           // Several stretches selected at once (text-and-paragraphs.md "Selection").
@@ -787,6 +807,8 @@ export function TextDocumentSurface({
         });
         editor.current = view;
         setEditorView(view);
+        if (keptPlace.current) KeptPlace.restore(keptPlace.current, view, scroller.current);
+        keptPlace.current = null;
         setShownTab(firstTab);
         held.showTab(firstTab);
         // Another document tab shown: the editor bound to its body, the caret at its start, its top in view.
@@ -799,6 +821,8 @@ export function TextDocumentSurface({
           held.showTab(tab);
         };
         setSaveFacts(binding.saveFacts);
+        setDropped(binding.dropped ?? null);
+        const offWaits = binding.onWaitsForUnlock?.(lockRefused);
         liveDoc.current = doc;
         setTabsStore(textDocumentTabsStore(doc));
         // The body bound to another fragment of the same tab: a preview's settled copy, or the live writing again.
@@ -815,6 +839,8 @@ export function TextDocumentSurface({
           editor.current = null;
           setEditorView(null);
           setSaveFacts(null);
+          setDropped(null);
+          offWaits?.();
           setTabsStore(null);
           liveDoc.current = null;
           view.destroy();
@@ -1573,18 +1599,6 @@ export function TextDocumentSurface({
     [local, scope, tabName],
   );
 
-  // An edit the room refused names its limit.
-  // Changes the lock kept out stay in this browser, and go to the room once the tab is unlocked.
-  const sendKept = useCallback(() => TextDocumentBus.resync(tabId), [tabId]);
-  const { notice: lockNotice, refused: lockRefused } = useOfficeLockNotice(lock, sendKept);
-  useEffect(
-    () =>
-      TextDocumentBus.onRefused(tabId, (refusal) =>
-        refusal === 'tab_locked' ? lockRefused() : setLimitReached(refusal),
-      ),
-    [tabId, lockRefused],
-  );
-
   return (
     <div
       ref={root}
@@ -1610,8 +1624,8 @@ export function TextDocumentSurface({
           liveDoc={local ? null : () => liveDoc.current}
           drawDrawing={drawingTabs?.draw ?? null}
           chrome={chrome}
-          // A session that may not edit saves nothing, so shows no save status.
-          saveStatus={canEdit ? shownSaveStatus : null}
+          // Only a session that may change nothing saves nothing, so shows no save status.
+          saveStatus={canEdit || commenter ? shownSaveStatus : null}
           zoom={zoom}
           fontSize={formatting.fontSize}
           fontFamily={formatting.fontFamily}
@@ -1656,6 +1670,7 @@ export function TextDocumentSurface({
       {headingLinks.status}
       {threads.status}
       <TextDocumentEmojiColonList view={editorView} list={emojiColonList} />
+      <TextDocumentDroppedNotice source={dropped} onPutAway={() => editorView?.focus()} />
       {limitReached ? (
         <p
           role="status"

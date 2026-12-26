@@ -118,6 +118,20 @@ describe('a line some of which is hidden', () => {
 
     expect(looksTheSame(pdf, await removed(pdf))).toBe(true);
   });
+
+  it('is not taken where what follows is clipped to it: the page would show what it hides', async () => {
+    const clipping =
+      'q BT /F1 48 Tf 7 Tr 400 400 Td (Secret) Tj ET 1 0 0 rg 100 100 80 80 re f Q\n';
+    const pdf = hidingPage(`${SHOWN_LINE}${clipping}`);
+    const logged: string[] = [];
+
+    const written = await removeHidden(pdfium, pdf, removal(['hiddenText']), null, {
+      log: (line) => logged.push(line),
+    });
+
+    expect(written).toBeNull();
+    expect(logged).toContain('[pdf] hidden-unlike glyphs=false');
+  });
 });
 
 describe('a page of many hidden texts', () => {

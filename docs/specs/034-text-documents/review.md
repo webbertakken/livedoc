@@ -356,7 +356,8 @@ office kinds; this spec says what a text document puts in them.
   mark is an object's insertion ("Add: Footnote"); what is typed in its note is suggested as in any note, and rejecting
   the mark takes the note away with it, its suggestions too (default).
 - **Pasting** inserts as typing does; what is pasted from suggested text arrives plain in Editing.
-- **Undo** takes back one's own suggestions step by step, as any edit.
+- **Undo** takes back one's own suggestions step by step, as any edit; for a Participant, not one that others accepted,
+  rejected or wrote in meanwhile ([Undo](live-editing-and-storage.md#undo)).
 - The refusal lines show for 5 seconds (`SUGGESTING_NOTICE_MS`, (default)) in the status band.
 - **A Participant** sees an Editor's menus, toolbar and context menu in Suggesting, as Google's Commenter does
   ([Office shell](../004-interface-design/office-shell.md#modes)). What can be suggested runs: Edit's Undo, Redo, Cut,

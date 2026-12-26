@@ -16,6 +16,7 @@ import {
   migrateIncomingTab,
   preferNewerQaAll,
   tabMixRefusal,
+  withPicksGivenBack,
   type Tab,
 } from '@livedoc/document';
 import { mergeChangesetsIntoSave } from '../changesets/merge-on-save';
@@ -45,9 +46,10 @@ import { readBody, viaOf, type DocumentRouteContext } from './context';
 // (CS32).
 const RECORD_FIELDS = ['rev', 'documentId', 'orderIndex', 'updatedAt'] as const;
 
-// A token never does a whole-tab save (CS45): answered before anything is read.
-export function refuseTokenTabPut(
-  ctx: DocumentRouteContext,
+// A token never does a whole-tab save (CS45), neither by the tab's PUT nor by making its document again: answered
+// before the tab is read.
+export function refuseTokenWholeTab(
+  ctx: Pick<DocumentRouteContext, 'token'>,
   documentId: string,
   tabId: string,
 ): Response | null {
@@ -110,7 +112,19 @@ export async function handleTabPut(
       mergeUnseenChangesets(ctx, incoming, seen),
       fetchRoomLedger(env, id, tabId, request.headers.get('X-Room-Cursor')),
     ]);
-    const ledger = applyRoomLedger(merge.tab, fetchedLedger);
+    const merged = applyRoomLedger(merge.tab, fetchedLedger);
+    // The saver was never told what others picked on a card not revealed: the store and the room were.
+    const ledger = {
+      ...merged,
+      tab: {
+        ...merged.tab,
+        elements: withPicksGivenBack(
+          merged.tab.elements,
+          existingTab?.elements ?? [],
+          fetchedLedger?.ledger.elements,
+        ),
+      },
+    };
     const commentAuthors = ledger.commentAuthors;
     // A copy: each attempt starts again from the save as sent.
     // A tab-scoped link's save keeps its tab's structure (docs/specs/013-workspace/tab-scoped-share-links.md

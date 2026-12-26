@@ -5,7 +5,9 @@
 // permanently / Empty Trash with their telemetry and toasts. `onChanged` lets
 // the host refresh the lists a restore puts a document back into.
 import { useCallback, useEffect, useState } from 'react';
+import { CONNECTION_CANNOT_DELETE } from '@livedoc/api-schema';
 import {
+  ApiError,
   apiEmptyTrash,
   apiListTrash,
   apiPurgeDocument,
@@ -32,6 +34,13 @@ function without(listing: TrashListing, ids: Set<string>): TrashListing {
     local: listing.local.filter((r) => !ids.has(r.id)),
   };
 }
+
+// Why a delete for good did not happen: the editor in another tool's frame may never make one, so trying again is no
+// advice there (docs/specs/013-workspace/workbench-embeds.md "Never more than the token").
+const notDeletedMessage = (err: unknown, failed: string): string =>
+  err instanceof ApiError && err.code === CONNECTION_CANNOT_DELETE
+    ? 'Deleting for good stays in LiveDoc itself. Open your Trash there.'
+    : `${failed} Try again.`;
 
 export function useTrash(
   ownerId: string | null,
@@ -97,8 +106,10 @@ export function useTrash(
         await apiPurgeDocument(ownerId, id);
         drop([id]);
         track('Trash', 'Deleted', group.telemetryType);
-      } catch {
-        toast.error(`Could not delete ${toastName(name) ?? 'that document'}. Try again.`);
+      } catch (err) {
+        toast.error(
+          notDeletedMessage(err, `Could not delete ${toastName(name) ?? 'that document'}.`),
+        );
         load();
       }
     },
@@ -112,8 +123,8 @@ export function useTrash(
         await apiEmptyTrash(ownerId, group.scope);
         drop(group.rows.map((r) => r.id));
         track('Trash', 'Cleared', group.telemetryType);
-      } catch {
-        toast.error('Could not empty the Trash. Try again.');
+      } catch (err) {
+        toast.error(notDeletedMessage(err, 'Could not empty the Trash.'));
       }
       // Re-read either way: a teammate may have binned something meanwhile.
       load();

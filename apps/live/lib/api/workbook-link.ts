@@ -1,11 +1,13 @@
 // A sheet of a spreadsheet as a dashboard reads it (docs/specs/029-sheets/plan-links.md "Reading a sheet from another
 // document", D505): asked with the reader's own access and the version it holds. A spreadsheet that is not there and
-// one the reader may not open answer alike (`denied`); one past the bound a read works out is `too-large`.
+// one the reader may not open answer alike (`denied`); one past the bound a read works out is `too-large`. One in
+// This Browser is read from this browser's store.
 import type {
   WorkbookFormLinkRequest,
   WorkbookLinkResponse,
   WorkbookSettingsResponse,
 } from '@livedoc/api-schema';
+import { isOfflineId } from '../offline/offline-ids';
 import { API_BASE, apiFetch, apiHeaders, expectOk } from './core';
 
 export type WorkbookLinkAnswer =
@@ -17,6 +19,11 @@ export async function fetchWorkbookLink(
   sheetId: string,
   since: string | null,
 ): Promise<WorkbookLinkAnswer> {
+  if (await isOfflineId(documentId)) {
+    const { offlineWorkbookLink } = await import('../offline/offline-workbook-link');
+    const body = await offlineWorkbookLink(documentId, sheetId, since, ownerId);
+    return body ? { kind: 'read', body } : { kind: 'denied' };
+  }
   const q = new URLSearchParams({
     ...(sheetId ? { sheet: sheetId } : {}),
     ...(since ? { since } : {}),

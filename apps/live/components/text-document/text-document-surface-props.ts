@@ -1,5 +1,6 @@
 // What a text document's editing surface is given (docs/specs/034-text-documents/editing-surface.md): the document's
 // scope and format, the session's share level and room, and the editor's parts around it.
+import type { RoomAnswer } from '@/lib/api/room';
 import type { AccessLevel } from '@livedoc/api-schema';
 import type { CommentMention, Element, TextDocumentFormat } from '@livedoc/document';
 import type { TextDocumentScope } from '@/lib/api/text-documents';
@@ -21,7 +22,7 @@ export type TextDocumentSurfaceProps = {
   // The session's share level: what the menus show (editing-surface.md "The menu bar").
   level: AccessLevel;
   // One frame to the room; true once the room has stored it ("Sending").
-  sequence: (op: TextDocumentFrame) => Promise<boolean>;
+  offer: (op: TextDocumentFrame) => Promise<RoomAnswer>;
   // A text document in This Browser: no room; its state lives in its offline record ("A text document in This
   // Browser"). Fixed for the surface's life: its host keys it by this.
   local?: boolean;

@@ -537,24 +537,19 @@ export function useRoomConnection(opts: {
         // A text document's update (docs/specs/034-text-documents/live-editing-and-storage.md): its surface, when
         // open, merges it; the room has already stored it, so a surface opened later loads it.
         TextDocumentBus.deliver('update' in op ? { ...op, from } : op);
-      } else if (op.kind === 'text-document-refused') {
-        // An edit of ours the room refused whole ("Refused edits"): that tab's surface says which limit, or that the
-        // tab is locked. A refusal for the level reaches no surface: a text document's sends nothing below an Editor.
-        if ('limit' in op) TextDocumentBus.refused(op.tabId, op.limit);
-        else if (op.name === 'tab_locked') TextDocumentBus.refused(op.tabId, op.name);
-        // Refused for the client id it is under: made again under a fresh one, nothing to tell anybody.
-        else if ('client' in op) TextDocumentBus.idTaken(op.tabId, op.client);
-        else debugLog('[text-document] edit-refused', { tabId: op.tabId, name: op.name });
       } else if (op.kind === 'pdf') {
         // A PDF document's live change (docs/specs/035-pdf-documents/live-editing-and-storage.md "Storage"): its
         // surface, when open, merges it; the room has already stored it, so a surface opened later loads it.
         PdfDocumentBus.deliver(op);
-      } else if (op.kind === 'pdf-refused') {
-        // A change of ours the room refused whole ("Limits"): that tab's surface drops it and says so. A refused
-        // replacement of the stored file is its asker's to hear ("Replacing the stored file").
+      } else if (op.kind === 'text-document-refused' || op.kind === 'pdf-refused') {
+        // A refused replacement of the stored file is its asker's to hear ("Replacing the stored file"). A refused
+        // change, or client id, is heard by whoever offered it, by its ref (lib/api/room.ts `offer`).
         if ('replacement' in op) PdfStoredFiles.refused(op.tabId, op.name);
-        else if ('client' in op) PdfDocumentBus.idTaken(op.tabId, op.client);
-        else PdfDocumentBus.refused(op.tabId, 'limit' in op ? op.limit : op.name);
+        else
+          debugLog('[live-tab] change-refused', {
+            tabId: op.tabId,
+            why: 'limit' in op ? op.limit : op.name,
+          });
       } else if (op.kind === 'pdf-stored') {
         // The stored file was replaced, told by the room alone: that tab's surface opens the new file in place.
         // The tab's own row follows by the `tab-meta` the room tells just before.

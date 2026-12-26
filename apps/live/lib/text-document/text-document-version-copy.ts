@@ -9,7 +9,9 @@ import {
   versionDocument,
 } from '@livedoc/text-documents';
 import { bytesOfBase64 } from '@livedoc/office-packages';
-import { apiCreateDocument, apiLoadDocument } from '@/lib/api/documents';
+import { apiLoadDocument } from '@/lib/api/documents';
+import { makeDocument } from '@/lib/new-document/make-document';
+import { saveLocationBeside } from '@/lib/new-document/new-document-location';
 import { createBeside, placementOf } from '@/lib/create-beside';
 import { createIdsFor } from '@/lib/new-document/create-failure';
 import { debugLog } from '@/lib/debug-log';
@@ -24,12 +26,12 @@ export const VERSION_COPY_FAILED = "The copy couldn't be made. Try again.";
 
 export type VersionCopyApi = {
   loadDocument: typeof apiLoadDocument;
-  create: (ownerId: string, request: Parameters<typeof apiCreateDocument>[1]) => Promise<unknown>;
+  create: typeof makeDocument;
 };
 
 const VERSION_COPY_API: VersionCopyApi = {
   loadDocument: apiLoadDocument,
-  create: apiCreateDocument,
+  create: makeDocument,
 };
 
 export type VersionCopyRequest = {
@@ -71,16 +73,21 @@ export async function makeVersionCopy(
     if (!snapshot) throw new Error('version snapshot: not base64');
     const state = base64OfBytes(versionCopyState(request.state, snapshot, request.format));
     const name = request.name.trim();
+    const where = await saveLocationBeside(request.documentId);
     await createBeside(
       (place) =>
-        api.create(request.ownerId, {
-          id: documentId,
-          name,
-          tabs: [newTextDocumentTab(tabId, name, request.format)],
-          teamId: place.teamId,
-          folderId: place.folderId,
-          textDocuments: [{ tabId, state }],
-        }),
+        api.create(
+          request.ownerId,
+          {
+            id: documentId,
+            name,
+            tabs: [newTextDocumentTab(tabId, name, request.format)],
+            teamId: place.teamId,
+            folderId: place.folderId,
+            textDocuments: [{ tabId, state }],
+          },
+          where,
+        ),
       await placementOf(api.loadDocument, request.ownerId, request.documentId),
     );
   } catch (error) {

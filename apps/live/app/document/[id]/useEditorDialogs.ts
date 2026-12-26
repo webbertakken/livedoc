@@ -4,6 +4,7 @@ import { dropSettingsLink, readSettingsLink } from '@/lib/settings-link';
 import type { CanvasThemeTab } from '@/components/dialogs/CanvasThemeDialog';
 import { track } from '@/lib/telemetry';
 import { useOpenSettingsRequests } from '@/hooks/ui/useOpenSettingsRequests';
+import { EditorSeedIdContext } from './editor-seed-context';
 
 // Top-level modal/dialog visibility for the editor: Search, Settings, the Share dialog, the per-tab Export / Import dialogs, and the
 // Collaborators modal.
@@ -17,7 +18,11 @@ export function useEditorDialogs() {
   const [searchOpen, setSearchOpen] = useState(false);
   // The `?settings=<category>&section=<id>` deep link opens Settings on load
   // (docs/specs/007-editor/user-preferences.md); it stays in the URL until Settings closes.
-  const [settingsLink] = useState(() => readSettingsLink(window.location.search));
+  // An editor the Explorer renders reads none: the address it starts at is the Explorer's own, which opens its Settings.
+  const inExplorer = use(EditorSeedIdContext) !== null;
+  const [settingsLink] = useState(() =>
+    inExplorer ? null : readSettingsLink(window.location.search),
+  );
   const [settingsOpen, setSettingsOpen] = useState(settingsLink !== null);
   // Where Settings should land when it is opened from a search result
   // (docs/specs/007-editor/user-preferences.md): the setting itself, not the dialog's front door. Cleared on

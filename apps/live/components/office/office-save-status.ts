@@ -5,13 +5,16 @@ import type { ReactNode } from 'react';
 export type OfficeSaveStatus =
   'saving' | 'saved' | 'this-browser' | 'offline' | 'paused' | 'failed';
 
-export const OFFICE_SAVE_STATUS: Record<OfficeSaveStatus, { words: string; meaning: string }> = {
+export const OFFICE_SAVE_STATUS: Record<
+  OfficeSaveStatus,
+  { words: string; meaning: string | null }
+> = {
   saving: { words: 'Saving…', meaning: 'Your latest changes are on their way to LiveDoc.' },
   saved: { words: 'All changes saved', meaning: 'LiveDoc holds every change made here.' },
   'this-browser': {
     words: 'Saved in This Browser',
-    meaning:
-      "This document lives only in this browser. Clearing this browser's site data deletes it.",
+    // The pill's own sentence, which depends on the browser (lib/this-browser-words.ts).
+    meaning: null,
   },
   offline: {
     words: 'Offline: changes are kept in this browser',

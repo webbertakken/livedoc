@@ -5,7 +5,10 @@ import { BoxText } from '../box-text';
 import { TextBoxEntry } from '../text-box-entry';
 import type { BoxFormat } from '../text-format';
 import { FIXTURE_LINE, markFaceFiles, pageNamesOf, readerWasm, textPdf } from '../testing/fixtures';
+import { drawPage } from './draw-page';
+import { objectColours } from './object-colours';
 import { PdfReader, startReader } from './reader';
+import { withReaderFile } from './reader-file';
 import type { Pdfium } from './reader-file';
 import {
   guardWritten,
@@ -367,5 +370,31 @@ describe('the guards over a rewrite', () => {
         log,
       ),
     ).toMatchObject({ reason: 'pixels', share: 1 });
+  });
+
+  it('fails a page that draws an object in another colour, naming it', async () => {
+    const stored = await textPdf(1);
+    const { drawn, colours } = withReaderFile(pdfium, stored, null, (file) => ({
+      drawn: drawPage(file, 0, 1),
+      colours: file.withPage(0, (page) => objectColours(file, page))!,
+    }))!;
+    const logged: string[] = [];
+    const guarded = (each: typeof colours) =>
+      guardWritten(
+        pdfium,
+        stored,
+        null,
+        new Map([[0, { drawn, colours: each }]]),
+        new Map(),
+        (line) => logged.push(line),
+      );
+    expect(guarded(colours)).toBeNull();
+    const [first, ...others] = colours;
+    expect(guarded([first!.map((channel) => 255 - channel), ...others])).toEqual({
+      page: 1,
+      reason: 'colours',
+      share: 0,
+    });
+    expect(logged).toEqual(['[pdf] edit-guard failed reason=colours share=0']);
   });
 });

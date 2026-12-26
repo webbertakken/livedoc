@@ -427,6 +427,7 @@ export {
 } from './made-marks';
 export { PdfPermissions } from './permissions';
 export * from './protection';
+export * from './comments-taken';
 export * from './hidden-information';
 export * from './redactions-applied';
 export { LinkTarget, type PdfActionKind } from './link-target';

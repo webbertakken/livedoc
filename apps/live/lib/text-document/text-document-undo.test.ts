@@ -219,7 +219,7 @@ describe('textDocumentUndoPlugins with an undo manager handed in', () => {
 
   it('keeps undo and redo for the next editor on the same body', async () => {
     const doc = TextDocumentState.load();
-    const undoManager = textDocumentUndoManager(TextDocumentState.body(doc));
+    const undoManager = textDocumentUndoManager(TextDocumentState.body(doc), () => true);
     const first = editorOn(doc, undoManager);
     await settle();
     first.dispatch(first.state.tr.insertText('kept', 1));
@@ -246,7 +246,7 @@ describe('textDocumentUndoPlugins with an undo manager handed in', () => {
   it('keeps each step’s caret under the body it was made in, for the next editor', async () => {
     const doc = TextDocumentState.load();
     const body = TextDocumentState.body(doc);
-    const undoManager = textDocumentUndoManager(body);
+    const undoManager = textDocumentUndoManager(body, () => true);
     const first = editorOn(doc, undoManager);
     await settle();
     first.dispatch(first.state.tr.insertText('abc', 1));
@@ -257,7 +257,7 @@ describe('textDocumentUndoPlugins with an undo manager handed in', () => {
 
   it('leaves the undo manager handed in to its caller, and destroys the one it made', async () => {
     const doc = TextDocumentState.load();
-    const handedIn = textDocumentUndoManager(TextDocumentState.body(doc));
+    const handedIn = textDocumentUndoManager(TextDocumentState.body(doc), () => true);
     const kept = vi.spyOn(handedIn, 'destroy');
     const view = editorOn(doc, handedIn);
     await settle();

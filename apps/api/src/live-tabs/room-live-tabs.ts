@@ -449,6 +449,8 @@ export class RoomLiveTabs {
         color: sender.author?.color ?? null,
       };
       const sent = { update, on: frame.on, level: sender.level, ws: sender.ws, ...author };
+      // Every answer names the op it answers, so its sender knows which of its changes was refused.
+      const echo = isRoomOpRef(ref) ? { ref } : {};
       const standing = await this.standingRefusal(env, where, sent);
       if (typeof standing !== 'string' && 'client' in standing) {
         // The sender makes the change again under a fresh id, so it is told which one it cannot write under.
@@ -457,6 +459,7 @@ export class RoomLiveTabs {
           tabId: frame.tabId,
           name: LIVE_TAB_ID_TAKEN,
           client: standing.client,
+          ...echo,
         });
         return false;
       }
@@ -468,11 +471,11 @@ export class RoomLiveTabs {
             kind: `${kind.frame}-refused`,
             tabId: frame.tabId,
             name: REFUSAL_NAMES[standing],
+            ...echo,
           });
         return false;
       }
       const place = { documentId, tabId: frame.tabId };
-      const echo = isRoomOpRef(ref) ? { ref } : {};
       const confirm = (seq: number) =>
         this.hooks.sendTo(sender.ws, {
           kind: 'cursor',
@@ -497,7 +500,7 @@ export class RoomLiveTabs {
       if (limit) {
         // Refused whole: nothing stored or relayed; the sender alone is told which limit.
         this.refusedEdit(documentId, frame.tabId, limit);
-        this.tell(sender.ws, { kind: `${kind.frame}-refused`, tabId: frame.tabId, limit });
+        this.tell(sender.ws, { kind: `${kind.frame}-refused`, tabId: frame.tabId, limit, ...echo });
         return false;
       }
       // Before the first of them, while what is stored is still what the tab held.

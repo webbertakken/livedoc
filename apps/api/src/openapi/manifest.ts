@@ -486,7 +486,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['id', 'name'],
     },
     responseSchema: wrap('document', 'Document'),
-    statuses: [201, 400, 401, 403, 404, 410, 413, 422],
+    statuses: [201, 400, 401, 403, 404, 405, 410, 413, 422],
   },
   {
     method: 'GET',
@@ -553,7 +553,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      'Move a document to the Trash, restorable for 30 days. With permanent=true, delete it for good. 410 when it is already in the Trash (without permanent).',
+      'Move a document to the Trash, restorable for 30 days. With permanent=true, delete it for good, which an approved connection may not. 410 when it is already in the Trash (without permanent).',
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -3643,12 +3643,26 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/guest-id',
     segment: 'guest-id',
     tag: 'Account',
-    summary: 'Mint a signed guest owner id (first-party app).',
+    summary:
+      'Give this browser its guest owner id: the one it had, or a new one (first-party app).',
     auth: 'public',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        returningOnly: {
+          type: 'boolean',
+          description: 'Never make a new guest: answer a null id.',
+        },
+      },
+    },
     responseSchema: {
       type: 'object',
-      properties: { ownerId: { type: 'string' }, ownerSig: { type: ['string', 'null'] } },
-      required: ['ownerId'],
+      properties: {
+        ownerId: { type: ['string', 'null'] },
+        ownerSig: { type: ['string', 'null'] },
+        returning: { type: 'boolean', description: 'Whether this browser was this guest before.' },
+      },
+      required: ['ownerId', 'ownerSig', 'returning'],
     },
     statuses: [200],
   },

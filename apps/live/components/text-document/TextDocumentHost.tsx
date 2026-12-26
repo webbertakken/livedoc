@@ -97,7 +97,7 @@ export function TextDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly
       format={textDocumentFormatOf(tab)}
       canEdit={!readOnly && can.textDocumentEdits}
       level={readOnly ? 'view' : can.level}
-      sequence={(op) => roomRef.current?.sequence(op) ?? Promise.resolve(false)}
+      offer={(op) => roomRef.current?.offer(op) ?? Promise.resolve('unanswered')}
       chrome={readOnly ? null : office}
       documents={ctx.documentList}
       createDrawing={mayDraw ? createDrawing : null}

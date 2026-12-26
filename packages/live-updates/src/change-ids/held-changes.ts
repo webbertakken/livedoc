@@ -6,11 +6,12 @@ import * as Y from 'yjs';
 import { structsOf, type Struct } from '../without-deleted-content';
 
 /**
- * How a change is read whose content is gone from what is held, deleted and dropped: the room keeps every content, so
- * there it is `otherwise`; a page may be sent the state without what was deleted ("What a reader receives of the
- * past"), so there it is the `same` until the room says otherwise.
+ * How a change is read whose content is gone from what is held, deleted and dropped. A room keeping every content reads
+ * it `otherwise`. A room that thins its state has let that content go, so it is the `same-in-place`: compared by
+ * what is left, its place and parent. A page may be sent the state without what was deleted ("What a reader receives
+ * of the past"), so there it is the `same` until the room says otherwise.
  */
-export type ReadGone = 'otherwise' | 'same';
+export type ReadGone = 'otherwise' | 'same' | 'same-in-place';
 
 export type ChangesRead = {
   /** The clients the update writes a new change under, or deletes one of that is not written yet. */
@@ -105,13 +106,21 @@ function differsAt(
 ): number | null {
   // Nothing is lost of a change its own sender dropped.
   if (!isKept(sent)) return null;
-  if (!isKept(held)) return gone === 'otherwise' ? from : null;
-  const origin = originAt(sent, from);
-  if (!sameId(originAt(held, from), origin)) return from;
-  if (!sameId(held.rightOrigin, sent.rightOrigin)) return from;
-  if (origin === null && sent.rightOrigin === null)
-    if (parentOf(held) !== parentOf(sent) || held.parentSub !== sent.parentSub) return from;
-  return contentDiffersAt(held, sent, from, to);
+  if (!isKept(held)) {
+    if (gone === 'otherwise') return from;
+    // A collected range holds no place; a dropped item does.
+    if (gone === 'same' || !(held instanceof Y.Item)) return null;
+    return placeDiffers(held, sent, from) ? from : null;
+  }
+  return placeDiffers(held, sent, from) ? from : contentDiffersAt(held, sent, from, to);
+}
+
+function placeDiffers(held: Y.Item, sent: Y.Item, clock: number): boolean {
+  const origin = originAt(sent, clock);
+  if (!sameId(originAt(held, clock), origin)) return true;
+  if (!sameId(held.rightOrigin, sent.rightOrigin)) return true;
+  if (origin !== null || sent.rightOrigin !== null) return false;
+  return parentOf(held) !== parentOf(sent) || held.parentSub !== sent.parentSub;
 }
 
 /** One client's structs read beside those held of it, both in clock order. */
@@ -189,6 +198,48 @@ export function readChanges(
     if (ranges.some((range) => range.clock + range.len > written)) adds.add(client);
   }
   return { adds, otherwise };
+}
+
+// Never between the halves of a surrogate pair, which Yjs would write as two unreadable characters.
+function wholeCharacter(structs: readonly Struct[], clock: number): number {
+  const struct = structs.find((each) => each.id.clock < clock && clock < structEnd(each));
+  if (!(struct instanceof Y.Item) || !(struct.content instanceof Y.ContentString)) return clock;
+  const unit = struct.content.str.charCodeAt(clock - struct.id.clock);
+  return unit >= 0xdc00 && unit <= 0xdfff ? clock - 1 : clock;
+}
+
+/** Whether the state says something else under the ids of these changes; `gone` as a page reads the state it is sent. */
+export function isHeldOtherwise(
+  held: Uint8Array,
+  changes: readonly Uint8Array[],
+  gone: ReadGone = 'same',
+): boolean {
+  const ends = changeEnds(held);
+  const overlapping = changes.filter((change) => overlapsHeld(ends, change));
+  if (overlapping.length === 0) return false;
+  return readChanges(ends, Y.mergeUpdates(overlapping), held, gone).otherwise.size > 0;
+}
+
+/**
+ * How far the state holds each client of these changes just as they were made: the first clock it lacks, or says
+ * something else at. `isRefused`: the ids the room refused, under which what is gone from the state was something else.
+ */
+export function heldJustSo(
+  held: Uint8Array,
+  changes: readonly Uint8Array[],
+  isRefused: (client: number) => boolean = () => false,
+): Map<number, number> {
+  const update = Y.mergeUpdates([...changes]);
+  const ends = Y.decodeStateVector(Y.encodeStateVectorFromUpdate(held));
+  const read = (gone: ReadGone) =>
+    overlapsHeld(ends, update) ? readChanges(ends, update, held, gone).otherwise : new Map();
+  const [same, strict]: ReadonlyMap<number, number>[] = [read('same'), read('otherwise')];
+  return new Map(
+    [...structsByClient(Y.decodeUpdate(update).structs)].map(([client, structs]) => {
+      const otherwise = (isRefused(client) ? strict : same)!.get(client) ?? Infinity;
+      return [client, wholeCharacter(structs, Math.min(ends.get(client) ?? 0, otherwise))];
+    }),
+  );
 }
 
 const theirsEnd = (structs: readonly Struct[] | undefined): number =>

@@ -77,11 +77,12 @@ const frame = (update: Uint8Array) => ({
   update: base64OfBytes(update),
 });
 
-const TAKEN = {
+// Names the op it answers, so its sender knows which of its changes to make again.
+const taken = (ref: number) => ({
   kind: 'op',
   from: 'system',
-  op: { kind: 'text-document-refused', tabId: 't1', name: 'change_id_taken', client: EDITOR },
-};
+  op: { kind: 'text-document-refused', tabId: 't1', name: 'change_id_taken', client: EDITOR, ref },
+});
 
 type LivePage = ReturnType<typeof TextDocumentState.load>;
 type LiveRun = Parameters<typeof LiveThreads.anchorFor>[0] & {
@@ -156,7 +157,7 @@ describe('whose id a change is under', () => {
 
     expect(await room.accept(sender(other, 'k-ada', 'participate'), frame(forged), 2)).toBe(false);
     expect(sequence).not.toHaveBeenCalled();
-    expect(sendTo).toHaveBeenLastCalledWith(other, TAKEN);
+    expect(sendTo).toHaveBeenLastCalledWith(other, taken(2));
     expect(await room.accept(sender(here, 'k-ed'), frame(typed), 3)).toBe(true);
     expect(await text()).toEqual([`Offer: ${TYPED}`]);
   });
@@ -180,7 +181,7 @@ describe('whose id a change is under', () => {
     const forged = page(await stored(), EDITOR).types('nothing');
     const other = socket('other');
     expect(await first.room.accept(sender(other, 'k-two'), frame(forged), 2)).toBe(false);
-    expect(first.sendTo).toHaveBeenLastCalledWith(other, TAKEN);
+    expect(first.sendTo).toHaveBeenLastCalledWith(other, taken(2));
     expect(await first.room.accept(sender(here, 'k-ed'), frame(editor.types(TYPED)), 3)).toBe(true);
     expect(await text()).toEqual([`Offer: ${TYPED}`]);
   });
@@ -238,7 +239,7 @@ describe('a change the room holds otherwise', () => {
     warn.mockRestore();
     const back = socket('back');
     expect(await room.accept(sender(back, 'k-ed'), frame(typed), 3)).toBe(false);
-    expect(sendTo).toHaveBeenLastCalledWith(back, TAKEN);
+    expect(sendTo).toHaveBeenLastCalledWith(back, taken(3));
     // What the page had on its way under the same id does not land behind the other content either.
     expect(await room.accept(sender(back, 'k-ed'), frame(editor.types('!')), 4)).toBe(false);
     const pasted = { adderKey: 'k-ed' };
@@ -257,6 +258,33 @@ describe('a change the room holds otherwise', () => {
     const again = beyond(editor.doc, start);
     expect(await wake().room.accept(sender(socket('b'), 'k-ed'), frame(again), 3)).toBe(true);
     expect(await text()).toEqual(['Offer: we pay 😀 soon']);
+  });
+});
+
+// live-editing-and-storage.md "Thinning": the room no longer holds every word, so a resend of one is read by its place.
+describe('a change whose words the room has thinned away', () => {
+  const THINNED = {
+    ...TEXT_DOCUMENT_LIVE_TAB,
+    thinning: { ...TEXT_DOCUMENT_LIVE_TAB.thinning!, fromBytes: 0 },
+  };
+
+  it('is confirmed when its page sends it again', async () => {
+    const { db, editor, here, first, wake, text } = await offered();
+    const start = vectorOf(editor.doc);
+    expect(await first.room.accept(sender(here, 'k-ed'), frame(editor.types(TYPED)), 2)).toBe(true);
+    const before = vectorOf(editor.doc);
+    TextDocumentState.replaceBody(editor.doc, Body.of('Offer: none'));
+    const rewritten = beyond(editor.doc, before);
+    expect(await first.room.accept(sender(here, 'k-ed'), frame(rewritten), 3)).toBe(true);
+    await compactLiveTab(db.env, THINNED, 't1');
+    await compactLiveTab(db.env, THINNED, 't1');
+    const state = await storedUpdates(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
+    expect(new TextDecoder().decode(state[0])).not.toContain(TYPED);
+
+    // The catch-up of a page that never heard the confirmation.
+    const again = beyond(editor.doc, start);
+    expect(await wake().room.accept(sender(socket('b'), 'k-ed'), frame(again), 4)).toBe(true);
+    expect(await text()).toEqual(['Offer: none']);
   });
 });
 

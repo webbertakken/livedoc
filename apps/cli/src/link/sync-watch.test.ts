@@ -272,10 +272,25 @@ describe('sync --watch', () => {
 describe('sync --watch, stopping', () => {
   it('waits for the first pass when Ctrl-C comes during it, and cancels a pending settle', async () => {
     const early = setup([hostDoc('d-home', 'Home', { folderId: 'games' })]);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let passing = false;
+    early.io.fetch = async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === '/api/folders') {
+        passing = true;
+        await held;
+      }
+      return (await early.host.route(request, url)) ?? Response.json({}, { status: 404 });
+    };
     const done = run(['sync', '--watch'], early.io);
-    await tick();
+    await until(() => passing);
     early.io.interrupt();
+    await flush();
+    expect(lines(early.io)).toEqual([]);
+    release();
     expect(await done).toBe(0);
+    await flush();
     expect(lines(early.io)).toHaveLength(1);
     expect(early.io.sockets).toEqual([]);
     expect(early.io.fileMap.has('/home/agent/.cache/livedoc/links')).toBe(false);

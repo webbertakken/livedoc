@@ -168,9 +168,12 @@ kind**. The room stores each one the same way, the kind declaring only what is i
     change by change: content, place and parent. What says the same is confirmed. One change that says something
     else refuses the whole update, whoever sent it, and nothing more is taken from them under that id while the
     room is awake. An update that only adds is told by its clocks alone and costs no read of the state.
-  - **Told** to the sender alone as `<op kind>-refused` with `name: change_id_taken` and the `client` id, before the
-    update's level is judged; the door answers `409 change_id_taken`. Logged `change-id-taken` with the level, the
-    client id and the reason: `another-writer`, `held-otherwise` or `refused-before`.
+    A kind that [thins](../034-text-documents/live-editing-and-storage.md#thinning) its state no longer holds every
+    deleted change's content, so such a change is read by its place and parent alone, and one collected with what it
+    stood in by its clocks alone.
+  - **Told** to the sender alone as `<op kind>-refused` with `name: change_id_taken`, the `client` id and the op's
+    `ref`, before the update's level is judged; the door answers `409 change_id_taken`. Logged `change-id-taken` with
+    the level, the client id and the reason: `another-writer`, `held-otherwise` or `refused-before`.
 - **The level an update asks**: an Editor's update is stored as it is. Anyone else's is judged by what it changes,
   never by what its sender claims: the kind reads the stored state and the update and answers the least level the
   update needs (`participate` or `edit`), that it changes what is another person's (`not_your_mark`, a PDF's mark), or
@@ -181,7 +184,8 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   by its words or values, since what is taken out and written again loses the changes on their way to it; and it takes
   nothing from a Participant that its own readers do not read.
 - **A refusal reaches its sender alone**, as `<op kind>-refused` naming the tab and why: `limit` (the limit
-  passed) or `name` (`level_too_low`, `not_your_mark`). Nothing of a refused update is stored or relayed. An update that cannot be
+  passed) or `name` (`level_too_low`, `not_your_mark`), and which op it answers (`ref`, the op's own).
+  Nothing of a refused update is stored or relayed. An update that cannot be
   read yet is refused untold: it follows one the room refused, whose sender has been told already. The door answers
   a level too low `403 level_too_low`, another's mark `403 not_your_mark`. Logged `level-refused level=<level> asks=<level>`.
 - **What a state stands on**: a kind whose state is changes to something its tab's row names (a PDF's stored file)
@@ -238,7 +242,7 @@ with the text document):
 - **The kind declares**: its frame's op kind, its log tag, a frame's characters, how long an unconfirmed change waits
   before this browser keeps it, how its state loads and reads a state vector, its bus, and the database its local
   copies are kept in.
-- **A bus per kind** takes that kind's ops from the room connection (an update, a stale tab, a refusal) to the open
+- **A bus per kind** takes that kind's ops from the room connection (an update, a stale tab) to the open
   surface of the tab they name; a surface opened later reads the stored state, which holds them all.
 - **One connection state** for every kind: the room opening and closing is told once, and a re-hydrate asks every
   kind's open surfaces to catch up.
@@ -249,20 +253,40 @@ with the text document):
 - A surface that read its state before it could bind (a PDF document opens its stored file in between) says so, and
   the binding catches up at once, so nothing relayed in between is lost.
 - **A binding can be discarded**: it stops for good, keeps nothing in this browser's local copy and removes the copy
-  it kept. A surface whose change the room refused discards its binding and binds the state again, read from the
-  room, so nothing of the refused change is sent a second time. A binding that was closed or discarded never sends.
-- **A change refused for its client id is made again** ([Whose id a change is under](#whose-id)). The document it was
-  made in can never be the room's again, so the binding waits for what is on its way, reads the state, and has the
-  surface open the tab anew. What was written here and the room lacks, or holds otherwise, comes back in it under a
-  fresh id: every word, its place, its formatting, and the comments anchored on it.
-  - What somebody else wrote is left to them, so nothing arrives twice. Undo starts afresh, as on any open.
-  - A catch-up sends, beside what the room lacks, what was written here and never confirmed, so the room can tell
-    whether it holds just that. A local copy is read beside the state before it is merged, and made again too where
-    the state holds something else under its ids.
+  it kept. A binding that was closed or discarded never sends.
+- <a id="a-change-the-room-refuses"></a>**A change the room refuses** leaves the page of whoever made it, alone:
+  - Yjs counts a page's changes on one clock without gaps, so once one is kept out, none after it can be read. From a
+    refusal on, a binding sends nothing. Its author goes on in it while the surface binds the state again, read from
+    the room, and the new binding settles every change made in the old one before the surface shows it.
+  - **What is not confirmed is kept change by change**, in the page and in the local copy, in the order it was made: at
+    most `UNCONFIRMED_STEPS_MAX` (1,024, `(default)`) apart, neighbours joined past it.
+  - **Settling**: a change refused by itself is dropped. The rest is written again on the state as the room holds it,
+    under a new client, and offered at once; where that is refused, by halves, until the refused changes stand alone.
+    Past `SETTLING_OFFERS_MAX` (512, `(default)`) offers, what is still refused goes together. When the room says
+    nothing, each change waits in the new state, as one made while the room is closed.
+  - **What a change stood on**: beside something dropped, it stands beside what stood there; written inside something
+    dropped, it has no place and is dropped with it. A comment's anchor follows the words it was made on.
+  - **A copy that two browser tabs find** is carried under the same client by both, so its changes are there once.
+  - **What was dropped is given back**: a kind may declare how it reads the words that went. They stay in the local
+    copy, sent to no one, until their author has put them away.
+  - An op refused by the door goes the same way. A door that fails for another reason is no refusal.
+  - **What a lock kept out may wait instead** ([Locked tabs](locked-tabs.md#somebody-who-is-typing)): a kind says so
+    (`waitsForUnlock`; a text document does, a PDF does not). Nothing is dropped or bound again: the changes stay in the
+    page and its local copy, their author is told, and they go out with the catch-up after the unlock.
+    Logged `change-waits`.
+  - Logged `change-refused` (refusal, changes) and `change-dropped` (name, words).
+- **A change refused for its client id is made again** ([Whose id a change is under](#whose-id)), the same way: nothing
+  is dropped, so what was written here and the room lacks, or holds otherwise, comes back under a fresh id, every word,
+  its place, its formatting, and the comments anchored on it. The person is told nothing: nothing of theirs is lost.
+  - **What the room holds of it** is read beside the state, change by change, never told by the clocks alone.
+  - What somebody else wrote is left to them, so nothing arrives twice; what stands on it waits until they bring it.
+  - A catch-up sends, beside what the room lacks, what was made here and never confirmed, so the room can tell whether
+    it holds just that. A local copy is read beside the state before it is merged, and made again too where the state
+    holds something else under its ids.
   - A page may hold the state [without what was deleted](#what-a-reader-receives-of-the-past). What is gone from it is
     taken for the page's own until the room refuses the id, so a copy never brings back what somebody deleted.
-  - A local copy names what of it was written here, so what it holds of somebody else's is never made again.
-  - The person is told nothing: nothing of theirs is lost.
+  - A fresh id the room refuses too gives way to another, `FRESH_IDS_MAX` (3, `(default)`) times; then the changes wait
+    in the page.
 - **What lies beyond the room**: a kind whose state stands on something its tab's row names may declare how it reads,
   in its own terms, what this browser holds beyond what the room is known to hold. The binding then keeps what the
   room is known to hold (the state read, every update the room relayed, every update of this browser's the room
@@ -511,5 +535,8 @@ with the text document):
 - A frame made on anything but what the tab's row names is refused and told; a replacement writes the row, the
   state and the kind's rows together or not at all, tells everyone in order, and a refused one writes nothing.
 - A discarded binding leaves no local copy, and neither it nor a closed one sends when a late answer arrives.
-- A live tab kind's bus delivers only its own tab's updates and refusals, every bus hears the one connection and the
+- After a refusal: the refused change is in neither the page nor its copy, the next one is stored, those made before the
+  page heard of it are stored too, one refused among forty made offline is found by halves, and a copy left by an
+  earlier visit is settled the same way.
+- A live tab kind's bus delivers only its own tab's updates, every bus hears the one connection and the
   re-hydrate, and a binding given a state read earlier catches up at once.

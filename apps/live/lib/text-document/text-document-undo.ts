@@ -14,6 +14,7 @@ import {
   ySyncPluginKey,
 } from 'y-prosemirror';
 import { TEXT_DOCUMENT_UNDO_GROUP_MS, TextDocumentState } from '@livedoc/text-documents';
+import { endOvertakenSteps } from './text-document-undo-overtaken';
 
 /** The origin a person's change to the document's styles is made with, so undo takes it back. */
 export const TEXT_DOCUMENT_STYLES_ORIGIN = Symbol('text-document-styles');
@@ -26,14 +27,17 @@ export const TEXT_DOCUMENT_LISTS_ORIGIN = Symbol('text-document-lists');
 
 /**
  * A body's undo manager made to outlive its editor (live-editing-and-storage.md "Kept across tab switches"), tracking
- * what y-prosemirror's own tracks; handed to textDocumentUndoPlugins, it is its maker's to destroy.
+ * what y-prosemirror's own tracks; handed to textDocumentUndoPlugins, it is its maker's to destroy. `mayEdit`: whether
+ * the person may change the writing itself, not only suggest (text-document-undo-overtaken.ts).
  */
-export function textDocumentUndoManager(body: XmlFragment): UndoManager {
-  return new UndoManager(body, {
+export function textDocumentUndoManager(body: XmlFragment, mayEdit: () => boolean): UndoManager {
+  const undoManager = new UndoManager(body, {
     trackedOrigins: new Set([ySyncPluginKey]),
     deleteFilter: (item) => defaultDeleteFilter(item, defaultProtectedNodes),
     captureTransaction: (tr) => tr.meta.get('addToHistory') !== false,
   });
+  endOvertakenSteps(undoManager, mayEdit);
+  return undoManager;
 }
 
 /**
@@ -43,15 +47,21 @@ export function textDocumentUndoManager(body: XmlFragment): UndoManager {
  */
 export function textDocumentUndoPlugins({
   story = false,
-  undoManager = null,
-}: { story?: boolean; undoManager?: UndoManager | null } = {}): Plugin[] {
+  undoManager: held = null,
+  mayEdit = () => true,
+}: {
+  story?: boolean;
+  undoManager?: UndoManager | null;
+  mayEdit?: () => boolean;
+} = {}): Plugin[] {
   return [
-    yUndoPlugin({ undoManager }),
+    yUndoPlugin({ undoManager: held }),
     // The undo manager is made with the editor's state; its grouping and scope are set once the view holds it.
     new Plugin({
       view: (view) => {
         const undoManager = yUndoPluginKey.getState(view.state)?.undoManager;
         if (undoManager) undoManager.captureTimeout = TEXT_DOCUMENT_UNDO_GROUP_MS;
+        if (undoManager && !held) endOvertakenSteps(undoManager, mayEdit);
         if (undoManager && !story) {
           undoManager.addToScope(TextDocumentState.stylesType(undoManager.doc));
           undoManager.addTrackedOrigin(TEXT_DOCUMENT_STYLES_ORIGIN);

@@ -152,6 +152,9 @@ tab's menu holds:
   sheet as "Copy of <name>"; **Existing Spreadsheet** opens a picker of the spreadsheets the person owns, newest
   first, with a search by name, and puts the copy last in the one picked, named by the sheet name's rules
   (default, D183).
+- From a spreadsheet in This Browser, the new one is in This Browser too. The picker lists LiveDoc's, and says before
+  one is picked: "This spreadsheet is in This Browser. The ones below are on LiveDoc, so the sheet you copy is sent
+  there." (default).
 - A copy holds the sheet's cells, formats and layout (sizes, hidden lines, groups, freeze, merges, filter, rules), not
   its named ranges, which belong to its spreadsheet, or a stored card table ([Card tables](sheet.md#card-tables)); a formula naming another sheet keeps the name and
   reads the sheet of that name where it lands, `#REF!` while there is none, as Google's does (default, D184).

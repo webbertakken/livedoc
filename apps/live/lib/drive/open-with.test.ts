@@ -3,13 +3,8 @@ import { FakeGoogle } from '@livedoc/fake-google';
 import { DRIVE_FILE_MIME } from '@livedoc/api-schema';
 import { createFreehand, type FreehandElement, documentToEnvelopeText } from '@livedoc/document';
 import { createDriveRestClient } from './drive-rest-client';
-import {
-  importOpenWithCopy,
-  OpenWithImportError,
-  openWithTelemetryType,
-  parseOpenState,
-  resolveOpenWith,
-} from './open-with';
+import { importOpenWithCopy, OpenWithImportError, resolveOpenWith } from './open-with';
+import { openWithTelemetryType, parseOpenState } from './open-with-state';
 import { Clock, FakeLivedoc, HOST, OWNER } from './test-support';
 
 // "Open with" outcomes (docs/specs/022-drive-mirror/drive-mirror.md, "Open with").

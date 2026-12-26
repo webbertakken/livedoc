@@ -122,6 +122,8 @@ How one becomes the other:
 - They are drawn in the person's own look ([Dark pages](dark-pages.md)).
 - For assistive technology the PDF is still opening until the workspace is there: the status "Opening this PDF…" is
   read, and the pages scroll by keyboard. The keyboard's focus passes to the workspace's pages with the rest.
+- **The workspace mounts once.** Who the person is may be known only after the PDF opened, on a slow network above all:
+  the first pages then open it again for that person, or, once they gave way, the workspace does so by itself.
 - Once the workspace's code is in, as for a second PDF, it mounts at once, with no first pages before it.
 - In This Browser the reading of the live changes is code of its own, loaded beside the engine.
 
