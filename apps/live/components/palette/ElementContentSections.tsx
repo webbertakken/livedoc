@@ -233,6 +233,19 @@ export function ElementContentSections({
                   onClose();
                 }}
               />
+              {/* A card with no preview of its URL: in This Browser none is fetched unasked. */}
+              {target.type === 'link-card' &&
+              target.link?.kind === 'url' &&
+              target.meta?.url !== target.link.url ? (
+                <MenuTile
+                  icon={<ImageGlyph />}
+                  label="Fetch Preview"
+                  onClick={() => {
+                    props.onFetchLinkPreview(target.id);
+                    onClose();
+                  }}
+                />
+              ) : null}
             </MenuTileGrid>
           ) : (
             <div className="px-2 py-1.5">
