@@ -1,5 +1,7 @@
 // Reading an ODF text document (standard-mapping.md): the parts of a package or a flat file into the model, with
 // everything the model does not map kept where it stood, and every drop reported.
+import { anchorsOfFile } from '../standing/anchors';
+import { ODF_ANCHOR_PARTS, withOwnOdf } from '../standing/standing-odf';
 import { Comments } from '../model/comments';
 import { OdfCommentsReader } from './odf-comments';
 import {
@@ -517,7 +519,13 @@ export function readOdfParts(parts: OdfParts, report: ReportBuilder): TextDocume
       ...(pagelessIn(settingsRoot) ? { pageless: true as const } : {}),
       body: body.blocks,
       ...compact({ media: reader.taken.held() }),
-      source,
+      // Read from the XML as the file has it: what names no entry there never will.
+      source: withOwnOdf(
+        source,
+        anchorsOfFile(
+          new Map([[ODF_ANCHOR_PARTS.body, [parts.content.source, parts.styles?.source ?? '']]]),
+        ),
+      ),
     },
     body.tabStarts,
   );

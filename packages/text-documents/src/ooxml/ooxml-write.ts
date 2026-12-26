@@ -20,7 +20,7 @@ import { Notes } from '../model/notes';
 import { keptStillHolds, type TextProps } from '../model/props';
 import type { Section } from '../model/sections';
 import { HeaderPartsWriter } from './ooxml-headers';
-import { RelationshipList, relativeTarget } from './ooxml-relationships';
+import { bringMovedRelationships, RelationshipList, relativeTarget } from './ooxml-relationships';
 import { ooxmlMediaPart, ooxmlPictureXml } from './ooxml-pictures';
 import { Watermarks } from '../model/watermark';
 import { WATERMARK_RELATIONSHIP_ID } from './ooxml-watermark';
@@ -34,6 +34,7 @@ import { Styles, type Style } from '../model/styles';
 import type { TabStop } from '../model/tab-stops';
 import { settingsWith, settingsXml } from './ooxml-settings';
 import { TextDocument, type OoxmlSource } from '../model/text-document';
+import { withStandingSource } from '../standing/standing-source';
 import { byId } from './ooxml-read';
 import { PPR_ORDER, RPR_ORDER, WRITTEN_W_NS, XML_HEAD, declarations } from './ooxml-names';
 import { ooxmlFieldXml } from './ooxml-fields';
@@ -734,7 +735,8 @@ class OoxmlWriter {
 const COMMENTS_PART = 'word/comments.xml';
 const COMMENTS_EXTENDED_PART = 'word/commentsExtended.xml';
 /** The text document as a `.docx` package. */
-export function writeOoxml(document: TextDocument, generator: string): Uint8Array<ArrayBuffer> {
+export function writeOoxml(held: TextDocument, generator: string): Uint8Array<ArrayBuffer> {
+  const document = withStandingSource(held);
   const w = new OoxmlWriter(document);
   const encode = (text: string) => new TextEncoder().encode(text);
   const documentXml = w.documentXml();
@@ -780,6 +782,9 @@ export function writeOoxml(document: TextDocument, generator: string): Uint8Arra
         named.has(r.id),
     ),
   );
+  const footnotesPart = source?.footnotes?.part ?? 'word/footnotes.xml';
+  const writing = [...w.headerParts.parts().map(({ name }) => name), footnotesPart, w.mainPart];
+  bringMovedRelationships(w.rels, documentXml, source, writing);
   // Each header and footer a section names, its part's relationships the ones it came with and its links.
   const storyRels = new Map<string, readonly Relationship[]>();
   for (const { story, name, kind } of w.headerParts.parts()) {
@@ -792,24 +797,23 @@ export function writeOoxml(document: TextDocument, generator: string): Uint8Arra
     const xml = w.headerParts.partXml(kind, story, rels);
     // An image watermark names its picture by its own relationship id (page-layout.md "Watermark", "In the file").
     if (xml.includes(`r:id="${WATERMARK_RELATIONSHIP_ID}"`)) w.watermarkRelationship(rels);
+    bringMovedRelationships(rels, xml, source, writing);
     parts.push({ name, contentType: OOXML_CONTENT_TYPES[kind], data: encode(xml) });
     if (rels.list.length > 0) storyRels.set(name, byId(rels.list));
   }
   // The footnotes part, when there are notes or kept footnotes; its relationship taken away when there are neither.
   const keptFootnotes = source?.footnotes;
   if (w.noteIds.size > 0 || (keptFootnotes?.kept.length ?? 0) > 0) {
-    const name = keptFootnotes?.part ?? 'word/footnotes.xml';
+    const name = footnotesPart;
     const rels = new RelationshipList(
       (source?.relationships.get(name) ?? []).filter(
         (r) => r.type !== RELATIONSHIP_TYPES.hyperlink,
       ),
       name,
     );
-    parts.push({
-      name,
-      contentType: OOXML_CONTENT_TYPES.footnotes,
-      data: encode(footnotesPartXml(w, w.noteIds, keptFootnotes, rels)),
-    });
+    const xml = footnotesPartXml(w, w.noteIds, keptFootnotes, rels);
+    bringMovedRelationships(rels, xml, source, writing);
+    parts.push({ name, contentType: OOXML_CONTENT_TYPES.footnotes, data: encode(xml) });
     w.rels.id(RELATIONSHIP_TYPES.footnotes, relativeTarget(w.mainPart, name));
     if (rels.list.length > 0) storyRels.set(name, byId(rels.list));
   } else
