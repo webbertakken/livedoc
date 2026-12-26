@@ -26,7 +26,12 @@ afterEach(cleanup);
 const design = () => renderHook(() => useExplorerDesign()).result;
 
 describe('useExplorerDesign', () => {
-  it('is Classic until one is picked', () => {
+  it('is Split until one is picked', () => {
+    expect(design().current).toBe('split');
+  });
+
+  it('stays what was picked before Split was everyone’s', () => {
+    localStorage.setItem(DESIGN_STORAGE_KEY, 'classic');
     expect(design().current).toBe('classic');
   });
 
@@ -40,7 +45,7 @@ describe('useExplorerDesign', () => {
   it('ignores a name it does not know', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     window.history.replaceState(null, '', '/explorer/home?design=brutal');
-    expect(design().current).toBe('classic');
+    expect(design().current).toBe('split');
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });

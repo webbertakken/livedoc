@@ -3,25 +3,43 @@
 // where the field's signature names the same byte range). Read through the writer.
 import { PdfArray, type PDF } from '@libpdf/core';
 
-/** A signed field: its full name, and its signature's byte range of four numbers. */
-export type SignedField = { readonly name: string; readonly range: readonly number[] };
+type SignatureField = ReturnType<
+  NonNullable<ReturnType<PDF['getForm']>>['getSignatureFields']
+>[number];
+import { signatureCoverage } from './signature-coverage';
 
-/** Each signature field whose signature names a byte range of four numbers, in the form's order. */
-export function signedFields(pdf: PDF | null): SignedField[] {
+/** A signed field: its full name, and its signature's byte range of four numbers. */
+export type SignedField = {
+  readonly name: string;
+  readonly range: readonly number[];
+  /** How many bytes the file had when it was signed; null where the signature covers more or less than it may. */
+  readonly signedBytes: number | null;
+};
+
+/** A field's signature; null where it has none, or it lies behind a protection the writer can't undo. */
+function signatureOf(field: SignatureField) {
+  try {
+    return field.getSignatureDict();
+  } catch {
+    return null;
+  }
+}
+
+/** Each signature field of `file` whose signature names a byte range of four numbers, in the form's order. */
+export function signedFields(pdf: PDF | null, file: Uint8Array): SignedField[] {
   const out: SignedField[] = [];
   for (const field of pdf?.getForm()?.getSignatureFields() ?? []) {
-    const range = field.getSignatureDict()?.get('ByteRange');
+    const range = signatureOf(field)?.get('ByteRange');
     if (!(range instanceof PdfArray) || range.length !== 4) continue;
+    const numbers = range.toArray().map((item) => (item.type === 'number' ? item.value : NaN));
     out.push({
       name: field.name,
-      range: range.toArray().map((item) => (item.type === 'number' ? item.value : NaN)),
+      range: numbers,
+      signedBytes: signatureCoverage(numbers, file)?.signedBytes ?? null,
     });
   }
   return out;
 }
-
-/** Where a signed field's signature ends: its byte range's second run's end; NaN where it does not say. */
-export const signedEnd = ({ range }: SignedField): number => (range[2] ?? NaN) + (range[3] ?? NaN);
 
 /** The signed field whose signature names `range`; null where none does. */
 export const fieldOfRange = (

@@ -10,6 +10,7 @@ import {
   PdfLiveChanges,
   PdfThreads,
   type PdfEngine,
+  type RedactionRefusal,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { HIDDEN_COPY } from './pdf-hidden-information';
@@ -34,6 +35,8 @@ export const REDACT_APPLY_COPY = {
   copies: HIDDEN_COPY.copies,
   widened: (n: number) =>
     `${plural(n, 'redaction')} ${n === 1 ? 'removes' : 'remove'} more than was marked, to be safe.`,
+  names: (n: number) =>
+    `${plural(n, 'name')} that ${n === 1 ? 'repeats' : 'repeat'} the marked text ${n === 1 ? 'is' : 'are'} changed too, like bookmarks and layers.`,
   alsoHidden: 'Also remove hidden information',
   applying: 'Applying…',
   none: 'This PDF has no redactions to apply.',
@@ -55,6 +58,9 @@ export type PdfRedactDeps = PdfRewriteDeps & {
 /** The origin this document's threads are taken with: sent as any change is, and no step of undo. */
 export const PDF_REDACT_ORIGIN = Symbol('pdf-redactions-applied');
 
+/** The refusals that mean something may still be under a mark. */
+const UNSAFE: ReadonlySet<RedactionRefusal> = new Set(['text-left', 'content-left', 'too-much']);
+
 /** What applying will do, read before the person chooses; or what is said instead. */
 export type RedactionsChecked =
   | {
@@ -62,6 +68,8 @@ export type RedactionsChecked =
       readonly applied: number;
       readonly pages: number;
       readonly widened: number;
+      /** Bookmarks, places, layers and the like that repeat what was marked, changed too. */
+      readonly names: number;
     }
   | { readonly ok: false; readonly problem: string };
 
@@ -90,17 +98,18 @@ async function appliedBake(deps: PdfRedactDeps) {
   const applied = await deps.engine.applyRedactions(baked.bytes);
   if (applied.ok) return applied;
   if (applied.why === 'none') return refused('none', REDACT_APPLY_COPY.none);
-  return applied.why === 'text-left'
-    ? refused('text-left', REDACT_APPLY_COPY.unsafe)
-    : refused(applied.why, REDACT_APPLY_COPY.failed);
+  return refused(
+    applied.why,
+    UNSAFE.has(applied.why) ? REDACT_APPLY_COPY.unsafe : REDACT_APPLY_COPY.failed,
+  );
 }
 
-/** What applying will do: how many redactions, on how many pages, and how many remove more than was marked. */
+/** What applying will do: how many redactions, on how many pages, how many remove more than was marked, and how many names change. */
 export async function checkRedactions(deps: PdfRedactDeps): Promise<RedactionsChecked> {
   const applied = await appliedBake(deps);
   if ('outcome' in applied) return { ok: false, problem: applied.problem };
-  const { applied: count, pages, widened } = applied;
-  return { ok: true, applied: count, pages, widened };
+  const { applied: count, pages, widened, names } = applied;
+  return { ok: true, applied: count, pages, widened, names };
 }
 
 /** `bytes` rid of the rows Remove hidden information ticks first; null where it cannot be. */

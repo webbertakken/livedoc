@@ -35,6 +35,23 @@ const judged = async (bake: Uint8Array<ArrayBuffer>, file: Uint8Array) =>
 const lastStartxref = (bytes: Uint8Array) =>
   Number(/startxref\s+(\d+)\s+%%EOF\s*$/.exec(new TextDecoder().decode(bytes.slice(-200)))![1]);
 
+/** The range a signature written by hand leaves to be filled in, each number ten digits wide. */
+const RANGE_TO_FILL = `[0 ${['0', '0', '0'].map((n) => n.padStart(10, '0')).join(' ')}]`;
+
+/** `file` with the range to fill of the signature written in it after `from` covering the file but its bytes. */
+function covering(file: Uint8Array, from: number): Uint8Array {
+  const text = Buffer.from(file).toString('latin1');
+  const at = text.indexOf(RANGE_TO_FILL, from);
+  if (at === -1) return file;
+  const first = text.indexOf('<', text.indexOf('/Contents', at));
+  const second = text.indexOf('>', first) + 1;
+  const numbers = [first, second, file.length - second].map((n) => String(n).padStart(10, '0'));
+  const range = `[0 ${numbers.join(' ')}]`;
+  return new Uint8Array(
+    Buffer.from(text.slice(0, at) + range + text.slice(at + range.length), 'latin1'),
+  );
+}
+
 /**
  * `base` with one incremental update written by hand: each object at its own entry, a table, and a trailer naming
  * object 1 as the catalogue unless `trailer` says more. `entries` replaces the table's lines.
@@ -42,7 +59,13 @@ const lastStartxref = (bytes: Uint8Array) =>
 function appended(
   base: Uint8Array,
   objects: readonly (readonly [number, string])[],
-  options: { trailer?: string; entries?: string; size?: number; after?: string } = {},
+  options: {
+    root?: string;
+    trailer?: string;
+    entries?: string;
+    size?: number;
+    after?: string;
+  } = {},
 ): Uint8Array {
   let body = '\n';
   const offsets: [number, number][] = [];
@@ -56,13 +79,13 @@ function appended(
     options.entries ??
     offsets.map(([n, at]) => `${n} 1\n${String(at).padStart(10, '0')} 00000 n \n`).join('');
   const size = options.size ?? Math.max(5, ...objects.map(([n]) => n + 1));
-  body += `trailer\n<< /Size ${size} /Root 1 0 R /Prev ${lastStartxref(base)} ${options.trailer ?? ''} >>\n`;
+  body += `trailer\n<< /Size ${size} ${options.root ?? '/Root 1 0 R'} /Prev ${lastStartxref(base)} ${options.trailer ?? ''} >>\n`;
   body += `startxref\n${xref}\n%%EOF\n${options.after ?? ''}`;
   const tail = new TextEncoder().encode(body);
   const out = new Uint8Array(base.length + tail.length);
   out.set(base);
   out.set(tail, base.length);
-  return out;
+  return covering(out, base.length);
 }
 
 /**
@@ -113,11 +136,10 @@ function streamed(
     out.set(part, offset);
     offset += part.length;
   }
-  return out;
+  return covering(out, base.length);
 }
 
-const SIG =
-  '<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /Contents <00> >>';
+const SIG = `<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange ${RANGE_TO_FILL} /Contents <00> >>`;
 const FIELD = (rest = '') =>
   `<< /FT /Sig /T (Signature_1) /V 5 0 R /Type /Annot /Subtype /Widget /F 132 /P 3 0 R /Rect [0 0 0 0] ${rest} >>`;
 const CATALOGUE = (fields: string, more = '') =>
@@ -139,6 +161,25 @@ describe('a genuine signature', () => {
       expect(await judged(fieldsPdf(), streamed(fieldsPdf(), objects, packed))).toEqual({
         ok: true,
       });
+  });
+
+  // signing.md "A signature covers everything but itself": in the room as on the panel.
+  it('is refused where it leaves out more than itself, or does not cover the file whole', async () => {
+    const written = (signature: string) =>
+      appended(fieldsPdf(), [
+        [1, CATALOGUE('4 0 R 6 0 R')],
+        [5, signature],
+        [6, FIELD()],
+      ]);
+    const refusal = { ok: false, found: 'coverage' };
+    const none = SIG.replace(`/ByteRange ${RANGE_TO_FILL}`, '');
+    expect(await judged(fieldsPdf(), written(none))).toEqual(refusal);
+    const more = written(SIG.replace('<00>', '<00 /Reason (More) >'));
+    expect(await judged(fieldsPdf(), more)).not.toEqual({ ok: true });
+    const whole = written(SIG);
+    const after = new Uint8Array([...whole, 0x0a]);
+    expect(await judged(fieldsPdf(), whole)).toEqual({ ok: true });
+    expect(await judged(fieldsPdf(), after)).toEqual(refusal);
   });
 
   it('is refused where its cross-reference stream lists an object as compressed', async () => {
@@ -363,7 +404,7 @@ describe('an addition that is more than a signature', () => {
   });
 
   it('is refused where its trailer names another catalogue or says more', async () => {
-    expect(await refused(appended(base, [], { trailer: '/Root 3 0 R' }))).toBe('trailer');
+    expect(await refused(appended(base, [], { root: '/Root 3 0 R' }))).toBe('trailer');
     expect(await refused(appended(base, [], { trailer: '/Encrypt 3 0 R' }))).toBe('trailer');
   });
 

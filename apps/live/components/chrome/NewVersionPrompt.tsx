@@ -1,8 +1,8 @@
 'use client';
 
 // "A new version of LiveDoc is ready." (docs/specs/016-platform/new-version-prompt.md): shown when
-// the server serves a newer document format than this editor was built for, or a newer build upgraded
-// this browser's offline store. Calm and non-blocking:
+// the server serves a newer document format than this editor was built for, a newer build upgraded
+// this browser's offline store, or the open document holds what this build cannot draw. Calm and non-blocking:
 // a polite status that never takes focus, never reloads by itself, and reloads only once everything
 // edited has been saved.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';

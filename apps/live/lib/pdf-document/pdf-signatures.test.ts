@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Mark, PageName, type FileSignature, type PageInfo } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  PageName,
+  type FileSignature,
+  type PageInfo,
+  type SignatureCheck,
+} from '@livedoc/pdf-documents';
 import {
   drawnSignaturesOf,
   signatureCertificateName,
@@ -102,16 +108,18 @@ describe('a signature’s row', () => {
     });
   });
 
-  // "A trusted time stamp is read from the signature's own bytes": its time and authority, or that it can't be
+  // "A time stamp is read from the signature's own bytes": its time and authority, or that it can't be
   // checked.
-  it('says a trusted time stamp’s time and authority, and one that cannot be checked', () => {
+  it('says a time stamp’s time and whom it claims to be by, never as trusted, and one that cannot be checked', () => {
     const stamped = Date.UTC(2026, 10, 21, 14, 5);
     expect(
       signatureRow(
         signature({ timeStamp: { checked: true, time: stamped, authority: 'DigiCert' } }),
         words,
       ).when,
-    ).toBe('21 Nov 2026, 14:05 · Trusted time stamp by DigiCert');
+    ).toBe(
+      '21 Nov 2026, 14:05 · Time stamp that says it is by DigiCert, which LiveDoc hasn’t checked',
+    );
     expect(signatureRow(signature({ timeStamp: { checked: false } }), words).when).toBe(
       '21 Nov 2026, 14:02 · Time stamp can’t be checked',
     );
@@ -126,9 +134,9 @@ describe('a signature’s row', () => {
       time: Date.UTC(2026, 10, 21, 14, 5),
       authority: 'DigiCert',
     });
-    expect(checked.signer).toBe('Time stamp by DigiCert');
+    expect(checked.signer).toBe('Time stamp that says it is by DigiCert');
     expect(checked.label).toBe(
-      'Not changed since it was signed. Time stamp by DigiCert. LiveDoc hasn’t checked who issued this certificate.',
+      'Not changed since it was signed. Time stamp that says it is by DigiCert. LiveDoc hasn’t checked who issued this certificate.',
     );
     expect(stamp({ checked: false }).signer).toBe('A time stamp whose authority can’t be shown');
   });
@@ -141,10 +149,48 @@ describe('a signature’s row', () => {
     expect(state('not-yet')).toBe('Checked when you open its details');
   });
 
-  it('says the file before later changes, and what a certifying signature allows', () => {
+  // signing.md "The first words fit the file that is open".
+  it('says first that the file changed since, where the signature holds for an earlier version', () => {
+    const row = signatureRow(signature({ covers: 'earlier-state' }), words);
+    expect(row).toMatchObject({
+      glyph: 'changed-since',
+      state: 'Changed since it was signed',
+      covers: 'The signed version, before later changes, is intact',
+    });
+    expect(row.label).toMatch(/^Changed since it was signed\. Signed by Ada Lovelace/);
+    for (const check of ['changed', 'unchecked', 'not-yet'] as const)
+      expect(signatureRow(signature({ covers: 'earlier-state', check }), words)).toMatchObject({
+        glyph: check,
+        covers: 'The file before later changes',
+      });
+  });
+
+  // Verification information changes nothing a person sees: only once it is known to be all that came after.
+  it('says a file is not changed where only verification information was added', () => {
+    const none = {
+      marksAdded: [],
+      marksChanged: [],
+      marksRemoved: [],
+      fieldsFilled: 0,
+      signatures: 0,
+      pages: false,
+      drawn: [],
+      verification: true,
+      other: false,
+    };
+    const row = (changes: Parameters<typeof signatureRow>[2], check: SignatureCheck = 'intact') =>
+      signatureRow(signature({ covers: 'earlier-state', check }), words, changes).state;
+    expect(row(none)).toBe('Not changed since it was signed');
+    expect(row(null)).toBe('Changed since it was signed');
+    expect(row({ ...none, other: true })).toBe('Changed since it was signed');
+    expect(row({ ...none, drawn: [1] })).toBe('Changed since it was signed');
+    expect(row(none, 'changed')).toBe('The signed content was changed');
+  });
+
+  it('says what a certifying signature allows', () => {
     const row = (certifies: FileSignature['certifies']) =>
       signatureRow(signature({ covers: 'earlier-state', certifies }), words);
-    expect(row(null).covers).toBe('The file before later changes');
+    expect(row(null).certifies).toBeNull();
     expect(row('no-changes').certifies).toBe('Certified: no changes allowed');
     expect(row('fields').certifies).toBe('Certified: filling fields and signing allowed');
     expect(row('fields-and-marks').certifies).toBe(
@@ -184,7 +230,7 @@ describe('a signed version’s line', () => {
     );
   });
 
-  it('says a trusted time stamp’s time, and a document time stamp by its authority', () => {
+  it('says a time stamp’s time, and a document time stamp by its authority', () => {
     const timeStamp = {
       checked: true,
       time: Date.UTC(2026, 10, 21, 14, 5),
@@ -195,7 +241,7 @@ describe('a signed version’s line', () => {
     );
     expect(
       signedVersionLine(signature({ encoding: 'ETSI.RFC3161', signer: null, timeStamp }), words),
-    ).toBe('Time stamp by DigiCert · 21 Nov 2026, 14:05 · Read only');
+    ).toBe('Time stamp that says it is by DigiCert · 21 Nov 2026, 14:05 · Read only');
   });
 
   it('leaves out a time the file does not give', () => {
@@ -214,6 +260,9 @@ describe('the changes after a signature, in words', () => {
     fieldsFilled: 0,
     signatures: 0,
     pages: false,
+    drawn: [],
+    verification: false,
+    other: false,
   };
 
   it('says each kind found, in order, with the pages a mark is on', () => {
@@ -225,14 +274,20 @@ describe('the changes after a signature, in words', () => {
         fieldsFilled: 3,
         signatures: 1,
         pages: true,
+        drawn: [1, 3],
+        verification: true,
+        other: true,
       }),
     ).toEqual([
+      'What pages 1, 3 show was changed',
+      'Other changes LiveDoc can’t list',
+      'Pages changed',
       '3 marks added on pages 1, 3',
       '1 mark changed on page 2',
       '1 mark removed on page 2',
       '3 fields filled',
       '1 more signature',
-      'Pages changed',
+      'Verification information added',
     ]);
   });
 
@@ -240,6 +295,18 @@ describe('the changes after a signature, in words', () => {
     expect(laterChangeLines({ ...none, fieldsFilled: 1, signatures: 2 })).toEqual([
       '1 field filled',
       '2 more signatures',
+    ]);
+  });
+
+  // signing.md "What came after a signature is said whole": never a harmless line alone.
+  it('says before a mark that what the page shows was changed, or that something else was', () => {
+    expect(laterChangeLines({ ...none, marksAdded: [1], drawn: [1] })).toEqual([
+      'What page 1 shows was changed',
+      '1 mark added on page 1',
+    ]);
+    expect(laterChangeLines({ ...none, marksAdded: [1], other: true })).toEqual([
+      'Other changes LiveDoc can’t list',
+      '1 mark added on page 1',
     ]);
   });
 
@@ -255,6 +322,9 @@ describe('a visible signature’s button', () => {
   it('is named by its signer, its time and its state', () => {
     expect(signedFieldName(field, signature(), words)).toBe(
       'Signed by Ada Lovelace, Analytical Engines, 21 Nov 2026, 14:02: Not changed since it was signed',
+    );
+    expect(signedFieldName(field, signature({ time: '', covers: 'earlier-state' }), words)).toBe(
+      'Signed by Ada Lovelace, Analytical Engines: Changed since it was signed',
     );
     expect(signedFieldName(field, signature({ time: '', check: 'changed' }), words)).toBe(
       'Signed by Ada Lovelace, Analytical Engines: The signed content was changed',

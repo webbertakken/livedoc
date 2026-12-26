@@ -30,6 +30,7 @@ import {
 import { base64OfBytes, bytesOfBase64 } from '@livedoc/office-packages';
 import { isMappedPictureType, pictureHeader } from '@livedoc/office-packages';
 import type { Lists } from './text-document-lists';
+import { isUndrawn } from './text-document-undrawn';
 
 const TABLE_NODES: ReadonlySet<string> = new Set([TABLE, TABLE_ROW, TABLE_CELL, TABLE_HEADER]);
 
@@ -352,7 +353,7 @@ export function placeFragment(
 
   const placeNodes = (nodes: readonly NodeJson[] | undefined): NodeJson[] =>
     (nodes ?? []).flatMap((node): NodeJson[] => {
-      if (node.type === KEPT_INLINE || node.type === KEPT_BLOCK) {
+      if (node.type === KEPT_INLINE || node.type === KEPT_BLOCK || isUndrawn(node.type)) {
         left += 1;
         return [];
       }
