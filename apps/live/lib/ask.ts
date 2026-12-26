@@ -1,5 +1,6 @@
 import { LANES_MAX, LANES_MIN, aboutOf, declinedOf, type Tab } from '@livedoc/document';
 import { AI_DAILY_LIMIT_TEXT } from './ai-daily-limit';
+import { aiProviderName } from './ai-provider-name';
 import {
   STORM_ASKS,
   STORM_ASK_HANDS,
@@ -19,8 +20,12 @@ import {
 // the acts act on the same answer.
 
 /** What `cli` and `mcp` say in place of a prompt for a board saved only in This Browser. */
-export const ASK_UNREACHABLE =
-  'This board is saved only in this browser, so an agent cannot reach it. Use the built-in model, or save it to your account.';
+export function askUnreachable(aiEnabled: boolean, provider: string | undefined): string {
+  const reach = 'This board is saved only in this browser, so an agent cannot reach it.';
+  return aiEnabled
+    ? `${reach} Save it to your account, or use the built-in model, which sends the board to ${aiProviderName(provider)}.`
+    : `${reach} Save it to your account first.`;
+}
 
 /** Why the built-in hand failed, and what to do, by the route's refusal. */
 export const ASK_FAILURES = {
@@ -58,8 +63,9 @@ type AskModelInput = {
   topic: StormAskTopic | null;
   hand: StormAskHand;
   lanes: number | null;
-  // The deployment has a model; the document is saved only in This Browser.
+  // The deployment has a model, and the company it belongs to; the document is saved only in This Browser.
   aiEnabled: boolean;
+  provider: string | undefined;
   thisBrowser: boolean;
   board: { document: string; documentId: string; link: string };
 };
@@ -95,7 +101,7 @@ function aboutWords(scope: AskScope, tab: AskModelInput['tab']): string {
 const clampLanes = (count: number) => Math.min(LANES_MAX, Math.max(LANES_MIN, Math.round(count)));
 
 export function askModel(input: AskModelInput): AskModel {
-  const { tab, aiEnabled, thisBrowser, board } = input;
+  const { tab, aiEnabled, provider, thisBrowser, board } = input;
   const scope: AskScope = askScopeHolds(input.scope, tab.elements)
     ? input.scope
     : { type: 'board' };
@@ -130,7 +136,7 @@ export function askModel(input: AskModelInput): AskModel {
           elements: tab.elements,
         })
       : null,
-    unreachable: hand !== 'built-in' && thisBrowser ? ASK_UNREACHABLE : null,
+    unreachable: hand !== 'built-in' && thisBrowser ? askUnreachable(aiEnabled, provider) : null,
     arrange: scope.type === 'board',
     aboutText: aboutOf(tab),
     declined: declinedOf(tab).length,

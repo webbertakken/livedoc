@@ -83,7 +83,7 @@ test('back after a deploy brings the Explorer back, never a white screen', async
   const opened = page.waitForRequest(
     (r) => r.resourceType() === 'document' && new URL(r.url()).pathname === `/document/${id}`,
   );
-  await row.click();
+  await row.dblclick();
   await opened;
   // The document page done loading, as someone sees it before they press back: once it has gone quiet
   // (lib/page-quiet.ts, which can be well after the network first idles) and then idle, it fetches the

@@ -140,6 +140,12 @@ export type PdfChangesetResult =
 const entriesOf = (doc: Y.Doc, root: PdfChangeRoot): Y.Map<Y.Map<unknown>> =>
   doc.getMap<Y.Map<unknown>>(root);
 
+/** The entry of an id; what stands there and is no entry is as nothing, to be written over or taken away. */
+const entryAt = (doc: Y.Doc, root: PdfChangeRoot, id: string): Y.Map<unknown> | undefined => {
+  const entry: unknown = entriesOf(doc, root).get(id);
+  return entry instanceof Y.Map ? (entry as Y.Map<unknown>) : undefined;
+};
+
 // A Text's and a Callout's words are a text type in the live changes, read as their words.
 const plain = (value: unknown): unknown => (value instanceof Y.Text ? value.toJSON() : value);
 
@@ -214,18 +220,15 @@ function touchesLockedField(entry: Y.Map<unknown> | undefined, change: PdfChange
 }
 
 function refusalOf(doc: Y.Doc, change: PdfChange): PdfChangeRefusal | null {
+  const entry = entryAt(doc, change.root, change.id);
   const entries = entriesOf(doc, change.root);
-  const there = entries.has(change.id);
-  if (PdfCertifiedChanges.forbids(doc, change, entries.get(change.id)?.get('kind')))
-    return 'pdf_certified';
-  if (change.root === 'marks' && touchesLocked(entries.get(change.id), change))
-    return 'pdf_mark_locked';
-  if (change.root === 'objects' && touchesLockedLink(entries.get(change.id), change))
-    return 'pdf_link_locked';
-  if (change.root === 'fields' && touchesLockedField(entries.get(change.id), change))
-    return 'pdf_field_locked';
-  if ('set' in change && !there) return 'pdf_change_target_missing';
-  if ('put' in change && change.root === 'marks' && !there && entries.size >= PDF_MAX_MARKS)
+  if (PdfCertifiedChanges.forbids(doc, change, entry?.get('kind'))) return 'pdf_certified';
+  if (change.root === 'marks' && touchesLocked(entry, change)) return 'pdf_mark_locked';
+  if (change.root === 'objects' && touchesLockedLink(entry, change)) return 'pdf_link_locked';
+  if (change.root === 'fields' && touchesLockedField(entry, change)) return 'pdf_field_locked';
+  if ('set' in change && !entry) return 'pdf_change_target_missing';
+  const isNew = !entries.has(change.id);
+  if ('put' in change && change.root === 'marks' && isNew && entries.size >= PDF_MAX_MARKS)
     return 'pdf_too_many_marks';
   return null;
 }
@@ -240,7 +243,7 @@ function write(doc: Y.Doc, change: PdfChange): void {
     for (const [key, value] of Object.entries(change.put))
       setProperty(change.root, entry, key, value);
   } else {
-    const entry = entries.get(change.id)!;
+    const entry = entryAt(doc, change.root, change.id)!;
     for (const [key, value] of Object.entries(change.set))
       setProperty(change.root, entry, key, value);
     for (const key of change.unset) entry.delete(key);
@@ -821,7 +824,7 @@ export const PdfChange = {
   /** The change that takes `change` back, read from the state before it is made; null where it changes nothing. */
   inverse: (doc: Y.Doc, change: PdfChange): PdfChange | null => {
     const { root, id } = change;
-    const entry = entriesOf(doc, root).get(id);
+    const entry = entryAt(doc, root, id);
     if ('remove' in change) return entry ? { root, id, put: held(entry) } : null;
     if ('put' in change) return entry ? { root, id, put: held(entry) } : { root, id, remove: true };
     if (!entry) return null;

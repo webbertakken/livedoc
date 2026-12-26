@@ -27,7 +27,13 @@ export type TailEntry =
       readonly offset: number;
     }
   | { readonly kind: 'free'; readonly number: number }
-  | { readonly kind: 'compressed'; readonly number: number };
+  /** Packed in the object stream `holder`, the `index`th in it. */
+  | {
+      readonly kind: 'compressed';
+      readonly number: number;
+      readonly holder: number;
+      readonly index: number;
+    };
 
 /** Why the tail cannot be read as one signature's addition. */
 export type TailUnread =
@@ -51,13 +57,17 @@ export type TailRead =
       /** Where the cross-reference section begins in the whole file, and where `startxref` says it does. */
       readonly xrefAt: number;
       readonly startxref: number;
+      /** The number of the stream that lists the objects; null where a table does. */
+      readonly listing: number | null;
+      /** Whether a table and a stream list the same objects, for older readers and newer ones. */
+      readonly hybrid: boolean;
       /** Where the revision after it begins in the tail read; the tail's length where it is the last. */
       readonly end: number;
     }
   | { readonly ok: false; readonly found: TailUnread };
 
 /** A tail's values nest no deeper, and no string in it runs longer, than a signature's do. */
-const TAIL_BOUNDS = { depth: 32, stringBytes: 1_048_576 };
+export const TAIL_BOUNDS = { depth: 32, stringBytes: 1_048_576, keysOnce: true };
 /** The end-of-file mark, and the end of line that closes it. */
 const EOF_MARK = /^[\0\t\n\f\r ]*%%EOF(?:\r\n|\r|\n)?/;
 /** White space alone: what may follow the last revision. */
@@ -65,7 +75,7 @@ const WHITE_ONLY = /^[\0\t\n\f\r ]*$/;
 /** The end-of-file mark with the white space a writer leaves round it. */
 const EOF_MOST = 64;
 
-class Unread extends Error {
+export class Unread extends Error {
   readonly found: TailUnread;
   constructor(found: TailUnread) {
     super(found);
@@ -102,8 +112,16 @@ function readTable(scanner: Scanner): TailEntry[] {
   }
 }
 
+/** Whether a stream is packed with Flate alone, with nothing, or in a way not read here. */
+export function flateFilterOf(dict: SyntaxDict): 'flate' | 'none' | 'other' {
+  const filter = dict.entries.get('Filter');
+  if (filter === undefined) return 'none';
+  const only = filter.kind === 'array' && filter.items.length === 1 ? filter.items[0] : filter;
+  return only?.kind === 'name' && only.value === 'FlateDecode' ? 'flate' : 'other';
+}
+
 /** A stream's body inflated, never past `most` bytes. */
-async function inflated(body: Uint8Array, most: number): Promise<Uint8Array> {
+export async function inflated(body: Uint8Array, most: number): Promise<Uint8Array> {
   const reader = new Response(body as Uint8Array<ArrayBuffer>)
     .body!.pipeThrough(new DecompressionStream('deflate'))
     .getReader();
@@ -162,6 +180,7 @@ function unpredicted(data: Uint8Array, columns: number): Uint8Array {
 
 /** A cross-reference stream's entries (ISO 32000-2, 7.5.8). */
 async function readXrefStream(object: TailObject): Promise<TailEntry[]> {
+  if (!object.stream) throw new Unread('xref-stream');
   const dict = object.value as SyntaxDict;
   const get = (key: string) => entriesOf(dict).get(key);
   const widths = get('W');
@@ -182,15 +201,10 @@ async function readXrefStream(object: TailObject): Promise<TailEntry[]> {
     throw new Unread('xref-stream');
   const count = ranges.reduce((sum, each, at) => (at % 2 === 1 ? sum + each : sum), 0);
   if (count > PDF_SIGNATURE_ADDITION_MAX_OBJECTS + 1) throw new Unread('objects');
-  const filter = get('Filter');
-  const flate =
-    (filter?.kind === 'name' && filter.value === 'FlateDecode') ||
-    (filter?.kind === 'array' &&
-      filter.items.length === 1 &&
-      filter.items[0]?.kind === 'name' &&
-      filter.items[0].value === 'FlateDecode');
-  if (filter !== undefined && !flate) throw new Unread('xref-stream');
-  let data = flate ? await inflated(object.stream!, count * (columns + 1)) : object.stream!;
+  const filter = flateFilterOf(dict);
+  if (filter === 'other') throw new Unread('xref-stream');
+  let data =
+    filter === 'flate' ? await inflated(object.stream, count * (columns + 1)) : object.stream;
   const parms = get('DecodeParms');
   const predictor = parms?.kind === 'dict' ? (numberOf(parms.entries.get('Predictor')) ?? 1) : 1;
   if (predictor >= 10) {
@@ -219,9 +233,26 @@ async function readXrefStream(object: TailObject): Promise<TailEntry[]> {
           offset: field(row, w0, w1),
           generation: w2 === 0 ? 0 : field(row, w0 + w1, w2),
         });
-      else entries.push({ kind: 'compressed', number });
+      else
+        entries.push({
+          kind: 'compressed',
+          number,
+          holder: field(row, w0, w1),
+          index: field(row, w0 + w1, w2),
+        });
     }
   return entries;
+}
+
+/** Whether a table and a stream list the same objects in the same places, the stream `own` and freed ones aside. */
+function listsAlike(table: readonly TailEntry[], stream: readonly TailEntry[], own: number) {
+  const places = (entries: readonly TailEntry[]) =>
+    entries
+      .filter(({ kind, number }) => kind !== 'free' && number !== own)
+      .map((entry) => JSON.stringify([entry.number, entry.kind === 'used' ? entry.offset : null]))
+      .sort()
+      .join();
+  return places(table) === places(stream);
 }
 
 /** Reads `tail`, which begins at `base` in the whole file. */
@@ -231,6 +262,7 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
   let table: { entries: TailEntry[]; trailer: SyntaxDict; at: number } | null = null;
   let startxref: number | null = null;
   let end = tail.length;
+  const lengths: { of: number; number: number; body: Uint8Array }[] = [];
   try {
     for (;;) {
       scanner.skipWhite();
@@ -245,9 +277,12 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
         const value = scanner.value(0);
         let stream: Uint8Array | null = null;
         if (scanner.takes('stream')) {
-          const length = value.kind === 'dict' ? numberOf(value.entries.get('Length')) : null;
+          const said = value.kind === 'dict' ? value.entries.get('Length') : undefined;
+          const length = said?.kind === 'ref' ? scanner.lengthToEnd() : numberOf(said);
           if (length === null) throw new Unread('syntax');
           stream = scanner.streamBody(length);
+          // One said by an object of its own is read to its end mark, and must come to what that object says.
+          if (said?.kind === 'ref') lengths.push({ of: said.object, number, body: stream });
         }
         if (!scanner.takes('endobj')) throw new Unread('syntax');
         if (objects.has(number)) throw new Unread('duplicate-object');
@@ -277,19 +312,35 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
       } else throw new Unread('syntax');
     }
     if (startxref === null) throw new Unread('startxref');
+    for (const { of, number, body } of lengths) {
+      const length = numberOf(objects.get(of)?.value);
+      // Without its length the body holds the end of line before its end mark too.
+      const spare =
+        length === null ? '' : String.fromCharCode(...body.subarray(length).slice(0, 3));
+      if (length === null || length > body.length || !['', '\n', '\r', '\r\n'].includes(spare))
+        throw new Unread('syntax');
+      objects.set(number, { ...objects.get(number)!, stream: body.subarray(0, length) });
+    }
     const streams = [...objects.values()].filter(
       ({ value }) =>
         value.kind === 'dict' &&
         value.entries.get('Type')?.kind === 'name' &&
         (value.entries.get('Type') as { value: string }).value === 'XRef',
     );
-    if (streams.length + (table ? 1 : 0) !== 1) throw new Unread(table ? 'xref' : 'no-xref');
     if (table) {
       const { entries, trailer, at } = table;
-      return { ok: true, objects, entries, trailer, xrefAt: at, startxref, end };
+      const read = { ok: true, objects, entries, trailer, xrefAt: at, startxref, end } as const;
+      // A stream the trailer doesn't name lists nothing: no reader looks at it, and it is an object like any other.
+      const named = trailer.entries.get('XRefStm');
+      if (named === undefined) return { ...read, listing: null, hybrid: false };
+      const both = streams.find(({ offset }) => offset === numberOf(named));
+      if (!both || !listsAlike(entries, await readXrefStream(both), both.number))
+        throw new Unread('xref');
+      return { ...read, listing: both.number, hybrid: true };
     }
-    const [xref] = streams as [TailObject];
-    if (!xref.stream) throw new Unread('xref-stream');
+    if (streams.length !== 1) throw new Unread('no-xref');
+    const [xref] = streams;
+    if (!xref?.stream) throw new Unread('xref-stream');
     return {
       ok: true,
       objects,
@@ -298,6 +349,8 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
       xrefAt: xref.offset,
       startxref,
       end,
+      listing: xref.number,
+      hybrid: false,
     };
   } catch (error) {
     if (error instanceof Unread) return { ok: false, found: error.found };

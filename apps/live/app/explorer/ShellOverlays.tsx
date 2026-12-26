@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { TeamFormModal } from '@/components/dialogs/TeamFormModal';
 import { searchPanelSources } from '@/components/panels/search-panel-sources';
 import { assignAppLocation } from '@/lib/app-location';
+import { folderDescendants, indexFolders } from '@/lib/folder-tree';
 import { dropSettingsLink } from '@/lib/settings-link';
 import { commitUserPreferences } from '@/lib/user-preferences';
 import { useExplorer } from './ExplorerContext';
@@ -52,6 +53,7 @@ export function ShellOverlays() {
     moveDocumentTo,
     moveDocumentsTo,
     moveFolderToParent,
+    moveTeamFolder,
     createMoveFolder,
     teamsEnabled,
     teamModalOpen,
@@ -85,6 +87,31 @@ export function ShellOverlays() {
             const together = shared.every(
               (p) => p.teamId === shared[0]?.teamId && p.folderId === shared[0]?.folderId,
             );
+            if (moveTarget.kind === 'team-folder') {
+              const { id, teamId } = moveTarget;
+              const own = teamFolders.filter((f) => f.teamId === teamId);
+              const under = folderDescendants(indexFolders(own).childrenByParent, id);
+              const folder = own.find((f) => f.id === id);
+              return (
+                <MoveToFolderDialog
+                  subjectName={folder?.name || 'Untitled'}
+                  subjectKind="folder"
+                  // Never into itself or a folder under it.
+                  teams={[
+                    {
+                      id: teamId,
+                      name: teams.find((t) => t.id === teamId)?.name ?? 'Team',
+                      folders: own.filter((f) => !under.has(f.id)),
+                    },
+                  ]}
+                  currentTeamId={teamId}
+                  currentFolderId={folder?.parentId ?? null}
+                  onCreateFolder={createMoveFolder}
+                  onPick={(dest) => void moveTeamFolder(id, dest.folderId)}
+                  onClose={() => setMoveTarget(null)}
+                />
+              );
+            }
             const teamRow =
               moveTarget.kind === 'document'
                 ? teamDocuments.find((d) => d.id === moveTarget.id)

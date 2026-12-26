@@ -73,12 +73,11 @@ Each can change production, its code or its name, so each is a way in.
 The processors the [Privacy Policy](../../../apps/help/app/policies/privacy-policy/page.mdx) names, plus the tooling suppliers.
 [Review suppliers](../../instructions/review-suppliers.md) keeps their evidence.
 
-| Supplier   | Processes                                       | Personal data  |
-| ---------- | ----------------------------------------------- | -------------- |
-| Cloudflare | Hosting, D1, Durable Objects, R2, KV, DNS       | Yes            |
-| Resend     | Transactional and lifecycle email               | Yes            |
-| Google     | Sign-in, the Drive mirror, Gemini, Google Fonts | Yes            |
-| OpenAI     | The AI assistant, when on                       | Yes            |
-| GitHub     | Source, CI, advisories                          | No (code only) |
-| npm        | Publishing the CLI                              | No             |
-| Codecov    | Coverage reports from CI                        | No             |
+| Supplier   | Processes                                                          | Personal data  |
+| ---------- | ------------------------------------------------------------------ | -------------- |
+| Cloudflare | Hosting, D1, Durable Objects, R2, KV, DNS                          | Yes            |
+| Resend     | Transactional and lifecycle email                                  | Yes            |
+| Google     | Sign-in, the Drive mirror, every AI feature (Gemini), Google Fonts | Yes            |
+| GitHub     | Source, CI, advisories                                             | No (code only) |
+| npm        | Publishing the CLI                                                 | No             |
+| Codecov    | Coverage reports from CI                                           | No             |

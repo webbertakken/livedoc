@@ -81,13 +81,14 @@ test('a thumbnail is drawn in the viewer’s appearance, before the document is 
   await expect.poll(thumbCanvas, { timeout: 15_000 }).toBe(rgb(DARK_CANVAS_BACKGROUND_COLOR));
 
   // Switched on the real control, which cycles: the open Explorer asks for the other half at once.
-  const toggle = page.getByRole('button', { name: /^Appearance: (Light|Dark|System)\./ }).first();
-  await expect(toggle).toHaveAttribute('aria-label', /^Appearance: Dark\./);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const appearance = page.getByRole('menu').getByRole('menuitem', { name: /^Appearance: / });
+  await expect(appearance).toHaveText('Appearance: Dark');
   for (let i = 0; i < 3; i++) {
-    if (/^Appearance: Light\./.test((await toggle.getAttribute('aria-label')) ?? '')) break;
-    await toggle.click();
+    if ((await appearance.textContent()) === 'Appearance: Light') break;
+    await appearance.click();
   }
-  await expect(toggle).toHaveAttribute('aria-label', /^Appearance: Light\./);
+  await expect(appearance).toHaveText('Appearance: Light');
   await expect
     .poll(() => asked.some((u) => u.includes('appearance=light')), { timeout: 15_000 })
     .toBe(true);

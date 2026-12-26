@@ -729,6 +729,8 @@ test('a document row lines up its visibility badge, its time and its sync mark o
   ] as const) {
     await page.addInitScript(
       ([m, min]) => {
+        // Classic's two views.
+        localStorage.setItem('livedoc:v2:explorer-design', 'classic');
         localStorage.setItem('livedoc:explorer-view', m as string);
         localStorage.setItem(
           'livedoc:user-preferences:v1',

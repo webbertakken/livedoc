@@ -49,6 +49,7 @@ function setup(
     readOnly: false,
     createBlocked: false,
     aiEnabled: true,
+    provider: 'Google',
     ownerId: 'me',
     toast,
     selectOnly: vi.fn(),
@@ -77,12 +78,23 @@ describe('useInkToText', () => {
     );
   });
 
+  it('says who reads: an unnamed provider, or nobody where the device reads', async () => {
+    const unnamed = setup({ provider: undefined });
+    await act(() => unnamed.view.result.current.convertToText());
+    expect(unnamed.toast.info).toHaveBeenCalledWith(
+      'Reading your handwriting with this server’s AI provider…',
+    );
+    const device = setup({ aiEnabled: false, provider: undefined });
+    await act(() => device.view.result.current.convertToText());
+    expect(device.toast.info).toHaveBeenCalledWith('Reading your handwriting…');
+  });
+
   it('reads the ink through the photo import’s reader and swaps it for the text in one edit', async () => {
     const { view, state, commit, toast, deps } = setup();
     await act(() => view.result.current.convertToText());
     expect(mocks.selectReader).toHaveBeenCalledWith({ aiEnabled: true, ownerId: 'me' });
     expect(mocks.read).toHaveBeenCalledWith([{ id: 1, image: 'data:image/png;base64,AAAA' }], {});
-    expect(toast.info).toHaveBeenCalledWith('Reading your handwriting…');
+    expect(toast.info).toHaveBeenCalledWith('Reading your handwriting with Google…');
     expect(commit).toHaveBeenCalledOnce();
     expect(state.elements).toHaveLength(1);
     expect(state.elements[0]).toMatchObject({

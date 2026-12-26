@@ -24,6 +24,7 @@ import {
 import { json } from '../responses';
 import type { DocumentEnv } from '../types';
 import { bytesOfBase64 } from '@livedoc/text-documents';
+import { startingState } from '../live-tabs/live-tab-past';
 import { appendLiveTabUpdate, storeLiveTabState } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from './text-document-live-tab';
 import { mediaIntoGallery } from './gallery-media';
@@ -216,9 +217,10 @@ export async function seedTextDocuments(
   for (const seed of seeds) {
     const started = Date.now();
     if ('state' in seed) {
-      await storeLiveTabState(env, TEXT_DOCUMENT_LIVE_TAB, seed.tabId, seed.state);
+      const state = startingState(TEXT_DOCUMENT_LIVE_TAB, seed.state);
+      await storeLiveTabState(env, TEXT_DOCUMENT_LIVE_TAB, seed.tabId, state);
       console.info(
-        `[text-document] copied document=${documentId} tab=${seed.tabId} bytes=${seed.state.byteLength} ms=${Date.now() - started}`,
+        `[text-document] copied document=${documentId} tab=${seed.tabId} bytes=${state.byteLength} ms=${Date.now() - started}`,
       );
       continue;
     }

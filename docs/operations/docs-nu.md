@@ -288,6 +288,19 @@ The first deploy of a brand-new worker can fail with `This Worker does not exist
 
 The token needs, on the account: Workers Scripts, D1, Workers R2 Storage and Workers KV Storage edit, plus Account Settings read. On the `docs.nu` zone: DNS and Workers Routes edit, for the custom domains.
 
+### The AI key and the privacy policy
+
+The AI key on `docs-nu-api` decides which company is sent people's work, and the
+[privacy policy](../../apps/help/app/policies/privacy-policy/page.mdx) names that company. docs.nu holds
+`GOOGLE_AI_STUDIO_API_KEY` alone, so every AI feature goes to Google.
+
+- **Before another AI key is set**, change the policy: the company in each use's line under "AI features", the list under
+  "Service providers", and the date at its top. An `OPENAI_API_KEY` beside Google's moves the assistant and the domain
+  model's writing to OpenAI.
+- **The deploy checks it**: `hosted-vars.mjs verify` reads the names of the live worker's secrets, never their values,
+  and fails with `sends "The AI assistant" to OpenAI, and the privacy policy says Google`.
+- A key set by hand between deploys is noticed at the next one, so the policy goes first.
+
 ### The keys at GitHub
 
 The keys of the builds are secrets of the environments `production` and `preview`, and each environment accepts `main`

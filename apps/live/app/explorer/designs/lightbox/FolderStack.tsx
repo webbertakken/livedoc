@@ -19,7 +19,7 @@ export function FolderStack({
   ownerId: string | null;
   edge: Edge | null;
 }) {
-  const { root, isDragOver, rename, menuButton, menu } = useDesignFolder(folder);
+  const { root, isDragOver, rename, marks, menuButton, menu } = useDesignFolder(folder);
   // The latest on top, so it is drawn last.
   const prints = [...folder.latest].reverse();
   return (
@@ -64,6 +64,7 @@ export function FolderStack({
         <span className="text-supporting tabular-nums text-slate-600 dark:text-slate-300">
           {folder.count}
         </span>
+        {marks}
         {menuButton}
       </span>
       {menu}

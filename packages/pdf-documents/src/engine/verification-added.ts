@@ -3,7 +3,7 @@
 // gathered. Where no issuer gave revocation data, that revision is dropped, so the file ends where the newest
 // signature's own revision does (its byte range's end) and is said to have no verification information.
 import type { PDF } from '@libpdf/core';
-import { signedEnd, signedFields } from './signed-fields';
+import { signedFields } from './signed-fields';
 import {
   gatheredAny,
   relayRevocation,
@@ -12,12 +12,10 @@ import {
 } from './revocation-relay';
 
 /** Where the newest signature's own revision ends: the end of the byte range that reaches furthest. */
-function newestSignatureEnd(pdf: PDF): number | null {
+function newestSignatureEnd(pdf: PDF, file: Uint8Array): number | null {
   let end: number | null = null;
-  for (const field of signedFields(pdf)) {
-    const reach = signedEnd(field);
-    if (Number.isSafeInteger(reach) && (end === null || reach > end)) end = reach;
-  }
+  for (const { signedBytes } of signedFields(pdf, file))
+    if (signedBytes !== null && (end === null || signedBytes > end)) end = signedBytes;
   return end;
 }
 
@@ -35,7 +33,7 @@ export function verificationFor(relay: RevocationRelay | undefined) {
     kept: (pdf: PDF, bytes: Uint8Array): { bytes: Uint8Array; gathered: VerificationGathered } => {
       const gathered = relayed.gathered();
       if (gatheredAny(gathered)) return { bytes, gathered };
-      const end = newestSignatureEnd(pdf);
+      const end = newestSignatureEnd(pdf, bytes);
       return { bytes: end !== null && end < bytes.length ? bytes.slice(0, end) : bytes, gathered };
     },
   };

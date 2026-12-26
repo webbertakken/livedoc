@@ -25,7 +25,7 @@ import { ConfirmDialog, type ConfirmDialogProps } from '@/components/dialogs/Con
 // false, the new prompt takes the slot). Matches the way the OS
 // confirm modal behaves (only one at a time).
 
-type ConfirmOptions = Pick<
+export type ConfirmOptions = Pick<
   ConfirmDialogProps,
   'title' | 'message' | 'confirmLabel' | 'cancelLabel'
 >;

@@ -9,7 +9,7 @@ import { officeMenuItem } from './office-menus';
 import { PASSWORD, readCertificate } from './pdf-document-certificates';
 import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
-// A trusted time stamp (docs/specs/035-pdf-documents/signing.md "The time stamp authority", "A trusted time stamp",
+// A time stamp (docs/specs/035-pdf-documents/signing.md "The time stamp authority", "A time stamp",
 // "The signatures panel"): where the host names an authority, the dialog offers its time stamp, ticked; the authority
 // not answering is said, and Sign without it signs with this computer's time; answering, the signature carries its
 // time stamp and the panel reads its time as the authority's. The host's capabilities and its relay are answered here,
@@ -42,10 +42,7 @@ async function hostWithAuthority(page: Page, answering: { now: boolean }): Promi
   });
 }
 
-test('signing with a trusted time stamp from the host’s authority', async ({
-  page,
-  pageErrors,
-}) => {
+test('signing with a time stamp from the host’s authority', async ({ page, pageErrors }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   const answering = { now: false };
@@ -60,7 +57,7 @@ test('signing with a trusted time stamp from the host’s authority', async ({
   const dialog = page.getByRole('dialog', { name: 'Sign with a certificate' });
   await readCertificate(dialog, 'signer', PASSWORD);
   const tick = dialog.getByRole('checkbox', {
-    name: `Add a trusted time stamp from ${TEST_TIME_STAMP_AUTHORITY}`,
+    name: `Add a time stamp from ${TEST_TIME_STAMP_AUTHORITY}`,
   });
   await expect(tick).toBeChecked();
   await expect(
@@ -86,7 +83,9 @@ test('signing with a trusted time stamp from the host’s authority', async ({
   await expect(chip).toBeVisible({ timeout: 30_000 });
   await chip.click();
   const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
-  await expect(row).toContainText(`Trusted time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
+  await expect(row).toContainText(
+    `Time stamp that says it is by ${TEST_TIME_STAMP_AUTHORITY}, which LiveDoc hasn’t checked`,
+  );
   await expect(row).toContainText('Not changed since it was signed');
   await page.screenshot({ path: test.info().outputPath('pdf-certificate-time-stamp-panel.png') });
   expectNoPageErrors(pageErrors);
@@ -151,8 +150,10 @@ test('a time stamp alone replaces the stored file, listed by its authority', asy
 
   await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
   const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
-  await expect(row).toContainText(`Time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
-  await expect(row).toContainText(`Trusted time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
+  await expect(row).toContainText(`Time stamp that says it is by ${TEST_TIME_STAMP_AUTHORITY}`);
+  await expect(row).toContainText(
+    `Time stamp that says it is by ${TEST_TIME_STAMP_AUTHORITY}, which LiveDoc hasn’t checked`,
+  );
   await expect(row).toContainText('Not changed since it was signed');
   await page.screenshot({ path: test.info().outputPath('pdf-time-stamp-alone-panel.png') });
   expectNoPageErrors(pageErrors);

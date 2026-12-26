@@ -21,8 +21,9 @@
 //       The frontends' build-time mirror, as `KEY=VALUE` lines for $GITHUB_ENV.
 //   node scripts/hosted-vars.mjs verify [--env <name>] [wrangler args...]
 //       Exits non-zero unless the worker's live deployment carries every hosted
-//       var of the environment with its value, and none it leaves unset. The
-//       args, `--env` included, reach wrangler.
+//       var of the environment with its value, and none it leaves unset, and
+//       the privacy policy names the company behind the deployed AI key
+//       (policy-ai-providers.mjs). The args, `--env` included, reach wrangler.
 //   node scripts/hosted-vars.mjs verify-build <dir> [--env <name>]
 //       Exits non-zero unless the built live app in <dir> carries the
 //       environment's Google client id (when set) and no other environment's,
@@ -143,6 +144,14 @@ export function plainVars(view) {
   );
 }
 
+/** The vars and secrets one version is set up with. Cloudflare tells a secret's name and never its value, so each
+ *  secret reads `set`: enough to see which keys the api finds. */
+export function setVars(view) {
+  const bindings = Array.isArray(view?.resources?.bindings) ? view.resources.bindings : [];
+  const secrets = bindings.filter((b) => b.type === 'secret_text').map((b) => [b.name, 'set']);
+  return Object.fromEntries([...plainVars(view), ...secrets]);
+}
+
 /** Every var this environment leaves unset that the deployed version still holds. */
 export function unsetVarDrift(unset, deployed) {
   return unset
@@ -212,7 +221,9 @@ function wranglerJson(args) {
   return JSON.parse(run.stdout);
 }
 
-function verify(args) {
+async function verify(args) {
+  const { policyDrift, policyProviders, readPolicy } = await import('./policy-ai-providers.mjs');
+  const policy = readPolicy();
   const { wranglerEnv } = splitEnvArg(args);
   const profile = readHostedProfile();
   const { vars: expected, unset } = resolveHostedVars(
@@ -239,11 +250,21 @@ function verify(args) {
         `hosted-vars verify: FAILED, version ${id} has ${d.name}=${d.actual ?? '(unset)'}, expected ${d.expected}`,
       );
     }
-    failed ||= drift.length > 0;
+    const unsaid = policyDrift(policy, setVars(view));
+    for (const { use, actual, expected } of unsaid) {
+      console.error(
+        `hosted-vars verify: FAILED, version ${id} sends "${use}" to ${actual}, and the privacy policy says ${expected} (docs/operations/docs-nu.md "The AI key and the privacy policy")`,
+      );
+    }
+    failed ||= drift.length > 0 || unsaid.length > 0;
   }
   if (failed) return 1;
   console.log(
     `hosted-vars verify: ok, ${Object.keys(expected).join(', ')} live on ${versionIds.join(', ')}`,
+  );
+  const companies = [...new Set(policyProviders(policy).values())].join(', ');
+  console.log(
+    `hosted-vars verify: ok, the AI features go to whom the privacy policy names (${companies})`,
   );
   return 0;
 }
@@ -308,5 +329,5 @@ function main([command, ...rest]) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

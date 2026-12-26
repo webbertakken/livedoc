@@ -481,7 +481,8 @@ describe('isWellFormedMark', () => {
   it('asks for an id within its length, a time, and an author with a key, a name and a colour', () => {
     expect(isWellFormedMark(mark('s1'))).toBe(true);
     expect(isWellFormedMark(mark('s'.repeat(SUGGESTION_ID_MAX + 1)))).toBe(false);
-    expect(isWellFormedMark({ ...mark('s1'), at: Number.NaN })).toBe(false);
+    for (const at of [Number.NaN, 1e300, -9e15, 'noon'])
+      expect(isWellFormedMark({ ...mark('s1'), at })).toBe(false);
     expect(isWellFormedMark({ ...mark('s1'), author: { name: 'Ada', colour: '#000' } })).toBe(
       false,
     );

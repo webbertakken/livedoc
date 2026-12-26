@@ -10,9 +10,9 @@ import { afterExplorerSettled, markExplorerSettled, settlesWithItsLists } from '
 import { CustomThemeProvider } from '@/components/primitives/CustomThemeProvider';
 import { ShapeLibraryProvider } from '@/components/primitives/ShapeLibraryProvider';
 import { DocumentTagsProvider } from '@/components/tags/DocumentTagsProvider';
-import { ClassicFrame } from './ClassicFrame';
-import { fetchDesignCode, loadDesignSurface } from './designs/design-code';
-import { currentExplorerDesign, useExplorerDesign } from './designs/explorer-design';
+import { fetchDesignCode, loadClassicFrame } from './designs/design-code';
+import { DesignSurface } from './designs/DesignSurface';
+import { useExplorerDesign } from './designs/explorer-design';
 import { ExplorerProvider, useExplorer } from './ExplorerContext';
 import { EXPLORER_SEARCH_CODE } from './explorer-search-code';
 import { FileDropProvider } from './file-drop/FileDropContext';
@@ -21,7 +21,7 @@ import { useExplorerState } from './useExplorerState';
 import { explorerSurfaceFlags, useExplorerSurface } from './explorer-surface';
 import { bindNewDocumentCreator } from '@/lib/new-document/new-document-creator';
 
-const DesignSurface = dynamic(loadDesignSurface, { ssr: false });
+const ClassicFrame = dynamic(loadClassicFrame, { ssr: false });
 
 // The Explorer's shell (docs/specs/013-workspace/folders.md): the state every design draws from
 // (docs/specs/013-workspace/explorer-designs.md), the frame of the design in use, and the
@@ -32,8 +32,9 @@ const DesignSurface = dynamic(loadDesignSurface, { ssr: false });
 export function ExplorerShell({ children }: { children: ReactNode }) {
   const state = useExplorerState();
   const surface = explorerSurfaceFlags(useExplorerSurface());
-  // Asked for before the account settles, so a drawn design is there by the time it does.
-  useEffect(() => fetchDesignCode(currentExplorerDesign()), []);
+  // Asked for before the account settles, so the design is there by the time it does.
+  const design = useExplorerDesign();
+  useEffect(() => fetchDesignCode(design), [design]);
   // Who the New Document menu makes documents as (new-document-creator.ts): the person this shell has settled.
   const { ownerId, accountId } = state;
   useEffect(
@@ -98,14 +99,18 @@ function ShellChrome({ children }: { children: ReactNode }) {
   useAccessEndedToast();
 
   // Classic draws the route's own page inside its frame; every other design draws the whole surface from the state,
-  // so moving between places never waits for a page.
+  // so moving between places never waits for a page. The page is there all the same, drawing nothing: a retired
+  // address and a signed-out invite are sent on by theirs.
   const design = useExplorerDesign();
   return (
     <>
       {design === 'classic' ? (
         <ClassicFrame>{children}</ClassicFrame>
       ) : (
-        <DesignSurface design={design} />
+        <>
+          <DesignSurface design={design} />
+          <div hidden>{children}</div>
+        </>
       )}
       <ShellOverlays />
     </>

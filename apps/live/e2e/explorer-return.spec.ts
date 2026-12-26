@@ -53,7 +53,7 @@ test('Back from a document opened in a folder lands on that folder, by the edito
   const s = await seed(page, owner, new URL(baseURL!).origin);
 
   await page.goto(`/explorer/folder?id=${s.folderId}`);
-  await page.getByRole('link', { name: 'Lease', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Lease', exact: true }).first().dblclick();
   await expect(page).toHaveURL(new RegExp(`/document/${s.inFolder}`));
   await expect(back(page)).toHaveAttribute('href', folderAddress(s.folderId));
   await page.screenshot({ path: test.info().outputPath('explorer-return-editor-dark.png') });
@@ -64,7 +64,7 @@ test('Back from a document opened in a folder lands on that folder, by the edito
   await expect(page.getByRole('heading', { name: 'Contracts' }).first()).toBeVisible();
 
   // The browser's Back, and a reload, agree.
-  await page.getByRole('link', { name: 'Lease', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Lease', exact: true }).first().dblclick();
   await expect(page).toHaveURL(new RegExp(`/document/${s.inFolder}`));
   await page.goBack();
   await expect(page).toHaveURL(folderAddress(s.folderId));

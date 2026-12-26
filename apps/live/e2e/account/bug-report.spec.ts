@@ -41,6 +41,10 @@ async function expectOpensTheForm(page: Page): Promise<void> {
 
 const PAGES: { name: string; path: string; ready: string }[] = [
   { name: 'the Explorer', path: '/explorer/home', ready: 'header' },
+  { name: 'Classic', path: '/explorer/home?design=classic', ready: 'header' },
+  { name: 'Daybook', path: '/explorer/home?design=daybook', ready: 'header' },
+  { name: 'Index', path: '/explorer/home?design=index', ready: 'header' },
+  { name: 'Lightbox', path: '/explorer/home?design=lightbox', ready: 'header' },
   { name: 'a canvas document', path: '/new?blank=1', ready: '[data-canvas-a11y-root]' },
   {
     name: 'a text document',
