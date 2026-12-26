@@ -106,7 +106,9 @@ export function groupRecentActivity(
     }
     // The reader is one person under every id they have had.
     const you = reader.ids.has(row.actorId);
-    const personId = you ? reader.id : row.actorId;
+    const ownerId = you ? reader.id : row.actorId;
+    // An owner id stays on the server: a person is told apart by their place in the group.
+    const personId = entry.people.get(ownerId)?.id ?? String(entry.people.size + 1);
     // A person's edits by hand and through their agents are two events a day (timeline.md §4.2) and one act: the newest.
     if (
       mapped.verb === 'edited' &&
@@ -122,8 +124,7 @@ export function groupRecentActivity(
       detail: mapped.detail,
     };
     entry.group.actions.push(action);
-    if (!entry.people.has(personId))
-      entry.people.set(personId, { id: personId, you, ...row.actor });
+    if (!entry.people.has(ownerId)) entry.people.set(ownerId, { id: personId, you, ...row.actor });
   }
   return [...groups.values()]
     .map(({ group, people }) => finish(group, [...people.values()]))
