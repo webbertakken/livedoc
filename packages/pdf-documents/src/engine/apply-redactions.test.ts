@@ -15,6 +15,7 @@ import {
   textPdf,
 } from '../testing/fixtures';
 import { REDACTABLE as R, redactablePdf } from '../testing/redaction-fixtures';
+import { redactionWays, WAY_BOX } from '../testing/redaction-ways';
 import { applyRedactions } from './apply-redactions';
 import { createPdfEngine } from './index';
 import { startReader, type Pdfium } from './reader';
@@ -262,6 +263,15 @@ describe('applyRedactions', () => {
       why: 'text-left',
       textLeft: R.secret.length,
     });
+  });
+
+  it('refuses the file where the reader left the pixels of a picture under a mark', async () => {
+    const { pdf } = redactionWays(WAY_BOX)['picture on the page']!;
+    vi.spyOn(pdfium, 'EPDFPage_ApplyRedactions').mockReturnValue(true);
+    const log = vi.fn();
+    const refused = await applyRedactions(pdfium, pdf, null, log);
+    expect(refused).toEqual({ ok: false, why: 'content-left' });
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^\[pdf\] redaction-left .*picture=1/));
   });
 
   it('answers unwritten where the reader cannot apply a page', async () => {
