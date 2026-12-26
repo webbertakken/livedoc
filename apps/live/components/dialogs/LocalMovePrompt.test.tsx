@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // docs/specs/014-identity/auth-and-guest-access.md "Moving documents in This Browser after signing in": offered
 // once signed in when this browser holds documents in This Browser, every one ticked; Move syncs each in
 // turn and names any that stayed; Not Now is remembered until the count grows.
 
-const { auth, store, convert, track } = vi.hoisted(() => {
+const { auth, store, convert, stamps, track } = vi.hoisted(() => {
   const auth: { authLoaded: boolean; accountId: string | null } = {
     authLoaded: true,
     accountId: 'user_1',
@@ -15,6 +15,7 @@ const { auth, store, convert, track } = vi.hoisted(() => {
     auth,
     store: { offlineListDocuments: vi.fn(), offlineIdCount: vi.fn() },
     convert: { saveOfflineToCloud: vi.fn() },
+    stamps: { moveStampsToAccount: vi.fn() },
     track: vi.fn(),
   };
 });
@@ -23,6 +24,7 @@ vi.mock('@/hooks/persistence/useAccountApiBootstrap', () => ({
 }));
 vi.mock('@/lib/offline/offline-store', () => store);
 vi.mock('@/lib/offline/offline-convert', () => convert);
+vi.mock('@/lib/pdf-document/keep-stamp', () => stamps);
 vi.mock('@/lib/telemetry', () => ({ track }));
 
 import { LocalMovePrompt } from './LocalMovePrompt';
@@ -39,6 +41,7 @@ beforeEach(() => {
   store.offlineListDocuments.mockResolvedValue(DOCS);
   store.offlineIdCount.mockResolvedValue(DOCS.length);
   convert.saveOfflineToCloud.mockResolvedValue('x');
+  stamps.moveStampsToAccount.mockResolvedValue(0);
   vi.stubGlobal('location', { ...window.location, reload });
 });
 afterEach(() => {
@@ -86,11 +89,32 @@ describe('LocalMovePrompt', () => {
     await show();
     fireEvent.click(screen.getByRole('checkbox', { name: /Older sketch/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Move' }));
-    await act(async () => {});
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
     expect(convert.saveOfflineToCloud).toHaveBeenCalledExactlyOnceWith('b', 'user_1');
+    expect(stamps.moveStampsToAccount).toHaveBeenCalledExactlyOnceWith('user_1');
     expect(track).toHaveBeenCalledWith('UI', 'Selected', 'LocalMovePrompt');
     expect(track).toHaveBeenCalledWith('Document', 'Moved', 'SavedToCloud');
-    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('ends the move though the signatures and stamps kept here could not go along', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    stamps.moveStampsToAccount.mockRejectedValue(new Error('chunk not loaded'));
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(warn).toHaveBeenCalledWith(
+      '[local-move] the signatures and stamps stayed in this browser',
+      expect.any(Error),
+    );
+  });
+
+  it('leaves the signatures and stamps here when no document moved', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    convert.saveOfflineToCloud.mockRejectedValue(new Error('offline'));
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }));
+    await screen.findByRole('alert');
+    expect(stamps.moveStampsToAccount).not.toHaveBeenCalled();
   });
 
   it('names what stayed This Browser, and reloads on Done when something moved', async () => {
@@ -101,8 +125,7 @@ describe('LocalMovePrompt', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await show();
     fireEvent.click(screen.getByRole('button', { name: 'Move' }));
-    await act(async () => {});
-    expect(screen.getByRole('alert').textContent).toContain('could not be moved');
+    expect((await screen.findByRole('alert')).textContent).toContain('could not be moved');
     expect(screen.getByText('Older sketch')).toBeTruthy();
     expect(reload).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

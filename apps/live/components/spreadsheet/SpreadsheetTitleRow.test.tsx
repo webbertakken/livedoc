@@ -376,7 +376,7 @@ describe('SpreadsheetTitleRow', () => {
   });
 
   it('opens a picked file as a new spreadsheet, or says why not', async () => {
-    vi.mocked(openSpreadsheetFile).mockImplementation(async (_owner, _file, progress) => {
+    vi.mocked(openSpreadsheetFile).mockImplementation(async (_owner, _file, _where, progress) => {
       progress?.(0.5);
       return { ok: false, message: 'That file could not be read.' } as never;
     });

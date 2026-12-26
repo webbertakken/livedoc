@@ -22,6 +22,7 @@ import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import type { OfficeGridCell } from '@/components/office/OfficeChoiceGrid';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import type { SaveLocationId } from '@/lib/save-locations';
 import { track } from '@/lib/telemetry';
 import { customStampPicture, useCustomStamps } from './custom-stamps';
 import { SIGNATURE_COPY } from './make-signature';
@@ -54,6 +55,8 @@ export type SignatureDialogProps = {
   readonly open: boolean;
   readonly kind: SigningKind;
   readonly ownerId: string;
+  // Where a kept one is kept.
+  readonly keeps: SaveLocationId;
   // The person's display name: what Type begins with.
   readonly author: string;
   readonly onClose: () => void;
@@ -147,6 +150,7 @@ export function usePdfSignTool({
 }) {
   const enabled = offered && home !== null;
   const ownerId = home?.ownerId ?? '';
+  const keeps = home?.keeps ?? 'browser';
   const all = useCustomStamps(ownerId, enabled);
   const kept = useMemo(() => signingOrder(all), [all]);
   const picked = useSignPick();
@@ -312,6 +316,7 @@ export function usePdfSignTool({
       open: asking !== null && enabled,
       kind: asking ?? 'signature',
       ownerId,
+      keeps,
       author,
       onClose: () => setAsking(null),
       onMade: (placed) => {
@@ -322,7 +327,7 @@ export function usePdfSignTool({
         pickTool('sign');
       },
     }),
-    [asking, enabled, ownerId, author, pickTool],
+    [asking, enabled, ownerId, keeps, author, pickTool],
   );
 
   const manageDialog = useMemo<ManageSignaturesDialogProps>(

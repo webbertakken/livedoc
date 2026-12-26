@@ -7,6 +7,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { SigningKind } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import type { SaveLocationId } from '@/lib/save-locations';
 import type { PictureDrawing } from './custom-stamp-picture';
 import { makeSignature, SIGNATURE_COPY } from './make-signature';
 import {
@@ -30,6 +31,7 @@ type Upload = { readonly bytes: Uint8Array<ArrayBuffer>; readonly name: string }
 
 export function useSignatureForm<Held>({
   ownerId,
+  keeps,
   kind,
   author,
   rendering,
@@ -37,6 +39,8 @@ export function useSignatureForm<Held>({
   onMade,
 }: {
   ownerId: string;
+  // Where a kept one is kept, as the dialog says beside the tick.
+  keeps: SaveLocationId;
   kind: SigningKind;
   // The person's display name: what Type begins with (default).
   author: string;
@@ -82,11 +86,11 @@ export function useSignatureForm<Held>({
       setMaking(false);
       return setProblem(SIGNATURE_COPY[picture.refusal]);
     }
-    const made = await makeSignature(ownerId, { kind, picture: picture.picture, keep });
+    const made = await makeSignature(ownerId, { kind, picture: picture.picture, keep }, keeps);
     setMaking(false);
     if (made.ok) onMade({ stamp: made.stamp, bytes: made.bytes, way: source.way });
     else setProblem(made.problem);
-  }, [ready, source, rendering, drawing, ownerId, kind, keep, onMade]);
+  }, [ready, source, rendering, drawing, ownerId, keeps, kind, keep, onMade]);
 
   return {
     way,

@@ -53,6 +53,7 @@ import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
 import { pdfBlobSendOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
+import { useSaveLocationOfNew } from '@/hooks/persistence/useSaveLocationOfNew';
 import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { marksOnPage, pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
@@ -523,16 +524,18 @@ export function PdfDocumentSurface({
   // custom-stamps.md "Where they are kept": a person's own stamps, where the deployment stores
   // files; and a PDF inserted (organising-pages.md "Inserting"), kept as the stamps' pictures are.
   const { filesEnabled } = useCapabilities();
+  const keeps = useSaveLocationOfNew(ownerId, home === 'this-browser');
   const customStamps = useMemo(
     () =>
       filesEnabled
         ? {
             ownerId,
+            keeps,
             send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) =>
               pdfBlobSendOf(home)({ ownerId, documentId, tabId, shareCode }, key, bytes),
           }
         : null,
-    [filesEnabled, home, ownerId, documentId, tabId, shareCode],
+    [filesEnabled, home, ownerId, keeps, documentId, tabId, shareCode],
   );
   const organising = mode === 'editing' && drawnLevel === 'edit';
   // document-tools.md "Properties": everyone reads them; an Editor in Editing changes them.

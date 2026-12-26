@@ -56,7 +56,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('copySheetTo a new spreadsheet', () => {
   it('makes an untitled spreadsheet in this one’s format holding Copy of <name>, then its parts', async () => {
-    const copied = await copySheetTo('owner', source, { kind: 'new' }, progress);
+    const copied = await copySheetTo('owner', source, { kind: 'new' }, 'livedoc', progress);
     expect(copied).toMatchObject({ ok: true, name: 'Untitled spreadsheet' });
     const [owner, body] = vi.mocked(apiCreateDocument).mock.calls[0]!;
     expect(owner).toBe('owner');
@@ -74,14 +74,14 @@ describe('copySheetTo a new spreadsheet', () => {
   it('bins the half-made spreadsheet when a part is refused, and says a create refused', async () => {
     vi.mocked(sendFileParts).mockRejectedValueOnce(new ApiError('write', 413, 'workbook_full'));
     vi.mocked(apiDeleteDocument).mockRejectedValueOnce(new Error('offline'));
-    const copied = await copySheetTo('owner', source, { kind: 'new' }, progress);
+    const copied = await copySheetTo('owner', source, { kind: 'new' }, 'livedoc', progress);
     expect(copied).toEqual({
       ok: false,
       message: 'This spreadsheet holds up to 1,000,000 rows and 20,000,000 cells',
     });
     expect(apiDeleteDocument).toHaveBeenCalled();
     vi.mocked(apiCreateDocument).mockRejectedValueOnce(new Error('network'));
-    expect(await copySheetTo('owner', source, { kind: 'new' }, progress)).toEqual({
+    expect(await copySheetTo('owner', source, { kind: 'new' }, 'livedoc', progress)).toEqual({
       ok: false,
       message: 'The sheet could not be copied. Try again.',
     });
@@ -94,7 +94,7 @@ describe('copySheetTo an existing spreadsheet', () => {
   const target = { kind: 'existing' as const, documentId: 'book2', name: 'Plans' };
 
   it('adds the sheet carried whole, named Copy of <name>, then its parts', async () => {
-    expect(await copySheetTo('owner', source, target, progress)).toMatchObject({
+    expect(await copySheetTo('owner', source, target, 'livedoc', progress)).toMatchObject({
       ok: true,
       documentId: 'book2',
       name: 'Plans',
@@ -110,10 +110,12 @@ describe('copySheetTo an existing spreadsheet', () => {
   it('takes the half-made copy back out when a part is refused, and says why', async () => {
     vi.mocked(sendFileParts).mockRejectedValueOnce(new ApiError('write', 400, 'write_invalid'));
     vi.mocked(apiDeleteWorkbookSheet).mockRejectedValueOnce(new Error('offline'));
-    expect(await copySheetTo('owner', source, target, progress)).toMatchObject({ ok: false });
+    expect(await copySheetTo('owner', source, target, 'livedoc', progress)).toMatchObject({
+      ok: false,
+    });
     expect(apiDeleteWorkbookSheet).toHaveBeenCalled();
     vi.mocked(apiAddWorkbookSheet).mockRejectedValueOnce(new ApiError('add', 413, 'sheets_full'));
-    expect(await copySheetTo('owner', source, target, progress)).toEqual({
+    expect(await copySheetTo('owner', source, target, 'livedoc', progress)).toEqual({
       ok: false,
       message: 'A spreadsheet holds up to 200 sheets',
     });
