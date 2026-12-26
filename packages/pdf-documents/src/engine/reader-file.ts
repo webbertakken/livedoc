@@ -132,7 +132,10 @@ export class ReaderFile {
   }
 
   alloc(size: number): number {
-    return this.runtime.wasmExports.malloc(size);
+    const pointer = this.runtime.wasmExports.malloc(size);
+    // Written to all the same, nothing would be the reader's own first bytes.
+    if (!pointer && size > 0) throw new RangeError('the reader has no memory left');
+    return pointer;
   }
 
   free(pointer: number): void {

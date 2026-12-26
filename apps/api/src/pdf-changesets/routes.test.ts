@@ -17,6 +17,7 @@ import { makePdfDocument, storeBlob } from '../pdf-documents/pdf-room-test-kit';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { handleDocuments } from '../routes/documents';
 import { makeTestRouteContext } from '../routes/test-route-context';
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { pdfCountsOf } from './routes';
 
@@ -63,8 +64,8 @@ function withRoom() {
         return new Response(null, { status: outcome === 'stored' ? 204 : 404 });
       },
       // Another document's room answers as its RPC does: one SQLite holds every document here.
-      pdfInsertFile: (documentId: string) =>
-        documentRpc(db.env, undefined).pdfInsertFile(documentId),
+      pdfInsertFile: (documentId: string, asker: PdfAsker) =>
+        documentRpc(db.env, undefined).pdfInsertFile(documentId, asker),
     }),
   };
 }
@@ -240,7 +241,7 @@ describe('submitting a PDF changeset', () => {
         token: true,
       });
       expect(retitled.status).toBe(200);
-      const read = await documentRpc(db.env, undefined).pdfInsertFile('E');
+      const read = await documentRpc(db.env, undefined).pdfInsertFile('E', 'network:test');
       if (!read.ok) throw new Error(read.refusal);
       expect(read.pages).toBe(3);
       expect(read.key).not.toBe(other);

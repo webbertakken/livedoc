@@ -528,11 +528,12 @@ export const plainDocument: PdfDocumentInfo = {
   scripts: 0,
 };
 
-/** The text fixture with protection set as given: an open password, a permissions password, what is asked. */
+/** The text fixture, or `file`, with protection set as given: an open password, a permissions password, what is asked. */
 export async function protectedPdf(
   protection: Parameters<PDF['setProtection']>[0],
+  file?: Uint8Array<ArrayBuffer>,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const pdf = await PDF.load(await textPdf(2));
+  const pdf = await PDF.load(file ?? (await textPdf(2)));
   pdf.setProtection(protection);
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }

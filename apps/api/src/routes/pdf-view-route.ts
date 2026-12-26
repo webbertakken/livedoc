@@ -18,7 +18,8 @@ import {
   readPdfTabForAgent,
   type PdfAgentReadRefusal,
 } from '../pdf-documents/pdf-agent-views';
-import { CORS_HEADERS, json, textPlain } from '../responses';
+import { pdfAskerOf } from '../pdf-reader/reader-time';
+import { CORS_HEADERS, json, rateLimited, textPlain } from '../responses';
 import { reportServerEvent } from '../server-telemetry';
 import {
   deniedOnTab,
@@ -36,7 +37,17 @@ const REFUSAL_STATUS: Readonly<Record<PdfAgentReadRefusal | 'page_not_found', nu
   pdf_protected: 422,
   pdf_unreadable: 422,
   files_unavailable: 503,
+  pdf_asks_too_much: 422,
+  pdf_stops_reader: 422,
+  pdf_reader_failed: 503,
+  rate_limited: 429,
 };
+
+/** A read refused, by name; one that comes too soon says when to come back. */
+const notRead = (refusal: keyof typeof REFUSAL_STATUS, more: { readonly pages?: number } = {}) =>
+  refusal === 'rate_limited'
+    ? rateLimited()
+    : json({ error: refusal, ...more }, { status: REFUSAL_STATUS[refusal] });
 
 /** Each view's telemetry type (agents.md "Telemetry and observability"): `Agent · Viewed · Pdf<View>`. */
 const VIEWED: Readonly<Record<PdfViewName, string>> = {
@@ -105,8 +116,8 @@ export async function answerPdfView(ctx: DocumentRouteContext): Promise<Response
   const asked = askedOf(ctx.url.searchParams);
   if (typeof asked === 'string') return invalid(asked);
   const started = Date.now();
-  const read = await readPdfTabForAgent(env, documentId, tabId);
-  if (!read.ok) return json({ error: read.refusal }, { status: REFUSAL_STATUS[read.refusal] });
+  const read = await readPdfTabForAgent(env, documentId, tabId, pdfAskerOf(ctx));
+  if (!read.ok) return notRead(read.refusal);
   const answer = pdfView(
     asked.view,
     { name: meta.name, rev: read.rev, reading: read.reading, notBaked: read.notBaked },
@@ -150,12 +161,9 @@ export async function answerPdfPreview(ctx: DocumentRouteContext): Promise<Respo
   if (!Number.isInteger(width) || width < 1 || width > PREVIEW_WIDTH_MOST)
     return invalid(`width is a whole number of pixels from 1 to ${PREVIEW_WIDTH_MOST}`);
   const started = Date.now();
-  const drawn = await previewPdfTabPage(env, documentId, tabId, page, width);
+  const drawn = await previewPdfTabPage(env, documentId, tabId, pdfAskerOf(ctx), { page, width });
   if (!drawn.ok)
-    return json(
-      { error: drawn.refusal, ...(drawn.pages === undefined ? {} : { pages: drawn.pages }) },
-      { status: REFUSAL_STATUS[drawn.refusal] },
-    );
+    return notRead(drawn.refusal, drawn.pages === undefined ? {} : { pages: drawn.pages });
   console.info(
     `[pdf] preview page=${page} width=${width} bytes=${drawn.png.byteLength} ms=${Date.now() - started}`,
   );

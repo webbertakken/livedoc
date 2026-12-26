@@ -21,7 +21,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'smol-toml';
-import { PREVIEW_APPS, workerEntry } from './preview-config.mjs';
+import { PREVIEW_APPS, configOf, workerEntry } from './preview-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = 'wrangler.toml';
@@ -31,16 +31,27 @@ const PARTS = [CONFIG, 'worker', 'assets', 'migrations'];
 function pack(folder) {
   const target = path.resolve(folder);
   for (const app of PREVIEW_APPS) {
-    const source = path.join(ROOT, 'apps', app);
+    const { dir, source: production } = configOf(app);
+    const source = path.join(ROOT, 'apps', dir);
     const built = path.join(target, app);
-    const config = parse(readFileSync(path.join(source, CONFIG), 'utf8'));
+    const config = parse(readFileSync(path.join(source, production), 'utf8'));
     mkdirSync(built, { recursive: true });
-    cpSync(path.join(source, CONFIG), path.join(built, CONFIG));
+    cpSync(path.join(source, production), path.join(built, CONFIG));
     if (config.main) {
       const worker = path.join(built, 'worker');
       const { status } = spawnSync(
         'pnpm',
-        ['exec', 'wrangler', 'deploy', '--dry-run', '--env=', '--outdir', worker],
+        [
+          'exec',
+          'wrangler',
+          'deploy',
+          '--config',
+          production,
+          '--dry-run',
+          '--env=',
+          '--outdir',
+          worker,
+        ],
         { cwd: source, stdio: 'inherit' },
       );
       if (status !== 0) throw new Error(`preview: bundling ${app} failed`);
@@ -73,7 +84,7 @@ function strangeEntries(folder) {
 }
 
 /**
- * A preview's build, checked before anything of it is deployed: the six apps and their known parts, all plain files.
+ * A preview's build, checked before anything of it is deployed: the seven workers and their known parts, all plain files.
  * @param {string} folder
  * @returns {Map<string, { built: string, config: Record<string, any> }>} each app's folder and its parsed config
  */

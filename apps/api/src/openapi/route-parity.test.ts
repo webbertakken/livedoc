@@ -7,6 +7,7 @@ import {
   matchesTemplate,
   PARAM,
   probeDispatch,
+  PROBE_METHODS,
   probeSegment,
   routeSourceFiles,
   routeVocabulary,
@@ -65,16 +66,23 @@ const depthOf = (segment: string, words: ReadonlyMap<number, unknown>): number =
     ),
   );
 
-beforeAll(async () => {
+beforeAll(() => {
   // Trapped requests end in index.ts's catch-all, which logs each one.
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  for (const [segment, compared] of vocabulary) {
-    const words = wordsOf(segment, compared);
-    results.push(...(await probeSegment(segment, words, depthOf(segment, words), path.reads)));
-  }
 });
+
+// A hook for each method, for the sweep grows with the routes and a hook's time limit does not.
+for (const method of PROBE_METHODS) {
+  beforeAll(async () => {
+    for (const [segment, compared] of vocabulary) {
+      const words = wordsOf(segment, compared);
+      const depth = depthOf(segment, words);
+      results.push(...(await probeSegment(method, segment, words, depth, path.reads)));
+    }
+  });
+}
 
 afterAll(() => {
   vi.restoreAllMocks();

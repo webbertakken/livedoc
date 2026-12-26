@@ -219,6 +219,21 @@ type = "ratelimit"
 namespace_id = "7031"
 simple = { limit = 120, period = 60 }
 
+# The PDF reader's own Worker (pdf-reader.toml; docs/specs/035-pdf-documents/performance.md "Where the engine runs"),
+# deployed before this one. Optional: without it the engine runs in this Worker and in its rooms, so a self-host that
+# deploys one Worker leaves this binding out.
+[[services]]
+binding = "PDF_READER"
+service = "docs-nu-pdf-reader"
+
+# How long the PDF reader may work for one asker in a minute, in units of 250 ms (performance.md "Counted for the
+# asker").
+[[unsafe.bindings]]
+name = "PDF_READER_RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "7042"
+simple = { limit = 240, period = 60 }
+
 # Scheduled jobs the worker handles via the `scheduled` export. One
 # entry per cron; each fires the same handler with `event.cron` set
 # to the matching pattern so the body can dispatch.

@@ -7,8 +7,28 @@ import path from 'node:path';
 
 const PRODUCTION_PREFIX = 'docs-nu-';
 
-/** Deploy order: the api first (two apps bind it), the router, which binds the other five, last. */
-export const PREVIEW_APPS = ['api', 'marketing', 'telemetry', 'help', 'live', 'router'];
+/**
+ * Deploy order: the PDF reader before the api, which binds it, the api before the apps that bind it, and the router,
+ * which binds the other five, last.
+ */
+export const PREVIEW_APPS = [
+  'pdf-reader',
+  'api',
+  'marketing',
+  'telemetry',
+  'help',
+  'live',
+  'router',
+];
+
+/** The config a preview is deployed with, beside the production one. */
+export const PREVIEW_CONFIG = 'wrangler.preview.json';
+
+/** Where a worker's production config lies, and the preview's own beside it. @param {string} app */
+export const configOf = (app) =>
+  app === 'pdf-reader'
+    ? { dir: 'api', source: 'pdf-reader.toml', preview: `pdf-reader.${PREVIEW_CONFIG}` }
+    : { dir: app, source: 'wrangler.toml', preview: PREVIEW_CONFIG };
 
 /** Settings that change nothing outside the worker itself: carried over as they are. */
 const CARRIED = [

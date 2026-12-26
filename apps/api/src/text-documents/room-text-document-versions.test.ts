@@ -115,6 +115,34 @@ describe('RoomLiveTabVersions, a text document’s', () => {
     expect(r.held.size).toBe(0);
   });
 
+  // live-editing-and-storage.md "Telemetry and observability": `version-window`, as a window begins.
+  it('says when it begins a window', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const r = await room();
+
+    await r.type('one');
+    await r.type('two');
+
+    const begun = info.mock.calls.filter(([line]) => String(line).includes('version-window'));
+    expect(begun).toEqual([['[text-document] version-window document=D tab=t1']]);
+    info.mockRestore();
+  });
+
+  it('says so, and throws nothing, when the room cannot keep a window', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await room();
+    vi.spyOn(r.held, 'set').mockImplementation(() => {
+      throw new TypeError('no storage');
+    });
+
+    await expect(r.type('one')).resolves.toBeUndefined();
+
+    expect(warn).toHaveBeenCalledWith(
+      '[text-document] version-failed document=D tab=t1 error=TypeError',
+    );
+    warn.mockRestore();
+  });
+
   it('takes an automatic version when a window reaches its updates', async () => {
     const r = await room({ everyUpdates: 3 });
     await r.type('one');

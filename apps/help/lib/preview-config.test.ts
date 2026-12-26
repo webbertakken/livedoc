@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'smol-toml';
 import { describe, expect, it } from 'vitest';
 import { previewNames } from '../../../scripts/preview.mjs';
-import { PREVIEW_APPS, previewConfig } from '../../../scripts/preview-config.mjs';
+import { PREVIEW_APPS, configOf, previewConfig } from '../../../scripts/preview-config.mjs';
 
 // scripts/preview-config.mjs turns a pull request's wrangler configs into its preview's
 // (docs/specs/016-platform/preview-deployments.md "Derived, never restated").
@@ -229,8 +229,9 @@ describe('previewConfig', () => {
   });
 
   it.each(PREVIEW_APPS)('takes the config %s has now, and names nothing of production', (app) => {
+    const { dir, source: production } = configOf(app);
     const source = parse(
-      readFileSync(new URL(`../../${app}/wrangler.toml`, import.meta.url), 'utf8'),
+      readFileSync(new URL(`../../${dir}/${production}`, import.meta.url), 'utf8'),
     );
     const config = previewConfig(source, { ...opts, app, built: `/build/${app}` });
 

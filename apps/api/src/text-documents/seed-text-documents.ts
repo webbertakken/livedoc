@@ -21,6 +21,12 @@ import {
   TextDocumentState,
   type TextDocument,
 } from '@livedoc/text-documents';
+import {
+  elementsIn,
+  refuse,
+  SERVER_PACKAGE_BUDGETS,
+  startsWithZip,
+} from '@livedoc/office-packages';
 import { json } from '../responses';
 import type { DocumentEnv } from '../types';
 import { bytesOfBase64 } from '@livedoc/text-documents';
@@ -122,6 +128,22 @@ const REJECTION_STATUS: Record<string, number> = {
 
 type FileRefused = { ok: false; status: number; body: unknown };
 
+/** (default) Lines of a file that is no package, each at most a paragraph. */
+const LINES_MAX = 50_000;
+
+/**
+ * Whether a file that is no package (a flat ODF file, an import) holds more elements or lines than a Worker's memory
+ * has room for (docs/specs/020-import-export/office-packages.md "Reading a package"); a package's are counted as it is
+ * opened.
+ */
+function asksTooMuch(file: Uint8Array): boolean {
+  if (startsWithZip(file)) return false;
+  if (elementsIn(file) > SERVER_PACKAGE_BUDGETS.elements) return true;
+  let lines = 0;
+  for (let at = file.indexOf(10); at >= 0; at = file.indexOf(10, at + 1)) lines += 1;
+  return lines > LINES_MAX;
+}
+
 /**
  * A file read as File › Open reads it, in the tab's format, under the package's guards; its pictures stored nowhere
  * (a merge reads them only to compare); or the refusal to answer.
@@ -135,9 +157,11 @@ export async function readTextFileOf(
     type?: TextDocumentImportType;
   },
 ): Promise<Extract<Awaited<ReturnType<typeof readTextDocumentFile>>, { ok: true }> | FileRefused> {
-  const read = seed.type
-    ? await readTextDocumentImport(seed.file, seed.type)
-    : await readTextDocumentFile(seed.file);
+  const read = asksTooMuch(seed.file)
+    ? refuse('document_too_large')
+    : seed.type
+      ? await readTextDocumentImport(seed.file, seed.type)
+      : await readTextDocumentFile(seed.file, { budgets: SERVER_PACKAGE_BUDGETS });
   // A file keeps the format it arrived in (fork C1): one the tab is not held in is not this tab's to open.
   const arrived = read.ok && (read.fileType === 'docx' ? 'ooxml' : 'odf');
   if (read.ok && arrived !== seed.format) {

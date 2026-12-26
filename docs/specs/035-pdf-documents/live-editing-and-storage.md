@@ -590,23 +590,26 @@ The api's engine reads a PDF where no reader is; a picture for a list and a bake
   never read back into the document. A browser never uploads search text (Webber, 2026-12-22): the room reads the file.
 - The engine in the Worker is a module of its own, loaded on first use, so it adds nothing to the api's start-up for
   any other request ([Web performance](../016-platform/web-performance.md)).
-- The room runs the engine only off its write path: for an agent's read, and to read a stored file for search once.
+- The engine runs in the PDF reader's own Worker, and a room only waits for its words
+  ([Performance](performance.md#where-the-engine-runs)).
 - **Search text** is read when the outbox drains a PDF tab ([Content search](../013-workspace/content-search.md)): the
   stored file's text, page by page, read by the engine once and kept by the room in `pdf_file_readings` under the
   stored file's key, since a stored file never changes; with it, whether the file is signed or protected
   (`pdf-search-text.ts`).
-  - **A drain reads at most `PDF_SEARCH_READ_PAGES_A_DRAIN` pages** (50 `(default)`), since a room answers one thing
-    at a time: a 1,008-page file read whole held its room 19 s, and the document's own open waited on it. A file
-    with more is kept as `reading`, its texts so far and the page to read next, and its tab stays owed, so the next
+  - **A drain reads a slice**: `PDF_SEARCH_READ_PAGES_BY_WORKER` pages (250 `(default)`) by the PDF reader, or
+    `PDF_SEARCH_READ_PAGES_A_DRAIN` (50 `(default)`) on a host whose rooms run the engine, since a room answers one
+    thing at a time and a 1,008-page file read whole held one 19 s. A file with more is kept as `reading`, its texts so far and the page to read next, and its tab stays owed, so the next
     drain reads on from there; its search text meanwhile holds the pages read.
   - Between two pages of a slice the room answers what waits, so an open of the document waits a page, never the
     slice.
   - The next drain comes at the room's own pace, at most once a minute
     ([Document storage](../006-document/document-storage.md#the-outbox)), so a 1,000-page file is searchable whole
-    in about 20 minutes and its first 50 pages after the first drain `(default)`: draining it straight after would
+    in about 4 minutes and its first 250 pages after the first drain `(default)`: draining it straight after would
     let each person's edit during a drain bring on another.
   - A file past `PDF_SERVER_READ_MAX_BYTES` is kept as `too-large`, one that needs a password as `protected`, one
-    the engine cannot open as `unreadable`; none is read again.
+    the engine cannot open as `unreadable`; none is read again. One that asks too much of the engine, or stopped
+    it twice, is kept as `left-alone` until a new version of the engine
+    ([Performance](performance.md#a-try-leaves-a-mark)).
   - One that cannot be reached now (no file storage, its bytes not found, the engine failing) is not kept, so the next
     drain tries again; each is logged `[pdf] file-read-failed blob=<8> reason=<missing|engine>`, and each reading
     kept `[pdf] file-read blob=<8> state=<state> pages=<n> ms=<n>`, `pages` the pages read so far.

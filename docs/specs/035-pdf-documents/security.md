@@ -140,9 +140,13 @@ rule is a test with a named rejection. The research is [Security](../../research
 | `PDF_MAX_COORDINATE`     | 28,800 | `(default)` A coordinate read from a file is held within two pages' reach of the page's origin    |
 | `PDF_MAX_LAYERS`         | 1,000  | `(default)` PDF layers read from one file; more are shown as the file sets them and not listed    |
 
-- No limit is set on one decoded stream: the reader decodes a picture a row at a time, so a picture of 1 GiB in a
+- **In a browser** no limit is set on one decoded stream: the reader decodes a picture a row at a time, so a picture of 1 GiB in a
   file of 1 MB draws in 1.2 s with the engine's memory unchanged (measured). What bounds a bomb is the draw's pixels,
   the engine's time and the worker's memory.
+- **On a server** a file is counted before the engine has it, and refused past what a server gives one file
+  ([Performance](performance.md#what-a-file-asks-for)).
+- The reader itself is held to `PDF_WORKER_MAX_BYTES` in a browser and `PDF_SERVER_ENGINE_MAX_BYTES` on a server: past
+  it a call fails, though it has not answered yet.
 
 ## Share roles
 

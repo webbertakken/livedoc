@@ -190,7 +190,7 @@ A Viewer's page holds nothing that was deleted, and a Participant's no deleted c
 ## Telemetry and observability
 
 - `Pdf · Opened · VersionHistory`, `Pdf · Changed · VersionNamed`, `Pdf · Changed · VersionRestored.<Same|Earlier>`.
-- Fingerprints with the document and tab ids: `[pdf] version-taken kind=<kind> trigger=<trigger> bytes=<n>`,
+- Fingerprints with the document and tab ids: `[pdf] version-window`, `[pdf] version-taken kind=<kind> trigger=<trigger> bytes=<n>`,
   `[pdf] version-too-large bytes=<n>`, `[pdf] version-named`, `[pdf] version-restored from=<id> to=<id> earlier=<bool>`,
   `[pdf] version-failed error=<name>`, `[pdf] versions-thinned count=<n> bytes=<n>`,
   `[pdf] versions-cut reason=<reason>`, `[pdf] version-restore-refused name=<name>`, and in the browser
