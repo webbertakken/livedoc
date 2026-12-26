@@ -878,6 +878,7 @@ export function TextDocumentSurface({
     drawingHosts,
     bindBody,
     spellingSource.source,
+    lockRefused,
   ]);
 
   useEffect(() => {
