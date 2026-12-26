@@ -1,5 +1,6 @@
 'use client';
 
+import { overPrivateAnswer } from '@/lib/private-answer';
 import { CanvasNotePopover } from '@/components/notes/CanvasNotePopover';
 import { mergeAiElements } from '@/lib/ai-merge';
 import { TagColoursProvider } from '@/components/canvas/TagColoursContext';
@@ -773,7 +774,8 @@ export function EditorCanvasHost() {
                   broadcastCursor(null);
                   return;
                 }
-                broadcastCursor(x !== null && y !== null ? { x, y } : null);
+                const at = x !== null && y !== null ? { x, y } : null;
+                broadcastCursor(at && !overPrivateAnswer(activeTab.elements, at) ? at : null);
               }}
               onSelectMarquee={selectMarquee}
               canvasTool={canvasTool}

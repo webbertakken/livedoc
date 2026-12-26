@@ -120,6 +120,18 @@ describe('useEditorBroadcast cursor', () => {
     vi.useRealTimers();
   });
 
+  it('says once that the pointer is away, and nothing before it was ever shown', () => {
+    const { hook, sent } = setup({ canvasTool: 'select' });
+    act(() => hook.result.current.broadcastCursor(null));
+    act(() => hook.result.current.broadcastCursor({ x: 1, y: 1 }));
+    act(() => hook.result.current.broadcastCursor(null));
+    act(() => hook.result.current.broadcastCursor(null));
+    expect(sent.map((m) => (m.kind === 'op' && m.op.kind === 'cursor' ? m.op.x : 'x'))).toEqual([
+      1,
+      null,
+    ]);
+  });
+
   it('never follows the pointer leaving, or a hide-cursors vote, with a held-back position', () => {
     vi.useFakeTimers();
     let now = 1000;

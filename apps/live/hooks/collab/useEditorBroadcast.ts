@@ -106,6 +106,8 @@ export function useEditorBroadcast(deps: EditorBroadcastDeps): EditorBroadcastAp
   // flick lands inside one, and dropping it left peers seeing the cursor parked short of where it stopped.
   const pendingCursorRef = useRef<{ x: number; y: number } | null>(null);
   const cursorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Whether peers show our cursor, as last sent.
+  const cursorShownRef = useRef(false);
   const lastLaserSentRef = useRef(0);
   const lastAvatarSentRef = useRef(0);
   // The packet a throttle window held back, sent when the window ends, so the last thing said (a status picked, the
@@ -162,6 +164,9 @@ export function useEditorBroadcast(deps: EditorBroadcastDeps): EditorBroadcastAp
     if (!deps.hydrated || !deps.documentId || (!deps.documentShareable && !deps.documentTeamId))
       return;
     const send = (at: { x: number; y: number } | null) => {
+      // Told once that the pointer is away, not at every move it makes there.
+      if (!at && !cursorShownRef.current) return;
+      cursorShownRef.current = at !== null;
       lastCursorSentRef.current = performance.now();
       deps.roomRef.current?.send({
         kind: 'op',

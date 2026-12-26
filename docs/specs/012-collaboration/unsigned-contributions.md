@@ -23,6 +23,12 @@ An idea in an [Idea box](idea-box.md) and an answer to a [live poll](live-poll.m
 - Writing an idea selects nothing, so no ring with a name stands on the box.
 - No log line of the room or the api says who sent an idea or an answer.
 
+## The pointer
+
+- A person's pointer over an idea box, or over an estimate card not revealed, is sent to nobody: resting on a card or in
+  the field, it would say under their name what they answer (`overPrivateAnswer`).
+- Their cursor leaves the others' boards at its edge and is back when the pointer is.
+
 ## The save
 
 - The room stores an idea itself, from its ledger, whatever level its writer has.
