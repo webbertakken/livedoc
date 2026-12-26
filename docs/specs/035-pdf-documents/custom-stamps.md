@@ -227,6 +227,10 @@ CustomStamp.<Stamp|Category>`, `UI · Opened · PdfDocumentManageStampsDialog`; 
 count=<n>`, `[custom-stamps] category-deleted count=<n>` in the api; `[pdf] custom-stamp-changed what=<name|category|category-name>`,
   `[pdf] custom-stamp-deleted what=<stamp|category> count=<n>`, `[pdf] custom-stamp-change-failed what=<…> reason=<code>`
   in the browser.
+- Kept in this browser: `[pdf] stamp-kept where=this-browser signing=<signature|initials|none>`,
+  `[pdf] kept-stamps-unread count=<n>` (records that do not read back, left out), `[pdf] stamp-picture-not-forgotten`
+  (a deleted one's picture stays until the cache lets it go), `[pdf] stamps-moved count=<n>` (to the account), and
+  `[pdf] stamp stayed in this browser`, a warning with the reason (one the account did not take).
 
 ## Tests
 
