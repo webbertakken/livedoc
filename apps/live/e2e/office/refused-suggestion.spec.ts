@@ -121,7 +121,7 @@ test('a refused suggestion leaves the page, and what is written after it is save
 
   // Undo takes back what they wrote since, and never brings the refused change back.
   for (let i = 0; i < 4; i += 1) await peer.keyboard.press('Control+z');
-  await peer.keyboard.press('Control+y');
+  await peer.keyboard.press('Control+Shift+z');
   await expect(theirs).not.toContainText('Unwelcome words.');
 
   // It is there again after a reload until it is put away, and nothing of it is sent.
@@ -133,7 +133,7 @@ test('a refused suggestion leaves the page, and what is written after it is save
   await expect(theirs).toBeFocused();
   await expect(theirs).toContainText('Rent rose');
   await expect(theirs).not.toContainText('Unwelcome words.');
-  expect(await theirs.innerText()).toBe(await body.innerText());
+  await expect(theirs).toHaveText((await body.textContent()) ?? '');
   await peer.reload();
   await expect(peer.locator(READY)).toBeVisible();
   await expect(notice).toHaveCount(0);
