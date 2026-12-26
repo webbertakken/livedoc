@@ -22,6 +22,7 @@ export function useCanvasElements(core: DocumentCore) {
     editsBlocked,
     facilitator,
     livePoll,
+    documentId,
     livePresence,
     openDocument,
     pauseTimer,
@@ -67,6 +68,7 @@ export function useCanvasElements(core: DocumentCore) {
 
   // An element's link: the picker's state and the link's read, write and follow.
   const links = useElementLinks({
+    documentId,
     currentSelectionIds,
     commit,
     tabs,
