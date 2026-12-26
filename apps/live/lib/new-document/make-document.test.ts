@@ -65,6 +65,12 @@ describe('where something made is stored', () => {
     expect(saveLocationOfNew(GUEST, false)).toBe('livedoc');
     expect(saveLocationOfNew(GUEST, true)).toBe('browser');
   });
+
+  it('is this browser for a guest while the host has not said whether it offers sign-in', () => {
+    resetAuthConfigForTests();
+    expect(saveLocationOfNew(GUEST, false)).toBe('browser');
+    expect(saveLocationOfNew(ACCOUNT, false)).toBe('livedoc');
+  });
 });
 
 describe('a file opened into This Browser', () => {

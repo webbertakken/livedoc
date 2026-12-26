@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useMemo, type ReactNode } from 'react';
-import { isAccountIdShape } from '@livedoc/api-schema';
 import type { ImportScenes } from '@/hooks/persistence/useMsWhiteboardImport';
-import { newDocumentLocationFor } from '@/lib/new-document/new-document-location';
+import { saveLocationOfNew } from '@/lib/new-document/new-document-location';
 import { isOfflineLocation } from '@/lib/save-locations';
 import { useMsWhiteboardImportLauncher } from '@/hooks/persistence/useMsWhiteboardImportLauncher';
 import { useExcalidrawImportLauncher } from '@/hooks/persistence/useExcalidrawImportLauncher';
@@ -18,16 +17,16 @@ import { useShapeLibraries } from '@/components/primitives/ShapeLibraryProvider'
 import { ImportFromToolbar } from './ImportFromToolbar';
 import { IMPORT_SOURCES, type ImportSourceId, type ImportSource } from './import-sources';
 
+// A guest's import stays in this browser, as a new document of theirs does, unless it goes into a folder, a place on the
+// server (docs/specs/006-document/save-locations.md "The default depends on who is creating").
+export const importStaysHere = (ownerId: string, folderId: string | null): boolean =>
+  !folderId && isOfflineLocation(saveLocationOfNew(ownerId, false));
+
 /**
  * The Explorer page's imports (docs/specs/013-workspace/folders.md "Import from"): the header's
  * toolbar and the dialogs it opens. Each board becomes its own document, filed in `folderId`, and
  * the lists refresh once they exist.
  */
-// A guest's import stays in this browser, as a new document of theirs does, unless it goes into a folder, a place on the
-// server (docs/specs/006-document/save-locations.md "The default depends on who is creating").
-export const importStaysHere = (ownerId: string, folderId: string | null): boolean =>
-  isOfflineLocation(newDocumentLocationFor({ folderId }, { signedIn: isAccountIdShape(ownerId) }));
-
 export function useExplorerImport(opts: {
   ownerId: string | null;
   folderId: string | null;

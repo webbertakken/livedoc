@@ -18,7 +18,7 @@ vi.mock('./open-pdf-file', async (actual) => ({
 }));
 
 const FILE = new File([Uint8Array.of(37, 80, 68, 70)], 'Lease.pdf', { type: 'application/pdf' });
-const FROM = { ownerId: 'owner', documentId: 'doc-1', thisBrowser: false };
+const FROM = { ownerId: 'acct_abcdefghijklmnopqrstuvwx', documentId: 'doc-1', thisBrowser: false };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -40,12 +40,17 @@ describe('openPdfAsDocument', () => {
       bytes: Uint8Array.of(1),
     });
     expect(await openPdfAsDocument(FILE, FROM, 'open')).toBeNull();
-    expect(openPdfFile).toHaveBeenCalledWith('owner', FILE, { beside: 'doc-1' }, 'livedoc');
+    expect(openPdfFile).toHaveBeenCalledWith(FROM.ownerId, FILE, { beside: 'doc-1' }, 'livedoc');
     expect(assignAppLocation).toHaveBeenCalledWith('/document/doc-2');
     expect(track).toHaveBeenCalledWith('Pdf', 'Imported', 'Open');
     expect(debugLog).toHaveBeenCalledWith('[pdf] opened-from way=open ok=true');
     await openPdfAsDocument(FILE, { ...FROM, thisBrowser: true }, 'drop');
-    expect(openPdfFile).toHaveBeenLastCalledWith('owner', FILE, { beside: 'doc-1' }, 'browser');
+    expect(openPdfFile).toHaveBeenLastCalledWith(
+      FROM.ownerId,
+      FILE,
+      { beside: 'doc-1' },
+      'browser',
+    );
     expect(track).toHaveBeenLastCalledWith('Pdf', 'Imported', 'PagesDrop');
   });
 
@@ -53,9 +58,9 @@ describe('openPdfAsDocument', () => {
   it('keeps a guest’s in this browser from a document on LiveDoc too', async () => {
     publishSignInAvailability(true);
     vi.mocked(openPdfFile).mockResolvedValue({ ok: false, refusal: 'not_a_pdf' });
-    await openPdfAsDocument(FILE, FROM, 'open');
+    await openPdfAsDocument(FILE, { ...FROM, ownerId: 'a-guest' }, 'open');
     expect(vi.mocked(openPdfFile).mock.calls[0]![3]).toBe('browser');
-    await openPdfAsDocument(FILE, { ...FROM, ownerId: 'acct_abcdefghijklmnopqrstuvwx' }, 'open');
+    await openPdfAsDocument(FILE, FROM, 'open');
     expect(vi.mocked(openPdfFile).mock.calls[1]![3]).toBe('livedoc');
     resetAuthConfigForTests();
   });

@@ -3,7 +3,7 @@
 // the default for who is creating. One answer for a new document and for a file that arrives as one; and where what is
 // made while a document is open is stored (docs/specs/006-document/offline-mode.md "What is made from a document").
 import { isAccountIdShape } from '@livedoc/api-schema';
-import { signInOfferedHere } from '@/lib/auth-config';
+import { loadAuthConfig, signInOfferedHere } from '@/lib/auth-config';
 import { isOfflineId } from '@/lib/offline/offline-ids';
 import { defaultSaveLocationFor, type SaveLocationId } from '@/lib/save-locations';
 import type { NewDocumentCreator } from './new-document-creator';
@@ -22,18 +22,26 @@ export function newDocumentLocationFor(
 /**
  * Where something new `ownerId` brings while a document is open is stored: a file opened from the computer, a signature
  * kept. In This Browser where the open document is (`here`), whoever they are: they keep it off the servers on purpose.
- * Else where a new document of theirs starts, so a guest's stays in this browser too.
+ * Else where a new document of theirs starts, so a guest's stays in this browser too, and so while the host has not said
+ * whether it offers sign-in: a guest is never sent to a server on a guess.
  */
 export function saveLocationOfNew(ownerId: string, here: boolean): SaveLocationId {
   if (here) return 'browser';
-  return newDocumentLocationFor({}, { signedIn: isAccountIdShape(ownerId) });
+  return defaultSaveLocationFor({
+    signedIn: isAccountIdShape(ownerId),
+    signInOffered: signInOfferedHere() !== false,
+  });
 }
 
 /** `saveLocationOfNew` for the open document's id. */
 export const saveLocationOfNewFrom = async (
   ownerId: string,
   documentId: string,
-): Promise<SaveLocationId> => saveLocationOfNew(ownerId, await isOfflineId(documentId));
+): Promise<SaveLocationId> => {
+  if (await isOfflineId(documentId)) return 'browser';
+  if (signInOfferedHere() === null) await loadAuthConfig();
+  return saveLocationOfNew(ownerId, false);
+};
 
 /** Where what is made of a document's own content is stored: with it. */
 export const saveLocationBeside = async (documentId: string): Promise<SaveLocationId> =>
