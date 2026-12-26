@@ -97,8 +97,12 @@ export function useLocalMovePrompt(opts: {
     const moved = picked.length - failed.length;
     // The signatures and stamps kept here go with them; one that cannot stays here, still offered in every PDF.
     if (moved > 0) {
-      const { moveStampsToAccount } = await import('@/lib/pdf-document/keep-stamp');
-      await moveStampsToAccount(accountId);
+      try {
+        const { moveStampsToAccount } = await import('@/lib/pdf-document/keep-stamp');
+        await moveStampsToAccount(accountId);
+      } catch (err) {
+        console.warn('[local-move] the signatures and stamps stayed in this browser', err);
+      }
     }
     debugLog(`[local-move] moved=${moved} failed=${failed.length}`);
     // What is left local was offered and not taken, or could not move: not asked about again
