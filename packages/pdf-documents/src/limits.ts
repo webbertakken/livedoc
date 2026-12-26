@@ -20,6 +20,9 @@ export const PDF_WHITE_MARGIN_MAX_PIXELS = 4_000_000;
  *  started it ends it (opening.md "Limits"). Measured on a 93 MB file: 0.03 s, 0.7 s, 0.5 s. Safe range: 10,000 to
  *  120,000. */
 export const PDF_ENGINE_TIMEOUT_MS = 30_000;
+/** (default) How often long work over a file's pages says it goes on (opening.md "Limits"). A second to a third of the
+ *  silence a page allows. */
+export const PDF_ENGINE_PROGRESS_MS = 5_000;
 /** (default) The most memory the engine's reader may hold in a browser before it is ended; a 100 MB file read whole
  *  was measured at 724 MiB at most. Safe range: 2^29 to 2^31. */
 export const PDF_WORKER_MAX_BYTES = 1_073_741_824;
@@ -737,9 +740,29 @@ export const PDF_COMPARE_REPORT_MAX_SHEETS = 200;
 export const PDF_PASSWORD_MAX_BYTES = 127;
 /** (default) Pages a row of Remove hidden information names, then "and n more" (redaction-and-protection.md). 1 to 50. */
 export const PDF_HIDDEN_PAGES_LISTED = 10;
-/** (default) Text is white where each channel of its colour is at least this: 0.98 of white (redaction-and-protection.md
- *  "What each row reads and removes"). 240 to 255. */
-export const PDF_HIDDEN_WHITE_LEVEL = 250;
+/** (default) A page drawn without a text or a picture may differ by this much of 255 in each channel, 0.02 of it, and the
+ *  text or picture still not be seen (redaction-and-protection.md "What each row reads and removes"). 0 to 15. */
+export const PDF_HIDDEN_CHANNEL_SLACK = 5;
+/** (default) Text less high than this, in points, is of next to no size (redaction-and-protection.md "What each row reads
+ *  and removes"). 0.1 to 1. */
+export const PDF_HIDDEN_TEXT_POINTS = 0.5;
+/** The most pixels a page is drawn in to tell what of it shows, at a pixel a point below it. 1 to 16 million. */
+export const PDF_HIDDEN_DRAWN_MAX_PIXELS = 4_000_000;
+/** The short side, in pixels, a text or picture is drawn again at before it is said not to show. 8 to 64. */
+export const PDF_HIDDEN_CLOSE_PIXELS = 24;
+/** The most pixels one text or picture is drawn again in. */
+export const PDF_HIDDEN_CLOSE_MAX_PIXELS = 1_000_000;
+/** How often a page is drawn, each time without texts or pictures that do not overlap; the rest are looked at alone. */
+export const PDF_HIDDEN_DRAWN_GROUPS = 8;
+/** How many texts and pictures that seem not to show are each looked at alone; more are first looked at together, nearer. */
+export const PDF_HIDDEN_ALONE_FEW = 6;
+/** How near that is, in pixels a point, and the most pixels it draws a page in. */
+export const PDF_HIDDEN_NEAR_SCALE = 3;
+export const PDF_HIDDEN_NEAR_MAX_PIXELS = 9_000_000;
+/** The most texts and pictures of a page looked at alone; a page with more is not read to the end. */
+export const PDF_HIDDEN_ALONE_MAX = 2_000;
+/** The most objects a page is read for, those of its forms wherever they are drawn; past it, it is not read to the end. */
+export const PDF_HIDDEN_OBJECTS_MAX = 200_000;
 /** (default) A picture's own pixels kept past what shows of it, for its smoothing (redaction-and-protection.md "Cutting a
  *  picture to what shows"). 0 to 4. */
 export const PDF_PICTURE_CUT_MARGIN_PX = 1;
@@ -747,6 +770,16 @@ export const PDF_PICTURE_CUT_MARGIN_PX = 1;
 export const PDF_PICTURE_CUT_JPEG_QUALITY = 95;
 /** (default) The most pixels a picture is decoded to be cut: 2^26, 256 MB as RGBA. 2^24 to 2^27. */
 export const PDF_PICTURE_CUT_MAX_PIXELS = 67_108_864;
+/** (default) Drawings of forms, patterns, masks and glyphs read for the redactions of one file (redaction-and-protection.md
+ *  "What applying does to the content"); more is refused. 1,000 to 100,000. */
+export const PDF_REDACTION_DRAWINGS_MAX = 20_000;
+/** (default) A pattern's repeats under redactions its cell is cut by; with more, the whole cell goes. 9 to 400. */
+export const PDF_REDACTION_TILES_MAX = 64;
+/** (default) How far a line's own width may reach under a redaction it runs beside, in points, before its run is cut: a
+ *  table's rule at the edge of a mark stays. 0 to 2. */
+export const PDF_REDACTION_STROKE_SLACK_PT = 1;
+/** (default) How far within a redaction the check after applying looks, in points: what a file's numbers round by. 0.01 to 0.5. */
+export const PDF_REDACTION_CHECK_SLACK_PT = 0.05;
 /** (default) A redaction's overlay words, in characters (redaction-and-protection.md "A redaction mark"). 20 to 1000. */
 export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
 /**
@@ -755,6 +788,16 @@ export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
  * title. 2 to 10.
  */
 export const PDF_REDACTION_PHRASE_MIN_CHARS = 3;
+/** (default) The shortest text under a redaction, by its letters and digits, that is taken out of the middle of a word of
+ *  a name written another way (redaction-and-protection.md "Names that repeat the words"): shorter, "Ann" would leave
+ *  "ual report". 4 to 12. */
+export const PDF_REDACTION_NAME_INSIDE_MIN_CHARS = 6;
+/** (default) The most lines of a redaction each also compared alone with the names of a file: a heading and what stands
+ *  under it. 1 to 10. */
+export const PDF_REDACTION_PHRASE_LINES = 3;
+/** (default) How far above a redaction a bookmark's place still is at what it covers, in points: a line of a heading.
+ *  0 to 72. */
+export const PDF_REDACTION_PLACE_ABOVE_PT = 24;
 /** (default) A redaction mark's outline, in points (redaction-and-protection.md "A redaction mark"). 0.5 to 4. */
 export const PDF_REDACTION_OUTLINE_PT = 1.5;
 /** (default) A redaction's overlay words until a size is chosen, in points (redaction-and-protection.md). 6 to 24. */
@@ -825,6 +868,9 @@ export const PDF_VERSION_NAME_MAX_CHARS = 100;
  */
 export const PDF_SEARCH_READ_PAGES_A_DRAIN = 50;
 export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;
+/** The most pages a server reads for an agent: a page takes half a millisecond of a processor however little it holds,
+ *  and a small file can hold a great many. Safe range 1,000 to 20,000. */
+export const PDF_SERVER_READ_MAX_PAGES = 5_000;
 /**
  * (default) The largest bake of another PDF document a changeset's pages insert-from carries between two rooms: one
  * room RPC carries at most 32 MiB serialised (developers.cloudflare.com/workers/runtime-apis/rpc). Safe range 1 to 31 MiB.

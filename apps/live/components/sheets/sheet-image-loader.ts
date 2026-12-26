@@ -26,6 +26,7 @@ export class SheetImageLoader {
   private readonly states = new Map<string, SheetImageState>();
   private readonly listeners = new Map<string, Set<() => void>>();
   private readonly queue: string[] = [];
+  private kept: ReadonlySet<string> = new Set();
   private running = 0;
   // Counted up each time every picture is let go, so an answer asked for before is not kept.
   private generation = 0;
@@ -52,6 +53,13 @@ export class SheetImageLoader {
     this.queue.push(url);
     this.pump();
     this.evict();
+  }
+
+  /** The pictures to fetch whether or not a cell draws them, once a formula read another document, so what is asked
+   * never tells which are drawn (imports.md "What the web is asked"); kept while they are named. */
+  keep(urls: readonly string[]): void {
+    this.kept = new Set(urls);
+    for (const url of urls) if (!this.states.has(url)) this.want(url);
   }
 
   /** Hear when the picture at `url` changes; the returned function stops hearing. */
@@ -99,7 +107,7 @@ export class SheetImageLoader {
     let over = this.states.size - SHEET_IMAGES_KEPT;
     for (const [url, state] of this.states) {
       if (over <= 0) break;
-      if (this.listeners.has(url)) continue;
+      if (this.listeners.has(url) || this.kept.has(url)) continue;
       if (state.status === 'shown') this.deps.revoke(state.src);
       this.states.delete(url);
       over--;

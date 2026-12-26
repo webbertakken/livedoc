@@ -192,6 +192,35 @@ export function hiddenLayerElementIds(
   return hidden;
 }
 
+/** The tab for somebody who is not shown its hidden layers (docs/specs/006-document/layers.md "Who takes a hidden
+ *  layer"): without those layers, what is on them, and each arrow that would then point at nothing. The same tab when
+ *  no layer is hidden. */
+export function withoutHiddenLayers<T extends Pick<Tab, 'elements' | 'layers'>>(tab: T): T {
+  const layers = tabLayers(tab.layers);
+  if (layers.every(isLayerVisible)) return tab;
+  const gone = elementIdsWhere(tab.elements, layers, (l) => !isLayerVisible(l));
+  const points = (end: ArrowEnd) =>
+    (end.kind === 'pinned' && gone.has(end.elementId)) ||
+    (end.kind === 'on-arrow' && gone.has(end.arrowId));
+  // An arrow may sit on another arrow, so each pass may leave the next one pointing at nothing.
+  let elements = tab.elements.filter((el) => !gone.has(el.id));
+  for (let before = -1; before !== gone.size;) {
+    before = gone.size;
+    for (const el of elements) {
+      if (el.type === 'arrow' && (points(el.from) || points(el.to))) gone.add(el.id);
+    }
+    elements = elements.filter((el) => !gone.has(el.id));
+  }
+  return { ...tab, elements, layers: layers.filter(isLayerVisible) };
+}
+
+type ArrowEnd = Extract<Element, { type: 'arrow' }>['from'];
+
+/** Whether a hidden layer holds anything, so what is hidden there still travels with the tab. */
+export function hiddenLayersHoldElements(tab: Pick<Tab, 'elements' | 'layers'>): boolean {
+  return elementIdsWhere(tab.elements, tab.layers, (l) => !isLayerVisible(l)).size > 0;
+}
+
 // Element ids sitting on a locked layer — combined with per-element
 // `locked` at every existing lock gate (drag, edit, delete, marquee).
 export function lockedLayerElementIds(

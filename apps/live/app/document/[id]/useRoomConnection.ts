@@ -540,7 +540,7 @@ export function useRoomConnection(opts: {
         PdfDocumentBus.deliver(op);
       } else if (op.kind === 'text-document-refused' || op.kind === 'pdf-refused') {
         // A refused replacement of the stored file is its asker's to hear ("Replacing the stored file"). A refused
-        // change is heard by whoever offered it, by its ref (lib/api/room.ts `offer`).
+        // change, or client id, is heard by whoever offered it, by its ref (lib/api/room.ts `offer`).
         if ('replacement' in op) PdfStoredFiles.refused(op.tabId, op.name);
         else
           debugLog('[live-tab] change-refused', {

@@ -19,6 +19,7 @@ import {
 import { readTextDocumentFile, writeTextDocumentFile } from '../files';
 import { TextDocument } from '../model/text-document';
 import { CONSTRUCTS } from '../testing/constructs';
+import { OBJECT_FILES } from '../testing/object-files';
 import { Blocks } from '../model/tables';
 import { LIVEDOC_NS, NS } from '../odf/odf-names';
 
@@ -223,5 +224,51 @@ describe('suggested rows and columns through LibreOffice', () => {
         [undefined, 'deletion'],
       ],
     ]);
+  }, 400_000);
+});
+
+// standard-mapping.md "Kept content": a file an object went from holds nothing that points at what is gone.
+describe('files an object was deleted from', () => {
+  it('validate, and open in LibreOffice with the paragraphs left', async () => {
+    const dir = mkdtempSync(join(OUT, 'deleted-objects-'));
+    const files: { name: string; file: string; texts: string[] }[] = [];
+    for (const [at, [name, bytes]] of Object.entries(OBJECT_FILES).entries()) {
+      const read = await readTextDocumentFile(bytes());
+      if (!read.ok) throw new Error(read.rejection);
+      const { document } = read;
+      const left = { ...document, body: document.body.filter((_, i) => i !== 1) };
+      const type = document.format === 'odf' ? 'odt' : 'docx';
+      const written = new Uint8Array(writeTextDocumentFile(left, type).bytes);
+      const out = join(dir, `${at}-${type}`);
+      if (type === 'odt') await validateOdfPackage(written, out, FOREIGN);
+      else await validateOoxmlPackage(written, out);
+      const file = join(dir, `${at}.${type}`);
+      writeFileSync(file, written);
+      files.push({ name, file, texts: TextDocument.paragraphTexts(left).filter(Boolean) });
+    }
+    const saved = join(dir, 'libreoffice');
+    execFileSync(
+      'soffice',
+      ['--headless', '--norestore', '--convert-to', 'fodt', '--outdir', saved].concat(
+        files.map(({ file }) => file),
+      ),
+      { stdio: 'pipe', timeout: 300_000 },
+    );
+    for (const { name, file, texts } of files) {
+      const opened = await readTextDocumentFile(
+        readFileSync(
+          join(
+            saved,
+            file
+              .split('/')
+              .pop()!
+              .replace(/\.\w+$/, '.fodt'),
+          ),
+        ),
+      );
+      expect(opened.ok, name).toBe(true);
+      if (opened.ok)
+        expect(TextDocument.paragraphTexts(opened.document).filter(Boolean), name).toEqual(texts);
+    }
   }, 400_000);
 });

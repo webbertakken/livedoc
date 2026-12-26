@@ -76,8 +76,12 @@ describe('removal', () => {
       { id: 'elsewhere', team: 't2', user: 'u' },
     ]);
     expect(
-      await removeTeamMemberKeepingAdmin(db.env, { id: 'one', teamId: 't', userId: 'u' }),
-    ).toBe(true);
+      await removeTeamMemberKeepingAdmin(
+        db.env,
+        { id: 'one', teamId: 't', userId: 'u' },
+        { byAdmin: true },
+      ),
+    ).toMatchObject({ removed: true });
     expect(rowsFor(db, 'u').map((r) => r.id)).toEqual(['elsewhere']);
   });
 
@@ -89,8 +93,12 @@ describe('removal', () => {
       { id: 'm', team: 't', user: 'm' },
     ]);
     expect(
-      await removeTeamMemberKeepingAdmin(db.env, { id: 'one', teamId: 't', userId: 'u' }),
-    ).toBe(false);
+      await removeTeamMemberKeepingAdmin(
+        db.env,
+        { id: 'one', teamId: 't', userId: 'u' },
+        { byAdmin: true },
+      ),
+    ).toMatchObject({ removed: false });
     expect(rowsFor(db, 'u')).toHaveLength(2);
   });
 });

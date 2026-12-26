@@ -148,14 +148,22 @@ function isOutboxOp(msg: RoomOutgoing): boolean {
 // goes ahead unconfirmed rather than hold the person's work back. Safe range: 500 ms to 10 s.
 export const ROOM_SEQUENCE_ACK_TIMEOUT_MS = 2_000;
 
-/** What the room makes of one op: it took it, it refused it and why, or it has not said. */
-export type RoomAnswer = 'taken' | 'unanswered' | { readonly refused: LiveTabRefusal };
+/**
+ * What the room makes of one op: it took it, it refused it and why, it takes nothing under the client id it is under
+ * (null where the id is not named), or it has not said.
+ */
+export type RoomAnswer =
+  | 'taken'
+  | 'unanswered'
+  | { readonly refused: LiveTabRefusal }
+  | { readonly idTaken: number | null };
 
-/** Which of this page's ops a refusal answers, and why it was refused; null for any other op. */
-function refusalIn(op: RoomOp): { ref: number; why: LiveTabRefusal } | null {
+/** Which of this page's ops a refusal answers, and what it says of it; null for any other op. */
+function refusalIn(op: RoomOp): { ref: number; answer: RoomAnswer } | null {
   if (op.kind !== 'text-document-refused' && op.kind !== 'pdf-refused') return null;
   if ('replacement' in op || op.ref === undefined) return null;
-  return { ref: op.ref, why: 'limit' in op ? op.limit : op.name };
+  if ('client' in op) return { ref: op.ref, answer: { idTaken: op.client } };
+  return { ref: op.ref, answer: { refused: 'limit' in op ? op.limit : op.name } };
 }
 const RECONNECT_BASE_MS = 500;
 // The keepalive (docs/specs/012-collaboration/realtime-conflict-resolution.md "Keepalive"). A socket can die
@@ -394,7 +402,7 @@ export function connectRoom(
           });
         } else if (msg.kind === 'op') {
           const refusal = msg.from === 'system' ? refusalIn(msg.op) : null;
-          if (refusal) awaitingRef.get(refusal.ref)?.({ refused: refusal.why });
+          if (refusal) awaitingRef.get(refusal.ref)?.(refusal.answer);
           applyOp(msg.from, msg.op, msg.seq, msg.epoch);
         } else if (msg.kind === 'cursor') {
           // Our own op's seq, or where the stream stood when we joined. A

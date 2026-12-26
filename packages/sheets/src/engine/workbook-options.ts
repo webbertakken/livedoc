@@ -9,6 +9,9 @@ import type { Iteration } from './loops';
 import type { NamedFunction } from '../named-functions';
 
 export type WorkbookOptions = {
+  /** The most cells its formulas may read, all of them together; past it a formula shows that the sheet is too large to
+   *  recalculate at once. Absent, each formula has only its own budget (RECALC_READS_MAX). */
+  readsInAll?: number;
   sheets: readonly Sheet[];
   locale: string;
   // Whose answer a formula Google and a file's standard answer differently gives (formulas.md, the file's meaning):
@@ -33,6 +36,8 @@ export type WorkbookOptions = {
   trackForgotten?: boolean;
   // An editor's engine fetches imports (imports.md), access allowed or not; absent, imports read their refusal.
   imports?: { access: ImportAccess; web?: false };
+  // Every other document withheld: its cards and ranges read one error, whoever reads (shared-reading.ts).
+  withoutElsewhere?: true;
 };
 
 /** `google`: implicit intersection outside an array context; `dynamic`: every formula an array context (Plan Sheets). */

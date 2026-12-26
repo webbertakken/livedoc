@@ -23,6 +23,7 @@ import { useAttachedSheetStore } from '@/components/sheets/useAttachedSheetStore
 import { useSpreadsheetSaveStatus } from './useSpreadsheetSaveStatus';
 import { ShowFormulasContext, useShowFormulas } from '@/components/sheets/show-formulas';
 import { ShowProtectedContext, useShowProtected } from '@/components/sheets/show-protected';
+import { readWorkbook } from '@/components/sheets/read-workbook';
 import { SheetImagesContext, useSheetImageLoader } from '@/components/sheets/sheet-images-context';
 import { useSheetsBridgeContext, type SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
 import type { WorkbookScope } from '@/lib/api/workbook';
@@ -394,6 +395,10 @@ function SheetWorkspace({
     () => ({ sheet: store.sheet(sheetId)!, workbook: store.workbook(tabId) }),
     [store, sheetId, tabId, version], // oxlint-disable-line react/exhaustive-deps
   );
+  const webImages = readWorkbook(version, () => workbook.webImages());
+  useEffect(() => {
+    if (webImages) images?.keep(webImages);
+  }, [images, webImages]);
   // The engine draws in the workbook's theme, set before the grid paints; the store draws it again.
   const { theme } = useSpreadsheetTheme();
   useLayoutEffect(() => store.setTheme(tabId, theme), [store, tabId, theme]);

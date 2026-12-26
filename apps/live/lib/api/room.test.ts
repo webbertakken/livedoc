@@ -487,6 +487,7 @@ describe('connectRoom outbox (docs/specs/012-collaboration/collab-race-hardening
       const first = room.offer(change);
       const second = room.offer(change);
       const third = room.offer(change);
+      const fourth = room.offer(change);
       const refused = (why: object) => ({
         kind: 'op',
         from: 'system',
@@ -496,6 +497,8 @@ describe('connectRoom outbox (docs/specs/012-collaboration/collab-race-hardening
       await expect(second).resolves.toEqual({ refused: 'level_too_low' });
       answer(socket, refused({ limit: 'characters', ref: 3 }));
       await expect(third).resolves.toEqual({ refused: 'characters' });
+      answer(socket, refused({ name: 'change_id_taken', client: 7, ref: 4 }));
+      await expect(fourth).resolves.toEqual({ idTaken: 7 });
       // Only the room refuses: a peer's word for it is no answer.
       answer(socket, { ...refused({ name: 'level_too_low', ref: 1 }), from: 'peer' });
       answer(socket, { kind: 'cursor', epoch: 'e1', seq: 1, ref: 1 });

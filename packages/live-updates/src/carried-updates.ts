@@ -1,9 +1,10 @@
-// The changes made after one the room refused, made again on what the room holds (docs/specs/006-document/
-// kinds-outside-the-canvas.md "A change the room refuses"). Yjs counts a client's changes on one clock without gaps, so
-// once a change of a client is kept out, none after it can ever be read under that client. Here each is written again
-// under a new client: what it stands on is found where the room holds it or where it was carried itself, and in the
-// place of something refused stands what stood beside that. What was written inside something refused has no place any
-// more, and is lost with it.
+// The changes that can no longer reach the room under the client they were made by, made again on what it holds
+// (docs/specs/006-document/kinds-outside-the-canvas.md "A change the room refuses", "Whose id a change is under"). Yjs
+// counts a client's changes on one clock without gaps, so once a change of a client is kept out, none after it can ever
+// be read under that client. Here each is written again under a new client: what it stands on is found where the room
+// holds it or where it was carried itself, and in the place of something refused stands what stood beside that. What
+// was written inside something refused has no place any more, and is lost with it. What somebody else wrote and the
+// room lacks is theirs to bring: what stands on it waits for it.
 import { createEncoder, toUint8Array, writeVarUint } from 'lib0/encoding';
 import * as Y from 'yjs';
 import { StructWriter } from './struct-writer';
@@ -25,6 +26,8 @@ export type Carried = {
   /** What had no place to go. */
   readonly lost: readonly ClockRange[];
   readonly moves: readonly Move[];
+  /** The new client, and the first clock past what is written under it. */
+  readonly under: { readonly client: number; readonly end: number };
 };
 
 const rangeOf = (struct: Struct): ClockRange => ({
@@ -114,6 +117,11 @@ class WrittenChanges {
     this.byClient.set(struct.id.client, all);
   }
 
+  /** Whether the page wrote under this client; what any other wrote is that one's own. */
+  isBy(client: number): boolean {
+    return this.byClient.has(client);
+  }
+
   at(id: Y.ID): Struct | null {
     const all = this.byClient.get(id.client) ?? [];
     let [from, to] = [0, all.length - 1];
@@ -153,22 +161,25 @@ function parentInRoom(id: Y.ID, room: Y.Doc): Parent | null {
   return { of: type._item ? type._item.id : Y.findRootTypeKey(type), key: item.parentSub };
 }
 
+/** The first clock of a client past what the room holds of it, as the page wrote it. */
+type HeldEnd = (client: number) => number;
+
 /** Where the changes of one turn go: what the room holds stays, what was carried moved, the rest is nowhere. */
 class Places {
   readonly moves: Move[] = [];
-  private readonly room: Y.Doc;
+  private readonly heldEnd: HeldEnd;
   private readonly before: readonly Move[];
   private readonly written: WrittenChanges;
 
-  constructor(room: Y.Doc, before: readonly Move[], written: WrittenChanges) {
-    this.room = room;
+  constructor(heldEnd: HeldEnd, before: readonly Move[], written: WrittenChanges) {
+    this.heldEnd = heldEnd;
     this.before = before;
     this.written = written;
   }
 
-  /** An item's own place. */
+  /** An item's own place; its own too for what somebody else wrote, whether the room has it yet or not. */
   of(id: Y.ID): Y.ID | null {
-    if (id.clock < Y.getState(this.room.store, id.client)) return id;
+    if (!this.written.isBy(id.client) || id.clock < this.heldEnd(id.client)) return id;
     const move = [...this.before, ...this.moves].find(
       (range) => range.client === id.client && range.clock <= id.clock && id.clock < endOf(range),
     );
@@ -200,7 +211,7 @@ class Places {
   /** The parts of a stretch that are somewhere, where they are now. */
   partsOf({ client, clock, len }: ClockRange): ClockRange[] {
     const end = clock + len;
-    const held = Math.min(end, Y.getState(this.room.store, client));
+    const held = Math.min(end, this.heldEnd(client));
     const parts = held > clock ? [{ client, clock, len: held - clock }] : [];
     for (const move of [...this.before, ...this.moves]) {
       const from = Math.max(clock, move.clock);
@@ -222,9 +233,17 @@ export class CarriedUpdates {
   private readonly valueOf: CarriedValue;
   private readonly moves: Move[] = [];
   private readonly written = new WrittenChanges();
+  private readonly heldUntil: ReadonlyMap<number, number>;
+  private readonly ends = new Map<number, number>();
 
-  constructor(valueOf: CarriedValue = (value) => value) {
+  /** `heldUntil`: how far the room holds what a client of these changes wrote (`heldJustSo`), past which other changes
+   * may stand under the same clocks; a client it does not name, as far as the room's document says. */
+  constructor(
+    valueOf: CarriedValue = (value) => value,
+    heldUntil: ReadonlyMap<number, number> = new Map(),
+  ) {
     this.valueOf = valueOf;
+    this.heldUntil = heldUntil;
   }
 
   /** An encoded relative position, pointing at where what it pointed at is now. */
@@ -244,17 +263,22 @@ export class CarriedUpdates {
 
   /**
    * The changes, in the order they were made, as one update on `room`, which holds every one kept before.
-   * `client`: the new client they are written under, used by nothing but this.
+   * `client`: the new client they are written under, used by nothing but this. Its clocks are counted here, so two pages
+   * that carry the same changes under the same client write the same.
    */
   carry(steps: readonly Uint8Array[], room: Y.Doc, client: number): Carried {
-    const held = Y.encodeStateVector(room);
-    const places = new Places(room, this.moves, this.written);
+    const heldEnd: HeldEnd = (each) =>
+      Math.min(Y.getState(room.store, each), this.heldUntil.get(each) ?? Infinity);
+    const held = Y.encodeStateVector(
+      new Map([...room.store.clients.keys()].map((each) => [each, heldEnd(each)])),
+    );
+    const places = new Places(heldEnd, this.moves, this.written);
     const place: CarriedPlace = (id) =>
       places.beside(id, 'origin') ?? places.beside(id, 'rightOrigin');
     const lost: ClockRange[] = [];
     const deleted: ClockRange[] = [];
     const writer = new StructWriter();
-    const first = Y.getState(room.store, client);
+    const first = this.ends.get(client) ?? 0;
     let clock = first;
     for (const step of steps) {
       this.remember(step);
@@ -274,12 +298,14 @@ export class CarriedUpdates {
           deleted.push(...places.partsOf({ client: from, clock: range.clock, len: range.len }));
     }
     const { moves } = places;
-    if (clock === first && deleted.length === 0) return { update: null, lost, moves };
-    return { update: writer.finish(deletionsOf(deleted)), lost, moves };
+    const isNothing = clock === first && deleted.length === 0;
+    const update = isNothing ? null : writer.finish(deletionsOf(deleted));
+    return { update, lost, moves, under: { client, end: clock } };
   }
 
   /** What was carried is in the room: what follows may stand on it. */
-  keep({ lost, moves }: Carried): void {
+  keep({ lost, moves, under }: Carried): void {
+    this.ends.set(under.client, under.end);
     this.lost.push(...lost);
     this.moves.push(...moves);
   }
@@ -294,16 +320,20 @@ export class CarriedUpdates {
   ): Y.Item | null {
     const parent = this.written.parentOf(item, room);
     const of = parent && (typeof parent.of === 'string' ? parent.of : places.of(parent.of));
-    if (!parent || of === null) return null;
+    const origin = places.beside(item.origin, 'origin');
+    const rightOrigin = places.beside(item.rightOrigin, 'rightOrigin');
+    // Beside something the room has yet to be brought, which names what both are written in.
+    const isAwaited = parent === null && (origin ?? rightOrigin) !== null;
+    if (of === null && !isAwaited) return null;
     const { content } = item;
-    const { key } = parent;
+    const key = parent?.key ?? null;
     const value = (each: unknown) => (key === null ? each : this.valueOf(each, key, place));
     return new Y.Item(
       id,
       null,
-      places.beside(item.origin, 'origin'),
+      origin,
       null,
-      places.beside(item.rightOrigin, 'rightOrigin'),
+      rightOrigin,
       of as Y.ID,
       key,
       content instanceof Y.ContentAny

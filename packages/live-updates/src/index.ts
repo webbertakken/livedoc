@@ -25,3 +25,11 @@ export {
   type ClockRange,
 } from './carried-updates';
 export { lostItems, lostWriting } from './lost-writing';
+export {
+  changeEnds,
+  heldJustSo,
+  isHeldOtherwise,
+  overlapsHeld,
+  readChanges,
+  type ChangesRead,
+} from './change-ids/held-changes';

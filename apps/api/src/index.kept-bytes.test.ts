@@ -202,6 +202,49 @@ describe('many visitors', () => {
   });
 });
 
+describe('a visitor who only reads', () => {
+  const openTimeline = (caller: Caller) => ask(caller, 'GET', '/timeline');
+  const scopes = () => scalar('SELECT COUNT(*) FROM timeline_scope_state');
+
+  it('counts for the network too, with whatever a read writes down', async () => {
+    const guest = await visitor();
+    expect((await openTimeline(guest)).status).toBe(200);
+    expect(scopes()).toBe(1);
+    expect(scalar('SELECT COUNT(*) FROM guest_networks')).toBe(1);
+    expect(
+      scalar("SELECT count FROM mail_allowance WHERE bucket LIKE 'kept:database:network:%'"),
+    ).toBe(kept(guest['X-Owner-Id']!));
+  });
+
+  it('writes nothing down for a read that adds nothing', async () => {
+    expect((await ask(await visitor(), 'GET', '/shape-libraries')).status).toBe(200);
+    expect(scalar('SELECT COUNT(*) FROM guest_networks')).toBe(0);
+  });
+
+  it('goes on reading once the network’s day is over, and adds nothing more', async () => {
+    setLimit('network_day_bytes', 1_000);
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push((await openTimeline(await visitor())).status);
+    expect(new Set(statuses)).toEqual(new Set([200]));
+    const added = scopes();
+    expect(added).toBeLessThan(6);
+    expect((await openTimeline(await visitor())).status).toBe(200);
+    expect(scopes()).toBe(added);
+    expect((await openTimeline(await visitor('203.0.113.7'))).status).toBe(200);
+    expect(scopes()).toBe(added + 1);
+  });
+
+  it('goes on reading with a storage of their own that is full', async () => {
+    const guest = await visitor();
+    expect((await ask(guest, 'POST', '/folders', { id: 'f', name: 'Work' })).status).toBeLessThan(
+      300,
+    );
+    setLimit('guest_bytes', 100);
+    expect((await openTimeline(guest)).status).toBe(200);
+    expect(scopes()).toBe(0);
+  });
+});
+
 const word = (n: number): string => {
   let out = '';
   for (let rest = n; ; rest = Math.floor(rest / 26) - 1) {
@@ -301,29 +344,36 @@ describe('the rooms of a person’s documents', () => {
   });
 });
 
+// A hundred of the longest tabs are indexed for real, about two seconds of work. Its wall-clock limit is a backstop for a crowded machine, never a budget.
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('a person of today with the largest documents', () => {
-  it('notices nothing: every word of 200 long tabs is found, and nothing is refused', async () => {
-    // Four times the most words anybody keeps, on an account.
-    db.sql
-      .prepare(
-        `INSERT INTO documents (id, owner_id, name, saved_at, created_at) VALUES ('big', ?, 'Big', 1, 1)`,
-      )
-      .run(ADA);
-    const { contentSearchStatements } = await import('./db/content-search');
-    const { tell } = await import('./kept-bytes/kept-units');
-    for (let t = 0; t < 100; t++) {
-      const told = contentSearchStatements(
-        db.env,
-        'big',
-        `t${t}`,
-        `Tab ${t}`,
-        text(t * 9_000, 26_000),
-      );
-      expect(await tell(db.env, told)).toEqual([]);
-    }
-    expect(scalar('SELECT COUNT(*) FROM content_search')).toBe(100);
-    expect(kept(ADA)).toBeLessThan(20 * MB);
-  });
+  it(
+    'notices nothing: every word of 200 long tabs is found, and nothing is refused',
+    { timeout: HEAVY_TEST_TIMEOUT_MS },
+    async () => {
+      // Four times the most words anybody keeps, on an account.
+      db.sql
+        .prepare(
+          `INSERT INTO documents (id, owner_id, name, saved_at, created_at) VALUES ('big', ?, 'Big', 1, 1)`,
+        )
+        .run(ADA);
+      const { contentSearchStatements } = await import('./db/content-search');
+      const { tell } = await import('./kept-bytes/kept-units');
+      for (let t = 0; t < 100; t++) {
+        const told = contentSearchStatements(
+          db.env,
+          'big',
+          `t${t}`,
+          `Tab ${t}`,
+          text(t * 9_000, 26_000),
+        );
+        expect(await tell(db.env, told)).toEqual([]);
+      }
+      expect(scalar('SELECT COUNT(*) FROM content_search')).toBe(100);
+      expect(kept(ADA)).toBeLessThan(20 * MB);
+    },
+  );
 });
 
 describe('a guest who becomes an account', () => {

@@ -16,7 +16,9 @@ export type ShareDialogProps = {
   // snapshot renders; picking another appends `?tab=<id>` to the image
   // URL. `kind` says which hold a text document, whose Viewers can read pending suggestions' text
   // (docs/specs/034-text-documents/review.md "What a Viewer receives").
-  tabs: { id: string; name: string; kind?: string }[];
+  // `hiddenContent`: a hidden layer holds something, which still reaches who the link lets in
+  // (docs/specs/006-document/layers.md "Who takes a hidden layer").
+  tabs: { id: string; name: string; kind?: string; hiddenContent?: boolean }[];
   // When non-null, the owner is signed in with an account and their display
   // name is dictated by their account — there's nothing to edit, so
   // the "Your name" row hides entirely (docs/specs/007-editor/live-app.md). Guests (null) get

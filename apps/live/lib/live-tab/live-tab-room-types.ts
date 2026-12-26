@@ -1,13 +1,16 @@
 // What a live tab kind declares to its binding to the room, what its surface hands it, and what it gets back
 // (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"; live-tab-room-binding.ts is the binding).
 import type * as Y from 'yjs';
-import type { LiveTabRefusal } from '@livedoc/api-schema';
+import type { LIVE_TAB_ID_TAKEN, LiveTabRefusal } from '@livedoc/api-schema';
 import type { CarriedValue, ClockRange } from '@livedoc/live-updates';
 import type { RoomAnswer } from '@/lib/api/room';
 import type { LiveTabBus } from './live-tab-bus';
 import type { LiveTabCopyStore } from './live-tab-copies';
 import type { SaveFactsSource } from './live-tab-save-status';
 import type { DroppedChanges, LiveTabPast } from './live-tab-settling';
+
+/** Why a binding can send nothing more: a change of it was refused, or the client id it writes under. */
+export type LiveTabStop = LiveTabRefusal | typeof LIVE_TAB_ID_TAKEN;
 
 /** What a live tab kind declares to its binding. */
 export type LiveTabClientKind<Frame extends string> = {
@@ -82,8 +85,9 @@ export type LiveTabOpenRoomBinding = LiveTabRoomBinding & {
    * Stop for good and keep nothing: the local copy is removed, with whatever the room has not confirmed.
    */
   discard: () => Promise<void>;
-  /** Told once, when the room refuses a change made here: nothing is sent from then on, and `past` hands it over. */
-  onRefused: (listener: (refusal: LiveTabRefusal) => void) => () => void;
+  /** Told once, when the room refuses a change made here, or its id: nothing is sent from then on, and `past` hands
+   * it over. */
+  onRefused: (listener: (why: LiveTabStop) => void) => () => void;
   /** For the binding opened next on the state as the room holds it, which settles every change made here. */
   past: () => LiveTabPast;
   /** What the room refused and is no longer here, until its author puts it away. */

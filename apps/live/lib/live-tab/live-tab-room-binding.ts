@@ -11,23 +11,27 @@
 //   and a copy left behind is merged and sent when the tab is opened again;
 // - a binding closed or discarded never sends again, whatever answer arrives late; a discarded one keeps no local
 //   copy;
-// - once the room refuses a change, nothing more is sent from here: its kind opens the state again with this binding's
-//   `past`, which settles every change made since ("A change the room refuses", live-tab-settling.ts);
+// - once the room refuses a change, or the client id it is under, nothing more is sent from here: its kind opens the
+//   state again with this binding's `past`, which settles every change made since ("A change the room refuses",
+//   "Whose id a change is under", live-tab-settling.ts);
 // - for a kind that reads what lies beyond the room, what the room is known to hold is kept, that reading is kept
 //   with the local copy, and a copy made on something else than the state stands on is handed over, never merged.
 import * as Y from 'yjs';
-import type { LiveTabRefusal } from '@livedoc/api-schema';
+import { isHeldOtherwise } from '@livedoc/live-updates';
+import { LIVE_TAB_ID_TAKEN } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/office-packages';
 import type { RoomAnswer } from '@/lib/api/room';
 import { debugLog } from '@/lib/debug-log';
 import { noteWritesTaken } from '@/lib/writes-paused';
 import { CopyLedger } from './copy-ledger';
+import { copyMadeAgain, stepsOfCopy } from './copy-made-again';
 import type { LiveTabCopy } from './live-tab-copies';
-import { refusalByTheDoor } from './live-tab-door';
+import { answerByTheDoor } from './live-tab-door';
 import type {
   LiveTabClientKind,
   LiveTabOpenRoomBinding,
   LiveTabRoomDeps,
+  LiveTabStop,
 } from './live-tab-room-types';
 import { liveTabSaveFacts } from './live-tab-save-status';
 import { settlePast, type DroppedChanges } from './live-tab-settling';
@@ -144,6 +148,7 @@ export async function openLiveTabRoom<Frame extends string>(
     left !== null && left.on !== undefined && deps.on !== undefined && left.on !== deps.on;
   const leftBeyond = onAnother && deps.canEdit ? (left?.beyond ?? null) : null;
   if (onAnother) left = null;
+  if (left) left = copyMadeAgain(kind, left, state);
 
   const live = kind.load([state]);
   doc = live;
@@ -162,8 +167,10 @@ export async function openLiveTabRoom<Frame extends string>(
   // The sends the room has not answered, in the order they went out; and the change it refused, with its place in it.
   const unanswered = new Map<number, Promise<unknown>>();
   let sends = 0;
-  let over: { readonly refusal: LiveTabRefusal; readonly at: number } | null = null;
-  const refusedListeners = new Set<(refusal: LiveTabRefusal) => void>();
+  let over: { readonly why: LiveTabStop; readonly at: number } | null = null;
+  // The ids the room refused; null among them for one it did not name, which may be any this page wrote under.
+  const idsTaken = new Set<number | null>();
+  const refusedListeners = new Set<(why: LiveTabStop) => void>();
   let dropped = left?.dropped ?? null;
   const droppedListeners = new Set<() => void>();
   // Failed: the door did not take an update, or this browser could not keep its copy; both last until the room holds
@@ -261,9 +268,8 @@ export async function openLiveTabRoom<Frame extends string>(
         answer = 'taken';
         debugLog(`${tag} sent-by-door`, { tabId, bytes: update.byteLength });
       } catch (error: unknown) {
-        const refusal = refusalByTheDoor(error);
-        answer = refusal ? { refused: refusal } : 'unanswered';
-        doorFailed = refusal === null;
+        answer = answerByTheDoor(error);
+        doorFailed = answer === 'unanswered';
         debugLog(`${tag} sent-by-door refused`, { tabId, error: String(error) });
       }
     if (answer === 'taken') {
@@ -273,13 +279,19 @@ export async function openLiveTabRoom<Frame extends string>(
     return answer;
   };
 
-  // The room refused a change: nothing goes out from here any more, for nothing after it can be read there.
-  const refuse = (refusal: LiveTabRefusal, covers: readonly UnconfirmedStep[], at: number) => {
-    if (covers.length === 1) covers[0]!.refused = refusal;
+  // The room refused a change, or its id: nothing goes out from here any more, for nothing after it can be read there.
+  const refuse = (
+    answer: Exclude<RoomAnswer, string>,
+    covers: readonly UnconfirmedStep[],
+    at: number,
+  ) => {
+    if ('idTaken' in answer) idsTaken.add(answer.idTaken);
+    else if (covers.length === 1) covers[0]!.refused = answer.refused;
     if (over || stopped) return;
-    over = { refusal, at };
-    debugLog(`${tag} change-refused`, { tabId, refusal, changes: covers.length });
-    for (const listener of [...refusedListeners]) listener(refusal);
+    const why = 'idTaken' in answer ? LIVE_TAB_ID_TAKEN : answer.refused;
+    over = { why, at };
+    debugLog(`${tag} change-refused`, { tabId, refusal: why, changes: covers.length });
+    for (const listener of [...refusedListeners]) listener(why);
   };
 
   // One update of the changes it covers; answers whether the room stored it. A frame of an edit the open room did not
@@ -299,7 +311,7 @@ export async function openLiveTabRoom<Frame extends string>(
     // What followed a refused change is not in the room, though it may be stored there.
     const stored = answer === 'taken' && (over === null || at < over.at);
     if (stored) steps.confirmed(covers);
-    if (typeof answer === 'object') refuse(answer.refused, covers, at);
+    if (typeof answer === 'object') refuse(answer, covers, at);
     ledger = CopyLedger.settled(ledger, stored);
     ledgerChanged();
     if (answer === 'unanswered' && fitsFrame(update) && edit && bus.isConnected()) void catchUp();
@@ -319,8 +331,13 @@ export async function openLiveTabRoom<Frame extends string>(
       if (stopped || over) return;
       Y.applyUpdate(live, since.update, ROOM_ORIGIN);
       roomHolds(since.update);
-      const missing = Y.encodeStateAsUpdate(live, since.stateVector);
+      // What was never confirmed goes along though the room's clocks are past it, so it can tell whether it holds just
+      // that ("Whose id a change is under").
       const covers = steps.all();
+      const missing = Y.mergeUpdates([
+        Y.encodeStateAsUpdate(live, since.stateVector),
+        ...covers.map((step) => step.update),
+      ]);
       const stored = !deps.canEdit || isEmpty(missing) || (await send(missing, covers, false));
       if (stored) {
         steps.confirmed(covers);
@@ -359,6 +376,7 @@ export async function openLiveTabRoom<Frame extends string>(
     const gone = await settlePast({
       past,
       live,
+      state,
       offer: (update) =>
         deps.canEdit && bus.isConnected() ? offer(update) : Promise.resolve('unanswered'),
       taken: (update) => {
@@ -399,15 +417,16 @@ export async function openLiveTabRoom<Frame extends string>(
       );
   }
 
-  // A copy left behind (a closed tab, a crash) merges now; what the room lacks of it goes with the catch-up.
+  // A copy left behind (a closed tab, a crash) merges now; what the state does not show it to hold goes with the catch-up.
   if (left && !isEmpty(left.update)) {
-    const made = left.steps?.length ? left.steps : [left.update];
+    const made = stepsOfCopy(left);
     const copyClient = clientOfBytes(made);
-    if (deps.canEdit) for (const update of made) steps.add(update, copyClient);
+    const isHeld =
+      isEmpty(Y.diffUpdate(left.update, base)) && !isHeldOtherwise(state, made, 'otherwise');
+    if (deps.canEdit && !isHeld) for (const update of made) steps.add(update, copyClient);
     Y.applyUpdate(live, left.update, COPY_ORIGIN);
-    const missing = Y.diffUpdate(left.update, base);
     debugLog(`${tag} merge-offline`, { tabId, bytes: left.update.byteLength });
-    if (isEmpty(missing)) ledgerChanged();
+    if (isHeld) ledgerChanged();
     else if (deps.canEdit) {
       ledger = CopyLedger.held(ledger);
       missed = true;
@@ -463,8 +482,7 @@ export async function openLiveTabRoom<Frame extends string>(
       refusedListeners.add(listener);
       // Refused before anyone listened, while its surface was still being made.
       const already = over;
-      if (already)
-        queueMicrotask(() => refusedListeners.has(listener) && listener(already.refusal));
+      if (already) queueMicrotask(() => refusedListeners.has(listener) && listener(already.why));
       return () => refusedListeners.delete(listener);
     },
     past: () => ({
@@ -472,6 +490,7 @@ export async function openLiveTabRoom<Frame extends string>(
       answered: Promise.all(
         [...unanswered].filter(([at]) => over !== null && at < over.at).map(([, asked]) => asked),
       ),
+      isIdTaken: (client) => idsTaken.has(client) || idsTaken.has(null),
       take: () => steps.take(),
       dropped,
       end: () => {

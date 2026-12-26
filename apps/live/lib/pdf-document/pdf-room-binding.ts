@@ -25,7 +25,8 @@ import {
   type LiveTabStateSince,
 } from '@/lib/live-tab/live-tab-room-binding';
 import { liveTabSaveStatusSource } from '@/lib/live-tab/live-tab-save-status';
-import { PdfDocumentBus, PdfStoredFiles, type PdfDocumentRefusal } from './pdf-document-bus';
+import type { LiveTabStop } from '@/lib/live-tab/live-tab-room-types';
+import { PdfDocumentBus, PdfStoredFiles } from './pdf-document-bus';
 import type { BindPdfLiveChanges } from './pdf-live-binding';
 
 export type PdfFrame = LiveTabFrame<'pdf'>;
@@ -103,11 +104,11 @@ export const pdfRoomBinding =
       ...(deps.saveDelayMs === undefined ? {} : { saveDelayMs: deps.saveDelayMs }),
     });
     const { doc, saveFacts } = binding;
-    const listeners = new Set<(refusal: PdfDocumentRefusal) => void>();
-    const offRefused = binding.onRefused((refusal) => {
+    const listeners = new Set<(why: LiveTabStop) => void>();
+    const offRefused = binding.onRefused((why) => {
       // Refused for the file it was made on: the file was replaced, which is told as that.
-      if (refusal === 'stored_file_changed') moved();
-      else for (const listener of [...listeners]) listener(refusal);
+      if (why === 'stored_file_changed') moved();
+      else for (const listener of [...listeners]) listener(why);
     });
     const offReplaced = PdfStoredFiles.onReplaced(tabId, moved);
     const stop = () => {

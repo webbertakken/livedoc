@@ -1,12 +1,12 @@
 // The live changes of an open PDF document as its surface holds them (docs/specs/035-pdf-documents/
 // live-editing-and-storage.md "The live model"): one Yjs document, bound to wherever its changes are kept. The
 // surface reads marks from it and makes changes in it; what binds it sends and receives.
+import type { LiveTabStop } from '@/lib/live-tab/live-tab-room-types';
 import type { LiveTabPast } from '@/lib/live-tab/live-tab-settling';
 import type * as Y from 'yjs';
 import { PdfLiveChanges, type UnconfirmedChange } from '@livedoc/pdf-documents';
 import type { OfficeSaveStatusSource } from '@/components/office/office-save-status';
 import type { PdfStateRead } from '@/lib/api/pdf-documents';
-import type { PdfDocumentRefusal } from './pdf-document-bus';
 
 export type PdfLiveBinding = {
   doc: Y.Doc;
@@ -16,9 +16,9 @@ export type PdfLiveBinding = {
   saveStatus: OfficeSaveStatusSource | null;
   /** Stop for good, keeping nothing in this browser of what was not confirmed ("Limits"). */
   discard: () => Promise<void>;
-  /** Listen for a change made here being refused where it is kept ("Limits"). */
-  onRefused: (listener: (refusal: PdfDocumentRefusal) => void) => () => void;
-  /** For the binding opened next, once a change was refused: every change made here, to settle on the state as it is. */
+  /** Listen for a change made here, or the client id it is under, being refused where it is kept ("Limits"). */
+  onRefused: (listener: (why: LiveTabStop) => void) => () => void;
+  /** For the binding opened next, once one was refused: every change made here, to settle on the state as it is. */
   past?: () => LiveTabPast;
   /**
    * Listen for the stored file these changes are on being replaced ("Replacing the stored file"): the changes then
