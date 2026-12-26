@@ -77,7 +77,7 @@ export async function deleteExpiredWsTickets(env: Env, cutoff: number): Promise<
   const result = await env.DB.prepare('DELETE FROM ws_tickets WHERE expires_at <= ?')
     .bind(cutoff)
     .run();
-  return result.meta.changes ?? 0;
+  return result.meta.changes;
 }
 
 // Atomic single-use consume: DELETE ... RETURNING makes replay
