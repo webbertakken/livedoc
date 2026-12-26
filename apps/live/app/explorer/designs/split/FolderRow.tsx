@@ -7,7 +7,7 @@ import { useDesignFolder } from '../kit/folder-entry';
 import { rem } from '../kit/text-size';
 import { touchedLabel } from '../kit/time-groups';
 import type { ListedFolder } from '../kit/useDesignList';
-import { QUIET_ON_HOVER, ROW_FOCUS } from './DocumentRow';
+import { QUIET_ON_HOVER, QUIET_TEXT, ROW_FOCUS } from './DocumentRow';
 
 export function FolderRow({
   folder,
@@ -59,7 +59,10 @@ export function FolderRow({
         {menuButton}
       </span>
       {latest ? (
-        <time dateTime={new Date(latest).toISOString()} className={QUIET_ON_HOVER}>
+        <time
+          dateTime={new Date(latest).toISOString()}
+          className={`${QUIET_ON_HOVER} ${QUIET_TEXT}`}
+        >
           {touchedLabel(latest, now)}
         </time>
       ) : null}

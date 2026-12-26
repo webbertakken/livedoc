@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { apiBase, darkVisitor } from './audit-screens';
 import { auditContrast } from './contrast';
@@ -81,6 +82,11 @@ for (const design of ['daybook', 'split', 'index', 'lightbox'] as const) {
 
     const audit = await auditContrast(page);
     expect(audit.failures, `text under AA in ${design}`).toEqual([]);
+    // The mark behind the row shown is no ancestor of its text: axe reads what is painted under it.
+    const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(
+      violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.message}`)),
+    ).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`${design}.png`) });
 
     // Another place, with no page load; the choice outlives one.

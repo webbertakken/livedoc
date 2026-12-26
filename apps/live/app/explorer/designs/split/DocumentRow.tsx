@@ -35,7 +35,10 @@ export const ROW_FOCUS =
   'has-[a:focus-visible]:outline-2 has-[[data-row-focus]:focus-visible]:outline-2 -outline-offset-2 outline-brand-500';
 /** A row's time, which gives way to its menu under the pointer, and never takes a press from it. */
 export const QUIET_ON_HOVER =
-  'pointer-events-none shrink-0 text-supporting tabular-nums text-slate-600 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:opacity-100! dark:text-slate-400';
+  'pointer-events-none shrink-0 text-supporting tabular-nums transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:opacity-100!';
+/** What a row says beside its name; the row shown stands on a tint, where the dark palette's quieter text is under AA. */
+export const QUIET_TEXT = 'text-slate-600 dark:text-slate-400';
+const QUIET_TEXT_SHOWN = 'text-slate-600 dark:text-slate-300';
 
 /** A touch opens a document, and so does any press where there is no preview to show it in. */
 const opensAtOnce = () => window.matchMedia('(pointer: coarse)').matches || !hasPreview();
@@ -82,6 +85,7 @@ export function DocumentRow({
     if (!picks(e) && !(e.target as Element).closest('button, input, label, a')) show();
   };
   const twoLines = place !== undefined;
+  const quiet = active ? QUIET_TEXT_SHOWN : QUIET_TEXT;
   return (
     <li
       {...rest}
@@ -125,7 +129,7 @@ export function DocumentRow({
         </span>
         {place ? (
           <span
-            className={`truncate text-supporting ${others?.isNew ? 'text-brand-700 dark:text-brand-300' : 'text-slate-600 dark:text-slate-400'}`}
+            className={`truncate text-supporting ${others?.isNew ? 'text-brand-700 dark:text-brand-300' : quiet}`}
           >
             {others ? others.sentence : place.label}
           </span>
@@ -134,7 +138,7 @@ export function DocumentRow({
       <span className="absolute right-1.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:static pointer-coarse:opacity-100">
         {menuButton}
       </span>
-      <time dateTime={new Date(doc.savedAt).toISOString()} className={QUIET_ON_HOVER}>
+      <time dateTime={new Date(doc.savedAt).toISOString()} className={`${QUIET_ON_HOVER} ${quiet}`}>
         {rowTime(doc.savedAt, group, now)}
       </time>
       {menu}
