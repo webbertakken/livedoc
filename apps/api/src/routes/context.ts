@@ -33,6 +33,8 @@ export type WorkbenchContext = {
   origin: string;
   level: WorkbenchRole;
   expiresAt: number;
+  // Whether an approved connection's token opened it (auth/connection-deletes.ts).
+  connection: boolean;
 } & WorkbenchReach;
 
 export type RouteContext = {

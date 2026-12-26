@@ -62,6 +62,7 @@ export async function resolveWorkbenchSession(
       origin: row.origin,
       level: row.tokenReadOnly ? 'view' : row.role,
       expiresAt: row.expiresAt,
+      connection: row.tokenConnection,
     },
   };
 }
