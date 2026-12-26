@@ -48,6 +48,7 @@ import {
   itemRetryPause,
   itemCaller,
   itemNotFound,
+  lockedCards,
   isItemEditor,
   rejected,
   relay,
@@ -155,6 +156,8 @@ async function create(ctx: DocumentRouteContext, documentId: string): Promise<Re
     console.info('[items] scoped create refused', { documentId });
     return forbidden();
   }
+  const locked = await lockedCards(ctx, caller, 'new');
+  if (locked) return locked;
   const body = await readBody(ctx);
   if (body instanceof Response) return body;
   const read = readCreate(body, caller.owner);
@@ -209,6 +212,8 @@ export async function writeItem(
   opts: { undo?: boolean } = {},
 ): Promise<Response> {
   if (caller.scope && !caller.scope.has(itemId)) return itemNotFound();
+  const locked = await lockedCards(ctx, caller, [itemId]);
+  if (locked) return locked;
   const by = await writer(ctx, caller.owner);
   for (let attempt = 1; attempt <= ITEM_WRITE_RETRIES; attempt += 1) {
     const item = await readItem(ctx.env, caller.documentId, itemId);

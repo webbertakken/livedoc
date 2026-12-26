@@ -32,6 +32,8 @@ import { writer } from './item-route-kit';
 import { protectionCallerOf } from './sheet-protection';
 import { relaySheet, type SheetCaller } from './sheet-route-kit';
 import { settleRemovedTab } from './tab-removal';
+import { lockedTabIds } from '../db';
+import { tabLockedResponse } from '../tab-lock';
 import { versionDto } from './workbook-version-dto';
 
 const refused = (error: SheetVersionError, status: number) => {
@@ -79,6 +81,10 @@ export async function restoreVersion(
   const who = await protectionCallerOf(ctx, caller, caller.owner);
   if (live.some((h) => (h.layout.protections ?? []).some((p) => !Protection.admits(p, who))))
     return refused('restore_protected', 409);
+  // Nor does a restore write over a locked tab (docs/specs/006-document/locked-tabs.md).
+  const locked = await lockedTabIds(env, documentId);
+  const held = live.find((h) => locked.has(h.tabId));
+  if (held) return tabLockedResponse({ documentId, tabId: held.tabId }, 'restore');
   const stored = new Map(heads.map((h) => [h.id, h]));
   // The version's sheets still stored, in its order: a sheet deleted for good since is left out.
   const kept = shape.filter((s) => stored.has(s.id)).map((s) => stored.get(s.id)!);

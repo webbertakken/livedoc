@@ -9,6 +9,7 @@
 // (`keepStoredStructure`).
 import { migrateStoredTab, type Tab } from '@livedoc/document';
 import {
+  changesContent,
   storedStructureOf,
   structureAgainst,
   structureFirst,
@@ -43,7 +44,8 @@ export class RoomScopedStructure {
   admit(op: unknown, where: ScopedWhere): { op: unknown } | null {
     const first = structureFirst(op, where.tabId);
     if (first.kind === 'drop') return dropped(op, where, first.why);
-    if (first.kind === 'relay') return { op };
+    // What changes no content is let through a lock too, so it needs no stored tab.
+    if (first.kind === 'relay' && !changesContent(op)) return { op };
     let stored: StoredStructure | null;
     try {
       stored = this.storedStructure(where.tabId);
@@ -60,6 +62,7 @@ export class RoomScopedStructure {
       console.info('[room] scoped structure unjudged', { ...where, kind: kindOf(op) });
       return { op };
     }
+    if (first.kind === 'relay') return stored.locked ? dropped(op, where, 'locked') : { op };
     const verdict = structureAgainst(op, stored, where.tabId);
     if (verdict.kind === 'drop') return dropped(op, where, verdict.why);
     if (verdict.renamed) console.info('[room] scoped tab op renamed back', where);

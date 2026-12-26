@@ -43,7 +43,7 @@ async function add(
   documentId: string,
   itemId: string,
 ): Promise<Response> {
-  const caller = await itemCaller(ctx, documentId, 'participate');
+  const caller = await itemCaller(ctx, documentId, 'comment');
   if (caller instanceof Response) return caller;
   const body = await readBody(ctx);
   if (body instanceof Response) return body;
@@ -73,7 +73,7 @@ async function remove(
   itemId: string,
   commentId: string,
 ): Promise<Response> {
-  const caller = await itemCaller(ctx, documentId, 'participate');
+  const caller = await itemCaller(ctx, documentId, 'comment');
   if (caller instanceof Response) return caller;
   const doc = caller.doc!;
   const tabId = ctx.url.searchParams.get('tabId') ?? undefined;
@@ -105,7 +105,7 @@ async function setResolved(
   itemId: string,
   verb: Verb,
 ): Promise<Response> {
-  const caller = await itemCaller(ctx, documentId, 'participate');
+  const caller = await itemCaller(ctx, documentId, 'comment');
   if (caller instanceof Response) return caller;
   const resolved = verb === 'resolve';
   let opening: string | null = null;

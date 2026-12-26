@@ -1,4 +1,5 @@
 export { touchedRoots, type TouchedRoots } from './touched-roots';
+export { changesThreadsAlone } from './threads-alone';
 export {
   byFirstComment,
   COMMENT_TEXT_MAX,

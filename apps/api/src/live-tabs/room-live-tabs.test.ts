@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Body,
   INSERTION_MARK,
@@ -16,7 +16,7 @@ import { makeTestRouteContext } from '../routes/test-route-context';
 import { handleDocuments } from '../routes/documents';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
-import { RoomLiveTabs, liveTabFrameOf } from './room-live-tabs';
+import { LOCK_SETTLES_MS, RoomLiveTabs, liveTabFrameOf } from './room-live-tabs';
 import { storedUpdates as storedOf } from './live-tab-store';
 import { documentPlacesImage } from '../db/image-refs';
 
@@ -704,5 +704,111 @@ describe('what a room gathered', () => {
     await room.storeGathered();
     expect(room.isGathering).toBe(false);
     expect(enqueue).not.toHaveBeenCalled();
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md: once its tab is locked, a live tab takes comments and nothing else from
+// anyone, but what was on its way as the lock went out.
+describe('a locked live tab', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const editor = {
+    ws,
+    presenceId: 'p1',
+    documentId: 'D',
+    level: 'edit' as const,
+    adderKey: 'k-ada',
+  };
+  const setLock = (db: SqliteD1, locked: boolean) =>
+    db.sql
+      .prepare(
+        `UPDATE tabs SET data = json_set(data, '$.locked', json('${locked}')), rev = rev + 1 WHERE id = 't1'`,
+      )
+      .run();
+  const comment = (base: Uint8Array) => {
+    const doc = TextDocumentState.load([base]);
+    const before = TextDocumentState.stateVectorOf(base);
+    LiveThreads.begin(
+      doc,
+      {
+        id: 'th',
+        tab: 't.0',
+        ...LiveThreads.anchorFor(TextDocumentState.body(doc), 0, 1),
+        quote: '',
+        comment: {
+          id: 'c1',
+          text: 'A thought',
+          at: 1,
+          author: { key: 'k-ada', name: 'Ada', colour: '#000' },
+        },
+      },
+      'me',
+    );
+    return {
+      kind: 'text-document',
+      tabId: 't1',
+      update: base64OfBytes(TextDocumentState.since(TextDocumentState.encode(doc), before)),
+    };
+  };
+
+  it('refuses an Editor’s writing, telling them why, and stores nothing', async () => {
+    const db = sqliteD1();
+    const { room, sequence, sendTo } = await roomWith(db);
+    setLock(db, true);
+    expect(await room.accept(editor, frame('t1', 'More'))).toBe(false);
+    expect(await storedUpdates(db.env, 't1')).toEqual([]);
+    expect(sequence).not.toHaveBeenCalled();
+    expect(sendTo).toHaveBeenCalledWith(ws, {
+      kind: 'op',
+      from: 'system',
+      op: { kind: 'text-document-refused', tabId: 't1', name: 'tab_locked' },
+    });
+  });
+
+  it('refuses writing sent by the door', async () => {
+    const db = sqliteD1();
+    const { room } = await roomWith(db);
+    setLock(db, true);
+    const update = TextDocumentState.fromBody(Body.of('More'));
+    expect(await room.acceptPosted('D', 't1', update)).toBe('locked');
+  });
+
+  it.each(['edit', 'participate'] as const)('takes a comment at the level %s', async (level) => {
+    const db = sqliteD1();
+    const { room } = await roomWith(db);
+    const base = TextDocumentState.fromBody(Body.of('Agreed'));
+    expect(await room.acceptPosted('D', 't1', base)).toBe('stored');
+    setLock(db, true);
+    expect(await room.accept({ ...editor, level }, comment(base))).toBe(true);
+    expect(await storedUpdates(db.env, 't1')).toHaveLength(2);
+  });
+
+  it('takes what was on its way for a while after the lock is relayed, and nothing after', async () => {
+    vi.useFakeTimers();
+    const db = sqliteD1();
+    const { room } = await roomWith(db);
+    room.lockRelayed('t1', true);
+    setLock(db, true);
+    vi.advanceTimersByTime(LOCK_SETTLES_MS - 1);
+    expect(await room.accept(editor, frame('t1', 'Last words'))).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(await room.accept(editor, frame('t1', 'Too late'))).toBe(false);
+  });
+
+  it('is locked at once where an unlock came between', async () => {
+    const db = sqliteD1();
+    const { room } = await roomWith(db);
+    room.lockRelayed('t1', true);
+    room.lockRelayed('t1', false);
+    setLock(db, true);
+    expect(await room.accept(editor, frame('t1', 'More'))).toBe(false);
+  });
+
+  it('takes writing again once it is unlocked', async () => {
+    const db = sqliteD1();
+    const { room } = await roomWith(db);
+    setLock(db, true);
+    setLock(db, false);
+    expect(await room.accept(editor, frame('t1', 'More'))).toBe(true);
   });
 });

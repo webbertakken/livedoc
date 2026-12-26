@@ -20,6 +20,7 @@ import {
   PDF_SERVER_READ_MAX_BYTES,
   PDF_UPDATE_MAX_BYTES,
   PdfLiveChanges,
+  pdfThreadsAlone,
   revertPdfChangeset,
   type PdfOpError,
 } from '@livedoc/pdf-documents';
@@ -49,6 +50,8 @@ import {
   gateParticipate,
   type DocumentRouteContext,
 } from '../routes/context';
+import { TAB_LOCKED_MESSAGE } from '../tab-lock';
+import { isTabLocked } from '../db/locked-tabs';
 import type { DocumentDTO } from '../types';
 
 export type PdfChangesetResult = { status: number; body: unknown };
@@ -66,7 +69,8 @@ type Refusal =
   | 'files_unavailable'
   | 'stored_file_changed'
   | 'live_changes_too_large'
-  | 'room_unavailable';
+  | 'room_unavailable'
+  | 'element_locked';
 
 const STATUS: Readonly<Record<Refusal, number>> = {
   invalid_operation: 400,
@@ -104,6 +108,7 @@ const STATUS: Readonly<Record<Refusal, number>> = {
   not_found: 404,
   files_unavailable: 503,
   room_unavailable: 503,
+  element_locked: 422,
 };
 
 /** A refusal answered by name, logged with its fingerprint. */
@@ -209,6 +214,7 @@ async function postPdfUpdate(
       `the PDF would pass its ${limit ?? 'size'} limit`,
     );
   if (status === 404) return refuse(where, 'not_found', 'no such PDF tab');
+  if (status === 423) return refuse(where, 'element_locked', TAB_LOCKED_MESSAGE);
   return refuse(where, 'room_unavailable', `the room answered ${status}`);
 }
 
@@ -342,6 +348,13 @@ export async function submitPdfChangeset(
       ...(occurrences ? { occurrences: [...occurrences] } : {}),
     });
   }
+  // The room judges it the same; asked here so that a dry run answers as the write would, and nothing is kept for it.
+  if (
+    applied.update &&
+    (await isTabLocked(ctx.env, document.id, tabId)) &&
+    pdfThreadsAlone([loaded.state], applied.update, loaded.blob) !== true
+  )
+    return refuse(where, 'element_locked', TAB_LOCKED_MESSAGE);
   const answer = (changeset: PdfChangesetWritten | null, dryRun = false): PdfChangesetResult => {
     const response: PdfChangesetResponse = {
       dryRun,

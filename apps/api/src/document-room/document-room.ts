@@ -55,6 +55,7 @@ import { recheckAdmittedLink } from '../room-link-recheck';
 import { isShareLinkOp, linkOpFor } from '../room-link-op';
 import { gateClientOp } from '../room-op-gate';
 import { LIVE_TAB_KINDS } from '../live-tabs/live-tab-kinds';
+import { lockOf } from '../live-tabs/lock-relayed';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { storedUpdates } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
@@ -1075,6 +1076,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (this.opLog.length > OP_LOG_LIMIT) this.opLog.shift();
     this.broadcast({ kind: 'op', from, op, seq, epoch: this.epoch }, except);
     this.ledger.record(op, seq);
+    const lock = lockOf(op);
+    if (lock) for (const tabs of this.liveTabs.values()) tabs.lockRelayed(lock.tabId, lock.locked);
     return seq;
   }
 

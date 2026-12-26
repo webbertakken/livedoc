@@ -235,7 +235,7 @@ function stateResponse(ctx: DocumentRouteContext, state: Uint8Array, started: nu
   });
 }
 
-const refusedUpdate = (error: 'update_invalid' | 'update_too_large', status: number) =>
+const refusedUpdate = (error: 'update_invalid' | 'update_too_large' | 'tab_locked', status: number) =>
   json({ error }, { status });
 
 // One update sent by the door: an edit of the tab, stored by the room on its write queue and relayed from there.
@@ -273,5 +273,6 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   if (status === 204) return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (status === 404) return notTextDocument();
   if (status === 400) return refusedUpdate('update_invalid', 400);
+  if (status === 423) return refusedUpdate('tab_locked', 409);
   return json({ error: 'room_unavailable' }, { status: 503 });
 }

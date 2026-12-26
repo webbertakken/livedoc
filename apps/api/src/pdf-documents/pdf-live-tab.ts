@@ -11,6 +11,7 @@ import {
   PdfLiveChanges,
   pdfDigest,
   pdfLevelAsked,
+  pdfThreadsAlone,
 } from '@livedoc/pdf-documents';
 import { LivePast } from '@livedoc/live-updates';
 import { liveTabKind } from '../live-tabs/live-tab-kind';
@@ -34,6 +35,8 @@ export const PDF_LIVE_TAB = liveTabKind({
     // "The room's op kinds": a Participant's update is judged by the roots it touches, and its marks by whose they are.
     asks: (stored, update, tab, sender) =>
       pdfLevelAsked(stored, update, pdfTabOf(tab)?.blob ?? null, sender.adderKey),
+    threadsAlone: (stored, update, tab) =>
+      pdfThreadsAlone(stored, update, pdfTabOf(tab)?.blob ?? null),
   },
   sizes: {
     chunkBytes: PDF_CHUNK_BYTES,

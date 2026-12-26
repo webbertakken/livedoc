@@ -101,6 +101,7 @@ export const TEXT_CHANGESET_ERRORS = [
   'stale_tab',
   'document_too_large',
   'forbidden_operation',
+  'element_locked',
 ] as const;
 export type TextChangesetError = (typeof TEXT_CHANGESET_ERRORS)[number];
 

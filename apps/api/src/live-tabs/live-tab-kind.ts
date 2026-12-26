@@ -132,6 +132,15 @@ export type LiveTabKind = {
       tab: Readonly<Record<string, unknown>>,
       sender: { readonly adderKey: string | null },
     ) => LevelAsked;
+    /**
+     * Whether the update writes comment threads and nothing else: all a locked tab takes, from anyone
+     * (docs/specs/006-document/locked-tabs.md "What a lock leaves").
+     */
+    readonly threadsAlone: (
+      stored: readonly Uint8Array[],
+      update: Uint8Array,
+      tab: Readonly<Record<string, unknown>>,
+    ) => boolean | 'unreadable';
   };
   readonly sizes: {
     /** A chunk row's bytes, under the room's row cap. */

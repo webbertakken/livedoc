@@ -72,15 +72,20 @@ export function opForScope(
   return typeof o.kind === 'string' && TAB_LESS_DELIVERED.has(o.kind) ? op : null;
 }
 
-// Whether a scoped session's op renames its tab: a `tab-meta` patch that sets `name` or clears it. A tab's name is
-// structure (docs/specs/013-workspace/tab-scoped-share-links.md "Structure").
-export function scopedRenames(op: unknown, tabScope: string | null): boolean {
+// Whether a scoped session's op renames its tab, locks it or unlocks it: a `tab-meta` patch that sets or clears
+// `name` or `locked`. Both are structure (docs/specs/013-workspace/tab-scoped-share-links.md "Structure").
+const STRUCTURE_FIELDS = ['name', 'locked'] as const;
+
+export function scopedRenamesOrLocks(op: unknown, tabScope: string | null): boolean {
   if (tabScope === null) return false;
   const o = op as { kind?: unknown; patch?: unknown; clear?: unknown } | null;
   if (o?.kind !== 'tab-meta') return false;
-  const patch = o.patch;
-  if (typeof patch === 'object' && patch !== null && Object.hasOwn(patch, 'name')) return true;
-  return Array.isArray(o.clear) && o.clear.includes('name');
+  const { patch, clear } = o;
+  return STRUCTURE_FIELDS.some(
+    (field) =>
+      (typeof patch === 'object' && patch !== null && Object.hasOwn(patch, field)) ||
+      (Array.isArray(clear) && clear.includes(field)),
+  );
 }
 
 // Whether a session scoped to `tabScope` may put this op into the room: only an op about its own tab, and, unless the

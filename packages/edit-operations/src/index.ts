@@ -15,7 +15,7 @@ export { applyEditOperations } from './apply';
 export { applyReplace } from './replace';
 export { graphBodyIssue } from './graph-body';
 export { formatResultFooter, formatResultLines } from './format-results';
-export { formatRejections } from './rejections';
+export { formatRejections, tabLocked } from './rejections';
 export { EDIT_MAX_ERRORS, EDIT_OPERATION_NAMES, type EditOperationName } from './vocabulary';
 export type {
   AddElementOperation,

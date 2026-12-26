@@ -7,6 +7,7 @@ import {
   type ChangesetCounts,
   type ChangesetSummary,
   type TextChangesetError,
+  type TextChangesetRefusal,
   type TextChangesetResponse,
   type TextChangesetWritten,
   type TextRevertResponse,
@@ -17,6 +18,7 @@ import {
   base64OfBytes,
   bytesOfBase64,
   revertTextChangeset,
+  textDocumentThreadsAlone,
   TEXT_DOCUMENT_UPDATE_MAX_BYTES,
   type TextOpLine,
 } from '@livedoc/text-documents';
@@ -33,6 +35,7 @@ import {
 import { readLiveTabState } from '../live-tabs/live-tab-store';
 import { forbidden, json, notFound } from '../responses';
 import { postLiveTabUpdate, relayTextChangeset } from '../room-client';
+import { TAB_LOCKED_MESSAGE } from '../tab-lock';
 import { agentKeyFor } from '../changesets/room-op';
 import { authorOf } from '../routes/changesets';
 import {
@@ -58,6 +61,7 @@ const STATUS: Readonly<Record<TextChangesetError, number>> = {
   stale_tab: 412,
   document_too_large: 413,
   forbidden_operation: 403,
+  element_locked: 422,
 };
 
 export function textChangesetLog(
@@ -79,6 +83,18 @@ export function textChangesetLog(
 
 /** What a Participant may run: comments and suggestions. */
 const participantMay = (line: TextOpLine): boolean => line.suggest || line.op.op === 'comment';
+
+/** The refusal of a changeset on a locked tab, as a canvas tab's is (docs/specs/006-document/locked-tabs.md). */
+export function lockedTextTab(where: { documentId: string; tabId: string }): TextChangesetResult {
+  textChangesetLog('refused', { ...where, error: 'element_locked' });
+  const body: TextChangesetRefusal = {
+    error: 'element_locked',
+    line: 0,
+    operation: 0,
+    message: TAB_LOCKED_MESSAGE,
+  };
+  return { status: STATUS.element_locked, body };
+}
 
 const ADDED = /^(?:inserted|appended|prepended|replaced) ¶(\d+)(?:\.\.¶(\d+))?$/;
 
@@ -144,6 +160,7 @@ export async function postTextUpdate(
       },
     };
   if (status === 404) return { status: 404, body: { error: 'not_found' } };
+  if (status === 423) return lockedTextTab(where);
   return { status: 503, body: { error: 'room_unavailable' } };
 }
 
@@ -256,6 +273,9 @@ export async function submitTextChangeset(
     textChangesetLog('refused', { ...where, error: refusal.error, line: refusal.line });
     return { status: STATUS[refusal.error], body: refusal };
   }
+  // The room judges it the same; asked here so that a dry run answers as the write would.
+  if (stored.locked && applied.update && textDocumentThreadsAlone([state], applied.update) !== true)
+    return lockedTextTab(where);
   const answer = (changeset: TextChangesetWritten | null, dryRun = false): TextChangesetResult => {
     const body: TextChangesetResponse = {
       dryRun,

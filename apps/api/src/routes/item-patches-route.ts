@@ -21,6 +21,7 @@ import {
   forCaller,
   itemCaller,
   itemNotFound,
+  lockedCards,
   isItemEditor,
   retiresItem,
   writer,
@@ -56,6 +57,12 @@ export async function patches(ctx: DocumentRouteContext, documentId: string): Pr
   const wanted = readPatches(body.items);
   if (wanted instanceof Response) return wanted;
   if (caller.scope && wanted.some((w) => !caller.scope!.has(w.id))) return itemNotFound();
+  const locked = await lockedCards(
+    ctx,
+    caller,
+    wanted.map((w) => w.id),
+  );
+  if (locked) return locked;
   const undo = body.undo === true;
   const by = await writer(ctx, caller.owner);
   const now = Date.now();

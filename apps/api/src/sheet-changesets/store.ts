@@ -28,6 +28,8 @@ import {
 } from '../db';
 import { axisWriteStatements } from '../db/sheet-axes';
 import { insertSheetChangesetStatements } from '../db/sheet-changesets';
+import { isTabLocked } from '../db/locked-tabs';
+import { tabLockedRefusal } from '../tab-lock';
 import { sheetTabRenameStatement } from '../db/tabs';
 import { isSpreadsheet } from '../db/workbook';
 import { mintSheetChangesetId } from '../changesets/changeset-id';
@@ -108,6 +110,12 @@ export async function storeSheetChangeset(args: StoreArgs): Promise<SheetChanges
     const head = await readSheetHead(ctx.env, documentId, sheetId);
     if (!head || (args.scopeTab && head.tabId !== args.scopeTab))
       return refusal(404, { error: 'sheet_not_found' });
+    // A title names the tab, which a lock leaves (docs/specs/006-document/locked-tabs.md).
+    if (
+      writes.some((w) => w.kind !== 'title') &&
+      (await isTabLocked(ctx.env, documentId, head.tabId))
+    )
+      return tabLockedRefusal({ documentId, tabId: head.tabId }, 'sheet-changeset');
     if (args.rev !== null && args.rev > head.rev)
       return refusal(400, {
         error: 'invalid_base',

@@ -36,6 +36,8 @@ import {
   listSheets,
   readSheetHead,
 } from '../db';
+import { isTabLocked } from '../db/locked-tabs';
+import { tabLockedResponse } from '../tab-lock';
 import { sheetDeleteWhenUnreferencedStatements, sheetKeepStatement } from '../db/sheet-refs';
 import { documentTabOrder, isSpreadsheet, readWorkbook } from '../db/workbook';
 import { json, methodNotAllowed, noContent } from '../responses';
@@ -278,6 +280,8 @@ async function remove(
       return noContent();
     }
   } else {
+    if (await isTabLocked(ctx.env, documentId, head.tabId))
+      return tabLockedResponse({ documentId, tabId: head.tabId }, 'sheet-delete');
     await ctx.env.DOCUMENT_DB.batch([deleteSheetStatement(ctx.env, documentId, sheetId)]);
   }
   relaySheet(ctx, documentId, {

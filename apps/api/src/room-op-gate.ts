@@ -10,7 +10,7 @@ import {
 } from '@livedoc/api-schema';
 import { answersAsSelf } from './document-room-rules';
 import { liveTabKindOfFrame, liveTabKindOfReplacement } from './live-tabs/live-tab-kinds';
-import { scopedRenames, scopedSenderMayRelay, type DrawingOf } from './room-scope';
+import { scopedRenamesOrLocks, scopedSenderMayRelay, type DrawingOf } from './room-scope';
 
 type OpGate =
   /** Never relayed, never answered. */
@@ -85,7 +85,7 @@ export function gateClientOp(op: unknown, sender: GateSender): OpGate {
   if (!scopedSenderMayRelay(op, sender.tabScope, sender.tabShowsAll ?? false, sender.drawingOf))
     return DROP;
   // Nor its tab's name, which is structure too.
-  if (scopedRenames(op, sender.tabScope)) return DROP;
+  if (scopedRenamesOrLocks(op, sender.tabScope)) return DROP;
   if (!keepsToItsTab(op)) return DROP;
   if (opKind === 'el' && isRoomsOwnPatch(op)) return DROP;
   const presence = isPresenceOpKind(opKind);

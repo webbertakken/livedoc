@@ -18,7 +18,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function storeWith(tabs: { id: string; name: string; elements: object[] }[]): TabStore {
+type Stored = { id: string; name: string; elements: object[]; locked?: boolean };
+
+function storeWith(tabs: Stored[]): TabStore {
   const sql = roomSqlStorage().sql as unknown as TabStore;
   migrateDocumentSchema((q) => sql.exec(q));
   for (const t of tabs)
@@ -26,7 +28,7 @@ function storeWith(tabs: { id: string; name: string; elements: object[] }[]): Ta
       'INSERT INTO tabs (id, name, data, updated_at, rev) VALUES (?, ?, ?, 1, 1)',
       t.id,
       t.name,
-      JSON.stringify({ elements: t.elements }),
+      JSON.stringify({ elements: t.elements, ...(t.locked ? { locked: true } : {}) }),
     );
   return sql;
 }
@@ -73,10 +75,56 @@ describe('RoomScopedStructure', () => {
   it('never reads the store for an op it judges alone', () => {
     const store = vi.fn(() => null);
     const scoped = new RoomScopedStructure(store);
-    const reorder = el({ kind: 'reorder', ids: [] });
-    expect(scoped.admit(reorder, where)).toEqual({ op: reorder });
+    const comment = {
+      kind: 'el-delta',
+      tabId: 't1',
+      elementId: 's1',
+      delta: { kind: 'comment-resolve', resolved: true },
+    };
+    expect(scoped.admit(comment, where)).toEqual({ op: comment });
     expect(scoped.admit({ kind: 'cursor', tabId: 't1', x: 1, y: 1 }, where)).not.toBeNull();
     expect(store).not.toHaveBeenCalled();
+  });
+
+  // docs/specs/006-document/locked-tabs.md "A right, not a reminder".
+  it('drops every change of a locked tab, and lets comments, answers and dots through', () => {
+    const scoped = new RoomScopedStructure(() =>
+      storeWith([{ id: 't1', name: 'Board', elements: [sticky], locked: true }]),
+    );
+    const delta = (d: object) => ({ kind: 'el-delta', tabId: 't1', elementId: 's1', delta: d });
+    for (const op of [
+      el({ kind: 'update', element: { ...sticky, label: '900 euro' } }),
+      el({ kind: 'add', element: { ...sticky, id: 's2' }, at: 0 }),
+      el({ kind: 'remove', id: 's1' }),
+      el({ kind: 'reorder', ids: ['s1'] }),
+      delta({ kind: 'check', index: 0, text: 'x', done: true }),
+      { kind: 'tab-meta', tabId: 't1', patch: { theme: 'dark' } },
+      { kind: 'tab', tabId: 't1', tab: { id: 't1', name: 'Board', elements: [] } },
+    ]) {
+      expect(scoped.admit(op, where)).toBeNull();
+    }
+    expect(info).toHaveBeenCalledWith('[room] scoped structure dropped', {
+      ...where,
+      kind: 'el',
+      why: 'locked',
+    });
+    for (const op of [
+      delta({ kind: 'comment-resolve', resolved: true }),
+      delta({ kind: 'response', voter: 'v', value: 'yes' }),
+      { kind: 'vote', tabId: 't1', elementId: 's1', voter: 'v', delta: 1 },
+      { kind: 'cursor', tabId: 't1', x: 1, y: 1 },
+    ])
+      expect(scoped.admit(op, where)).toEqual({ op });
+  });
+
+  it('sends a whole tab out unlocked, as it is stored', () => {
+    const scoped = new RoomScopedStructure(() =>
+      storeWith([{ id: 't1', name: 'Board', elements: [sticky] }]),
+    );
+    const tab = { id: 't1', name: 'Board', elements: [sticky] };
+    expect(
+      scoped.admit({ kind: 'tab', tabId: 't1', tab: { ...tab, locked: true } }, where),
+    ).toEqual({ op: { kind: 'tab', tabId: 't1', tab } });
   });
 
   it('fails closed, and says so, when the store cannot be read', () => {

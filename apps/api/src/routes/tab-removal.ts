@@ -3,12 +3,33 @@
 // a spreadsheet's sheet delete's (docs/specs/029-sheets/sheet-store.md "Changing the workbook") and a restore's, whose
 // batch removes the tab row itself (workbook-version-restore.ts).
 import { broadcastShareOp } from '../room-client';
-import { deleteFormLinksForTab, deleteShareLinksForTab, deleteTabRow } from '../db';
+import { deleteFormLinksForTab, deleteShareLinksForTab, deleteTabRow, isTabLocked } from '../db';
 import { pauseFormsFeeding } from '../forms/form-tab';
+import { tabLockedResponse } from '../tab-lock';
 import { retractTabComments } from '../timeline';
 import type { DocumentRouteContext } from './context';
 
+/**
+ * Removes the tab and then `drawings`, the drawing tabs that belong to it. A locked tab is not removed, for no caller
+ * (docs/specs/006-document/locked-tabs.md "Deleting"): the refusal to answer, else null. No Trash holds a tab.
+ */
 export async function removeDocumentTab(
+  ctx: DocumentRouteContext,
+  documentId: string,
+  tabId: string,
+  drawings: readonly string[] = [],
+): Promise<Response | null> {
+  if (await isTabLocked(ctx.env, documentId, tabId))
+    return tabLockedResponse({ documentId, tabId }, 'delete');
+  for (const id of [tabId, ...drawings]) await removeTab(ctx, documentId, id);
+  if (drawings.length > 0)
+    console.log(
+      `[tab-removal] drawing tabs removed id=${documentId} tab=${tabId} count=${drawings.length}`,
+    );
+  return null;
+}
+
+async function removeTab(
   ctx: DocumentRouteContext,
   documentId: string,
   tabId: string,

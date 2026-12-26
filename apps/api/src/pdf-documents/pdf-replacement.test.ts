@@ -244,6 +244,18 @@ describe('replacing the stored file', () => {
     expect((await getTab(db.env, 'D', 't1'))!.blob).toBe(first);
   });
 
+  // docs/specs/006-document/locked-tabs.md
+  it('refuses one on a locked tab, whatever it is made for', async () => {
+    const { tabs, told, everyone } = room();
+    db.sql.exec(
+      "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1 WHERE id = 't1'",
+    );
+    expect(await tabs.replace(editor, await asking())).toBe(false);
+    expect(told).toEqual([refusedBy('tab_locked')]);
+    expect(everyone).toEqual([]);
+    expect((await getTab(db.env, 'D', 't1'))!.blob).toBe(first);
+  });
+
   it('refuses one that replaces a file the tab no longer names', async () => {
     const { tabs, told } = room();
     const third = await store(bytesOf('%PDF-1.7\nanother\n%%EOF\n'));

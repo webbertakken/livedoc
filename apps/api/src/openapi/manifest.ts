@@ -696,7 +696,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'RevertResponse',
-    statuses: [200, 401, 403, 404, 409, 410, 413],
+    statuses: [200, 401, 403, 404, 409, 410, 413, 422],
   },
   {
     method: 'PUT',
@@ -715,10 +715,11 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/documents/{id}/tabs/{tabId}',
     segment: 'documents',
     tag: 'Documents',
-    summary: 'Delete one tab from a document.',
+    summary:
+      'Delete one tab from a document. A locked tab is refused `422 element_locked`, whoever asks: it is unlocked first.',
     auth: 'guest-or-session',
     tokenUsable: true,
-    statuses: [204, 401, 403, 404, 410],
+    statuses: [204, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'POST',
@@ -921,7 +922,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
           'true to delete it once no element of the document references it (now, if none does): the editor deleting a Sheet with its element.',
       },
     ],
-    statuses: [204, 400, 401, 403, 404, 410],
+    statuses: [204, 400, 401, 403, 404, 410, 422],
   },
   {
     method: 'POST',
@@ -935,7 +936,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [SHEET_TAB_QUERY],
     requestSchema: 'SheetWriteRequest',
     responseSchema: 'SheetWriteResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410, 413],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 413, 422],
   },
   {
     method: 'GET',
@@ -989,7 +990,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [SHEET_TAB_QUERY],
     requestSchema: 'SheetChangesetRequest',
     responseSchema: 'SheetChangesetResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410, 412, 413],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 412, 413, 422],
   },
   {
     method: 'GET',
@@ -1061,7 +1062,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: { type: 'string', format: 'binary' },
-    statuses: [204, 400, 401, 403, 404, 410, 413, 503],
+    statuses: [204, 400, 401, 403, 404, 409, 410, 413, 503],
   },
   // A text document's versions (docs/specs/034-text-documents/live-editing-and-storage.md "Versions").
   {
@@ -1124,7 +1125,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'TextDocumentVersionWriteDto',
-    statuses: [200, 401, 403, 404, 410, 503],
+    statuses: [200, 401, 403, 404, 409, 410, 503],
   },
   // A person's notification setting for a document (docs/specs/034-text-documents/review.md "Notifications").
   {
@@ -1634,7 +1635,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'SheetVersionRestoreDto',
-    statuses: [200, 401, 403, 404, 409, 410],
+    statuses: [200, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'GET',
@@ -1769,7 +1770,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       'Delete a sheet: its tab is removed and its sheet kept, unreferenced, until it expires, so adding it back with its ids restores it. 404 workbook_not_found or sheet_not_found; 409 sheet_last_visible for the last sheet shown. Edit access; never on a tab-scoped link.',
     auth: 'guest-or-session',
     tokenUsable: true,
-    statuses: [204, 401, 403, 404, 409, 410],
+    statuses: [204, 401, 403, 404, 409, 410, 422],
   },
   // The item store (docs/specs/026-plan/items.md). A caller on a tab-scoped link adds ?tabId=.
   {
@@ -1797,7 +1798,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemCreate',
     responseSchema: 'ItemResponse',
-    statuses: [201, 400, 401, 403, 404, 409, 410, 413],
+    statuses: [201, 400, 401, 403, 404, 409, 410, 413, 422],
   },
   {
     method: 'POST',
@@ -1824,7 +1825,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemsPatchRequest',
     responseSchema: 'ItemsResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'POST',
@@ -1852,7 +1853,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemPatchRequest',
     responseSchema: 'ItemResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'DELETE',
@@ -1877,7 +1878,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemMoveRequest',
     responseSchema: 'ItemResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'POST',

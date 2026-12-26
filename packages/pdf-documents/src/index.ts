@@ -207,6 +207,7 @@ export {
 } from './comments-summary';
 export { SigningCover } from './signing-cover';
 export { PDF_REVIEWING_ROOTS, pdfLevelAsked, type PdfLevelAsked } from './level-asked';
+export { pdfThreadsAlone } from './threads-alone';
 export { pdfDigest, type PdfDigest } from './digest';
 export {
   PDF_SEARCH_PAGE_BREAK,

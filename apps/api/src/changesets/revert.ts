@@ -14,6 +14,7 @@ import { planRevert } from './revert-plan';
 import { readStoredTab } from './stored-tab';
 import { sameShape, tabShapeOf, withTabShape, type TabShapeChange } from './tab-shape';
 import { SUBMIT_ATTEMPTS, writtenFooter, type SubmitResult } from './submit';
+import { tabLockedRefusal } from '../tab-lock';
 import { structureChange, structureRefusal } from '../tab-structure';
 import { writeChangeset, type Author } from './write';
 
@@ -53,6 +54,8 @@ export async function revertChangeset(args: RevertArgs): Promise<SubmitResult> {
     ]);
     // The tab left the document since: nothing here to revert.
     if (!stored) return { status: 404, body: { error: 'not_found' } };
+    if (stored.tab.locked)
+      return tabLockedRefusal({ documentId: document.id, tabId: record.tabId }, 'revert');
     const plan = planRevert(stored.tab, ops, inverse, record.fingerprints);
     if (args.tokenId) {
       const tag = await personTagFor(document.id, args.author.id);

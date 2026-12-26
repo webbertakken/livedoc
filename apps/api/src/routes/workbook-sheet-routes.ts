@@ -323,7 +323,8 @@ async function deleteSheet(
     await protectionCallerOf(ctx, caller, caller.owner),
   );
   if (guarded) return protectedRefusal(guarded, documentId);
-  await removeDocumentTab(ctx, documentId, head.tabId);
+  const locked = await removeDocumentTab(ctx, documentId, head.tabId);
+  if (locked) return locked;
   await relayTabs(ctx, documentId);
   relaySheet(ctx, documentId, {
     kind: 'sheets',

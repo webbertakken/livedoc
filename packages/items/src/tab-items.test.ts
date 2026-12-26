@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { presetSetup } from './presets';
-import { elementReach, tabShowsEveryCard } from './tab-items';
+import { elementReach, tabShowsCard, tabShowsEveryCard } from './tab-items';
 
 // docs/specs/013-workspace/tab-scoped-share-links.md "Structure": what pulls cards onto a tab.
 
@@ -15,6 +15,16 @@ describe('tabShowsEveryCard', () => {
       tabShowsEveryCard([{ shape: 'plan-board', planBoard: 'broken' }, { shape: 'square' }]),
     ).toBe(false);
     expect(tabShowsEveryCard([])).toBe(false);
+  });
+});
+
+describe('tabShowsCard', () => {
+  it('holds for the card a Plan card shows, and for every card on a tab with a board', () => {
+    const card = { shape: 'plan-card', planCard: { itemId: 'i1' } };
+    expect(tabShowsCard([card], 'i1')).toBe(true);
+    expect(tabShowsCard([card], 'i2')).toBe(false);
+    expect(tabShowsCard([{ shape: 'plan-view' }], 'i2')).toBe(true);
+    expect(tabShowsCard([], 'i1')).toBe(false);
   });
 });
 
