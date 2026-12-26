@@ -7,7 +7,7 @@ import { useDesignFolder } from '../kit/folder-entry';
 import { rem } from '../kit/text-size';
 import { touchedLabel } from '../kit/time-groups';
 import type { ListedFolder } from '../kit/useDesignList';
-import { QUIET_ON_HOVER, ROW_FOCUS } from './DocumentRow';
+import { QUIET_ON_HOVER, QUIET_TEXT, ROW_FOCUS } from './DocumentRow';
 
 export function FolderRow({
   folder,
@@ -20,7 +20,7 @@ export function FolderRow({
   now: number;
   onOpen: () => void;
 }) {
-  const { root, isDragOver, rename, menuButton, menu } = useDesignFolder(folder);
+  const { root, isDragOver, rename, marks, menuButton, menu } = useDesignFolder(folder);
   const latest = folder.latest[0]?.savedAt;
   return (
     <li
@@ -44,22 +44,24 @@ export function FolderRow({
           type="button"
           data-row-focus=""
           onClick={onOpen}
-          className="flex h-full min-w-0 flex-1 cursor-default items-center gap-2 text-left text-body text-slate-900 outline-none dark:text-slate-50"
+          // The whole row is its target, to the right edge; the marks, for their tooltips, and the menu stand above it.
+          className="flex h-full min-w-0 flex-1 cursor-default items-center gap-2 text-left text-body text-slate-900 outline-none before:absolute before:inset-0 dark:text-slate-50"
         >
           <span className="truncate">{folder.name}</span>
           <span className="shrink-0 text-supporting tabular-nums text-slate-600 dark:text-slate-400">
             {folder.count}
             <span className="sr-only">{folder.count === 1 ? ' item' : ' items'}</span>
           </span>
+          <span className="relative flex items-center gap-2">{marks}</span>
         </button>
       )}
-      <span className="absolute right-1.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:static pointer-coarse:opacity-100">
+      <span className="absolute right-1.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:relative pointer-coarse:right-0 pointer-coarse:opacity-100">
         {menuButton}
       </span>
       {latest ? (
         <time
           dateTime={new Date(latest).toISOString()}
-          className={`${QUIET_ON_HOVER} ${folder.own ? '' : 'opacity-100!'}`}
+          className={`${QUIET_ON_HOVER} ${QUIET_TEXT}`}
         >
           {touchedLabel(latest, now)}
         </time>

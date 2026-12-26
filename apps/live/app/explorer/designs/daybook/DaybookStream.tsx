@@ -7,6 +7,7 @@ import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
+import { ViewInfo } from '../../ViewInfo';
 import type { PaneDocument } from '../../views';
 import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { useListState } from '../kit/ListState';
@@ -94,12 +95,13 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
         <Margin>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <DaybookTitle list={list} />
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3">
               <OriginSwitch origin={list.origin} counts={list.counts} look={ORIGIN_LOOK} />
               <FilterToggle open={filters.open} onToggle={filters.toggle} />
             </div>
           </div>
           <FilterChips open={filters.open} />
+          <ViewInfo selected={selected} />
         </Margin>
         {landing && !state && list.origin === 'all' && !list.narrowed ? (
           <AtHand pane={pane} />

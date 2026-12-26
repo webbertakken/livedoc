@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { excalidrawBuilder, excalidrawText } from '../lib/excalidraw-fixtures';
-import { expect, expectNoPageErrors, startBlankDocument, test } from './fixtures';
+import { expect, expectNoPageErrors, startBlankDocument, test, openImport } from './fixtures';
 
 // Paste from Excalidraw (docs/specs/020-import-export/excalidraw-import-export.md "Paste"): a copy
 // made in Excalidraw, pasted with Ctrl+V, lands as native content, selected, in one undo step.
@@ -190,13 +190,7 @@ test.describe('importing Excalidraw files from the Explorer', () => {
 
   test('each file becomes its own document, named after the file', async ({ page, pageErrors }) => {
     await startBlankDocument(page);
-    await page.goto('/explorer/recent');
-    const button = page
-      .getByRole('toolbar', { name: 'Import from' })
-      .getByRole('button', { name: 'Import from Excalidraw' });
-    await expect(button).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath('explorer-import-from.png') });
-    await button.click();
+    await openImport(page, 'Excalidraw');
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Choose files', exact: true }).click();
     const sample = sampleCopy();

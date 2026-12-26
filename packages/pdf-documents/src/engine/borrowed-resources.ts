@@ -31,20 +31,23 @@ const withResources =
     return copy;
   };
 
-/** The names a content stream names anything by; none for one no filter reads, which draws nothing. */
-function namesIn(stream: PdfStream): ReadonlySet<string> {
+/** The names a content stream names anything by. */
+export function namesOf(content: Uint8Array): ReadonlySet<string> {
   const names = new Set<string>();
-  let content: Uint8Array;
-  try {
-    content = stream.getDecodedData();
-  } catch {
-    return names;
-  }
   const scanner = new ContentScanner(content);
   for (let token = scanner.next(); token; token = scanner.next())
     if (token.kind === 'value' && token.value.kind === 'name') names.add(token.value.name);
     else if (token.kind === 'operator' && token.word === 'ID') scanner.inlineData();
   return names;
+}
+
+/** The names a stream's content names anything by; none for one no filter reads, which draws nothing. */
+function namesIn(stream: PdfStream): ReadonlySet<string> {
+  try {
+    return namesOf(stream.getDecodedData());
+  } catch {
+    return new Set();
+  }
 }
 
 /** Gives what draws from the resources of a file's pages resources of its own, each copy made once. */

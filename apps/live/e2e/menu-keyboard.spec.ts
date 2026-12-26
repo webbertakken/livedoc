@@ -234,7 +234,7 @@ test.describe('menus by keyboard', () => {
     await guestWithFolder(page, baseURL!, 'Retros');
     await withDocumentsOpen(page);
     await page.goto('/explorer/all');
-    const trigger = page.getByRole('button', { name: 'Menu for folder Retros' });
+    const trigger = page.getByRole('button', { name: 'Menu for Retros' });
     await expect(trigger).toBeVisible({ timeout: 30_000 });
     await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
     await trigger.focus();

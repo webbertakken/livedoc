@@ -419,9 +419,10 @@ describe('the context menus’ own bindings', () => {
 
   it('opens the active cell’s link for anyone, and is not bound without one', () => {
     expect(gridMenuBindings(port())['open-link']).toBeUndefined();
-    const p = port({ canWrite: false, canShape: false, link: 'https://example.com' });
+    const link = { k: 'web' as const, href: 'https://example.com' };
+    const p = port({ canWrite: false, canShape: false, link });
     gridMenuBindings(p)['open-link']!.run();
-    expect(p.act.openLink).toHaveBeenCalledWith('https://example.com');
+    expect(p.act.openLink).toHaveBeenCalledWith(link);
   });
 });
 

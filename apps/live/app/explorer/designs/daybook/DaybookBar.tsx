@@ -14,12 +14,12 @@ import {
 } from '@/components/primitives/explorer-icons';
 import { MenuActionRow, MenuGroupSeparator, PortalMenu } from '@/components/primitives/PortalMenu';
 import { useExplorer } from '../../ExplorerContext';
-import { NewDocumentButton } from '../../new-document/NewDocumentButton';
 import { inboxBadge } from '../../sidebar/inbox-badge';
 import { LIBRARY_PAGES } from '../../sidebar/library-pages';
 import type { PaneModel } from '../../usePaneModel';
 import type { SelectedNode } from '../../views';
 import { BarAccount } from '../kit/BarAccount';
+import { BarNew } from '../kit/BarNew';
 import { BarSearch } from '../kit/BarSearch';
 import { DesignMenu } from '../kit/DesignMenu';
 import { useGlide } from '../kit/useGlide';
@@ -80,7 +80,7 @@ function useTabs(): Tab[] {
 }
 
 export function DaybookBar({ pane }: { pane: PaneModel }) {
-  const { selected, go, createFolder } = useExplorer();
+  const { selected, go } = useExplorer();
   const tabs = useTabs();
   const nav = useRef<HTMLElement>(null);
   const at = tabs.find((t) => t.current)?.id ?? (LIBRARY_KINDS.has(selected.kind) ? 'library' : '');
@@ -88,7 +88,8 @@ export function DaybookBar({ pane }: { pane: PaneModel }) {
   return (
     <header className="sticky top-0 z-[var(--z-chrome)] border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
       <div className="mx-auto flex h-14 max-w-[80rem] items-center gap-3 px-4 sm:px-6">
-        <Brand href="/" size="md" />
+        {/* On a phone the mark alone, so the bar keeps to its width. */}
+        <Brand href="/" size="md" wordmarkClassName="max-sm:sr-only" />
         <nav
           ref={nav}
           aria-label="Explorer"
@@ -117,17 +118,7 @@ export function DaybookBar({ pane }: { pane: PaneModel }) {
           <BarSearch />
         </div>
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          {pane.newDocumentPlace ? (
-            <NewDocumentButton
-              place={pane.newDocumentPlace}
-              onCreateFolder={
-                pane.offers.newFolder
-                  ? () => void createFolder(selected.kind === 'folder' ? selected.id : null)
-                  : undefined
-              }
-              folderLabel={selected.kind === 'folder' ? 'New Subfolder' : 'New Folder'}
-            />
-          ) : null}
+          <BarNew pane={pane} />
           <DesignMenu pane={pane} />
           <BarAccount />
         </div>

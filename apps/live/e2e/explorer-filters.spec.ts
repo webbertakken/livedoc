@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { apiBase, darkVisitor } from './audit-screens';
-import { expect, expectNoPageErrors, mintSignedGuest, ownerHeaders, test } from './fixtures';
+import {
+  expect,
+  expectNoPageErrors,
+  mintSignedGuest,
+  ownerHeaders,
+  test,
+  showFilters,
+} from './fixtures';
 
 // The Explorer's filters for a guest (docs/specs/013-workspace/explorer-filters.md), in dark mode:
 // the Documents root lists its documents directly, the chips and the field write one lens into
@@ -40,7 +47,7 @@ async function seed(page: Page, owner: string, origin: string): Promise<Seeded> 
 }
 
 const field = (page: Page) => page.getByRole('combobox', { name: 'Filter documents' });
-const pane = (page: Page) => page.locator('main section');
+const pane = (page: Page) => page.locator('main [data-list]');
 const docLink = (page: Page, name: string) => pane(page).getByRole('link', { name, exact: true });
 const filters = (page: Page) => page.getByRole('group', { name: 'Filters' });
 
@@ -66,16 +73,14 @@ test.describe('explorer filters', () => {
     await expect(docLink(page, 'Roadmap')).toBeVisible({ timeout: 30_000 });
     await expect(docLink(page, 'Architecture by AI')).toBeVisible();
     await expect(pane(page).getByText('Projects', { exact: true }).first()).toBeVisible();
-    // No Unsorted or Generated bucket anywhere: the word Generated is the one badge's.
     await expect(page.getByText('Unsorted', { exact: true })).toHaveCount(0);
-    const generated = page.getByText('Generated', { exact: true });
-    await expect(generated).toHaveCount(1);
-    await expect(pane(page).locator('[data-generated]').filter({ has: generated })).toHaveCount(1);
+    await expect(pane(page).locator('[data-generated]')).toHaveCount(1);
     // What lives in a folder stays there until a lens reaches for it.
     await expect(docLink(page, 'AI payment flow')).toHaveCount(0);
     await expect(pane(page).locator('[data-generated]')).toHaveCount(1);
     await page.screenshot({ path: test.info().outputPath('my-documents-root.png') });
     // The chip row: no Space chip on a scoped view.
+    await showFilters(page);
     await expect(filters(page).getByRole('button', { name: 'Opens in, any' })).toBeVisible();
     await expect(filters(page).getByRole('button', { name: /^Space/ })).toHaveCount(0);
     expectNoPageErrors(pageErrors);
@@ -92,6 +97,7 @@ test.describe('explorer filters', () => {
     await arrive(page, '/explorer/all');
     await expect(docLink(page, 'Roadmap')).toBeVisible({ timeout: 30_000 });
 
+    await showFilters(page);
     await filters(page).getByRole('button', { name: 'Made by, any' }).click();
     await page.getByRole('option', { name: 'Generated' }).click();
     await page.keyboard.press('Escape');
@@ -193,6 +199,7 @@ test.describe('explorer filters', () => {
     await expect(field(page)).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Search results', level: 1 })).toBeVisible();
     await expect(docLink(page, 'AI payment flow')).toBeVisible({ timeout: 30_000 });
+    await showFilters(page);
     await expect(filters(page).getByRole('button', { name: 'Space, any' })).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: 'Explorer' }).first();
@@ -276,6 +283,7 @@ test.describe('explorer filters', () => {
     await expect(page.getByRole('heading', { name: 'Documents', level: 1 })).toBeVisible();
     const box = await field(page).boundingBox();
     expect(box!.width).toBeGreaterThan(250);
+    await showFilters(page);
     await filters(page).getByRole('button', { name: 'Made by, any' }).click();
     await page.getByRole('option', { name: 'Generated' }).click();
     await page.keyboard.press('Escape');

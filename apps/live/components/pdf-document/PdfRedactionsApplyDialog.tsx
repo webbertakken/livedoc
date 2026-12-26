@@ -52,6 +52,7 @@ function Choosing({ applying }: { applying: PdfRedactionsApplying }) {
         {checked.widened > 0 ? (
           <p className="text-body text-(--office-error)">{COPY.widened(checked.widened)}</p>
         ) : null}
+        {checked.names > 0 ? <p className="text-body">{COPY.names(checked.names)}</p> : null}
         <label htmlFor={tickId} className={PAGES_OPTION}>
           <input
             id={tickId}

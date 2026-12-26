@@ -25,6 +25,7 @@ import { tableView } from './text-document-table-dom';
 import { pictureView } from './text-document-pictures';
 import type { GalleryPictures } from './text-document-gallery-pictures';
 import { tabStopsPlugin } from './text-document-tab-layout';
+import { undrawnReporter } from './text-document-undrawn';
 
 /** A drawn story's class, on its source and every copy. */
 export const STORY_CLASS = 'text-document-story';
@@ -99,7 +100,9 @@ export class StorySource {
       state: EditorState.create({
         schema: textDocumentSchema,
         plugins: [
-          ySyncPlugin(storyFragment(input.drawnDoc ?? doc, input.story)),
+          ySyncPlugin(storyFragment(input.drawnDoc ?? doc, input.story), {
+            onUndrawn: undrawnReporter(),
+          }),
           paragraphBoxesPlugin(input.readFormatting),
           tabStopsPlugin(input.readFormatting),
           listMarkersPlugin(

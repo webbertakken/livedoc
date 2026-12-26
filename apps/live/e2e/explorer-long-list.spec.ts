@@ -7,6 +7,7 @@ import {
   ownerHeaders,
   test,
   withDocumentsOpen,
+  inClassic,
 } from './fixtures';
 
 // A long folder (docs/specs/013-workspace/explorer-structure.md "Long lists"): only the rows near the view are drawn,
@@ -45,6 +46,9 @@ async function seedLongFolder(page: Page, owner: string, origin: string): Promis
     );
   }
 }
+
+// Classic scrolls the page; a drawn design scrolls its list.
+test.beforeEach(({ page }) => inClassic(page));
 
 test('a long folder draws its rows as they come into view, finds any, and Back lands where it was', async ({
   page,

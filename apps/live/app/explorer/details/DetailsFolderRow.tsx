@@ -10,7 +10,7 @@ import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import type { FolderActionBundle } from '../explorer-view-props';
 import { FolderActionsMenu } from '../folder-actions-menu';
-import { menuHandlers } from '../folder-row';
+import { menuHandlers } from '../folder-menu-handlers';
 import { useExplorerDropTarget } from '../useExplorerDropTarget';
 import { DateCell, FolderTypeCell, SHOWN_FROM_CLASS, CELL_CLASS } from './details-cells';
 import { formatItems } from './details-format';

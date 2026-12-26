@@ -14,7 +14,7 @@ import { MenuCard } from './toolbar-layout';
 
 // --- Local parts -------------------------------------------------------------
 
-type GlyphKind =
+export type GlyphKind =
   | 'home'
   | 'inbox'
   | 'timeline'
@@ -27,7 +27,7 @@ type GlyphKind =
   | 'doc';
 
 /** A 14x14 sidebar glyph centred on the origin. */
-function Glyph({ kind, active = false }: { kind: GlyphKind; active?: boolean }) {
+export function Glyph({ kind, active = false }: { kind: GlyphKind; active?: boolean }) {
   const stroke = active ? 'stroke-brand-600' : 'stroke-slate-400';
   const common = {
     className: `${stroke} fill-none`,
@@ -240,7 +240,19 @@ function ViewToggle({ x, y }: { x: number; y: number }) {
 }
 
 /** A tiny diagram drawn in a card's preview area. */
-function Thumb({ x, y, w, h, kind }: { x: number; y: number; w: number; h: number; kind: number }) {
+export function Thumb({
+  x,
+  y,
+  w,
+  h,
+  kind,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: number;
+}) {
   const cx = x + w / 2;
   const cy = y + h / 2;
   if (kind === 1) {
@@ -290,7 +302,7 @@ function Thumb({ x, y, w, h, kind }: { x: number; y: number; w: number; h: numbe
 }
 
 /** An amber favourite star, centred on (x, y). */
-function Star({ x, y }: { x: number; y: number }) {
+export function Star({ x, y }: { x: number; y: number }) {
   return (
     <path
       transform={`translate(${x} ${y})`}

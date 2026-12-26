@@ -12,18 +12,22 @@ export function DocumentRowTags({
   documentId,
   compactOnPhone = false,
   line = false,
+  dots = false,
 }: {
   documentId: string;
   // A card: the chips on a line of their own.
   line?: boolean;
   // A list row: dots below `sm`, chips above.
   compactOnPhone?: boolean;
+  // A narrow list: dots at every width.
+  dots?: boolean;
 }) {
   const { tagsFor } = useDocumentTags();
   const explorer = useOptionalExplorer();
   const tags = tagsFor(documentId);
   if (tags.length === 0) return null;
   const onOpenTag = explorer ? (id: string) => explorer.go({ kind: 'tags', id }) : undefined;
+  if (dots) return <DocumentTagDots tags={tags} />;
   if (line) {
     return (
       <div className="flex min-w-0">

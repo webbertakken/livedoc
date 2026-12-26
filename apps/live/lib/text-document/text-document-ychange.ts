@@ -1,8 +1,8 @@
 // What a version changed, drawn (docs/specs/034-text-documents/review.md "Version history", Show changes): y-prosemirror
 // draws a version as a `ychange` mark on text and a `ychange` attribute on every other node, `{ user, type, color }`,
 // type `added` or `removed`. The version view's schema is the editor's with both added; the editor's own never has
-// them, since only the version view draws a snapshot. Without them y-prosemirror's drawing would throw on the mark and
-// delete the Yjs item it could not draw (sync-plugin.js, createTextNodesFromYText's catch).
+// them, since only the version view draws a snapshot. Without them the drawing would leave out who changed what
+// (live-editing-and-storage.md "What a page cannot draw").
 import {
   Schema,
   type DOMOutputSpec,
