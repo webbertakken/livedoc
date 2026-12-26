@@ -64,6 +64,7 @@ export function EditorContextMenuHost() {
     imageContext,
     removeImageFromElement,
     applyElementLink,
+    fetchLinkPreview,
     commitInlineIcon,
     previewInlineIcon,
     commitIconSize,
@@ -359,6 +360,7 @@ export function EditorContextMenuHost() {
       onOpenImagePicker={(id) => imageContext?.onOpenPicker?.(id)}
       onRemoveImage={removeImageFromElement}
       onRemoveLink={() => applyElementLink(null)}
+      onFetchLinkPreview={fetchLinkPreview}
       onSetIconPosition={commitInlineIcon}
       onPreviewIconPosition={previewInlineIcon}
       onSetIconSize={commitIconSize}

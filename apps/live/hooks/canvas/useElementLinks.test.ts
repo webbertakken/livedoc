@@ -6,16 +6,19 @@ import { createLinkCard, createShape, type Element, type Tab } from '@livedoc/do
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 const api = vi.hoisted(() => ({ apiUnfurl: vi.fn() }));
 vi.mock('@/lib/api-client', () => api);
+const store = vi.hoisted(() => ({ isOfflineId: vi.fn(async (id: string) => id === 'local') }));
+vi.mock('@/lib/offline/offline-ids', () => store);
 
 import { useElementLinks } from './useElementLinks';
 
 const linkCard: Element = { ...createLinkCard(0, 0), id: 'card' };
 const square: Element = { ...createShape('square', 0, 0), id: 'box' };
 
-function links(selected: string) {
-  const tab: Tab = { id: 't', name: 'Tab', elements: [linkCard, square] };
+function links(selected: string, documentId: string | null = 'cloud', card: Element = linkCard) {
+  const tab: Tab = { id: 't', name: 'Tab', elements: [card, square] };
   return renderHook(() =>
     useElementLinks({
+      documentId,
       currentSelectionIds: () => new Set([selected]),
       commit: () => {},
       tabs: [tab],
@@ -36,13 +39,34 @@ describe('useElementLinks unfurl', () => {
     api.apiUnfurl.mockResolvedValue(null);
   });
 
-  it('fetches a preview for a URL set on a link card', () => {
+  it('fetches a preview for a URL set on a link card', async () => {
     links('card').applyElementLink({ kind: 'url', url: 'https://example.com' });
-    expect(api.apiUnfurl).toHaveBeenCalledWith('https://example.com');
+    await vi.waitFor(() => expect(api.apiUnfurl).toHaveBeenCalledWith('https://example.com'));
   });
 
-  it('sends no request for a URL linked from any other element', () => {
+  it('sends no address set in a document in This Browser, nor in one not yet known to be elsewhere', async () => {
+    links('card', 'local').applyElementLink({ kind: 'url', url: 'https://example.com/reset?t=1' });
+    links('card', null).applyElementLink({ kind: 'url', url: 'https://example.com/reset?t=1' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(api.apiUnfurl).not.toHaveBeenCalled();
+  });
+
+  it('sends none when the browser cannot say where the document lives', async () => {
+    store.isOfflineId.mockRejectedValueOnce(new Error('IndexedDB refused'));
+    links('card').applyElementLink({ kind: 'url', url: 'https://example.com' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(api.apiUnfurl).not.toHaveBeenCalled();
+  });
+
+  it('fetches the preview of a card in This Browser when the person asks for it', () => {
+    const card: Element = { ...linkCard, link: { kind: 'url', url: 'https://example.com' } };
+    links('card', 'local', card).fetchLinkPreview('card');
+    expect(api.apiUnfurl).toHaveBeenCalledExactlyOnceWith('https://example.com');
+  });
+
+  it('sends no request for a URL linked from any other element', async () => {
     links('box').applyElementLink({ kind: 'url', url: 'https://example.com' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.apiUnfurl).not.toHaveBeenCalled();
   });
 });
@@ -58,6 +82,7 @@ describe('useElementLinks following a link', () => {
     ];
     const { result } = renderHook(() =>
       useElementLinks({
+        documentId: 'cloud',
         currentSelectionIds: () => new Set(),
         commit: () => {},
         tabs,
