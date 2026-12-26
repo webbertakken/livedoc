@@ -50,7 +50,10 @@ async function roomsOf() {
       sendTo,
       position: () => ({ epoch: 'e', seq: 0 }),
       ...(stored ? { stored } : {}),
-      ...(gathers ? { enqueueGathering: (step) => step() } : {}),
+      // Its timer never goes off: a test stores what was gathered itself.
+      ...(gathers
+        ? { gathering: { enqueue: (step) => step(), after: () => () => undefined } }
+        : {}),
       ...(saysWhoIsHere ? { isHere: (ws) => !gone.has(ws) } : {}),
     });
     return { room, sequence, sendTo };
@@ -255,6 +258,33 @@ describe('a change the room holds otherwise', () => {
     const again = beyond(editor.doc, start);
     expect(await wake().room.accept(sender(socket('b'), 'k-ed'), frame(again), 3)).toBe(true);
     expect(await text()).toEqual(['Offer: we pay 😀 soon']);
+  });
+});
+
+// live-editing-and-storage.md "Thinning": the room no longer holds every word, so a resend of one is read by its place.
+describe('a change whose words the room has thinned away', () => {
+  const THINNED = {
+    ...TEXT_DOCUMENT_LIVE_TAB,
+    thinning: { ...TEXT_DOCUMENT_LIVE_TAB.thinning!, fromBytes: 0 },
+  };
+
+  it('is confirmed when its page sends it again', async () => {
+    const { db, editor, here, first, wake, text } = await offered();
+    const start = vectorOf(editor.doc);
+    expect(await first.room.accept(sender(here, 'k-ed'), frame(editor.types(TYPED)), 2)).toBe(true);
+    const before = vectorOf(editor.doc);
+    TextDocumentState.replaceBody(editor.doc, Body.of('Offer: none'));
+    const rewritten = beyond(editor.doc, before);
+    expect(await first.room.accept(sender(here, 'k-ed'), frame(rewritten), 3)).toBe(true);
+    await compactLiveTab(db.env, THINNED, 't1');
+    await compactLiveTab(db.env, THINNED, 't1');
+    const state = await storedUpdates(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
+    expect(new TextDecoder().decode(state[0])).not.toContain(TYPED);
+
+    // The catch-up of a page that never heard the confirmation.
+    const again = beyond(editor.doc, start);
+    expect(await wake().room.accept(sender(socket('b'), 'k-ed'), frame(again), 4)).toBe(true);
+    expect(await text()).toEqual(['Offer: none']);
   });
 });
 

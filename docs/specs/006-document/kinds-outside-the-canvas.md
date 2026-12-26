@@ -168,6 +168,9 @@ kind**. The room stores each one the same way, the kind declaring only what is i
     change by change: content, place and parent. What says the same is confirmed. One change that says something
     else refuses the whole update, whoever sent it, and nothing more is taken from them under that id while the
     room is awake. An update that only adds is told by its clocks alone and costs no read of the state.
+    A kind that [thins](../034-text-documents/live-editing-and-storage.md#thinning) its state no longer holds every
+    deleted change's content, so such a change is read by its place and parent alone, and one collected with what it
+    stood in by its clocks alone.
   - **Told** to the sender alone as `<op kind>-refused` with `name: change_id_taken`, the `client` id and the op's
     `ref`, before the update's level is judged; the door answers `409 change_id_taken`. Logged `change-id-taken` with
     the level, the client id and the reason: `another-writer`, `held-otherwise` or `refused-before`.

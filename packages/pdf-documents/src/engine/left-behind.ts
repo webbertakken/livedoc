@@ -45,18 +45,16 @@ function reachedNumbers(pdf: PDF): Set<number> {
   return reached;
 }
 
-/** How many objects the file holds and nothing leads to. */
-function unreached(pdf: PDF): number {
+/** The objects the file holds and nothing leads to. */
+export function* unreachedObjects(pdf: PDF): Generator<PdfObject> {
   const reached = reachedNumbers(pdf);
-  let count = 0;
   for (let number = 1; number < pdf.context.registry.nextObjectNumber; number += 1) {
     if (reached.has(number)) continue;
     const object = pdf.getObject(PdfRef.of(number, 0));
     if (!object || object instanceof PdfNumber) continue;
     if (object instanceof PdfStream && STRUCTURE.has(object.getName('Type')?.value ?? '')) continue;
-    count += 1;
+    yield object;
   }
-  return count;
 }
 
 /** How many things are left behind in `bytes`, the bytes `pdf` was read from. */
@@ -69,5 +67,5 @@ export function leftBehind(pdf: PDF, bytes: Uint8Array): number {
   const after = last !== undefined && !bytes.subarray(last + END.length).every(isWhite);
   const start = placesOf(bytes.subarray(0, 1024), START)[0] ?? 0;
   const before = !bytes.subarray(0, start).every(isWhite);
-  return updates + Number(after) + Number(before) + unreached(pdf);
+  return updates + Number(after) + Number(before) + [...unreachedObjects(pdf)].length;
 }

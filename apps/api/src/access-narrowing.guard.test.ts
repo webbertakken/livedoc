@@ -42,7 +42,7 @@ const ENDS: Readonly<Record<string, Ends>> = {
     runsIn: { 'routes/document-share-routes.ts': ['closeShareCodeSessions('] },
   },
   'db/documents.ts upgradeDocumentSharePassword': { nobody: 'the same password, hashed anew' },
-  'db/empty-document-sweep.ts MOVE_EMPTY_STALE': {
+  'db/empty-document-sweep.ts MOVE': {
     nobody: 'nothing written in it for a month; a page left open goes with its admission',
   },
   'db/share.ts deleteShareLink': {

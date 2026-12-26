@@ -1,6 +1,6 @@
 import { MAX_TAB_ID_LEN } from './document-room-rules';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DOCUMENT_FORMAT, ROOM_FULL_CLOSE, ROOM_MAX_CONNECTIONS } from '@livedoc/api-schema';
+import { DOCUMENT_FORMAT, ROOM_MAX_CONNECTIONS } from '@livedoc/api-schema';
 import type { ParticipantPresence, RoomIncoming } from '@livedoc/api-schema';
 import {
   MUTATION_OP_KINDS,
@@ -1873,6 +1873,8 @@ describe('DocumentRoom collaboration ledger (docs/specs/012-collaboration/collab
 });
 
 describe('DocumentRoom live poll (docs/specs/012-collaboration/collab-race-hardening.md)', () => {
+  // What the room calls an answer outside itself (docs/specs/012-collaboration/live-poll.md "Anonymity").
+  const ANSWER_NAME = expect.stringMatching(/^[0-9a-f-]{36}$/);
   const pollOp = (id: string, startedAt = 1) => ({
     kind: 'op',
     op: {
@@ -1902,8 +1904,9 @@ describe('DocumentRoom live poll (docs/specs/012-collaboration/collab-race-harde
     const late = join(room, 'late');
     expect(ops(late)).toEqual([
       expect.objectContaining({ kind: 'poll-start', poll: expect.objectContaining({ id: 'p1' }) }),
-      { kind: 'poll-answer', pollId: 'p1', value: 'pizza', key: 'viewer-key' },
+      { kind: 'poll-answer', pollId: 'p1', value: 'pizza', key: ANSWER_NAME },
     ]);
+    expect(JSON.stringify(late.sent)).not.toContain('viewer-key');
   });
 
   it('a re-answer under the same key replaces the first, in the order sent', async () => {
@@ -1953,7 +1956,7 @@ describe('DocumentRoom live poll (docs/specs/012-collaboration/collab-race-harde
     }
     const presenceOf = (ws: FakeSocket) => storedPresence(ws)!.id;
 
-    it('never relays the proof, and relays the answer under the key the room chose', async () => {
+    it('never relays the proof or the key, and relays the answer under a name of its own', async () => {
       const { room } = newRoom();
       const host = join(room, 'h');
       sendFrame(room, host, pollOp('p1'));
@@ -1961,7 +1964,11 @@ describe('DocumentRoom live poll (docs/specs/012-collaboration/collab-race-harde
       host.sent.length = 0;
       sendFrame(room, viewer, answer('pizza', 'vk', 'secret'));
       await room.pollAnswers;
-      expect(ops(host)).toEqual([{ kind: 'poll-answer', pollId: 'p1', value: 'pizza', key: 'vk' }]);
+      expect(ops(host)).toEqual([
+        { kind: 'poll-answer', pollId: 'p1', value: 'pizza', key: ANSWER_NAME },
+      ]);
+      expect(JSON.stringify(host.sent)).not.toContain('vk');
+      expect(JSON.stringify(host.sent)).not.toContain(presenceOf(viewer));
       expect(JSON.stringify(host.sent)).not.toContain('secret');
       expect(JSON.stringify(room.poll.state)).not.toContain('secret');
     });
@@ -1981,8 +1988,9 @@ describe('DocumentRoom live poll (docs/specs/012-collaboration/collab-race-harde
       expect(room.poll.state?.answers['victim-key']).toBe('pizza');
       expect(room.poll.state?.answers[presenceOf(attacker)]).toBe('sushi');
       expect(ops(host)).toEqual([
-        { kind: 'poll-answer', pollId: 'p1', value: 'sushi', key: presenceOf(attacker) },
+        { kind: 'poll-answer', pollId: 'p1', value: 'sushi', key: ANSWER_NAME },
       ]);
+      expect(JSON.stringify(host.sent)).not.toContain(presenceOf(attacker));
     });
 
     it('lets the same browser re-answer after a reconnect, with its secret', async () => {
@@ -2035,12 +2043,10 @@ describe('DocumentRoom live poll (docs/specs/012-collaboration/collab-race-harde
       const { room } = newRoom();
       const host = join(room, 'h');
       sendFrame(room, host, pollOp('p1'));
-      sendFrame(
-        room,
-        joinAs(room, 'laptop', { personTag: 'acct' }),
-        answer('pizza', 'laptop-key', 'l'),
-      );
+      const laptop = joinAs(room, 'laptop', { personTag: 'acct' });
+      sendFrame(room, laptop, answer('pizza', 'laptop-key', 'l'));
       await room.pollAnswers;
+      const [first] = ops(host).filter((op) => op.kind === 'poll-answer');
       host.sent.length = 0;
       sendFrame(
         room,
@@ -2049,9 +2055,47 @@ describe('DocumentRoom live poll (docs/specs/012-collaboration/collab-race-harde
       );
       await room.pollAnswers;
       expect(room.poll.state?.answers).toEqual({ 'laptop-key': 'sushi' });
+      // The same answer to everyone else: it is replaced, not added.
       expect(ops(host)).toEqual([
-        { kind: 'poll-answer', pollId: 'p1', value: 'sushi', key: 'laptop-key' },
+        { kind: 'poll-answer', pollId: 'p1', value: 'sushi', key: first!.key },
       ]);
+    });
+
+    it('tells the answerer alone which answer is theirs', async () => {
+      const { room } = newRoom();
+      const host = join(room, 'h');
+      sendFrame(room, host, pollOp('p1'));
+      const guest = joinAs(room, 'guest');
+      sendFrame(room, guest, answer('pizza', 'guest-key', 'g'));
+      await room.pollAnswers;
+      const name = ops(host).find((op) => op.kind === 'poll-answer')!.key;
+      expect(ops(guest).at(-1)).toEqual({ kind: 'poll-answered', pollId: 'p1', key: name });
+      expect(ops(host).map((op) => op.kind)).not.toContain('poll-answered');
+    });
+
+    // A key in a hello is only a claim: whoever says the guest's key would be told the guest's answer.
+    it('tells a joiner which answer is theirs by their account, never by a key they claim', async () => {
+      const { room } = newRoom();
+      sendFrame(room, join(room, 'h'), pollOp('p1'));
+      sendFrame(room, joinAs(room, 'guest'), answer('pizza', 'guest-key', 'g'));
+      const laptop = joinAs(room, 'laptop', { personTag: 'acct' });
+      sendFrame(room, laptop, answer('sushi', 'l', 'l'));
+      await room.pollAnswers;
+      const phone = joinAs(room, 'phone', { personTag: 'acct' });
+      const mine = ops(phone).find((op) => op.kind === 'poll-answered');
+      expect(ops(phone)).toContainEqual({
+        kind: 'poll-answer',
+        pollId: 'p1',
+        value: 'sushi',
+        key: mine!.key,
+      });
+      const impostor = makeSocket();
+      room.acceptSession(asWs(impostor), 'participate', false, null, null, false, null, 'net-a');
+      sendFrame(room, impostor, {
+        kind: 'hello',
+        participant: { id: 'x', name: 'x', color: '#000', key: 'guest-key' },
+      });
+      expect(ops(impostor).map((op) => op.kind)).not.toContain('poll-answered');
     });
 
     it("does not let an account take a guest's key", async () => {
@@ -2833,24 +2877,17 @@ describe('DocumentRoom agent presence (docs/specs/024-agents/agent-presence.md)'
 // itself, so a keepalive never wakes the room.
 // docs/specs/015-api/api.md "A room holds at most 100 connections".
 describe('DocumentRoom capacity', () => {
-  const upgrade = () => {
-    const server = { accept: vi.fn(), close: vi.fn() };
-    return { server, ws: server as unknown as WebSocket };
-  };
-
-  it('admits up to ROOM_MAX_CONNECTIONS and turns the next one away with ROOM_FULL_CLOSE, logging it', () => {
+  it('admits up to ROOM_MAX_CONNECTIONS and turns the next one away without taking its socket, logging it', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { room, state } = newRoom();
     for (let i = 0; i < ROOM_MAX_CONNECTIONS - 1; i++) seedSession(state, makeSocket(), null);
-    const last = upgrade();
-    expect(room.turnAwayIfFull(last.ws)).toBe(false);
-    expect(last.server.close).not.toHaveBeenCalled();
+    expect(room.isFull()).toBe(false);
     expect(warn).not.toHaveBeenCalled();
     seedSession(state, makeSocket(), null);
-    const over = upgrade();
-    expect(room.turnAwayIfFull(over.ws)).toBe(true);
-    expect(over.server.accept).toHaveBeenCalled();
-    expect(over.server.close).toHaveBeenCalledWith(ROOM_FULL_CLOSE, 'room-full');
+    const answer = await room.fetch(
+      new Request('https://room/ws', { headers: { Upgrade: 'websocket' } }),
+    );
+    expect(answer.status).toBe(503);
     expect(warn).toHaveBeenCalledWith('[room] full', expect.objectContaining({ connections: 100 }));
     // Never admitted: the room still holds exactly the cap.
     expect(state.getWebSockets()).toHaveLength(ROOM_MAX_CONNECTIONS);

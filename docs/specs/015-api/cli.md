@@ -190,6 +190,9 @@ In order of precedence:
   a one-line notice. The file keeps each profile's account, role and expiry either way.
 - `auth status` prints the host, account, token name, its role and expiry, never the secret, and warns inside
   14 days of expiry. `auth logout` revokes the token and forgets it.
+- A browser or device sign-in is a connection like any other, so it never deletes a document for good
+  ([What a connection may delete](public-api-and-tokens.md#what-a-connection-may-delete)). Refused, the CLI names the
+  two ways: LiveDoc itself, or a token made in Settings, stored with `auth login --with-token`.
 - A host without sign-in has no tokens, so the CLI cannot act there and says so in one line, as the MCP is absent
   there ([Public API and API tokens](public-api-and-tokens.md) §3.7). The CLI never acts as a guest.
 - A stored credential the api refuses mid-command (a newer `auth login` revoked it while a long command such as

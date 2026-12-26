@@ -2,6 +2,7 @@
 // so they are no longer marks or fields; what is written is what the page shows, a copy, the bytes handed in untouched.
 import { PDF, PdfNumber } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
+import { madeWithout } from '../comments-taken';
 import {
   fieldNamesOf,
   fieldsPdf,
@@ -13,8 +14,12 @@ import {
   marksPdf,
   pageTextsOf,
   protectedPdf,
+  stream,
 } from '../testing/fixtures';
-import { flatten } from './flatten';
+import { allSaid, hidingPage } from '../testing/hidden-ways';
+import { flatten as made } from './flatten';
+
+const flatten = async (...asked: Parameters<typeof made>) => madeWithout(await made(...asked));
 
 const fieldsOf = async (bytes: Uint8Array) => (await fieldNamesOf(bytes)).length;
 
@@ -64,6 +69,34 @@ describe('flatten', () => {
     expect(await fileAnnotationsOf(flattened.bytes)).toEqual([]);
     // The highlight alone is drawn: replies and states leave with their thread.
     expect(flattened.marks).toBe(1);
+  });
+
+  it('draws what a file’s own kind of mark shows, and takes a recorded one out', async () => {
+    const file = hidingPage('', {
+      annots: '6 0 R',
+      more: [
+        '<< /Type /Annot /Subtype /Sound /NM (sound) /Rect [0 0 9 9] /AP << /N 7 0 R >> /Sound 8 0 R >>',
+        stream('/Type /XObject /Subtype /Form /BBox [0 0 9 9]', '1 0 0 rg 0 0 9 9 re f'),
+        stream('/Type /Sound /R 8000', 'aloud'),
+      ],
+    });
+    const flattened = (await flatten(file, 'marks', null))!;
+    expect(flattened).toMatchObject({ marks: 1, markIds: ['sound'] });
+    expect(await fileAnnotationsOf(flattened.bytes)).toEqual([]);
+    expect(allSaid(flattened.bytes)).not.toContain('aloud');
+  });
+
+  it('leaves a redaction not yet applied, with its replies', async () => {
+    const file = hidingPage('', {
+      annots: '6 0 R 7 0 R',
+      more: [
+        '<< /Type /Annot /Subtype /Redact /NM (red) /Rect [0 0 9 9] /Contents (Why) >>',
+        '<< /Type /Annot /Subtype /Text /NM (re) /Rect [0 0 9 9] /IRT 6 0 R /Contents (Because) >>',
+      ],
+    });
+    const flattened = (await flatten(file, 'marks', null))!;
+    expect(flattened).toMatchObject({ marks: 0, markIds: [] });
+    expect(allSaid(flattened.bytes)).toMatch(/Why[\s\S]*Because/u);
   });
 
   it('leaves the marks as they are when only fields are flattened, and the fields when only marks', async () => {

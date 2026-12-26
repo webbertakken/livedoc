@@ -3,11 +3,11 @@
 // itself where nobody changed it, under the document's name; a bake that cannot be made is said, and counted nowhere.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PdfLiveChanges } from '@livedoc/pdf-documents';
+import { COMMENTS_LEFT, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { downloadBlob } from '@/lib/download-blob';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { BAKE_FAILED_COPY, FACES_FAILED_COPY } from './download-pdf';
+import { BAKE_FAILED_COPY, COMMENTS_LEFT_COPY, FACES_FAILED_COPY } from './download-pdf';
 import { usePdfDownload } from './usePdfDownload';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -123,14 +123,18 @@ describe('usePdfDownload', () => {
   // document-tools.md "Flattening": Download > PDF, flattened flattens a copy of the bake, marks and fields alike.
   it('saves a flattened copy of the bake, and counts it as flattened', async () => {
     const FLAT = Uint8Array.of(37, 80, 68, 70, 1);
+    const withoutComments = vi.fn(async () => FLAT);
     const flatten = vi.fn(async () => ({ bytes: FLAT, marks: 2, fields: 3, markIds: [] }));
     const { run, onProblem } = downloading(async () => STORED, {
       bake: async () => ({ ok: false, refusal: 'unreadable' }),
       flatten,
       ...NO_COPIES,
+      withoutComments,
     });
     await run('flattened');
     expect(flatten).toHaveBeenCalledWith(STORED, 'both');
+    // A redaction not yet applied is still a mark: its comment is taken out of the copy.
+    expect(withoutComments).toHaveBeenCalledWith(FLAT);
     expect(onProblem).toHaveBeenLastCalledWith(null);
     const [blob, name] = vi.mocked(downloadBlob).mock.calls[0]!;
     expect(name).toBe('Lease.pdf');
@@ -193,6 +197,24 @@ describe('usePdfDownload', () => {
     expect(downloadBlob).not.toHaveBeenCalled();
     expect(track).not.toHaveBeenCalled();
   });
+
+  // files-print-and-sync.md "Taken out of the file": a copy that still says a comment is not handed out, and says why.
+  it.each(['flattened', 'without-comments'] as const)(
+    'saves nothing of a copy as %s that still said a comment',
+    async (as) => {
+      const { run, onProblem } = downloading(async () => STORED, {
+        bake: async () => ({ ok: false, refusal: 'unreadable' }),
+        flatten: async () => COMMENTS_LEFT,
+        ...NO_COPIES,
+        mergeLayers: async (bytes) => bytes as Uint8Array<ArrayBuffer>,
+        withoutComments: async () => COMMENTS_LEFT,
+      });
+      await run(as);
+      expect(onProblem).toHaveBeenLastCalledWith(COMMENTS_LEFT_COPY);
+      expect(downloadBlob).not.toHaveBeenCalled();
+      expect(track).not.toHaveBeenCalled();
+    },
+  );
 
   // files-print-and-sync.md "PDF without comments": a copy of the bake with its comments taken out.
   it('saves the bake without comments, logs it and counts it', async () => {

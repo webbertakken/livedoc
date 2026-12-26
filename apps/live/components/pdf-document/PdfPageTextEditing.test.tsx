@@ -132,6 +132,45 @@ describe('a text box in Editing', () => {
     expect(document.activeElement).toBe(outline(3));
   });
 
+  // editing-text.md "Typing": a box is opening until the page shows it open, so no key falls between the two.
+  describe('at a key pressed the moment its layout is answered', () => {
+    const openingAt = async (key: (field: HTMLTextAreaElement) => void) => {
+      const edits = editsOf();
+      const { view, field, outline, engine } = await shown([box(3)], edits);
+      let answer: (laid: TextBoxLaidOut) => void = () => undefined;
+      vi.mocked(engine.layTextBox).mockReturnValueOnce(
+        new Promise<TextBoxLaidOut>((resolve) => {
+          answer = resolve;
+        }),
+      );
+      await press(outline(3), 121, 702);
+      // React has drawn nothing of the answer yet: what it is told in an act shows once the act is over.
+      await act(async () => {
+        answer(laidOf(WORDS));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        key(field);
+      });
+      return { view, field, outline, edits };
+    };
+
+    it('leaves the box at Escape, the box focused', async () => {
+      const { view, outline } = await openingAt((field) =>
+        fireEvent.keyDown(field, { key: 'Escape' }),
+      );
+      expect(view.container.querySelector('[data-pdf-text-caret]')).toBeNull();
+      expect(document.activeElement).toBe(outline(3));
+    });
+
+    it('puts a letter typed in the box', async () => {
+      const { edits } = await openingAt((field) =>
+        fireEvent.change(field, { target: { value: 'aaX bb cc' } }),
+      );
+      expect(edits.edit).toHaveBeenCalledExactlyOnceWith(2, box(3), [
+        { text: 'aaX bb cc', look: 3 },
+      ]);
+    });
+  });
+
   it('moves along the box’s own lines with ↑ ↓ Home End', async () => {
     const { field, outline } = await shown([box(3)]);
     await press(outline(3), 111, 702);

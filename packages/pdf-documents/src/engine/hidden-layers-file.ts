@@ -18,6 +18,7 @@ import {
 import { PDF_MAX_TREE_DEPTH } from '../limits';
 import { inherited } from './inherited';
 import { reachedFrom } from './reached-objects';
+import { takeOutAnnotations } from './take-out-annotations';
 
 /** The entry a layer or membership off carries while the reader judges the pages; never written into a file kept. */
 export const LAYER_OFF_KEY = 'LiveDocOff';
@@ -155,6 +156,7 @@ export function markLayersOff(pdf: PDF, drop = false): LayersOff {
   const judge = judgeOf(pdf);
   for (const ref of judge.layersOff) dictOf(pdf, ref)?.set(LAYER_OFF_KEY, PdfBool.TRUE);
   const perPage: number[] = [];
+  const leaving: PdfDict[] = [];
   let empty: PdfRef | null = null;
   eachPage(pdf, (index, page, resources) => {
     let found = 0;
@@ -185,15 +187,10 @@ export function markLayersOff(pdf: PDF, drop = false): LayersOff {
     const marks = annotationsOf(pdf, page);
     const off = marks.filter((mark) => judge.isOff(mark.get('OC')));
     found += off.length;
-    if (drop && off.length > 0) {
-      const kept = listOf(pdf, page.get('Annots')).filter(
-        (each) => !off.includes(dictOf(pdf, each)!),
-      );
-      if (kept.length === 0) page.delete('Annots');
-      else page.set('Annots', new PdfArray(kept));
-    }
+    for (const mark of drop ? off : []) leaving.push(mark);
     perPage[index] = found;
   });
+  takeOutAnnotations(pdf, leaving);
   return { count: judge.layersOff.length + judge.membershipsOff.size, perPage };
 }
 

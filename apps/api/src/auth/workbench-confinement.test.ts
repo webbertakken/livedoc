@@ -11,6 +11,7 @@ const base = {
   origin: 'https://w.example',
   level: 'edit',
   expiresAt: 1,
+  connection: false,
 } as const;
 
 const workbench = (over: { level?: WorkbenchContext['level'] } = {}): WorkbenchContext => ({

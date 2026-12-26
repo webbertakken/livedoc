@@ -830,8 +830,9 @@ assistant to "rename that" or "delete the old one":
   [Trash](../013-workspace/trash.md) (`DELETE /api/documents/<id>`), restorable
   for 30 days, and says so in its result (`trashed: true`, `restorableForDays`).
   There is no permanent option: an AI tool can only ever bin a document, never
-  destroy it. A permanent delete stays with the person (Settings › Trash) or
-  the REST API's `?permanent=true` ([Public API and API tokens](public-api-and-tokens.md)).
+  destroy it. The api holds the connection's token to that whatever the tool asks of it
+  ([What a connection may delete](public-api-and-tokens.md#what-a-connection-may-delete)). A permanent delete stays
+  with the person (Settings › Trash), or a token they made by hand in Settings.
   With `tabId` it deletes one tab (`DELETE …/tabs/<tabId>`) outright: tabs have
   no Trash. Still destructive, so the description tells the model to confirm
   with the user first; the api refuses deleting a document's last remaining tab,

@@ -12,6 +12,7 @@ import {
   IMPORT_FETCH_MS,
   IMPORT_REDIRECTS_MAX,
   IMPORT_USER_AGENT,
+  reserveTheWait,
 } from './sheet-import-bounds';
 import { workbookRefused } from './sheet-route-kit';
 
@@ -67,6 +68,7 @@ export async function fetchSheetImage(
     console.info('[imports] refused', { documentId, host, kind: 'image', reason: 'rate_limited' });
     return rateLimited();
   }
+  await reserveTheWait();
   const started = Date.now();
   const got = await fetchPublicBytes(url, {
     timeoutMs: IMPORT_FETCH_MS,
