@@ -449,11 +449,12 @@ as a different person than the one the session settles, even briefly
   the visitor's own tab read would ask it (their identity, the link's code, the password or grant they sent), so the
   room's gate, redaction and open record are the tab read's own. The room was already asked for the outline.
 - **The order that remains:** the session (and token), then the open read: a document by its address and a share link
-  alike. A first visit mints its guest id between the two. A password-protected link answers its gate first, and
-  opens once the password is right.
-- **A guest id this page minted has no row to read.** The api says whether it made the guest id fresh (`POST /api/guest-id`, `returning` false); if so, its
-  participant row cannot exist yet: the row is written, never asked for first, by the editor, by `/new` and by the
-  early reads alike. A first visit pays the mint, not a read between it and the write.
+  alike. A first visit mints its guest id between the two. A guest who holds a signed id asks for none; the renewal of
+  [the guest cookie](../014-identity/auth-and-guest-access.md#the-guest-cookie), once in 30 days, runs beside the open,
+  which never waits for it. A password-protected link answers its gate first, and opens once the password is right.
+- **A guest id this page minted has no row to read.** The api says whether it made the guest id fresh
+  (`POST /api/guest-id`, `returning` false); if so, its participant row cannot exist yet: the row is written, never
+  asked for first, by the editor, by `/new` and by the early reads alike. A first visit pays the mint, not a read between it and the write.
 - **The open never waits for a write.** The participant row a first visit (or a signed-in name that changed) saves is
   written beside the open, never before it: the editor already holds the name and colour it writes, and opens with
   them. A read of that row made while the save is in flight waits for it (below); a save that fails is logged. On
