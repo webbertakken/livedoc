@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentListItem, SharedWithItem } from '@/lib/api-client';
-import { THIS_BROWSER_DESCRIPTION } from '@/components/primitives/ThisBrowserPill';
+import { thisBrowserDescription } from '@/lib/this-browser-words';
 import { PanelExplorerTree, type PanelTreeSection } from './PanelExplorerTree';
 import type { PanelTree } from './PanelTreeContext';
 
@@ -121,7 +121,7 @@ describe('PanelExplorerTree', () => {
 
   it('marks a document in this browser This Browser, with what it means', () => {
     render(<Harness section={{ kind: 'browser' }} />);
-    expect(rows()).toEqual([`Workshop notes. ${THIS_BROWSER_DESCRIPTION}`]);
+    expect(rows()).toEqual([`Workshop notes. ${thisBrowserDescription(null)}`]);
     expect(screen.getByText('This Browser')).toBeTruthy();
   });
 

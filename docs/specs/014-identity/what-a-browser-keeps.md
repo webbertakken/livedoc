@@ -50,7 +50,7 @@ The landing page asks the server nothing, so it learns of an ending elsewhere on
 - **The machine's settings**: Reduce Motion, the interface's sizes, and telemetry when it was off.
   Leaving never turns telemetry on.
 - **How the app looks and which tools are in hand**: panels, pens, recent fonts and emoji, the avatar.
-- **Documents in This Browser**, and the browser's guest.
+- **Documents in This Browser**, and the browser's guest, in [its cookie](auth-and-guest-access.md#the-guest-cookie) too.
 - **Marks by a random id** that name nothing and open nothing, such as a document's zoom or a dismissed tip.
 - **Unsent work**, below, under its maker's id.
 - What the browser itself caches of pages and pictures, by its own rules.

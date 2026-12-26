@@ -5,7 +5,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { THIS_BROWSER_DESCRIPTION } from '@/components/primitives/ThisBrowserPill';
+import { thisBrowserDescription } from '@/lib/this-browser-words';
 const { assign } = vi.hoisted(() => ({ assign: vi.fn() }));
 vi.mock('@/lib/app-location', () => ({ assignAppLocation: assign }));
 
@@ -28,7 +28,7 @@ describe('SearchPanel', () => {
     );
     const local = screen.getByRole('option', { name: /Workshop notes/ });
     expect(local.textContent).toContain('This Browser');
-    expect(local.textContent).toContain(THIS_BROWSER_DESCRIPTION);
+    expect(local.textContent).toContain(thisBrowserDescription(null));
     expect(local.querySelector('a')).toBeNull();
     expect(screen.getByRole('option', { name: /Cloud plan/ }).textContent).not.toContain(
       'This Browser',

@@ -2,7 +2,12 @@
 // the page content of the stored file itself. Everything made here is saved first; the bake is flattened in the
 // engine; the threads of the marks that leave are marked as on flattened content; then the room is asked to make the
 // flattened file the stored file, for everyone (saving.md "When the stored file is replaced").
-import { PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
+import {
+  COMMENTS_LEFT,
+  PdfLiveChanges,
+  PdfThreads,
+  type CommentsLeft,
+} from '@livedoc/pdf-documents';
 import type { FlattenOptions, FlattenTarget, PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakeSaved, savedHere, storeRewrite, type PdfRewriteDeps } from './pdf-rewrite';
@@ -32,7 +37,7 @@ export const FLATTEN_CHANGED = 'This PDF changed while it was being flattened. T
 /** The origin the flattened threads are marked with: sent as any change is, and no step of anyone's undo. */
 export const PDF_FLATTEN_ORIGIN = 'pdf-flattening';
 
-export type FlattenOutcome = 'flattened' | 'nothing' | 'failed' | 'changed';
+export type FlattenOutcome = 'flattened' | 'nothing' | 'failed' | 'changed' | CommentsLeft;
 
 export type PdfFlattenDeps = PdfRewriteDeps & { engine: Pick<PdfEngine, 'bake' | 'flatten'> };
 
@@ -50,6 +55,10 @@ export async function flattenStoredFile(
   if (!baked.ok) return failed(baked.why);
   const flattened = await deps.engine.flatten(baked.bytes, target, options);
   if (!flattened) return failed('engine');
+  if (flattened === COMMENTS_LEFT) {
+    debugLog('[pdf] flatten-failed', flattened);
+    return flattened;
+  }
   if (flattened.marks === 0 && flattened.fields === 0 && flattened.markIds.length === 0)
     return 'nothing';
   PdfThreads.markFlattened(deps.doc, flattened.markIds, PDF_FLATTEN_ORIGIN);

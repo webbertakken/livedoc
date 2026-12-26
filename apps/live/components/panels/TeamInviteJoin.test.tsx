@@ -26,7 +26,7 @@ vi.mock('@/lib/api/teams', () => ({
 
 // The worker's signed mint (lib/guest-identity.ts), as production answers it.
 const mint = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/api/self', () => ({ apiMintGuestId: mint, apiUpgradeGuestId: vi.fn() }));
+vi.mock('@/lib/api/self', () => ({ apiAskGuestId: mint, apiUpgradeGuestId: vi.fn() }));
 
 const visit = (search: string) => window.history.replaceState(null, '', `/join${search}`);
 

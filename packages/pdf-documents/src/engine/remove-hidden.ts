@@ -6,6 +6,7 @@
 // is outside the pages' content, then marks flattened, then what the pages draw, then pictures cut, then all else, and
 // last a whole save, which is searched again: a file that still holds what was ticked is not handed over.
 import { PdfDict, PdfStream, type PDF } from '@libpdf/core';
+import { COMMENTS_LEFT } from '../comments-taken';
 import {
   HIDDEN_KINDS,
   HIDDEN_LEFT,
@@ -312,6 +313,10 @@ export async function removeHidden(
   }
   const flattening = kinds.has('marks') && removal.marks === 'flatten';
   const flat = flattening && source ? await flatten(source, 'marks', password) : null;
+  if (flat === COMMENTS_LEFT) {
+    log('[pdf] comments-left of=hidden');
+    return HIDDEN_LEFT;
+  }
   if (flattening) source = flat?.bytes ?? null;
   let left: readonly HiddenKind[] = [];
   for (let round = 0; source && round < ROUNDS; round += 1) {

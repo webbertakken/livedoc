@@ -4,7 +4,6 @@
     { "page": "^/(document|embed)(/|$)", "kib": 1051 },
     { "page": "^/new$", "kib": 560 },
     { "page": "^/explorer(/|$)", "kib": 642 },
-    { "page": "^/drive/open$", "kib": 413 },
     { "page": "^/form/", "kib": 285 },
     { "page": "^/(sign-in|get-started)$", "kib": 290 },
     { "page": ".", "kib": 273 }

@@ -157,6 +157,13 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   as one transaction, when the log passes `TEXT_DOCUMENT_LOG_BYTES` or holds more than `TEXT_DOCUMENT_LOG_UPDATES`
   updates (every read of the state and every digest merges the log, and merging many small updates costs more than
   their count), or on the room's idle alarm.
+- <a id="thinning"></a>**Thinning**: a compaction of a state of `TEXT_DOCUMENT_THIN_FROM_BYTES` or more drops, for good,
+  the deleted text nothing can show again, so a much rewritten document stops growing without end.
+  It keeps the content of everything a kept version shows, of everything deleted since the compaction before, and of
+  everything deleted since an open notification window began; the rest keeps its id and its length alone.
+  So an agent's changeset stays revertible for at least one compaction cycle; past that, a revert of a changeset whose
+  deleted text is gone changes nothing and says so.
+  A smaller state keeps every deleted item. Logged `[text-document] thinned` (bytes before and after).
 - <a id="what-the-room-loads"></a>**What the room loads**: the stored state keeps every deleted item's content, as
   versions need it, and the room and the api never build a document from it whole.
   They drop the deleted content first, unread, so their memory follows what the document holds, not how often it was
@@ -201,7 +208,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   can say how old it is.
 - <a id="the-digest"></a>**The digest** is what the room knows of a text document without reading its state: its
   characters, words, pages (estimated without layout: `TEXT_DOCUMENT_WORDS_PER_PAGE` words a page), whether it has
-  content (any character or object in a body), its search text (the body's paragraphs, then each header and footer a
+  content (anything but empty paragraphs, as the
+  [empty document clean-up](../013-workspace/empty-document-cleanup.md#which-documents) says), its search text (the body's paragraphs, then each header and footer a
   section names, each once, in section order; the counts stay the body's, as Google's word count), and the stored
   state's bytes. It is kept beside the
   tab (`text_document_digest`), rebuilt from the state when the outbox drains the tab, which every stored update
@@ -297,7 +305,7 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
 - **A version** is a Yjs snapshot of the tab's state, stored as two parts: its **state vector** (what the state held,
   client by client) and its **deletions**, the delete set it adds over the version before it. A version reads as its
   state vector with the union of its deletions and every earlier kept version's. Garbage collection is off in the room
-  and every browser, so every deleted item stays in the state and any version is drawn from the state alone, with no
+  and every browser, so every deleted item stays in the state, [thinning](#thinning) aside, and any version is drawn from the state alone, with no
   stored copy of it.
 - Each version also holds its kind (automatic or named), its name, when it was taken, who took it (the restorer, the
   namer; none for an automatic one), the version it was restored from, if any, and its **editors**.
@@ -316,9 +324,9 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
 
 - An **automatic** version is taken on the room's write queue, right after storing the update that ends a window:
   `TEXT_DOCUMENT_VERSION_EVERY_MS` since the window's first update, or `TEXT_DOCUMENT_VERSION_EVERY_UPDATES` updates
-  in it. The window lives in the room's memory, so an edit writes nothing more; a room woken anew starts one at its
-  first update. A quiet tab takes no version, and none is ever missing: the history's **Current version** is the
-  state itself.
+  in it. The window's start is kept in the room's storage, written once a window, so a room that slept or was
+  deployed finishes it; the count of its updates stays in memory, so an edit writes nothing more.
+  A quiet tab takes no version, and none is ever missing: the history's **Current version** is the state itself.
 - A **named** version: naming the current version names the newest version when no update was stored since it, else
   takes a version of now with the name; naming an automatic one makes it named. A named version is kept forever.
 - **Thinning**, each time a version is taken: automatic versions older than `TEXT_DOCUMENT_VERSION_KEEP_ALL_DAYS`
@@ -434,8 +442,9 @@ viewer_copy_unavailable`, and the Viewer sees the error state, never the real do
 | -------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `TEXT_DOCUMENT_CHUNK_BYTES`            | 1,900,000 | Under the room's 2,000,000-byte row cap with room for the row's other columns                                                         |
 | `TEXT_DOCUMENT_LOG_BYTES`              | 4,000,000 | (default) Compaction keeps the log to a couple of chunks                                                                              |
+| `TEXT_DOCUMENT_THIN_FROM_BYTES`        | 4 MB      | (default) Below it the whole history loads in a fraction of the room's memory; past it compaction thins                               |
 | `TEXT_DOCUMENT_LOG_UPDATES`            | 500       | (default) A log of keystrokes merges in about 10 ms at 500 updates, 0.3 s at 5,000 and 5 s at 20,000                                  |
-| `TEXT_DOCUMENT_MAX_STATE_BYTES`        | 64 MB     | (default) The encoded state with every deleted item kept (versions need them); past it, edits are refused with `document_too_large`   |
+| `TEXT_DOCUMENT_MAX_STATE_BYTES`        | 64 MB     | (default) The encoded state with what thinning keeps of the deleted items; past it, edits are refused with `document_too_large`       |
 | `TEXT_DOCUMENT_CARET_MAX_CHARS`        | 256       | (default) A relative position's base64 is a few dozen characters; anything longer is no caret                                         |
 | `TEXT_DOCUMENT_CARET_FRESH_MS`         | 1,500     | (default) As long as an article's caret shows its name                                                                                |
 | `TEXT_DOCUMENT_WORDS_PER_PAGE`         | 500       | (default) A page of 11 pt Arial at single spacing, for counts that need no layout                                                     |
@@ -471,7 +480,7 @@ A refused edit names its limit; nothing is half applied.
 - The editor refuses typing or a paste that would pass `TEXT_DOCUMENT_MAX_CHARS` itself, before anything is sent, and
   says, as a status beside the title: "This text document has reached its limit of 1,020,000 characters." A refusal from
   the room says the same, or "This text document has reached its size limit." for the state's.
-- Versions never make room: thinning them frees their own rows, never the state's deleted items ([Versions](#versions)).
+- Thinning versions frees their rows, and lets the next [thinning](#thinning) of the state drop what only they showed ([Versions](#versions)).
 
 ## Observability
 

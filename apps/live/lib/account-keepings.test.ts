@@ -33,6 +33,7 @@ const STAYS = [
   'livedoc:v2:sign-in-offered',
   'livedoc:v2:self-id',
   'livedoc:v2:self-sig',
+  'livedoc:v2:guest-cookie-kept-at',
   'livedoc:v2:name-confirmed',
   'livedoc:v2:last-active-day',
   'livedoc:v2:collab-key',
@@ -121,6 +122,7 @@ const STAYS = [
   'livedoc:v2:drive-banner-dismissed',
   'livedoc:v2:plan-tour-content',
   'livedoc:v2:signin-prompt-dismissed',
+  'livedoc:v2:storage-asked-at',
   'livedoc:debug',
   'livedoc:truth',
   // Handed from one page of a tab to its next, taken once or gone with the tab; a form's answers are its

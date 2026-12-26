@@ -4,6 +4,8 @@ import { useOptionalEditorContext } from '@/app/document/[id]/EditorContext';
 import { useOptionalExplorer } from '@/app/explorer/ExplorerContext';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { useToast } from '@/hooks/ui/useToast';
+import { deletingBrowser } from '@/lib/browser-storage/unvisited-deletion';
+import { unvisitedDeletionWords } from '@/lib/this-browser-words';
 import { fetchSharedTabsNotice } from '@/lib/shared-tabs-notice';
 import { track } from '@/lib/telemetry';
 import {
@@ -63,6 +65,7 @@ export function useOfflineConversion(
       title: `Take “${liveDoc.name}” Offline?`,
       message: [
         'This removes it from your account and every other device. It will exist only in this browser, with no backup.',
+        unvisitedDeletionWords(deletingBrowser()),
         notice,
       ]
         .filter(Boolean)

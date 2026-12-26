@@ -104,7 +104,8 @@ export class LiveTabWriters {
       held = await this.state(tabId);
       tab.ends = changeEnds(held);
     }
-    const read = readChanges(tab.ends, sent.update, held);
+    const gone = this.kind.thinning ? 'same-in-place' : 'otherwise';
+    const read = readChanges(tab.ends, sent.update, held, gone);
     const sender = senderOf(sent);
     for (const client of read.adds) {
       if (sender !== undefined && tab.refused.get(client)?.has(sender))

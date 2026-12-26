@@ -53,6 +53,18 @@ describe('what this browser keeps of files', () => {
     expect(await blobs.read(one.key)).toEqual(one.bytes);
   });
 
+  it('keeps a document’s bytes while the person has not answered the browser’s question', async () => {
+    const { store } = memoryBlobStore();
+    const blobs = localBlobs({
+      store,
+      named: async () => new Set(),
+      persist: () => new Promise(() => {}),
+    });
+    const one = await file('kept meanwhile');
+    await blobs.keepForDocument(one.key, one.bytes);
+    expect(await blobs.read(one.key)).toEqual(one.bytes);
+  });
+
   it('keeps a document’s bytes where the browser will not say whether it persists', async () => {
     const memory = memoryBlobStore();
     const blobs = localBlobs({

@@ -36,7 +36,14 @@ async function room(caps: Partial<VersionCaps> = {}) {
   let ids = 0;
   const relayed: Uint8Array[] = [];
   const stored = () => storedUpdates(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
-  const versions = new RoomLiveTabVersions({
+  // The room's storage, which outlives its memory.
+  const held = new Map<string, unknown>();
+  const kv = {
+    get: <T>(key: string) => held.get(key) as T | undefined,
+    put: (key: string, value: unknown) => void held.set(key, value),
+    delete: (key: string) => held.delete(key),
+  };
+  const deps: ConstructorParameters<typeof RoomLiveTabVersions>[0] = {
     env: db.env,
     versioned: { ...TEXT_DOCUMENT_VERSIONED, caps: { ...VERSION_CAPS, ...caps } },
     storedUpdates: () => stored(),
@@ -46,7 +53,9 @@ async function room(caps: Partial<VersionCaps> = {}) {
     },
     now: () => now,
     newId: () => `v${(ids += 1)}`,
-  });
+    kv: () => kv,
+  };
+  let versions = new RoomLiveTabVersions(deps);
   // A person's browser: one live document, each edit stored by the room and then told to the keeper.
   const browser = TextDocumentState.load();
   // A fixed client id: a version's bytes hold it, so sizes compared across rooms must not draw it at random.
@@ -68,14 +77,21 @@ async function room(caps: Partial<VersionCaps> = {}) {
   const rows = () => versionRows(db.env, TEXT_DOCUMENT_VERSIONED.tables, 't1');
   return {
     db,
-    versions,
+    get versions() {
+      return versions;
+    },
     type,
     edit,
     text,
     rows,
     stored,
     relayed,
+    held,
     tick: (ms: number) => (now += ms),
+    /** The room slept or was deployed: its memory is gone, its storage is not. */
+    wake: () => {
+      versions = new RoomLiveTabVersions(deps);
+    },
   };
 }
 
@@ -86,6 +102,19 @@ const textAt = async (r: Awaited<ReturnType<typeof room>>, id: string) => {
 };
 
 describe('RoomLiveTabVersions, a text document’s', () => {
+  // live-editing-and-storage.md "Taking a version": the window's start is kept in the room's storage.
+  it('finishes a window the room slept through', async () => {
+    const r = await room();
+    await r.type('one');
+    r.tick(VERSION_CAPS.everyMs);
+    r.wake();
+
+    await r.type('two');
+
+    expect(await r.rows()).toHaveLength(1);
+    expect(r.held.size).toBe(0);
+  });
+
   it('takes an automatic version when a window reaches its updates', async () => {
     const r = await room({ everyUpdates: 3 });
     await r.type('one');

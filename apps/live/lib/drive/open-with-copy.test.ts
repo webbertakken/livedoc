@@ -3,13 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { DRIVE_FILE_MIME } from '@livedoc/api-schema';
 import { DRIVE_WRITE_IDLE_MS, DRIVE_WRITE_MIN_INTERVAL_MS } from './cadence';
 import { createDriveRestClient } from './drive-rest-client';
-import {
-  importOpenWithCopy,
-  openWithTelemetryType,
-  parseOpenState,
-  resolveOpenWith,
-  type OpenWithState,
-} from './open-with';
+import { importOpenWithCopy, resolveOpenWith } from './open-with';
+import { openWithTelemetryType, parseOpenState, type OpenWithState } from './open-with-state';
 import { fileOf, HOST, makeEngine, OWNER, world } from './test-support';
 
 // "Open with" on a copy of a mirrored file (docs/specs/022-drive-mirror/drive-mirror.md,

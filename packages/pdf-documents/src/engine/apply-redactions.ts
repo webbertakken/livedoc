@@ -15,6 +15,7 @@ import { cutUnderRedactions, leftUnderRedactions } from './cut-under-redactions'
 import { TooMuchUnder } from './drawn-under';
 import { removeRedactedWords } from './redaction-words-file';
 import { clearUnderRedactions, type RedactionPages } from './redaction-annotations-file';
+import { annotationsHeld, takeOutAnnotations, unlistedMarks } from './take-out-annotations';
 import { withReaderFile, type Pdfium, type ReaderFile } from './reader-file';
 import { keepDrawing } from './kept-drawing';
 import { openWriter } from './writer';
@@ -185,6 +186,8 @@ export async function applyRedactions(
     const whole = await openWriter(await kept.restored(applied), password);
     if (!whole) return { ok: false, why: 'unwritten' };
     cut.together(whole);
+    // The reader took each redaction off its page, and leaves what else names it.
+    takeOutAnnotations(whole, unlistedMarks(annotationsHeld(whole)));
     names = removeRedactedWords(whole, {
       phrases: RedactedNames.phrases(phrasesOf(before.lines)),
       pages,
