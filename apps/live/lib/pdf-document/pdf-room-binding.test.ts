@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { RoomAnswer } from '@/lib/api/room';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
@@ -32,7 +33,7 @@ const highlight = (id: string) =>
 const idsIn = (doc: Y.Doc) => PdfLiveChanges.marks(doc).map((mark) => mark.id);
 
 /** A room that stores what it is sent, and a browser's copies, in memory. */
-function harness(opts: { canChange?: boolean; confirm?: () => boolean } = {}) {
+function harness(opts: { canChange?: boolean; confirm?: () => boolean | RoomAnswer } = {}) {
   const stored: Uint8Array[] = [];
   const copies = new Map<string, LiveTabCopy>();
   let removeFails = false;
@@ -41,10 +42,11 @@ function harness(opts: { canChange?: boolean; confirm?: () => boolean } = {}) {
   };
   const id = (key: CopyKey) => `${key.documentId}/${key.tabId}`;
   const state = () => PdfLiveChanges.merge(stored);
-  const sequence = vi.fn(async (op: PdfFrame) => {
-    if (!(opts.confirm?.() ?? true)) return false;
+  const sequence = vi.fn(async (op: PdfFrame): Promise<RoomAnswer> => {
+    const said = opts.confirm?.() ?? true;
+    if (said !== true && said !== 'taken') return said === false ? 'unanswered' : said;
     stored.push(bytesOfBase64(op.update)!);
-    return true;
+    return 'taken';
   });
   const loadSince = vi.fn(
     async (
@@ -58,7 +60,7 @@ function harness(opts: { canChange?: boolean; confirm?: () => boolean } = {}) {
   const bind = pdfRoomBinding({
     scope: { ownerId: 'o', documentId: 'D', tabId: 't1', shareCode: null },
     canChange: opts.canChange ?? true,
-    sequence,
+    offer: sequence,
     post,
     loadSince,
     copies: {
@@ -287,20 +289,17 @@ describe('pdfRoomBinding', () => {
 
   // live-editing-and-storage.md "Limits": a refused change is dropped where it was made, never sent again.
   it('tells the surface of a change the room refuses, and once discarded keeps nothing of it', async () => {
-    let confirms = true;
-    const h = harness({ confirm: () => confirms });
+    let says: RoomAnswer = 'taken';
+    const h = harness({ confirm: () => says });
     const binding = await opened(h);
     PdfLiveChanges.addMark(binding.doc, highlight('kept'));
     await tick();
     const refused = vi.fn();
     binding.onRefused(refused);
-    confirms = false;
+    says = { refused: 'level_too_low' };
     PdfLiveChanges.addMark(binding.doc, highlight('refused'));
-    PdfDocumentBus.refused('t2', 'state');
-    expect(refused).not.toHaveBeenCalled();
-    PdfDocumentBus.refused('t1', 'level_too_low');
-    expect(refused).toHaveBeenCalledWith('level_too_low');
     await tick();
+    expect(refused).toHaveBeenCalledWith('level_too_low');
     expect(h.copies.size).toBe(1);
     await binding.discard();
     expect(h.copies.size).toBe(0);
@@ -310,7 +309,6 @@ describe('pdfRoomBinding', () => {
     PdfLiveChanges.addMark(binding.doc, highlight('late'));
     LiveTabRoom.disconnected();
     LiveTabRoom.connected();
-    PdfDocumentBus.refused('t1', 'state');
     binding.close();
     await tick();
     expect(h.sequence).toHaveBeenCalledTimes(sent);
@@ -320,6 +318,25 @@ describe('pdfRoomBinding', () => {
     // The surface binds again from what the room holds.
     const again = await opened(h);
     expect(idsIn(again.doc)).toEqual(['kept']);
+  });
+
+  it('keeps what was marked after a refused change, on the state as it is read again', async () => {
+    let says: RoomAnswer = 'taken';
+    const h = harness({ confirm: () => says });
+    const binding = await opened(h);
+    says = { refused: 'not_your_mark' };
+    PdfLiveChanges.addMark(binding.doc, highlight('refused'));
+    PdfLiveChanges.addMark(binding.doc, highlight('later'));
+    await tick();
+    says = 'taken';
+    const again = await h.bind(h.read(), binding.past!());
+    open.push(again);
+    // Each was refused by itself here, so neither is offered again; what is marked from now on is taken.
+    expect(idsIn(again.doc)).toEqual([]);
+    PdfLiveChanges.addMark(again.doc, highlight('next'));
+    await tick();
+    expect(h.roomMarks()).toEqual(['next']);
+    expect(h.copies.size).toBe(0);
   });
 
   // live-editing-and-storage.md "Storage": every change names the stored file it was made on.
@@ -333,7 +350,7 @@ describe('pdfRoomBinding', () => {
 
   // "Replacing the stored file": however a replacement is learnt, the surface is told once.
   it('tells the surface the stored file was replaced: by the room’s word, or a change refused for it', async () => {
-    const h = harness();
+    const h = harness({ confirm: () => ({ refused: 'stored_file_changed' }) });
     const told = await opened(h);
     const moved = vi.fn();
     const refused = vi.fn();
@@ -343,16 +360,18 @@ describe('pdfRoomBinding', () => {
     expect(moved).not.toHaveBeenCalled();
     PdfStoredFiles.replaced('t1');
     PdfStoredFiles.replaced('t1');
-    PdfDocumentBus.refused('t1', 'stored_file_changed');
+    PdfLiveChanges.addMark(told.doc, highlight('late'));
+    await tick();
     expect(moved).toHaveBeenCalledTimes(1);
     expect(refused).not.toHaveBeenCalled();
 
-    const byRefusal = await opened(harness());
+    const byRefusal = await opened(h);
     const again = vi.fn();
     const stop = byRefusal.onMoved(again);
     stop();
     byRefusal.onMoved(again);
-    PdfDocumentBus.refused('t1', 'stored_file_changed');
+    PdfLiveChanges.addMark(byRefusal.doc, highlight('elsewhere'));
+    await tick();
     expect(again).toHaveBeenCalledTimes(1);
   });
 
@@ -393,20 +412,20 @@ describe('pdfRoomBinding', () => {
   });
 
   it('sends nothing once closed, whatever answer arrives late', async () => {
-    let answer: (stored: boolean) => void = () => {};
+    let answer: (said: RoomAnswer) => void = () => {};
     const h = harness();
     const binding = await opened(h);
     await tick();
     h.sequence.mockImplementationOnce(
       () =>
-        new Promise<boolean>((resolve) => {
+        new Promise<RoomAnswer>((resolve) => {
           answer = resolve;
         }),
     );
     PdfLiveChanges.addMark(binding.doc, highlight('m1'));
     binding.close();
     const read = h.loadSince.mock.calls.length;
-    answer(false);
+    answer('unanswered');
     await tick();
     expect(h.loadSince).toHaveBeenCalledTimes(read);
   });
@@ -429,10 +448,10 @@ describe('pdfRoomBinding', () => {
     expect(status.get()).toBe('saved');
     h.sequence.mockImplementationOnce(
       (op) =>
-        new Promise<boolean>((resolve) => {
+        new Promise<RoomAnswer>((resolve) => {
           release = (stored) => {
             if (stored) h.stored.push(bytesOfBase64(op.update)!);
-            resolve(stored);
+            resolve(stored ? 'taken' : 'unanswered');
           };
         }),
     );

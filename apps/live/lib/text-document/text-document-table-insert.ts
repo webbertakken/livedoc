@@ -5,6 +5,8 @@ import type { Attrs, Node as PmNode } from 'prosemirror-model';
 import type { Command, Transaction } from 'prosemirror-state';
 import { addColumn, TableMap } from 'prosemirror-tables';
 import {
+  CELL_MERGE,
+  CELL_SPLIT,
   DELETION_MARK,
   INSERTION_MARK,
   PARAGRAPH_FORMAT_CHANGE,
@@ -18,7 +20,13 @@ import { rectOf, roundPoints, setColumnWidths } from './text-document-table-edit
 function unsuggested(attrs: Attrs | null | undefined): Attrs | null {
   if (!attrs) return null;
   const out: Record<string, unknown> = { ...attrs };
-  for (const name of [INSERTION_MARK, DELETION_MARK, PARAGRAPH_FORMAT_CHANGE])
+  for (const name of [
+    INSERTION_MARK,
+    DELETION_MARK,
+    PARAGRAPH_FORMAT_CHANGE,
+    CELL_MERGE,
+    CELL_SPLIT,
+  ])
     if (name in out) out[name] = null;
   return out;
 }

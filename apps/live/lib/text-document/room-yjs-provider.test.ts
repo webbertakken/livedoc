@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { RoomAnswer } from '@/lib/api/room';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import {
@@ -21,10 +22,10 @@ function harness(opts: { canEdit?: boolean; confirm?: () => boolean } = {}) {
   const copies = new Map<string, TextDocumentCopy>();
   const id = (key: CopyKey) => `${key.documentId}/${key.tabId}`;
   const state = () => TextDocumentState.merge(stored);
-  const sequence = vi.fn(async (op: TextDocumentFrame) => {
-    if (!(opts.confirm?.() ?? true)) return false;
+  const sequence = vi.fn(async (op: TextDocumentFrame): Promise<RoomAnswer> => {
+    if (!(opts.confirm?.() ?? true)) return 'unanswered';
     stored.push(bytesOfBase64(op.update)!);
-    return true;
+    return 'taken';
   });
   const post = vi.fn(async (update: Uint8Array) => {
     stored.push(update);
@@ -33,7 +34,7 @@ function harness(opts: { canEdit?: boolean; confirm?: () => boolean } = {}) {
     documentId: 'D',
     tabId: 't1',
     canEdit: opts.canEdit ?? true,
-    sequence,
+    offer: sequence,
     post,
     loadState: vi.fn(async () => state()),
     loadSince: vi.fn(async (vector: Uint8Array) => ({
@@ -289,10 +290,10 @@ describe('openRoomYjs save facts', () => {
 
   it('is pending while an edit awaits the room, and settles once it is confirmed', async () => {
     const h = harness();
-    let answer: (stored: boolean) => void = () => {};
+    let answer: (said: RoomAnswer) => void = () => {};
     h.sequence.mockImplementationOnce(
       (op) =>
-        new Promise<boolean>((resolve) => {
+        new Promise<RoomAnswer>((resolve) => {
           answer = (stored) => {
             if (stored) h.stored.push(bytesOfBase64(op.update)!);
             resolve(stored);
@@ -305,7 +306,7 @@ describe('openRoomYjs save facts', () => {
     expect(binding.saveFacts.get()).toEqual({ pending: false, failed: false });
     type(binding, 'Typed');
     expect(binding.saveFacts.get().pending).toBe(true);
-    answer(true);
+    answer('taken');
     await tick();
     expect(binding.saveFacts.get()).toEqual({ pending: false, failed: false });
     expect(seen).toEqual([true, false]);

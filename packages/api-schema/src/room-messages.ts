@@ -463,6 +463,8 @@ export const LIVE_TAB_REFUSAL_NAMES = [
   'stored_file_changed',
 ] as const;
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
+/** Why the room refused a live tab's update: the limit it would pass, or the name of another refusal. */
+export type LiveTabRefusal = LiveTabLimitName | LiveTabRefusalName;
 
 /** Why a PDF document's stored file is replaced (docs/specs/035-pdf-documents/saving.md "When the stored file is replaced"). */
 export const PDF_STORED_REASONS = [
@@ -575,9 +577,9 @@ export type RoomOp =
   // Only the room sends it; a client's `stale` is refused as no update.
   | { kind: 'text-document'; tabId: string; stale: true }
   // An update the room refused whole, to its sender alone ("Refused edits"): the limit it would pass, or the name
-  // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state").
-  | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName }
-  | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName }
+  // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"). `ref`: the refused op's own.
+  | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName; ref?: number }
+  | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName; ref?: number }
   // One Yjs update to a PDF document's live changes, base64 (docs/specs/035-pdf-documents/live-editing-and-storage.md
   // "Storage"); `stale` when the door stored one too large for a frame, and the room's refusal to its sender alone.
   // `on`: the stored file the change was made on; the room refuses one made on another.
@@ -596,8 +598,8 @@ export type RoomOp =
       at?: string;
     }
   | { kind: 'pdf-refused'; tabId: string; name: PdfReplacementRefusalName; replacement: true }
-  | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName }
-  | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName }
+  | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName; ref?: number }
+  | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName; ref?: number }
   | {
       kind: 'vote';
       tabId: string;

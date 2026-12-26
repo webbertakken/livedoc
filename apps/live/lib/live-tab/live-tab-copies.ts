@@ -3,6 +3,7 @@
 // copy"): one record per document and tab in the kind's own database, apart from Offline Mode's, so it needs no
 // upgrade of that one. Each call opens the database, runs one transaction and closes it, so no tab of the browser
 // holds it between calls. A browser without IndexedDB, or one that refuses, rejects.
+import type { DroppedChanges } from './live-tab-settling';
 
 const VERSION = 1;
 const STORE = 'copies';
@@ -18,6 +19,10 @@ export type LiveTabCopy = CopyKey & {
   on?: string;
   /** What the copy holds beyond the room, as its kind reads it. */
   beyond?: unknown;
+  /** The same changes one by one, in the order they were made: a refusal of one costs that one alone. */
+  steps?: readonly Uint8Array[];
+  /** What the room refused before, until its author puts it away. */
+  dropped?: DroppedChanges;
 };
 
 function open(database: string): Promise<IDBDatabase> {

@@ -117,6 +117,10 @@ changes ([Text and paragraphs](text-and-paragraphs.md#update-to-match)).
 - A step of the editor that changes no writing (a highlight, a decoration, a selection) never ends the undo step being
   gathered, though it is kept out of undo: `patches/y-prosemirror@1.3.7.patch` ends it only for a change to the
   writing, so typing stays one step while comments, pages and peers redraw between keys.
+- **A step others reached into ends** for somebody who may only suggest, with the steps before it: a change from the
+  room took out something the step put in (an Editor accepted or rejected it) or wrote inside it. Undoing it would take
+  the others' words along, which the room refuses.
+- **A refused change ends undo and redo**: neither brings back what the room refused ([Refused edits](#refused-edits)).
 
 ### Kept across tab switches
 
@@ -134,7 +138,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 - **Released**, closing the binding (an unconfirmed edit kept in the local copy first, as any close), when: the visit
   ends (another document opened, the Explorer, the page left); the tab is deleted; the surface opens it again for a
   reason the held state cannot serve (a Viewer's copy changed, a failed opening tried again, This Browser and the
-  room swapped, a different share code or reader); or more than `TEXT_DOCUMENT_HELD_TABS` (4, `(default)`) are held,
+  room swapped, a different share code or reader; the room refused a change of theirs, [Refused edits](#refused-edits));
+  or more than `TEXT_DOCUMENT_HELD_TABS` (4, `(default)`) are held,
   the one hidden longest going first.
 - **The undo manager outlives the editor**: y-prosemirror's undo plugin destroys the undo manager it makes when its
   editor goes; one handed to it is the caller's to destroy, and the plugin removes only its own listeners
@@ -244,7 +249,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   network gone, the room closed, a confirmation late) keeps going, and this browser keeps what the room has not
   confirmed, so closing the tab or a crash loses nothing (default):
   - It lives in IndexedDB, in the `livedoc-text-documents` database's `copies` store, one record per document and tab:
-    the update since the state the room last confirmed, and when it was saved.
+    the update since the state the room last confirmed, the same changes one by one, when it was saved, and what the
+    room refused that its author has not put away ([Refused edits](#refused-edits)).
   - It is written `TEXT_DOCUMENT_LOCAL_SAVE_MS` after an edit the room has not confirmed by then, and at once when the
     page is hidden or left with one unconfirmed; an edit confirmed in time writes nothing.
   - It is deleted once the room has confirmed every edit (each op's cursor, or a catch-up that finds nothing
@@ -458,8 +464,21 @@ A refused edit names its limit; nothing is half applied.
   and the characters the update inserts, deletions not counted, so it never lets one through that it should refuse)
   or its stored state past `TEXT_DOCUMENT_MAX_STATE_BYTES`; nothing of it is stored or relayed, and it logs
   `[text-document] edit-refused` with the limit (`characters` or `state`).
-- The sender alone hears `{ kind: 'text-document-refused', tabId, limit }`; the door answers
+- The sender alone hears `{ kind: 'text-document-refused', tabId, limit, ref }`; the door answers
   `413 document_too_large` with the `limit`.
+- A Participant's update that asks for more than their level is refused the same way, with `name: 'level_too_low'`
+  ([How a suggestion is kept](review.md#how-a-suggestion-is-kept)). The editor lets nobody ask for more, so an honest person meets it only where
+  the page wrote something they did not mean.
+- **The refused change leaves the page and this browser's copy**, and what was written after it is saved
+  ([A change the room refuses](../006-document/kinds-outside-the-canvas.md#a-change-the-room-refuses)). The editor is
+  made again on the state as the room holds it, in place and before the next key: the caret stays with its words, the
+  page where it was scrolled to, the document tab shown. A page whose every new state is refused in its turn waits
+  longer each time: a second after the third within a minute, then twice as long, 30 seconds at most `(default)`.
+- **Its author is told once**, above the writing, as a status a screen reader hears, until they dismiss it: "Something
+  you wrote couldn't be saved, so it's no longer in the document. Copy it if you want to keep it." with the words under
+  it (the writing's, then a comment's) and **Copy**; or, where no words went, "Something you changed couldn't be saved,
+  so it's back as it was." A limit's sentence comes first (default copy). Dismiss puts the caret back in the writing.
+  Not dismissed, it is there again at the next visit in this browser.
 - The editor refuses typing or a paste that would pass `TEXT_DOCUMENT_MAX_CHARS` itself, before anything is sent, and
   says, as a status beside the title: "This text document has reached its limit of 1,020,000 characters." A refusal from
   the room says the same, or "This text document has reached its size limit." for the state's.
@@ -470,4 +489,4 @@ A refused edit names its limit; nothing is half applied.
 Fingerprints, each with the document and tab ids and never text: `[text-document] persisted` (revision, bytes,
 chunks, ms), `[text-document] compacted`, `[text-document] digest` (characters, words, ms), `[text-document] merge-offline` (updates, bytes), `[text-document]
 edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window's version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
-(bytes sent), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap), `[text-document] parting-copy written|skipped|joined|unreadable|kept` (chars, reason, count, error).
+(bytes sent), `[text-document] change-refused` (refusal, changes), `[text-document] change-dropped` (name, words, as a count), `[text-document] renewed` (whether shown), `[text-document] renewal waits` (ms), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap), `[text-document] parting-copy written|skipped|joined|unreadable|kept` (chars, reason, count, error).

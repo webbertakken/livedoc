@@ -410,12 +410,13 @@ describe("a Participant's comment on a text document", () => {
       level: 'participate' as const,
       adderKey,
     };
-    expect(await room.accept(sender, commentFrame(author))).toBe(false);
+    expect(await room.accept(sender, commentFrame(author), 7)).toBe(false);
     expect(await storedUpdates(db.env, 't1')).toEqual([]);
+    // The answer names the op it refuses, so the page knows which of its changes to let go.
     expect(sendTo).toHaveBeenCalledWith(ws, {
       kind: 'op',
       from: 'system',
-      op: { kind: 'text-document-refused', tabId: 't1', name: 'level_too_low' },
+      op: { kind: 'text-document-refused', tabId: 't1', name: 'level_too_low', ref: 7 },
     });
   });
 });
