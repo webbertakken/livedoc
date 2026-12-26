@@ -154,9 +154,9 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 - **Chunked under the row cap**: the encoded state is split into rows of at most `TEXT_DOCUMENT_CHUNK_BYTES` in a table
   of its own (`text_document_chunks`: tab, revision, index, bytes), with an update log since the last compaction
   (`text_document_updates`: tab, sequence, bytes); both go with their tab. Compaction folds the log into the chunks,
-  as one transaction, when the log passes `TEXT_DOCUMENT_LOG_BYTES` or holds more than `TEXT_DOCUMENT_LOG_UPDATES`
-  updates (every read of the state and every digest merges the log, and merging many small updates costs more than
-  their count), or on the room's idle alarm.
+  as one transaction, when a write leaves the log past `TEXT_DOCUMENT_LOG_BYTES` or holding more than
+  `TEXT_DOCUMENT_LOG_UPDATES` updates (every read of the state and every digest merges the log, and merging many small
+  updates costs more than their count). Nothing compacts a log that is not written to.
 - <a id="thinning"></a>**Thinning**: a compaction of a state of `TEXT_DOCUMENT_THIN_FROM_BYTES` or more drops, for good,
   the deleted text nothing can show again, so a much rewritten document stops growing without end.
   It keeps the content of everything a kept version shows, of everything deleted since the compaction before, and of
