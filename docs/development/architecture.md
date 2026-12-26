@@ -144,7 +144,7 @@ The repo's shape isn't accidental. Three rules keep the stack honest:
 
 - **Static-only frontends.** Next.js apps use `output: 'export'`. No SSR, no Node runtime, no Next.js API routes. Server logic goes in the api worker. Breaking this breaks Cloudflare Pages deploys.
 - **Reuse over duplication.** Shared types, UI primitives, configs, and the document data model live in `packages/`, never copy-pasted across apps. If two apps need the same thing, it lives in `packages/` on first occurrence.
-- **No secrets in source.** The repo is public; secrets travel via env vars (`.env.local`), `wrangler secret put`, and GitHub Actions repo secrets. See [Secrets policy](../specs/002-project-scope/secrets-policy.md).
+- **No secrets in source.** The repo is public; secrets travel via env vars (`.env.local`), `wrangler secret put`, and GitHub environment secrets, which `main` alone can read. See [Secrets policy](../specs/002-project-scope/secrets-policy.md).
 
 ## Auth model in one sentence
 
@@ -154,7 +154,7 @@ Two equivalent identity paths: an `X-Owner-Id` header (a per-browser UUID from `
 
 GitHub Actions → Cloudflare Workers. Build artefacts get uploaded once, then marketing / telemetry / help / api ship in parallel; live and mcp deploy after `api` (both have service bindings to it), and the router deploys last because its service bindings need the others to exist.
 
-Production runs that sequence from one reusable workflow (`deploy-reusable.yml`), on `docs.nu`. Every pull request also gets a preview: a complete copy of the platform with its own workers, D1 and R2 on workers.dev, generated from the production configs, migrated and deployed on every push and deleted when the pull request closes. A preview is public but `noindex` (the router stamps `X-Robots-Tag` when its `DEPLOY_ENV` is `preview`). See [Preview deployments](../specs/016-platform/preview-deployments.md).
+Production runs that sequence from one workflow (`deploy.yml`), on `docs.nu`. Every pull request also gets a preview: a complete copy of the platform with its own workers, D1 and R2 on workers.dev, generated from the production configs, built by the pull request's own run without a key, deployed by a workflow of `main` on every push, and deleted when the pull request closes. A preview is public but `noindex` (the router stamps `X-Robots-Tag` when its `DEPLOY_ENV` is `preview`). See [Preview deployments](../specs/016-platform/preview-deployments.md).
 
 Production also gets the **hosted profile** (`apps/api/hosted-vars.json`: telemetry on, per-owner image caps, the AI daily allowance, its public origin), which the workflow adds with `wrangler deploy --var` only in docs.nu's own repository and then reads back off the live api worker. A fork deploys the committed config alone, so it is telemetry-off and uncapped. See [Deployment](../specs/016-platform/deployment.md) "Hosted profile".
 

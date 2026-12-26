@@ -13,7 +13,7 @@ This is non-negotiable. The same rule applies to README examples, test fixtures,
 | Local development      | `.env.local` (gitignored) per app/worker                          |
 | Cloudflare Workers     | `wrangler secret put` — never in `wrangler.toml`                  |
 | Cloudflare Pages       | Project env vars in the Cloudflare dashboard                      |
-| CI / Deploy            | GitHub repo secrets — see below                                   |
+| CI / Deploy            | GitHub environment secrets, see below                             |
 | Client-side JS bundles | **Only** values prefixed `NEXT_PUBLIC_*` that are safe to publish |
 
 ### GitHub Actions secrets
@@ -25,7 +25,38 @@ Required by the CI/CD pipeline (see [10-deployment.md](../016-platform/deploymen
 | `CF_API_TOKEN`  | Cloudflare API token scoped to the account that owns the workers. Required permissions: Workers Scripts:Edit, D1:Edit, Workers Routes:Edit, Account Settings:Read, User Details:Read. Full list in [10-deployment.md](../016-platform/deployment.md). |
 | `CF_ACCOUNT_ID` | Cloudflare account ID (not a secret per se, but kept in the same store).                                                                                                                                                                              |
 
-The deploy workflow also **syncs** four of the worker secrets below from GitHub repo secrets into `wrangler secret put` on every deploy, so they rotate by editing the GitHub secret: `BETTER_AUTH_SECRET`, `GOOGLE_AUTH_CLIENT_SECRET`, `INTERNAL_EVENTS_KEY` and `GOOGLE_AI_STUDIO_API_KEY`. Each sync step is guarded on the GitHub secret being non-empty, so a fork that sets none still deploys.
+The deploy workflow also **syncs** four of the worker secrets below from GitHub into `wrangler secret put` on every deploy, so they rotate by editing the GitHub secret: `BETTER_AUTH_SECRET`, `GOOGLE_AUTH_CLIENT_SECRET`, `INTERNAL_EVENTS_KEY` and `GOOGLE_AI_STUDIO_API_KEY`. Each sync step is guarded on the GitHub secret being non-empty, so a fork that sets none still deploys.
+
+### A key belongs to main
+
+A key is a secret of an **environment**, never of the repository, and each environment accepts `main` alone.
+
+- **Every job that uses a key names its environment**: `production` or `preview`.
+- The two hold the same two names, `CF_API_TOKEN` and `CF_ACCOUNT_ID`, and may hold different tokens.
+- Every other secret belongs to `production`.
+- **A run for a pull request has no key.** What needs one is done by a workflow GitHub takes from `main`
+  (`workflow_run`), which treats whatever the pull request built as a stranger's file: it runs nothing of it
+  ([Preview deployments](../016-platform/preview-deployments.md#built-without-a-key)).
+- `pull_request_target` is not used: it gives a pull request the rights of `main`.
+- **A key is given to a job, never to a whole workflow**, and never through a reusable workflow: an environment's
+  secret reaches a called workflow only when its caller hands over every secret (`secrets: inherit`).
+- **An identity is a key too.** A job with `id-token: write` that publishes (`cli-publish.yml`, `mcp-registry.yml`)
+  names `production`, so whoever trusts the identity can ask for that environment.
+  The coverage upload to Codecov is the exception: its identity only names the report's sender.
+- A job that names an environment only for its secrets sets `deployment: false`, so it records no deployment.
+
+`apps/help/lib/workflow-keys.test.ts` holds every workflow to these rules.
+
+| Workflow             | Job                      | Key                                            | Runs on                          | Environment  |
+| -------------------- | ------------------------ | ---------------------------------------------- | -------------------------------- | ------------ |
+| `deploy.yml`         | Build apps               | `NEXT_PUBLIC_GOOGLE_API_KEY` (publishable)     | `main`, after CI or by hand      | `production` |
+| `deploy.yml`         | Deploy api               | Cloudflare, and the four synced worker secrets | `main`, after CI or by hand      | `production` |
+| `deploy.yml`         | Deploy mcp               | Cloudflare, `INTERNAL_EVENTS_KEY`              | `main`, after CI or by hand      | `production` |
+| `deploy.yml`         | The other five deploys   | Cloudflare                                     | `main`, after CI or by hand      | `production` |
+| `preview-deploy.yml` | Deploy or delete preview | Cloudflare                                     | `main`, after a Preview run      | `preview`    |
+| `preview-deploy.yml` | Sweep closed previews    | Cloudflare                                     | `main`, every night or by hand   | `preview`    |
+| `cli-publish.yml`    | Publish livedoc          | Identity, for npm                              | `main`, a new version or by hand | `production` |
+| `mcp-registry.yml`   | publish                  | Identity, for the MCP registry                 | `main`, by hand                  | `production` |
 
 ## Worker secrets in use today
 

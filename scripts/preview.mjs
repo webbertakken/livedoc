@@ -1,7 +1,7 @@
 // Pull request previews (docs/specs/016-platform/preview-deployments.md): one complete, isolated copy of
 // docs.nu per pull request, on workers.dev, derived from the production wrangler configs.
 //
-//   node scripts/preview.mjs deploy <pr> <branch>      create or update the preview; prints both addresses
+//   node scripts/preview.mjs deploy <pr> <branch> <build>  create or update the preview; prints both addresses
 //   node scripts/preview.mjs wait-host <pr> <branch>   wait until https://<branch>.preview.docs.nu answers
 //   node scripts/preview.mjs link <pr> <sha> <branch>  name the preview in the pull request's description
 //   node scripts/preview.mjs unlink <pr>               take it out again
@@ -12,28 +12,25 @@
 // router's workers.dev address. Every resource is named after the pull request, so a renamed branch
 // moves the address and nothing else.
 //
-// Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. `deploy` expects `pnpm build` to have run; its
-// NEXT_PUBLIC_BUILD_ID, when set, becomes the api's BUILD_ID. The pure helpers are exported for
-// apps/help/lib/preview.test.ts.
+// Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, so preview-deploy.yml runs it from main. `deploy` takes the
+// folder scripts/preview-build.mjs packed, and treats it as a stranger's files; its NEXT_PUBLIC_BUILD_ID, when set,
+// becomes the api's BUILD_ID. The pure helpers are exported for apps/help/lib/preview.test.ts.
 
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'smol-toml';
 import { writeSlot } from './pr-description.mjs';
+import { readBuild } from './preview-build.mjs';
+import { PREVIEW_APPS, previewConfig, previewWorker } from './preview-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PRODUCTION_PREFIX = 'docs-nu-';
 const PREVIEW_CONFIG = 'wrangler.preview.json';
 const LOCATION = 'weur';
 const PREVIEW_DOMAIN = 'preview.docs.nu';
 const DNS_LABEL_MAX = 63;
 const HASH_LENGTH = 6;
-
-/** Deploy order: the api first (two apps bind it), the router, which binds the other five, last. */
-export const PREVIEW_APPS = ['api', 'marketing', 'telemetry', 'help', 'live', 'router'];
 
 /**
  * A branch name as one DNS label: lowercase letters, digits and single hyphens, never at either end. A
@@ -160,80 +157,6 @@ export function prNumber(arg) {
   if (!arg || !/^[1-9]\d*$/.test(arg))
     throw new Error(`preview: not a pull request number: ${arg}`);
   return Number(arg);
-}
-
-/** `docs-nu-<app>` → `docs-nu-pr-<n>-<app>`; anything else is not docs.nu's and is refused. */
-function previewWorker(name, prefix) {
-  if (!name.startsWith(PRODUCTION_PREFIX)) {
-    throw new Error(`preview: ${name} is not a docs.nu worker`);
-  }
-  return `${prefix}-${name.slice(PRODUCTION_PREFIX.length)}`;
-}
-
-/** Rate limiter ids are account-wide: production holds 7001-7012, every preview shares 7101-7112. */
-function previewLimiter(binding) {
-  if (binding.type !== 'ratelimit') return binding;
-  const id = String(binding.namespace_id);
-  if (!/^70\d\d$/.test(id)) {
-    throw new Error(
-      `preview: rate limiter ${binding.name} uses ${id}, outside docs.nu's 7001-7099`,
-    );
-  }
-  return { ...binding, namespace_id: `71${id.slice(2)}` };
-}
-
-/**
- * A production wrangler config, as one pull request's preview deploys it.
- * @param {Record<string, any>} config the parsed top-level wrangler.toml
- * @param {{ app: string, names: ReturnType<typeof previewNames>, d1Id: string }} options
- * @returns {Record<string, any>} the preview's wrangler config, as wrangler.preview.json holds it
- */
-export function previewConfig(config, { app, names, d1Id }) {
-  const { env: _env, routes: _routes, ...rest } = structuredClone(config);
-  if (rest.kv_namespaces) throw new Error(`preview: ${app} binds KV; previews do not run it`);
-  /** @type {Record<string, any>} */
-  const out = {
-    ...rest,
-    name: previewWorker(rest.name, names.prefix),
-    workers_dev: app === 'router',
-    preview_urls: false,
-  };
-  if (rest.services) {
-    out.services = rest.services.map((s) => ({
-      ...s,
-      service: previewWorker(s.service, names.prefix),
-    }));
-  }
-  if (rest.d1_databases) {
-    if (!d1Id) throw new Error(`preview: ${app} binds D1 but no preview database id was given`);
-    out.d1_databases = rest.d1_databases.map((d) => ({
-      ...d,
-      database_name: names.d1,
-      database_id: d1Id,
-    }));
-  }
-  if (rest.r2_buckets) {
-    out.r2_buckets = rest.r2_buckets.map((b) => ({ ...b, bucket_name: names.bucket }));
-  }
-  if (rest.unsafe?.bindings) {
-    out.unsafe = { ...rest.unsafe, bindings: rest.unsafe.bindings.map(previewLimiter) };
-  }
-  if (app === 'api') {
-    // A preview sends no email: sign-in codes land in its outbox (docs/specs/014-identity/auth-and-guest-access.md
-    // "Previews"), so the send_email binding is dropped.
-    out.vars = {
-      ...rest.vars,
-      AI_ALLOWED_ORIGINS: names.origin,
-      APP_BASE_URL: names.origin,
-      EMAIL_OUTBOX: '1',
-    };
-    delete out.send_email;
-  }
-  if (app === 'router') {
-    out.vars = { ...rest.vars, DEPLOY_ENV: 'preview' };
-    out.routes = [{ pattern: names.host, custom_domain: true }];
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -482,14 +405,16 @@ async function waitForHost(host) {
   }
 }
 
-async function deploy(pr, branch) {
+async function deploy(pr, branch, folder) {
+  if (!folder) throw new Error('preview: name the folder of the build');
+  const build = readBuild(folder);
   const names = previewNames(pr, await workersSubdomain(), branch);
   await refuseTakenHost(names);
   const d1Id = await ensureDatabase(names.d1);
   await ensureBucket(names.bucket);
   for (const app of PREVIEW_APPS) {
-    const source = parse(readFileSync(path.join(ROOT, 'apps', app, 'wrangler.toml'), 'utf8'));
-    const config = previewConfig(source, { app, names, d1Id });
+    const { built, config: source } = build.get(app);
+    const config = previewConfig(source, { app, names, d1Id, built });
     writeFileSync(
       path.join(ROOT, 'apps', app, PREVIEW_CONFIG),
       `${JSON.stringify(config, null, 2)}\n`,
@@ -663,8 +588,8 @@ async function describe(pr, line) {
 async function main([command, ...args]) {
   switch (command) {
     case 'deploy': {
-      const [pr, branch] = args;
-      return deploy(prNumber(pr), branch);
+      const [pr, branch, folder] = args;
+      return deploy(prNumber(pr), branch, folder);
     }
     case 'wait-host': {
       const [pr, branch] = args;
@@ -682,7 +607,7 @@ async function main([command, ...args]) {
       return sweep(args.includes('--dry-run'));
     default:
       throw new Error(
-        'usage: node scripts/preview.mjs deploy <pr> <branch> | wait-host <pr> <branch> | link <pr> <sha> <branch> | unlink <pr> | teardown <pr> | sweep [--dry-run]',
+        'usage: node scripts/preview.mjs deploy <pr> <branch> <build> | wait-host <pr> <branch> | link <pr> <sha> <branch> | unlink <pr> | teardown <pr> | sweep [--dry-run]',
       );
   }
 }
