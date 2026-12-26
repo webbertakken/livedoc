@@ -8,7 +8,7 @@ import { join } from 'node:path';
 // Only an honest date is worth sending: a crawler that sees every page "changed today" stops trusting the field. So
 // a shallow clone (every file would date to its one commit) or no git at all gives an empty map, and the sitemap
 // leaves the field out. The deploy build fetches full history without file contents for this
-// (.github/workflows/deploy-reusable.yml).
+// (.github/workflows/deploy.yml).
 
 // Resolved from the working directory, which `next build` and vitest both set to apps/help: a
 // `new URL(..., import.meta.url)` here is taken by the bundler for an asset to import.
