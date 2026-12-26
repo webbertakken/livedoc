@@ -135,6 +135,7 @@ import {
   deleteOldDatabaseSizes,
   watchDatabaseSize,
 } from './kept-bytes/database-size';
+import { withReadWrites } from './kept-bytes/read-writes';
 import { withServerRelease } from './server-release-header';
 import { apiIsolate, ServerTiming, withServerTiming } from './server-timing';
 import { backgroundWaitUntil } from './background';
@@ -417,13 +418,15 @@ async function routeApiRequest(
     );
     await rows.open();
   }
-  // What a guest adds counts for their network (docs/specs/016-platform/kept-bytes.md "Guests"). A share link's id is
-  // not proven, so it never changes the network of a guest already known.
+  // What a guest adds counts for their network (docs/specs/016-platform/kept-bytes.md "Guests"): written down before the
+  // first row, a read's too. A share link's id is not proven, so it never changes the network of a guest already known.
   const guest = !sessionAccountId && !tokenAuth && !workbench ? resolveOwner() : null;
-  if (guest && !isAbuseReport && (isWrite || segments[1] === 'share')) {
+  const noteNetwork = async () => {
+    if (!guest || isAbuseReport) return;
     const proven = OWNER_SCOPED_SEGMENTS.has(segments[1] ?? '');
     await noteGuestNetwork(env, request, { id: guest, proven }, Date.now());
-  }
+  };
+  if (isWrite) await noteNetwork();
   // Token-authed READS (docs/specs/015-api/public-api-and-tokens.md §3.5): reads under a token aren't covered by
   // the write limiter, so an external integration's reads get their own
   // per-token throttle. Optional binding → allow when absent (self-host).
@@ -456,7 +459,7 @@ async function routeApiRequest(
   // to the final notFound() (preserving the original behaviour).
   const ctx: RouteContext = {
     request: opened,
-    env,
+    env: isWrite ? env : withReadWrites(env, noteNetwork),
     url: openedUrl,
     segments: openedUrl.pathname.replace(/^\//, '').split('/'),
     sessionAccountId,

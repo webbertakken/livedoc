@@ -210,7 +210,7 @@ describe('nudgeUntilFree', () => {
       { x: 0, y: 0, width: 10, height: 10 },
       { x: 15, y: 0, width: 10, height: 10 },
     ];
-    expect(nudgeUntilFree(start, 'right-of', 5, wall)).toEqual({
+    expect(nudgeUntilFree(start, 'right-of', 5, firstOverlapIn(wall))).toEqual({
       x: 30,
       y: 0,
       width: 10,

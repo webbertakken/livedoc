@@ -1,5 +1,5 @@
 // Hidden PDF layers in the file (docs/specs/035-pdf-documents/redaction-and-protection.md "What each row reads and
-// removes"): the layers off in the file's default view, and every membership of layers (an OCMD) that leaves its
+// removes"): the layers off in the file's default view, or off on a screen by their usage, and every membership of layers (an OCMD) that leaves its
 // content off. Pictures, forms and marks whose own dictionary names a layer off are judged here; the page's content
 // marked as in a layer is the reader's to find (hidden-page-objects.ts), so each layer or membership off is told so by
 // `LAYER_OFF_KEY`, which the reader reads as a parameter of the content's mark, and which is taken out again before the
@@ -16,6 +16,8 @@ import {
   type PdfObject,
 } from '@libpdf/core';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
+import { inherited } from './inherited';
+import { reachedFrom } from './reached-objects';
 
 /** The entry a layer or membership off carries while the reader judges the pages; never written into a file kept. */
 export const LAYER_OFF_KEY = 'LiveDocOff';
@@ -104,30 +106,41 @@ class LayerJudge {
   }
 }
 
+/** ISO 32000-2, 8.11.4.4: whether a layer's usage says it is off on a screen, which readers go by of themselves. */
+const isOffOnScreen = (pdf: PDF, layer: PdfRef): boolean => {
+  const usage = dictOf(pdf, dictOf(pdf, layer)?.get('Usage'));
+  return dictOf(pdf, usage?.get('View'))?.getName('ViewState')?.value === 'OFF';
+};
+
 const judgeOf = (pdf: PDF): LayerJudge =>
   new LayerJudge(
     pdf,
     pdf
       .getLayers()
-      .filter((layer) => !layer.visible)
+      .filter((layer) => !layer.visible || isOffOnScreen(pdf, layer.ref))
       .map((layer) => layer.ref),
   );
 
-/** Each page's properties, its pictures and forms by name, and its marks, as one walk reads them. */
+/** Entries that lead from what a page draws to what others do. */
+const OUTWARDS: ReadonlySet<string> = new Set(['Parent', 'P', 'Popup', 'IRT', 'Dest', 'A', 'AA']);
+
+/** The lists of resources each page draws with, its forms', patterns' and marks' among them, each once. */
 function eachPage(
   pdf: PDF,
-  visit: (
-    index: number,
-    parts: { properties: PdfDict | null; xobjects: PdfDict | null; page: PdfDict },
-  ) => void,
+  visit: (index: number, page: PdfDict, resources: readonly PdfDict[]) => void,
 ): void {
-  pdf.getPages().forEach((page, index) => {
-    const resources = page.getResources();
-    visit(index, {
-      properties: dictOf(pdf, resources.get('Properties')),
-      xobjects: dictOf(pdf, resources.get('XObject')),
-      page: page.dict,
-    });
+  const seen = new Set<PdfObject>();
+  pdf.getPages().forEach(({ dict: page }, index) => {
+    const resources: PdfDict[] = [];
+    const into = (value: PdfObject, key: string | null) =>
+      !(key !== null && OUTWARDS.has(key)) && !seen.has(resolved(pdf, value) ?? value);
+    for (const root of [inherited(pdf, page, 'Resources'), page.get('Annots')])
+      for (const value of reachedFrom(pdf, root, into)) {
+        seen.add(value);
+        if (value instanceof PdfDict && (value.has('XObject') || value.has('Properties')))
+          resources.push(value);
+      }
+    visit(index, page, resources);
   });
 }
 
@@ -143,16 +156,17 @@ export function markLayersOff(pdf: PDF, drop = false): LayersOff {
   for (const ref of judge.layersOff) dictOf(pdf, ref)?.set(LAYER_OFF_KEY, PdfBool.TRUE);
   const perPage: number[] = [];
   let empty: PdfRef | null = null;
-  eachPage(pdf, (index, { properties, xobjects, page }) => {
+  eachPage(pdf, (index, page, resources) => {
     let found = 0;
-    if (properties)
-      for (const [, value] of properties)
+    for (const list of resources) {
+      for (const [, value] of dictOf(pdf, list.get('Properties')) ?? [])
         if (judge.isOff(value)) dictOf(pdf, value)!.set(LAYER_OFF_KEY, PdfBool.TRUE);
-    if (xobjects)
-      for (const [name, value] of [...xobjects]) {
+      const xobjects = dictOf(pdf, list.get('XObject'));
+      for (const [name, value] of [...(xobjects ?? [])]) {
         const xobject = resolved(pdf, value);
         if (!(xobject instanceof PdfStream) || !judge.isOff(xobject.get('OC'))) continue;
         found += 1;
+        dictOf(pdf, xobject.get('OC'))!.set(LAYER_OFF_KEY, PdfBool.TRUE);
         if (!drop) continue;
         // `Do` still names it: it draws nothing now, whatever it was.
         empty ??= pdf.register(
@@ -165,8 +179,9 @@ export function markLayersOff(pdf: PDF, drop = false): LayersOff {
             new Uint8Array(0),
           ),
         );
-        xobjects.set(name.value, empty);
+        xobjects!.set(name.value, empty);
       }
+    }
     const marks = annotationsOf(pdf, page);
     const off = marks.filter((mark) => judge.isOff(mark.get('OC')));
     found += off.length;
@@ -182,11 +197,26 @@ export function markLayersOff(pdf: PDF, drop = false): LayersOff {
   return { count: judge.layersOff.length + judge.membershipsOff.size, perPage };
 }
 
-/** Takes `LAYER_OFF_KEY` out of every layer and of the memberships the pages name, then every layer's marking. */
-export function flattenLayersOff(pdf: PDF): void {
-  for (const layer of pdf.getLayers()) dictOf(pdf, layer.ref)?.delete(LAYER_OFF_KEY);
-  eachPage(pdf, (_, { properties }) => {
-    if (properties) for (const [, value] of properties) dictOf(pdf, value)?.delete(LAYER_OFF_KEY);
-  });
-  pdf.flattenLayers();
+/** Takes `LAYER_OFF_KEY` out of every layer and membership the pages name. */
+export function unmarkLayersOff(pdf: PDF): void {
+  for (const value of reachedFrom(pdf, pdf.getCatalog()))
+    if (value instanceof PdfDict) value.delete(LAYER_OFF_KEY);
 }
+
+/** Takes every layer's marking away: what is still there is the pages' own content. */
+export function flattenLayers(pdf: PDF): void {
+  unmarkLayersOff(pdf);
+  pdf.flattenLayers();
+  // What names a layer still, deeper than the writer looks, would keep it and its name.
+  for (const value of reachedFrom(pdf, pdf.getCatalog())) {
+    if (!(value instanceof PdfDict)) continue;
+    if (isLayer(pdf, value.get('OC'))) value.delete('OC');
+    const properties = dictOf(pdf, value.get('Properties'));
+    for (const [name, each] of [...(properties ?? [])])
+      if (isLayer(pdf, each)) properties!.delete(name.value);
+  }
+}
+
+const LAYER_TYPES: ReadonlySet<string> = new Set(['OCG', 'OCMD']);
+const isLayer = (pdf: PDF, value: PdfObject | undefined): boolean =>
+  LAYER_TYPES.has(dictOf(pdf, value)?.getName('Type')?.value ?? '');

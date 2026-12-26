@@ -144,7 +144,7 @@ export async function handleDocumentCopy(ctx: RouteContext): Promise<Response> {
           scope.tabScope,
           // Anyone but the owner copies the comments as the tab read serves them to them.
           owner === source.ownerId ? null : owner,
-          parseStoredLevel(scope.role) === 'view',
+          parseStoredLevel(scope.role),
           { folderId: chosen.folderId, review: chosen.review },
           (cardsDocument) => mayNameCardsDocument(ctx, cardsDocument),
         );

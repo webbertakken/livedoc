@@ -42,6 +42,9 @@ type LivePollState = {
   accountKeys?: Record<string, string>;
   // Non-account answer keys per network tag.
   networks?: Record<string, number>;
+  // What each answer is called outside the room, by its key: random, minted per poll. The key itself stands beside a
+  // name in the roster, so it never leaves (docs/specs/012-collaboration/live-poll.md "Anonymity").
+  names?: Record<string, string>;
 };
 
 // The parts of a session the poll needs. All of it is server-held: the presence id is minted by the room, and the
@@ -59,13 +62,20 @@ type PollAnswerer = {
 type PollAnswerRefusal = 'claimed' | 'session_key' | 'network_cap' | 'answers_cap';
 
 type PollAnswerOutcome =
-  | { accepted: true; op: RoomOp }
+  // `op` for everyone else, `told` for the answerer alone: which answer is theirs.
+  | { accepted: true; op: RoomOp; told: RoomOp }
   | { accepted: false; reason: PollAnswerRefusal | 'no_poll' | 'bad_value' };
 
 type PollStorage = {
   get<T>(key: string): Promise<T | undefined>;
   put(key: string, value: unknown): Promise<void>;
 };
+
+// An answer's name outside the room, minted the first time it is needed.
+function answerName(state: LivePollState, key: string): string {
+  const names = (state.names ??= {});
+  return (names[key] ??= crypto.randomUUID());
+}
 
 function claimOk(existing: Claim | undefined, claim: Claim): boolean {
   return existing === undefined || existing === claim;
@@ -96,7 +106,7 @@ export class RoomLivePoll {
       if (!isLivePollShape(o.poll)) return;
       const poll = sanitisePoll(o.poll);
       if (!poll || !pollSupersedes(poll, this.state?.poll ?? null)) return;
-      this.state = { poll, answers: {}, claims: {}, accountKeys: {}, networks: {} };
+      this.state = { poll, answers: {}, claims: {}, accountKeys: {}, networks: {}, names: {} };
       this.answerCount = 0;
     } else if (o.kind === 'poll-end') {
       if (!this.state || this.state.poll.id !== o.pollId) return;
@@ -108,7 +118,7 @@ export class RoomLivePoll {
     void this.storage.put(LIVE_POLL_KEY, this.state);
   }
 
-  // One answer. Returns the op to relay, under the key the room decided, or why it was refused; a refused answer
+  // One answer. Returns the op to relay, under the name the room gave it, or why it was refused; a refused answer
   // reaches nobody's tally. The proof is hashed before anything is read, so everything after the one await runs
   // without interleaving another answer.
   async noteAnswer(op: unknown, who: PollAnswerer): Promise<PollAnswerOutcome> {
@@ -193,27 +203,40 @@ export class RoomLivePoll {
     if (answeredAs?.pollId !== current.poll.id || answeredAs.key !== chosen.key) {
       who.rememberAnswer({ pollId: current.poll.id, key: chosen.key });
     }
+    const name = answerName(current, chosen.key);
     void this.storage.put(LIVE_POLL_KEY, current);
     return {
       accepted: true,
-      op: { kind: 'poll-answer', pollId: current.poll.id, value, key: chosen.key },
+      op: { kind: 'poll-answer', pollId: current.poll.id, value, key: name },
+      told: { kind: 'poll-answered', pollId: current.poll.id, key: name },
     };
   }
 
   // The frames a live peer would have seen: the poll, then every answer so
   // far. Clients treat a poll-start for the poll already on screen as a no-op,
-  // so a session that was connected all along loses nothing.
-  replayOps(): RoomOp[] {
+  // so a session that was connected all along loses nothing. A verified account is also told which answer is its own;
+  // any other browser remembers it, since a key in a hello proves nothing.
+  replayOps(personTag: string | null): RoomOp[] {
     const current = this.state;
     if (!current) return [];
+    const own = personTag ? current.accountKeys?.[personTag.slice(0, TAG_LEN)] : undefined;
     return [
       { kind: 'poll-start', poll: current.poll },
       ...Object.entries(current.answers).map(([key, value]): RoomOp => ({
         kind: 'poll-answer',
         pollId: current.poll.id,
         value,
-        key,
+        key: answerName(current, key),
       })),
+      ...(own !== undefined && own in current.answers
+        ? [
+            {
+              kind: 'poll-answered' as const,
+              pollId: current.poll.id,
+              key: answerName(current, own),
+            },
+          ]
+        : []),
     ];
   }
 }
