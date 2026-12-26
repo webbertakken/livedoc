@@ -321,21 +321,19 @@ describe('pdfRoomBinding', () => {
   });
 
   it('keeps what was marked after a refused change, on the state as it is read again', async () => {
-    let says: RoomAnswer = 'taken';
-    const h = harness({ confirm: () => says });
+    // The refused mark, then the next, which the room cannot read without it and leaves unanswered.
+    const says: RoomAnswer[] = [{ refused: 'not_your_mark' }, 'unanswered'];
+    const h = harness({ confirm: () => says.shift() ?? 'taken' });
     const binding = await opened(h);
-    says = { refused: 'not_your_mark' };
     PdfLiveChanges.addMark(binding.doc, highlight('refused'));
     PdfLiveChanges.addMark(binding.doc, highlight('later'));
     await tick();
-    says = 'taken';
     const again = await h.bind(h.read(), binding.past!());
     open.push(again);
-    // Each was refused by itself here, so neither is offered again; what is marked from now on is taken.
-    expect(idsIn(again.doc)).toEqual([]);
+    expect(idsIn(again.doc)).toEqual(['later']);
     PdfLiveChanges.addMark(again.doc, highlight('next'));
     await tick();
-    expect(h.roomMarks()).toEqual(['next']);
+    expect(h.roomMarks().toSorted()).toEqual(['later', 'next']);
     expect(h.copies.size).toBe(0);
   });
 
