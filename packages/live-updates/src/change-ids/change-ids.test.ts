@@ -140,6 +140,26 @@ describe('readChanges', () => {
   });
 });
 
+describe('what is held of changes sent again', () => {
+  it('ends where the state says something else, in the middle of a word too', () => {
+    const held = shared();
+    const typed = (word: string) => {
+      const doc = load([held], EDITOR);
+      return changeOf(doc, () => doc.getText('body').insert(7, word));
+    };
+    const room = Y.mergeUpdates([held, typed('yeah')]);
+    expect(heldJustSo(room, [typed('yes')]).get(EDITOR)).toBe(9);
+    expect(isHeldOtherwise(room, [typed('yes')])).toBe(true);
+  });
+
+  it('is nothing else for a change past all the state holds', () => {
+    const held = shared();
+    const doc = load([held], EDITOR);
+    const typed = changeOf(doc, () => doc.getText('body').insert(7, 'yes'));
+    expect(isHeldOtherwise(held, [typed])).toBe(false);
+  });
+});
+
 describe('changes made again under a fresh id', () => {
   it('keep every word of an Editor whose clocks were taken, shorter or longer than theirs', () => {
     for (const taken of ['no', 'something much longer than what the Editor wrote']) {

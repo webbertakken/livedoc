@@ -6,21 +6,28 @@ import { lostWriting } from './lost-writing';
 // docs/specs/006-document/kinds-outside-the-canvas.md "A change the room refuses": the changes made after a refused one
 // are made again on what the room holds, and what stood on the refused one alone is lost with it.
 
-const NEW_CLIENT = 7_000;
+const [ROOM, PAGE, LATER, OTHER, NEW_CLIENT] = [1_000, 2_000, 3_000, 4_000, 7_000];
+
+/** Another page on the same state. Its client is set last: Yjs draws another for a document handed changes under it. */
+const pageOn = (state: Uint8Array, client: number) => {
+  const page = new Y.Doc();
+  Y.applyUpdate(page, state);
+  page.clientID = client;
+  const steps: Uint8Array[] = [];
+  page.on('update', (update: Uint8Array) => steps.push(update));
+  return { page, steps };
+};
 
 /** A page and its room, both holding `Hello` in one paragraph, and every change the page makes from then on. */
 const written = () => {
   const room = new Y.Doc();
+  room.clientID = ROOM;
   const first = new Y.XmlElement('p');
   const text = new Y.XmlText();
   text.insert(0, 'Hello');
   first.insert(0, [text]);
   room.getXmlFragment('body').insert(0, [first]);
-  const page = new Y.Doc();
-  Y.applyUpdate(page, Y.encodeStateAsUpdate(room));
-  const steps: Uint8Array[] = [];
-  page.on('update', (update: Uint8Array) => steps.push(update));
-  return { room, page, steps };
+  return { room, ...pageOn(Y.encodeStateAsUpdate(room), PAGE) };
 };
 const paragraph = (doc: Y.Doc, at: number) =>
   (doc.getXmlFragment('body').get(at) as Y.XmlElement).get(0) as Y.XmlText;
@@ -134,10 +141,8 @@ describe('changes carried past a refused one', () => {
   it('carries what two sessions of one page wrote, the later standing on the earlier', () => {
     const w = written();
     paragraph(w.page, 0).insert(5, ' and');
-    const again = new Y.Doc();
-    Y.applyUpdate(again, Y.encodeStateAsUpdate(w.page));
-    const later: Uint8Array[] = [];
-    again.on('update', (update: Uint8Array) => later.push(update));
+    // An update holds the highest client first, so here the later session comes before what it stands on.
+    const { page: again, steps: later } = pageOn(Y.encodeStateAsUpdate(w.page), LATER);
     paragraph(again, 0).insert(9, ' goodbye');
     const made = new CarriedUpdates().carry(
       [Y.mergeUpdates([...w.steps, ...later])],
@@ -175,6 +180,107 @@ describe('changes carried past a refused one', () => {
     }
   });
 
+  it('has no words to give back of a refused paragraph that was gone before it was sent', () => {
+    const w = written();
+    w.page.transact(() => {
+      addParagraph(w.page, 'Gone');
+      w.page.getXmlFragment('body').delete(1, 1);
+    });
+    paragraph(w.page, 0).insert(5, '!');
+    const { carried } = carryPast(1, w);
+    expect(reads(w.room)).toEqual(['Hello!']);
+    expect(lostWriting(w.page, carried.lost)).toEqual([]);
+  });
+
+  it('makes a change it is given twice again once', () => {
+    const w = written();
+    paragraph(w.page, 0).insert(5, '!');
+    const made = new CarriedUpdates().carry([...w.steps, ...w.steps], w.room, NEW_CLIENT);
+    Y.applyUpdate(w.room, made.update!);
+    expect(reads(w.room)).toEqual(['Hello!']);
+    expect(made.lost).toEqual([]);
+  });
+
+  it('carries an earlier change after a later one was dropped', () => {
+    const w = written();
+    paragraph(w.page, 0).insert(5, ' there');
+    paragraph(w.page, 0).insert(11, ' [refused]');
+    const carried = new CarriedUpdates();
+    carried.drop(w.steps.slice(1));
+    Y.applyUpdate(w.room, carried.carry(w.steps.slice(0, 1), w.room, NEW_CLIENT).update!);
+    expect(reads(w.room)).toEqual(['Hello there']);
+  });
+
+  it('loses what stands on a change that nobody kept', () => {
+    const w = written();
+    paragraph(w.page, 0).insert(5, '?');
+    paragraph(w.page, 0).insert(6, ' there');
+    const made = new CarriedUpdates().carry(w.steps.slice(1), w.room, NEW_CLIENT);
+    expect(made.update).toBeNull();
+    expect(lostWriting(w.page, made.lost)).toEqual([' there']);
+  });
+
+  it('writes nothing into a paragraph that somebody else deleted meanwhile', () => {
+    const w = written();
+    paragraph(w.page, 0).insert(5, '!');
+    w.room.getXmlFragment('body').delete(0, 1);
+    const made = new CarriedUpdates().carry(w.steps, w.room, NEW_CLIENT);
+    Y.applyUpdate(w.room, made.update!);
+    expect(reads(w.room)).toEqual([]);
+    expect(w.room.store.pendingStructs).toBeNull();
+    expect(made.lost).toEqual([]);
+  });
+
+  it('waits before the words of somebody else that the room has yet to be brought', () => {
+    const w = written();
+    const other = pageOn(Y.encodeStateAsUpdate(w.room), OTHER);
+    addParagraph(other.page, 'theirs');
+    const mine = pageOn(Y.encodeStateAsUpdate(other.page), PAGE);
+    paragraph(mine.page, 1).insert(0, 'Mine, then ');
+    const made = new CarriedUpdates().carry(mine.steps, w.room, NEW_CLIENT);
+    Y.applyUpdate(w.room, made.update!);
+    expect(reads(w.room)).toEqual(['Hello']);
+    for (const step of other.steps) Y.applyUpdate(w.room, step);
+    expect(reads(w.room)).toEqual(['Hello', 'Mine, then theirs']);
+  });
+
+  it('writes the values of a list as they are', () => {
+    const w = written();
+    w.page.getArray('order').push(['refused']);
+    w.page.getArray('order').push(['a', { b: 1 }]);
+    const values: unknown[] = [];
+    const carried = new CarriedUpdates((value) => {
+      values.push(value);
+      return value;
+    });
+    carried.drop(w.steps.slice(0, 1));
+    Y.applyUpdate(w.room, carried.carry(w.steps.slice(1), w.room, NEW_CLIENT).update!);
+    expect(w.room.getArray('order').toJSON()).toEqual(['a', { b: 1 }]);
+    expect(values).toEqual([]);
+  });
+
+  it('points at what follows a refused word that opened its line, and at the end of a carried one', () => {
+    const w = written();
+    paragraph(w.page, 0).insert(0, 'Refused ');
+    addParagraph(w.page, 'Second');
+    const anchorAt = (at: number, index: number) =>
+      Y.encodeRelativePosition(Y.createRelativePositionFromTypeIndex(paragraph(w.page, at), index));
+    w.page.getMap('threads').set('start', anchorAt(0, 0));
+    w.page.getMap('threads').set('end', anchorAt(1, 6));
+    const carried = new CarriedUpdates((value, _, place) =>
+      CarriedUpdates.position(value as Uint8Array, place),
+    );
+    carried.drop(w.steps.slice(0, 1));
+    Y.applyUpdate(w.room, carried.carry(w.steps.slice(1), w.room, NEW_CLIENT).update!);
+    const placeOf = (key: string) =>
+      Y.createAbsolutePositionFromRelativePosition(
+        Y.decodeRelativePosition(w.room.getMap('threads').get(key) as Uint8Array),
+        w.room,
+      );
+    expect(placeOf('start')).toMatchObject({ type: paragraph(w.room, 0), index: 0 });
+    expect(placeOf('end')).toMatchObject({ type: paragraph(w.room, 1), index: 6 });
+  });
+
   it('hands each value to its kind, to point at what was carried', () => {
     const w = written();
     paragraph(w.page, 0).insert(5, '?');
@@ -200,6 +306,14 @@ describe('changes carried past a refused one', () => {
 });
 
 describe('the words that were lost', () => {
+  it('are none in a page that holds nothing of them', () => {
+    const w = written();
+    paragraph(w.page, 0).insert(5, ' refused');
+    const carried = new CarriedUpdates();
+    carried.drop(w.steps);
+    expect(lostWriting(w.room, carried.lost)).toEqual([]);
+  });
+
   it('leaves out what was deleted since, and joins what stands together', () => {
     const w = written();
     paragraph(w.page, 0).insert(5, ' one two three');
