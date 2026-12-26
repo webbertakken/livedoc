@@ -12,19 +12,27 @@ import { APPLIED_REDACTION_KEY } from './redaction-applied';
 import { PDF_REDACTION_PHRASE_LINES } from '../limits';
 import { RedactedNames } from '../redaction-names';
 import { cutUnderRedactions, leftUnderRedactions } from './cut-under-redactions';
+import { noteDrawn, writtenAlike, type PagesDrawn, type Written } from './drawn-alike';
 import { TooMuchUnder } from './drawn-under';
 import { removeRedactedWords } from './redaction-words-file';
 import { clearUnderRedactions, type RedactionPages } from './redaction-annotations-file';
 import { annotationsHeld, takeOutAnnotations, unlistedMarks } from './take-out-annotations';
 import { withReaderFile, type Pdfium, type ReaderFile } from './reader-file';
-import { keepDrawing } from './kept-drawing';
+import { keepDrawing, maskWordClips } from './kept-drawing';
 import { openWriter } from './writer';
+
+/** The last code Unicode gives a character. */
+const LAST_CODE = 0x10_ff_ff;
 
 /** A page's characters, spaces aside, by where their middles fall: under a box, or outside every one. */
 type Counted = { readonly under: number; readonly outside: number };
 
 const inside = ([left, bottom, right, top]: Box, x: number, y: number): boolean =>
   x >= left && x <= right && y >= bottom && y <= top;
+
+/** Whether a character's code is a space's; a font may map a character to a code that is no character's. */
+const isSpace = (code: number): boolean =>
+  code >= 0 && code <= LAST_CODE && /\s/u.test(String.fromCodePoint(code));
 
 /** Whether a text object is part of a redaction's drawing when applied, the artifact naming LiveDoc's key. */
 function isAppliedDrawing(file: ReaderFile, object: number): boolean {
@@ -51,8 +59,8 @@ function counted(file: ReaderFile, page: number, boxes: readonly Box[]): Counted
     for (let at = 0; at < count; at += 1) {
       const object = p.FPDFText_GetTextObject(text, at);
       const letter = p.FPDFText_GetUnicode(text, at);
-      // One the font maps to no letter is drawn all the same.
-      if (letter === 0 ? !object : /\s/u.test(String.fromCodePoint(letter))) continue;
+      // One the font maps to no letter, or to a code that is none, is drawn all the same.
+      if (letter === 0 ? !object : isSpace(letter)) continue;
       if (object) {
         if (!drawn.has(object)) drawn.set(object, isAppliedDrawing(file, object));
         if (drawn.get(object)) continue;
@@ -135,18 +143,20 @@ function readBefore(file: ReaderFile, pages: RedactionPages): Before | null {
 }
 
 /** Applies every redaction on the pages holding one and writes the file whole; null where any step fails. */
-function appliedWhole(file: ReaderFile, pages: RedactionPages): Uint8Array<ArrayBuffer> | null {
+function appliedWhole(file: ReaderFile, pages: RedactionPages): Written | null {
   const { p } = file;
+  const drawn: PagesDrawn = new Map();
   for (const at of pages.keys())
     if (
-      !file.withPage(
-        at,
-        (page) => p.EPDFPage_ApplyRedactions(page) && p.FPDFPage_GenerateContent(page),
-      )
+      !file.withPage(at, (page) => {
+        if (!p.EPDFPage_ApplyRedactions(page)) return false;
+        noteDrawn(drawn, file, at, page);
+        return p.FPDFPage_GenerateContent(page);
+      })
     )
       return null;
   try {
-    return file.writtenWhole();
+    return { bytes: file.writtenWhole(), drawn };
   } catch {
     return null;
   }
@@ -169,6 +179,7 @@ export async function applyRedactions(
   let widenedPages: ReadonlySet<number>;
   let names: number;
   try {
+    maskWordClips(pdf, pages.keys());
     const cut = cutUnderRedactions(pdf, pages);
     if (cut.found.size > 0) log(`[pdf] redactions-cut ${kinds(cut.found)}`);
     widenedPages = cut.widened;
@@ -179,10 +190,11 @@ export async function applyRedactions(
       anew: (index) => cut.pages.has(index),
       log,
     });
-    const applied = withReaderFile(pdfium, kept.bytes, password, (file) =>
-      appliedWhole(file, cut.pages),
+    const applied = writtenAlike(pdfium, password, log, () =>
+      withReaderFile(pdfium, kept.bytes, password, (file) => appliedWhole(file, cut.pages)),
     );
     if (!applied) return { ok: false, why: 'unwritten' };
+    if (applied === 'lost') return { ok: false, why: 'drawing-lost' };
     const whole = await openWriter(await kept.restored(applied), password);
     if (!whole) return { ok: false, why: 'unwritten' };
     cut.together(whole);
