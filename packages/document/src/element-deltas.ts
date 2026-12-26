@@ -43,6 +43,7 @@ import {
   setResponse,
   type ParticipantResponse,
 } from './responses';
+import { SEALED_PICK } from './sealed-picks';
 import { IDEA_MAX_CARDS, IDEA_MAX_TEXT, alignedIdeaCardIds, isIdeaCardId } from './collab-shapes';
 import { MENTIONS_MAX } from './comment-mentions';
 import { applyPlanBoardPatch, type PlanBoardPatch } from './plan-board-patch';
@@ -128,6 +129,8 @@ export function applyElementDelta(el: Element, delta: ElementDelta): Element {
       const current = el.responses ?? [];
       const mine = current.find((r) => r.participantId === delta.participantId);
       if (mine && mine.value === delta.value) return el;
+      // A sealed copy of a pick already known (a replay of one since revealed, or of our own) takes nothing back.
+      if (mine && delta.value === SEALED_PICK && mine.at === delta.at) return el;
       if (!mine && current.length >= RESPONSES_MAX) return el;
       return {
         ...el,
