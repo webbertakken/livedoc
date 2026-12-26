@@ -17,7 +17,12 @@ permissions:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # The identity below is a key (docs/specs/002-project-scope/secrets-policy.md "A key belongs to main").
+    environment:
+      name: production
+      deployment: false
     permissions:
       id-token: write # GitHub OIDC login for the io.github.webbertakken namespace
       contents: read

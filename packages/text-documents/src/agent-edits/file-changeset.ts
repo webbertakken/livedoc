@@ -106,7 +106,7 @@ function applied(
 
 /** The state made to read as the file; the state itself is never changed. */
 export function applyFileChangeset(input: FileChangesetInput): FileChangesetApplied {
-  const doc = TextDocumentState.load(input.state);
+  const doc = TextDocumentState.loadStanding(input.state);
   try {
     const before = Y.snapshot(doc);
     // A file that reads as the state already does changes nothing: no update, an empty step.
