@@ -33,24 +33,24 @@ test('a locked text document changes for nobody until it is unlocked', async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/new?kind=text-document');
   await expect(page.locator(READY)).toBeVisible();
-  await addTab(page, 'Text document');
-  await expect(page.getByRole('button', { name: /all tabs \(2\)/ })).toBeVisible();
-  await expect(page.locator(READY)).toBeVisible();
   await write(page, 'Agreed.');
+  await expect(page.locator(BODY)).toHaveText('Agreed.');
+  // A tab has its menu once the document holds two.
+  await addTab(page, 'Text document');
+  await page.getByRole('button', { name: /all tabs \(2\)/ }).click();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
   await expect(page.locator(BODY)).toHaveText('Agreed.');
 
   const id = new URL(page.url()).pathname.split('/')[2]!;
-  const headers = { ...(await pageOwnerHeaders(page)), Origin: baseURL! };
   const share = await page.request.post(`${apiBase}/documents/${id}/share`, {
-    headers,
+    headers: { ...(await pageOwnerHeaders(page)), Origin: baseURL! },
     data: { role: 'edit' },
   });
   const { link } = (await share.json()) as { link: { code: string } };
-  const read = await page.request.get(`${apiBase}/documents/${id}`, { headers });
-  const { document } = (await read.json()) as { document: { tabs: { id: string }[] } };
   const context = await browser.newContext({ baseURL: baseURL!, colorScheme: 'dark' });
   const editor = await context.newPage();
-  await editor.goto(`/document/shared?s=${link.code}&t=${document.tabs[1]!.id}`);
+  await editor.goto(`/document/shared?s=${link.code}`);
   const enter = editor.getByRole('button', { name: /^join$/i });
   await expect(enter.or(editor.locator(READY)).first()).toBeVisible();
   if (await enter.isVisible()) await enter.click();
