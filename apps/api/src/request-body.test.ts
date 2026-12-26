@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
 import { MAX_BODY_BYTES, MAX_IMAGE_BYTES } from './limits';
-import { bodyCapOf, bytesUpTo, withCountedBody } from './request-body';
+import { bytesUpTo } from '@livedoc/api-schema';
+import { bodyCapOf, withCountedBody } from './request-body';
 import { docsNu } from './written-rows/test-visitors';
 
 // docs/specs/015-api/api.md "Request bodies": a body that names no length is counted as it comes.
