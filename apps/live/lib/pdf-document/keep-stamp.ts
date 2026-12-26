@@ -93,6 +93,8 @@ export async function forgetStamp(ownerId: string, id: string): Promise<void> {
 
 /** Renames a category of the stamps kept here (signatures are in none a person names). */
 export function renameCategoryHere(category: string, to: string): void {
+  // None here writes nothing: a browser that refuses storage still renames what LiveDoc keeps.
+  if (!offlineStamps().some((stamp) => !stamp.signing && stamp.category === category)) return;
   const now = Date.now();
   writeOfflineStamps(
     offlineStamps().map((stamp) =>

@@ -178,7 +178,7 @@ describe('their stamps', () => {
     kept.readKept.mockResolvedValueOnce(null);
     api.apiReadCustomStampPicture.mockResolvedValue(bytes);
     expect(await customStampPicture('ada', record())).toBe(bytes);
-    expect(api.apiReadCustomStampPicture).toHaveBeenCalledWith('ada', 'livedoc', ID);
+    expect(api.apiReadCustomStampPicture).toHaveBeenCalledWith('ada', ID);
     expect(kept.keepRead).toHaveBeenCalledWith(record().picture.key, bytes);
   });
 });

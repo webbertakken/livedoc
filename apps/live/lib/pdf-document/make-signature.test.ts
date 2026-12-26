@@ -129,7 +129,7 @@ describe('removeSignature', () => {
   it('deletes it for the owner and drops it from their stamps', async () => {
     rememberCustomStamp('ada', kept);
     expect(await removeSignature('ada', kept)).toEqual({ ok: true });
-    expect(api.apiDeleteCustomStamp).toHaveBeenCalledWith('ada', 'livedoc', ID);
+    expect(api.apiDeleteCustomStamp).toHaveBeenCalledWith('ada', ID);
     expect(customStampsOf('ada').stamps).toEqual([]);
     expect(logged.debugLog).toHaveBeenCalledWith('[pdf] signature-removed kind=initials');
   });

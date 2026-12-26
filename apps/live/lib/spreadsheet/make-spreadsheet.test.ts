@@ -103,7 +103,9 @@ describe('makeSpreadsheet', () => {
         where: 'livedoc',
       }),
     ).toEqual({ ok: true, documentId: 'd1', name: 'Q3 sales', from: 'Import', imported: 'csv' });
-    expect(openSpreadsheetFile).toHaveBeenCalledWith('me', file, undefined, { folderId: 'f' });
+    expect(openSpreadsheetFile).toHaveBeenCalledWith('me', file, 'livedoc', undefined, {
+      folderId: 'f',
+    });
     vi.mocked(openSpreadsheetFile).mockResolvedValueOnce({ ok: false, message: 'Too big' });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(
