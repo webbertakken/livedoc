@@ -1,23 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { hooksPathAction } from '../../../scripts/git-hooks/install.mjs';
 import { prePushPlan, pushedShas, secretScanStep } from '../../../scripts/git-hooks/pre-push.mjs';
+import {
+  READS_FILES,
+  reachedTestsStep,
+  relatedFiles,
+} from '../../../scripts/git-hooks/reached-tests.mjs';
 
-// The pre-push hook (docs/specs/003-system-architecture/testing.md "Before a push") runs what CI's
-// Checks and Tests would fail on, for what a push changes. It lives with the other repo-wide guards
-// because scripts/ belongs to no workspace.
-const COVERAGE_FILTERS = ['--filter=!@x/api'];
-const labels = (files: string[]) => prePushPlan(files, COVERAGE_FILTERS).map((step) => step.label);
+// The pre-push hook (docs/specs/003-system-architecture/testing.md "Before a push") checks what a push changes, and
+// runs the tests that reach it. It lives with the other repo-wide guards because scripts/ belongs to no workspace.
+const LIVE = { name: '@livedoc/live', path: 'apps/live' };
+const HELP = { name: '@livedoc/help', path: 'apps/help' };
+const READERS = ['apps/live/look.test.ts', 'packages/tailwind-config/src/sizing-guard.ts'];
+const plan = (changed: string[], affected = [LIVE]) =>
+  prePushPlan(changed, { affected, readers: READERS, help: HELP });
+const labels = (files: string[], affected = [LIVE]) => plan(files, affected).map((s) => s.label);
 
 describe('prePushPlan', () => {
   it('plans nothing when nothing changed', () => {
-    expect(prePushPlan([], COVERAGE_FILTERS)).toEqual([]);
+    expect(plan([])).toEqual([]);
   });
 
   it('checks formatting of only the changed files prettier formats', () => {
-    const [format] = prePushPlan(
-      ['apps/live/a.tsx', 'docs/b.md', '.github/workflows/c.yml', 'apps/live/d.png', 'e.mjs'],
-      COVERAGE_FILTERS,
-    );
+    const [format] = plan([
+      'apps/live/a.tsx',
+      'docs/b.md',
+      '.github/workflows/c.yml',
+      'apps/live/d.png',
+      'e.mjs',
+    ]);
     expect(format!.args).toEqual([
       'exec',
       'prettier',
@@ -28,40 +39,85 @@ describe('prePushPlan', () => {
     ]);
   });
 
-  it('runs lint and both test tasks for the affected workspaces, as CI splits them, and checks every type', () => {
-    const steps = prePushPlan(['apps/live/a.png'], COVERAGE_FILTERS);
-    expect(steps.map((s) => s.args.join(' '))).toEqual([
+  it('lints the affected workspaces, checks every type, then runs the tests each workspace has for it', () => {
+    const steps = plan(['apps/live/a.png'], [LIVE, { name: '@livedoc/ui', path: 'packages/ui' }]);
+    expect(steps.map((s) => s.args.slice(0, 5).join(' '))).toEqual([
       'exec turbo run lint --affected',
       'typecheck',
-      'exec turbo run test --affected --concurrency=2 --filter=!@x/api',
-      'exec turbo run test:coverage --affected --concurrency=2',
+      '--dir apps/live exec vitest related',
+      '--dir packages/ui exec vitest related',
     ]);
   });
 
-  it('adds the help guards when a file outside apps/ and packages/ changed', () => {
-    expect(labels(['docs/specs/003-system-architecture/testing.md'])).toContain(
-      'help guards (repo-wide references)',
-    );
-    expect(labels(['README.md'])).toContain('help guards (repo-wide references)');
-    expect(labels(['apps/live/a.ts', 'packages/ui/b.ts'])).not.toContain(
-      'help guards (repo-wide references)',
-    );
+  it('runs the help guards when a file outside apps/ and packages/ changed, once', () => {
+    expect(labels(['docs/specs/x.md'])).toEqual(expect.arrayContaining(['tests of apps/help']));
+    expect(labels(['README.md'], [LIVE, HELP]).filter((l) => l === 'tests of apps/help')).toEqual([
+      'tests of apps/help',
+    ]);
+    expect(labels(['apps/live/a.ts', 'packages/ui/b.ts'])).not.toContain('tests of apps/help');
   });
 
   it('runs every step through pnpm', () => {
-    const steps = prePushPlan(['docs/x.md', 'apps/live/a.ts'], COVERAGE_FILTERS);
+    const steps = plan(['docs/x.md', 'apps/live/a.ts']);
     expect(steps.map((s) => s.command)).toEqual(steps.map(() => 'pnpm'));
   });
+});
 
-  it('runs the help guards last, after the affected suites', () => {
-    const steps = prePushPlan(['docs/x.md'], COVERAGE_FILTERS);
-    expect(steps.at(-1)!.args).toEqual([
-      'exec',
-      'turbo',
-      'run',
-      'test:coverage',
-      '--filter=@livedoc/help',
+describe('relatedFiles', () => {
+  it('names the changed files and every file that reads files, from the workspace', () => {
+    expect(relatedFiles('apps/live', ['apps/live/a.ts', 'packages/ui/b.ts'], READERS)).toEqual([
+      'a.ts',
+      '../../packages/ui/b.ts',
+      'look.test.ts',
+      '../../packages/tailwind-config/src/sizing-guard.ts',
     ]);
+  });
+
+  it('names a changed file that reads files once', () => {
+    expect(relatedFiles('apps/live', ['apps/live/look.test.ts'], READERS)).toEqual([
+      'look.test.ts',
+      '../../packages/tailwind-config/src/sizing-guard.ts',
+    ]);
+  });
+
+  it("leaves out another workspace's manifest and test config, which would run the whole suite here", () => {
+    const changed = [
+      'package.json',
+      'packages/ui/package.json',
+      'packages/ui/vitest.config.ts',
+      'apps/live/package.json',
+      'apps/live/vitest.config.ts',
+    ];
+    expect(relatedFiles('apps/live', changed, [])).toEqual(['package.json', 'vitest.config.ts']);
+  });
+});
+
+describe('reachedTestsStep', () => {
+  it('asks Vitest for the tests that reach a file, and passes when none does', () => {
+    expect(reachedTestsStep('apps/live', ['a.ts'])).toEqual({
+      label: 'tests of apps/live',
+      command: 'pnpm',
+      args: [
+        ...['--dir', 'apps/live', 'exec', 'vitest', 'related'],
+        ...['--run', '--passWithNoTests', 'a.ts'],
+      ],
+    });
+  });
+});
+
+describe('READS_FILES', () => {
+  const reads = (line: string) => new RegExp(READS_FILES).test(line);
+
+  it('knows a file that reads files, or starts a program that may', () => {
+    expect(reads("import { readFileSync } from 'node:fs';")).toBe(true);
+    expect(reads("import { readFile } from 'fs/promises';")).toBe(true);
+    expect(reads("import { execFileSync } from 'node:child_process';")).toBe(true);
+    expect(reads("const pages = import.meta.glob('./**/*.mdx');")).toBe(true);
+  });
+
+  it('leaves every other import alone', () => {
+    expect(reads("import { join } from 'node:path';")).toBe(false);
+    expect(reads("import { lines } from './fs-lines';")).toBe(false);
   });
 });
 

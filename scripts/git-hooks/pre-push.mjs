@@ -1,6 +1,6 @@
-// The pre-push hook (docs/specs/003-system-architecture/testing.md "Before a push"): runs what CI's
-// Checks, Tests and Secrets would fail on, for what the push changes since its merge base with
-// origin/main, so a deterministic failure surfaces on the machine first. CI still runs everything.
+// The pre-push hook (docs/specs/003-system-architecture/testing.md "Before a push"): the secret scan, the format, the
+// lint, the types and the tests that reach what the push changes since its merge base with origin/main. CI runs
+// everything.
 //
 //   .githooks/pre-push -> node scripts/git-hooks/pre-push.mjs (the push's refs on stdin)
 
@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { plainTestFilters, workspaceManifests } from '../ci-test-filters.mjs';
+import { filesThatReadFiles, reachedTestsStep, relatedFiles } from './reached-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const BASE_REF = 'origin/main';
@@ -20,10 +20,12 @@ const FORMATTED = /\.(?:ts|tsx|js|jsx|json|md|yml|yaml)$/;
 
 // A file in no workspace: docs, root config, workflows. Only the help app's guards read these.
 const OUTSIDE_WORKSPACES = /^(?!apps\/|packages\/)/;
+const HELP = { name: '@livedoc/help', path: 'apps/help' };
 
 /**
  * One check: `<command> <args>`. An optional step whose command is not installed is skipped, saying so.
  * @typedef {{ label: string, command: 'pnpm' | 'gitleaks', args: string[], optional?: boolean }} Step
+ * @typedef {{ name: string, path: string }} Workspace
  */
 
 /**
@@ -52,50 +54,23 @@ export function secretScanStep(base) {
 /**
  * The checks for a push's changed files, in the order they run; each is `pnpm <args>`.
  * @param {string[]} changedFiles repo-relative paths changed since the merge base, deletions excluded
- * @param {string[]} coverageFilters `--filter=!<name>` per workspace with test:coverage
+ * @param {{ affected: Workspace[], readers: string[], help: Workspace }} repository the workspaces the change touches
+ *   and their dependants, every file that reads files, and the workspace whose guards read the whole repository
  * @returns {Step[]}
  */
-export function prePushPlan(changedFiles, coverageFilters) {
+export function prePushPlan(changedFiles, { affected, readers, help }) {
   if (changedFiles.length === 0) return [];
-  /** @type {Step[]} */
-  const steps = [];
   const formatted = changedFiles.filter((f) => FORMATTED.test(f));
-  if (formatted.length > 0) {
-    steps.push(pnpmStep('format', ['exec', 'prettier', '--check', ...formatted]));
-  }
-  steps.push(
+  const outside = changedFiles.some((f) => OUTSIDE_WORKSPACES.test(f));
+  const tested = new Set([...affected.map((w) => w.path), ...(outside ? [help.path] : [])]);
+  return [
+    ...(formatted.length > 0
+      ? [pnpmStep('format', ['exec', 'prettier', '--check', ...formatted])]
+      : []),
     pnpmStep('lint', ['exec', 'turbo', 'run', 'lint', '--affected']),
     pnpmStep('typecheck', ['typecheck']),
-    pnpmStep('tests', [
-      'exec',
-      'turbo',
-      'run',
-      'test',
-      '--affected',
-      '--concurrency=2',
-      ...coverageFilters,
-    ]),
-    pnpmStep('tests with coverage thresholds', [
-      'exec',
-      'turbo',
-      'run',
-      'test:coverage',
-      '--affected',
-      '--concurrency=2',
-    ]),
-  );
-  if (changedFiles.some((f) => OUTSIDE_WORKSPACES.test(f))) {
-    steps.push(
-      pnpmStep('help guards (repo-wide references)', [
-        'exec',
-        'turbo',
-        'run',
-        'test:coverage',
-        '--filter=@livedoc/help',
-      ]),
-    );
-  }
-  return steps;
+    ...[...tested].map((path) => reachedTestsStep(path, relatedFiles(path, changedFiles, readers))),
+  ];
 }
 
 /**
@@ -118,6 +93,26 @@ export function pushedShas(stdin) {
 /** @param {string[]} args */
 function git(...args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+}
+
+/**
+ * The workspaces with a Vitest suite that a change since `base` touches, and their dependants.
+ * @param {string} base
+ * @returns {Workspace[]}
+ */
+function affectedWorkspaces(base) {
+  const listed = execFileSync('pnpm', ['exec', 'turbo', 'ls', '--affected', '--output=json'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, TURBO_SCM_BASE: base, TURBO_SCM_HEAD: 'HEAD' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  /** @type {Workspace[]} */
+  const workspaces = JSON.parse(listed).packages.items;
+  return workspaces.filter(({ path: folder }) => {
+    const manifest = JSON.parse(readFileSync(path.join(ROOT, folder, 'package.json'), 'utf8'));
+    return manifest.scripts?.test?.startsWith('vitest');
+  });
 }
 
 function main() {
@@ -144,7 +139,14 @@ function main() {
   const changed = git('diff', '--name-only', '--diff-filter=d', base, 'HEAD')
     .split('\n')
     .filter(Boolean);
-  const plan = prePushPlan(changed, plainTestFilters(workspaceManifests()));
+  const plan =
+    changed.length === 0
+      ? []
+      : prePushPlan(changed, {
+          affected: affectedWorkspaces(base),
+          readers: filesThatReadFiles(ROOT),
+          help: HELP,
+        });
   if (plan.length === 0) {
     console.log(`[pre-push] nothing changed since ${BASE_REF} (${base.slice(0, 9)})`);
   } else {

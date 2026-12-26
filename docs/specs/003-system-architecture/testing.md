@@ -252,8 +252,8 @@ it by hand; `COVERAGE_REPORT_DRY_RUN=1` prints the report instead of writing it.
 
 ## Before a push
 
-A **pre-push hook** runs what CI's Checks and Tests would fail on, for what the push changes, so
-a deterministic failure surfaces in seconds on the machine rather than minutes later on CI.
+A **pre-push hook** checks what the push changes, so a deterministic failure surfaces on the machine
+rather than minutes later on CI.
 
 - `pnpm install` installs it: the root `prepare` script runs `scripts/git-hooks/install.mjs`,
   which points `core.hooksPath` at the tracked `.githooks/` directory. It skips, saying so, when
@@ -264,14 +264,21 @@ a deterministic failure surfaces in seconds on the machine rather than minutes l
      added and removed again is still pushed; where gitleaks is not installed it says so and skips,
      leaving the gate to CI's Secrets job;
   2. `prettier --check` on the changed files Prettier formats;
-  3. `pnpm typecheck`, and `turbo run lint test --affected` against that merge base, for the workspaces the
-     change touches and their dependants;
-  4. the help app's suite whenever a changed file sits outside `apps/` and `packages/`, since
-     its guards (repo paths and spec links in docs and code) read the whole repository and
-     `--affected` assigns a root file to no workspace.
+  3. `turbo run lint --affected` against that merge base, and `pnpm typecheck`, which checks every type;
+  4. the tests that reach the change, in each workspace the change touches and its dependants.
+- **The tests that reach a change** (`scripts/git-hooks/reached-tests.mjs`) are the ones `vitest related` finds for:
+  - the changed files: a test runs when its imports lead to one, through other workspaces too;
+  - every file that reads files or starts a program: what such a test depends on is in no import. These are the guards
+    over a site's whole source and the tests of fixtures, and they run on every push of their workspace.
+- A workspace runs its whole suite when its own `package.json` or Vitest config changed.
+- The help app's tests run too whenever a changed file sits outside `apps/` and `packages/`, since its guards (repo
+  paths and spec links in docs and code) read the whole repository and `--affected` assigns a root file to no workspace.
+- Coverage is not measured: a part of a suite says nothing about its thresholds.
 - Nothing changed since the merge base: it prints that, runs only the secret scan, and passes.
-- The hook is a fast shift-left, not the gate: CI still runs everything, and the E2E suite stays
-  in CI.
+- On a machine where the `spinner` command shares out the work, the hook takes one turn in its `gate` line, and its test
+  runs take none of their own.
+- The hook is a fast shift-left, not the gate: CI runs every test, with coverage, and the E2E suite, and a pull request
+  merges on CI alone.
 
 The help app's `test` and `test:coverage` tasks declare the repository's tracked text as turbo
 inputs (`turbo.json`), so a docs-only change never replays a cached pass of those guards.
