@@ -38,6 +38,16 @@ describe('HiddenInformation', () => {
     expect(HiddenInformation.listedOnly('overlapping')).toBe(true);
   });
 
+  it('ticks what is always removed though none was found', () => {
+    expect([...HiddenInformation.ticked(HiddenInformation.none())]).toEqual(['earlierSaves']);
+  });
+
+  it('puts warnings first, and only where there are any', () => {
+    const rows = HIDDEN_KINDS.filter((kind) => kind !== 'unread' && kind !== 'accessibility');
+    expect(HiddenInformation.rows(HiddenInformation.none())).toEqual(rows);
+    expect(HiddenInformation.rows(found({ unread: 2 }))).toEqual(['unread', ...rows]);
+  });
+
   it('names pages from one, at most the limit, and how many more', () => {
     const finding = { count: 14, pages: Array.from({ length: 14 }, (_, at) => at) };
     expect(HiddenInformation.pagesNamed(finding)).toEqual({

@@ -113,8 +113,8 @@ kept and written back.
 ## A page written anew
 
 Where a change reaches a page's own content, the engine's reader writes that page's content and resources again: an edit
-of its text, pictures or shapes, a header, footer, watermark or background, a redaction applied, hidden information
-removed. The reader draws more than it writes, so what it would lose is made something it writes before it opens the
+of its text, pictures or shapes, a header, footer, watermark or background, or a redaction applied. Removing hidden
+information takes out the operators of what goes and leaves the rest of the content as it is. The reader draws more than it writes, so what it would lose is made something it writes before it opens the
 file, and put back after `(default)`:
 
 - **A pattern or gradient written straight into the page's resources** is made an object of the file, which the reader
@@ -137,8 +137,8 @@ A page that holds none of these is written as it is. The file is prepared and wr
 no file with a stand-in in it is ever kept.
 
 What the reader still loses, an edit's guard refuses ([Editing text](editing-text.md#guards)): text used as a clip,
-the outline of text on a scaled part of the page, and a colour set before any space is. Applying a redaction and
-removing hidden information compare no pictures, so they lose these three unsaid
+the outline of text on a scaled part of the page, and a colour set before any space is. Applying a redaction
+compares no pictures, so it loses these three unsaid
 ([#1584](https://github.com/webbertakken/livedoc/issues/1584)).
 
 ## Conformance claims

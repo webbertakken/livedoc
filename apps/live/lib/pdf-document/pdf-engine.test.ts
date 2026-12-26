@@ -384,6 +384,18 @@ describe('the engine held to a time', () => {
     expect(await drawing).toBeNull();
   });
 
+  it('goes on waiting for a worker that says it goes on', async () => {
+    const { worker, says } = await opening();
+    says({ ready: true });
+    for (let spoken = 0; spoken < 3; spoken += 1) {
+      vi.advanceTimersByTime(PDF_ENGINE_TIMEOUT_MS - 1);
+      says({ log: '[pdf] still-working work=hidden pages=9' });
+    }
+    expect(worker.terminate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(PDF_ENGINE_TIMEOUT_MS);
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+
   it('counts no time while the engine is still loading: that wait is the network’s', async () => {
     const { worker, asked, says, open } = await opening();
     vi.advanceTimersByTime(PDF_ENGINE_TIMEOUT_MS * 10);
