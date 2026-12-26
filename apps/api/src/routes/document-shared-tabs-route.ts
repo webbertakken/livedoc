@@ -1,14 +1,18 @@
 // /api/documents/<id>/shared-tabs — the delete and Take Offline confirmations'
 // read (docs/specs/006-document/tab-document-many-to-many.md, "Shared-tab
 // notice"): how many of the document's tabs are also in other documents, and how
-// many documents, so the user hears that those tabs stay before they act.
+// many documents, so the user hears that those tabs stay before they act. The
+// owner also gets where somebody else can open one of them ("Who else can open a
+// tab"), which the Share dialog and the visibility legend say; a teammate does
+// not, since it names documents that are the owner's private ones.
 
 import { getDocumentMeta } from '../db';
-import { sharedTabsSummary } from '../document-room/tab-shares';
+import { sharedTabsReach, sharedTabsSummary } from '../document-room/shared-tabs-summary';
 import { forbidden, json } from '../responses';
 import {
   mayDeleteDocument,
   missingDocument,
+  ownsDocument,
   requireOwner,
   type DocumentRouteContext,
 } from './context';
@@ -28,5 +32,8 @@ export async function handleDocumentSharedTabs(
   const existing = await getDocumentMeta(env, segments[2]!);
   if (!existing) return missingDocument(ctx, segments[2]!);
   if (!(await mayDeleteDocument(ctx, existing))) return forbidden();
-  return json({ sharedTabs: await sharedTabsSummary(env, existing.id) });
+  const sharedTabs = (await ownsDocument(ctx, existing))
+    ? await sharedTabsReach(env, existing.id, Date.now())
+    : await sharedTabsSummary(env, existing.id);
+  return json({ sharedTabs });
 }

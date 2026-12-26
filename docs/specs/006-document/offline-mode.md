@@ -250,10 +250,12 @@ Explorer lists follow after the paint.
   bold. Hovering a stop shows that audience in the hero, eyebrow **If It Were**, and tints the stop;
   leaving the scale puts the current state back. **This Browser** (its browser-window icon, amber) stands
   apart below as "Or This Browser: never leaves this browser." (when current: "This Browser: saved only here,
-  never on our servers.", tinted amber). For someone who may share, **Change Who Can See This** at the
+  never on our servers.", tinted amber).
+  Between the hero and the scale, each tab somebody else can open in another document of the owner's
+  ([Who else can open a tab](tab-document-many-to-many.md#who-else-can-open-a-tab)). For someone who may share, **Change Who Can See This** at the
   foot opens Share, and the badge itself is a button that opens Share; for anyone else it is a focusable
   pill and the legend has no button. For the eye only: the badge carries the current state's words for
-  assistive technology.
+  assistive technology, and a status region those tabs.
 - **Explorer.** Offline documents appear in Recent (and the other lists)
   alongside cloud documents, each with the **This Browser** pill (below) and the
   fixed offline thumbnail, so a document in This Browser is recognisable at a glance.

@@ -19,6 +19,25 @@ describe('ShareStatus', () => {
     );
   });
 
+  // docs/specs/006-document/tab-document-many-to-many.md "Who else can open a tab".
+  it('says which tab others can open elsewhere, whatever the document itself says', () => {
+    const reach = [
+      {
+        tabId: 't',
+        tabName: 'Planning',
+        documentId: 'b',
+        documentName: 'Roadmap',
+        teamName: 'Design',
+        link: false,
+      },
+    ];
+    const { rerender } = render(<ShareStatus passes={0} password={false} reach={reach} />);
+    const where = '"Planning" is also in "Roadmap", which every member of Design can open.';
+    expect(line()).toBe(`Private: only you can open it, except for the tab below.${where}`);
+    rerender(<ShareStatus passes={1} password={false} reach={reach} />);
+    expect(line()).toBe(`Shared: anyone holding the pass can get in.${where}`);
+  });
+
   it('never calls a team document private: every member can open it', () => {
     const { rerender } = render(<ShareStatus passes={0} password={false} team />);
     expect(line()).toBe('Team: every member of the team can open it.');

@@ -53,4 +53,8 @@ Joined team membership grants **edit** on every document in the team's library, 
 - Realtime presence indicators on the team library list.
 - Team-level share links.
 
+**Tabs shared with other documents.** A document that changes hands, by leaving with a member or by staying when its owner
+goes, parts from every document of another owner it shared a tab with; both keep the tab as it stands
+([One owner](../006-document/tab-document-many-to-many.md#one-owner)).
+
 (Note: moving a team document out into a member's personal library does transfer ownership to that member — see the data model above. Ownership is never transferred _to_ a team as a collective entity; the document always has a single owner row.)

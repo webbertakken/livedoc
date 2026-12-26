@@ -64,3 +64,14 @@ export function nodeTransaction(db: DatabaseSync): <T>(fn: () => T) => T {
     }
   };
 }
+
+/** D1 as the shared tabs' owner check reads it (document-room/tab-share-owners.ts): every document one owner's. */
+export const ONE_OWNER_DB = {
+  prepare: () => ({
+    bind: (ids: string) => ({
+      all: async () => ({
+        results: (JSON.parse(ids) as string[]).map((id) => ({ id, owner_id: 'o', name: id })),
+      }),
+    }),
+  }),
+} as unknown as D1Database;

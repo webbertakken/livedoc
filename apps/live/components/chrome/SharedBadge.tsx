@@ -11,6 +11,8 @@ import {
   StateIcon,
   type ShareState,
 } from './share-states';
+import { useSharedTabsReach, type ReachOf } from '@/hooks/editor/useSharedTabsReach';
+import { reachLines } from '@/lib/shared-tabs-reach';
 import { VisibilityLegend } from './VisibilityLegend';
 
 // The visibility pill rendered beside the document title, split out of
@@ -66,6 +68,7 @@ export function SharedBadge({
   onManage,
   portal = false,
   look = 'chip',
+  reachOf = null,
 }: {
   // The labelled chip, or the top bar's round icon before the document's name (live-app.md "The top bar's middle").
   look?: 'chip' | 'icon';
@@ -78,11 +81,15 @@ export function SharedBadge({
   shareable: boolean;
   team?: boolean;
   offline?: boolean;
+  // The document whose tabs the legend asks about: where somebody else can open one of them
+  // (docs/specs/006-document/tab-document-many-to-many.md "Who else can open a tab"). Absent asks nothing.
+  reachOf?: ReachOf | null;
 }) {
   const state: ShareState = offline ? 'offline' : shareable ? 'shared' : team ? 'team' : 'private';
   const meta = SHARE_STATE_META[state];
   const [open, setOpen] = useState(false);
   const descriptionId = useId();
+  const reach = useSharedTabsReach(reachOf, open);
   // Leaving closes after a short grace, so a pointer slipping off the legend's edge does not snap it shut.
   const closeTimer = useRef<number | undefined>(undefined);
   const show = () => {
@@ -148,6 +155,10 @@ export function SharedBadge({
       <span id={descriptionId} className="sr-only">
         {meta.description}
       </span>
+      {/* The legend is for the eye; what it read on opening is said here, beside the description already read out. */}
+      <span role="status" className="sr-only">
+        {open ? reachLines(reach).join(' ') : ''}
+      </span>
       {/* The badge legend (docs/specs/006-document/offline-mode.md follow-up): every visibility state with its
           meaning, current row highlighted. Anchored below the pill; the header
           creates its own stacking context and doesn't clip overflow (the
@@ -158,6 +169,7 @@ export function SharedBadge({
           current={state}
           onManage={manage}
           align={look === 'icon' ? 'title' : 'center'}
+          reach={reach}
         />
       ) : null}
       {open && portal && at
@@ -168,7 +180,7 @@ export function SharedBadge({
               onMouseEnter={show}
               onMouseLeave={hide}
             >
-              <VisibilityLegend current={state} onManage={manage} align="floating" />
+              <VisibilityLegend current={state} onManage={manage} align="floating" reach={reach} />
             </div>,
             document.body,
           )

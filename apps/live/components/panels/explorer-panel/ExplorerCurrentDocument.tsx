@@ -76,6 +76,7 @@ export function ExplorerCurrentDocument({
               shareable={visibility.shareable}
               team={visibility.team}
               offline={visibility.offline}
+              reachOf={visibility.reachOf}
               onManage={visibility.onManage}
               portal
             />

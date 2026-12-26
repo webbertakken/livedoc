@@ -1839,6 +1839,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return (await this.content.rpc(documentId)).receiveShares(documentId, from, messages);
   }
 
+  // The document changed owner (room-share-client.ts).
+  async partShares(documentId: string): Promise<void> {
+    return (await this.content.rpc(documentId)).partShares(documentId);
+  }
+
   // The Sheets migration's dry run (docs/specs/029-sheets/migration.md "How it runs"): counts, read as the summaries'
   // refresh reads, never through `rpc`.
   async sheetMigrationDry(documentId: string, documentName: string): Promise<SheetRoomDry> {

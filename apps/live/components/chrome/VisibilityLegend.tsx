@@ -3,13 +3,16 @@
 // The visibility pill's legend (docs/specs/006-document/offline-mode.md "The visibility legend"): who can see
 // this document. A hero in the current state's tone draws its reach as rings around you, lit out to how far
 // the document goes; under it the audiences sit on one scale from Just You to the Team, the current stop
-// filled to, and hovering a stop shows that audience in the hero. This Browser stands apart below, the
+// filled to, and hovering a stop shows that audience in the hero. A tab somebody else can open in another document is
+// named between the two. This Browser stands apart below, the
 // deliberate opt-out; then, for someone who may share, Change Who Can See This opens Share. For the eye only:
 // the pill carries the current state's words for assistive technology and opens Share itself.
 import { useState, type ReactNode } from 'react';
 import { ChevronRightIcon, lucideGlyph, SOLID_BRAND_DARK_CONTROL } from '@livedoc/ui';
 import { lucideLink, lucideLock, lucideUsers } from '@livedoc/icons/lucide';
 import { ThisBrowserIcon } from '@/components/primitives/explorer-icons';
+import type { SharedTabReach } from '@livedoc/api-schema';
+import { reachException, reachLines } from '@/lib/shared-tabs-reach';
 import { SHARE_STATE_META, type ShareState } from './share-states';
 
 const LockGlyph = lucideGlyph(lucideLock, 14);
@@ -107,7 +110,15 @@ function ReachRings({ state }: { state: ShareState }) {
   );
 }
 
-function Hero({ state, current }: { state: ShareState; current: boolean }) {
+function Hero({
+  state,
+  current,
+  exception,
+}: {
+  state: ShareState;
+  current: ShareState;
+  exception: string;
+}) {
   const look = LOOK[state];
   return (
     <div
@@ -120,7 +131,13 @@ function Hero({ state, current }: { state: ShareState; current: boolean }) {
           one sits level with the rings rather than at the top. */}
       <div className="grid min-w-0 flex-1">
         {HERO_STATES.map((s) => (
-          <HeroText key={s} state={s} current={current} shown={s === state} />
+          <HeroText
+            key={s}
+            state={s}
+            current={s === current}
+            shown={s === state}
+            exception={s === current && s === 'private' ? exception : ''}
+          />
         ))}
       </div>
     </div>
@@ -133,10 +150,12 @@ function HeroText({
   state,
   current,
   shown,
+  exception,
 }: {
   state: ShareState;
   current: boolean;
   shown: boolean;
+  exception: string;
 }) {
   const m = SHARE_STATE_META[state];
   const look = LOOK[state];
@@ -152,7 +171,9 @@ function HeroText({
         <span className={look.ink}>{look.icon}</span>
         {m.label}
       </p>
-      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">{m.description}</p>
+      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">
+        {exception ? m.description.replace(/\.$/, `${exception}.`) : m.description}
+      </p>
     </div>
   );
 }
@@ -264,6 +285,7 @@ export function VisibilityLegend({
   current,
   onManage,
   align = 'center',
+  reach = [],
 }: {
   current: ShareState;
   // Centred under the pill (the header), under the top bar's share-state icon (`title`: from its left edge on a phone,
@@ -272,6 +294,9 @@ export function VisibilityLegend({
   align?: 'center' | 'title' | 'floating';
   // Opens Share; absent where the reader may not change who can see the document.
   onManage?: () => void;
+  // Where somebody else can open one of its tabs (docs/specs/006-document/tab-document-many-to-many.md "Who else can
+  // open a tab").
+  reach?: readonly SharedTabReach[];
 }) {
   // A hovered stop shows its audience in the hero; leaving puts the current state back.
   const [peek, setPeek] = useState<ShareState | null>(null);
@@ -290,7 +315,16 @@ export function VisibilityLegend({
       }`}
     >
       <div className="animate-dialog-in overflow-hidden rounded-surface border border-slate-200 bg-white pb-3 shadow-2xl shadow-slate-900/15 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/50">
-        <Hero state={shown} current={shown === current} />
+        <Hero state={shown} current={current} exception={reachException(reach)} />
+        {reach.length > 0 ? (
+          <div className="mx-3 mt-1 flex flex-col gap-1 rounded-menu bg-slate-50 px-3 py-2 text-supporting text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
+            {reachLines(reach).map((line) => (
+              <p key={line} className="break-words">
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : null}
         <ReachScale current={current} peek={peek} onPeek={setPeek} />
         <ThisBrowserRow current={current === 'offline'} onPeek={setPeek} />
         {onManage ? (

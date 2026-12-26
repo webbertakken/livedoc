@@ -43,6 +43,7 @@ import {
   type ShareMessage,
   type SharedTabCopy,
 } from './tab-shares';
+import { partFromOtherOwners } from './tab-share-owners';
 
 export type DocumentRoomRpc = {
   // One API request under /api/documents/:id/, answered by the same handlers (document-route.ts).
@@ -97,6 +98,8 @@ export type DocumentRoomRpc = {
     seenUpdatedAt: number,
   ): Promise<boolean>;
   receiveShares(documentId: string, from: string, messages: ShareMessage[]): Promise<ShareAnswer[]>;
+  // The document changed owner: it parts from the documents that did not come with it (tab-share-owners.ts).
+  partShares(documentId: string): Promise<void>;
   // The content summary as the room would push it now (document-storage.md "Refreshing the summaries"): reads only.
   contentSummary(documentId: string): Promise<ContentSummary>;
 };
@@ -137,6 +140,7 @@ export function documentRpc(
     shareJoined: (documentId, tabId, member, seenUpdatedAt) =>
       recordShareJoin(env, documentId, tabId, member, seenUpdatedAt),
     receiveShares: (documentId, from, messages) => receiveShares(env, documentId, from, messages),
+    partShares: (documentId) => partFromOtherOwners(env, documentId),
     contentSummary: (documentId) => contentSummaryOf(env, documentId),
   };
 }

@@ -17,6 +17,7 @@ import {
 import { imageGrantCopyStatements, imageGrantOwnerChangeStatement } from './image-grants';
 import { documentRemovalStatements } from './document-removal';
 import { purgeRooms } from '../room-purge-client';
+import { partSharedTabs } from '../room-share-client';
 import {
   docStatsSql,
   spreadsheetSql,
@@ -358,6 +359,8 @@ export async function upsertDocumentMeta(
   // `shareCode` is intentionally absent from the INSERT — it now
   // lives only in share_links. The DTO field is read-only (derived
   // via subquery on selects).
+  // `owner_id` is written by the INSERT alone: a rename that read the document before it changed hands would give it
+  // back. Changing it is setDocumentFolder's, the team's (db/teams.ts) and the sign-in's (db/account.ts).
   // `source` (provenance, docs/specs/013-workspace/folders.md) is written on INSERT but deliberately
   // absent from the DO UPDATE SET, so it's set once at create time and
   // never rewritten by a later metadata upsert (rename / autosave / move).
@@ -374,7 +377,6 @@ export async function upsertDocumentMeta(
     `INSERT INTO documents (id, owner_id, name, shareable, folder_id, team_id, source, content_summary, saved_at, created_at, opens_in, tab_kind, template_family, notebook_origin, notebook_notes, room_bytes)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
-       owner_id = excluded.owner_id,
        name = excluded.name,
        content_summary = COALESCE(excluded.content_summary, content_summary),
        saved_at = excluded.saved_at`,
@@ -487,7 +489,9 @@ export async function setDocumentFolder(
     update,
   ]);
   logBlobsGiven(given?.meta.changes ?? 0, 'owner', id);
-  return (res?.meta.changes ?? 0) > 0;
+  if ((res?.meta.changes ?? 0) === 0) return false;
+  await partSharedTabs(env, [id]);
+  return true;
 }
 
 // Toggle the shareable flag on a document. The actual codes live in

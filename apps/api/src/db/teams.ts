@@ -17,6 +17,7 @@ import type {
 import type { Env } from '../types';
 import { blobGiveOwnerChangeStatement, logBlobsGiven } from './blob-gives';
 import { imageGrantOwnerChangeStatement } from './image-grants';
+import { partSharedTabs } from '../room-share-client';
 
 // TEAM_COLS / JOINED_COUNT / TeamRow / rowToTeam are shared with the
 // invite machinery in team-invites.ts.
@@ -322,7 +323,7 @@ export async function listTeamAdminUserIds(env: Env, teamId: string): Promise<st
 async function moveTeamWork(env: Env, teamId: string, fromUserId: string, toUserId: string) {
   // Their images in these documents keep serving once the documents are someone else's, and the files the documents
   // hold are the new owner's too, given as rows (docs/specs/006-document/blob-store.md "A row is given").
-  const [given] = await env.DB.batch([
+  const [given, , moved] = await env.DB.batch<{ id: string }>([
     blobGiveOwnerChangeStatement(
       env,
       toUserId,
@@ -336,12 +337,14 @@ async function moveTeamWork(env: Env, teamId: string, fromUserId: string, toUser
       [fromUserId, teamId],
       Date.now(),
     ),
-    env.DB.prepare('UPDATE documents SET owner_id = ? WHERE owner_id = ? AND team_id = ?').bind(
-      toUserId,
-      fromUserId,
-      teamId,
-    ),
+    env.DB.prepare(
+      'UPDATE documents SET owner_id = ? WHERE owner_id = ? AND team_id = ? RETURNING id',
+    ).bind(toUserId, fromUserId, teamId),
   ]);
+  await partSharedTabs(
+    env,
+    (moved?.results ?? []).map((d) => d.id),
+  );
   logBlobsGiven(given?.meta.changes ?? 0, 'owner', `team:${teamId}`);
   await env.DB.prepare('UPDATE folders SET owner_id = ? WHERE owner_id = ? AND team_id = ?')
     .bind(toUserId, fromUserId, teamId)

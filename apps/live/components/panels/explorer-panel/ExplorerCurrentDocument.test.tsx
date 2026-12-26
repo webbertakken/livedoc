@@ -50,7 +50,9 @@ describe('ExplorerCurrentDocument', () => {
   });
 
   it("carries the header's visibility badge at its right", () => {
-    act(() => setDocumentVisibility({ shareable: false, team: false, offline: true }));
+    act(() =>
+      setDocumentVisibility({ shareable: false, team: false, offline: true, reachOf: null }),
+    );
     render(<ExplorerCurrentDocument item={doc} ownerId="me" onOpen={vi.fn()} />);
     expect(screen.getByLabelText('This Browser')).toBeTruthy();
   });

@@ -60,6 +60,7 @@ const BY_EVENT: Record<KnownTimelineEventType, TimelineCategory> = {
   document_copied_by_visitor: 'sharing',
   team_document_added: 'sharing',
   team_document_removed: 'sharing',
+  shared_tab_parted: 'sharing',
 
   action_assigned: 'actions',
   action_completed: 'actions',

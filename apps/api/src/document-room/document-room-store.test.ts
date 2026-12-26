@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { cpuBudgetMs, cpuMsOfAsync } from '@livedoc/vitest-config/cpu-time';
 import type { Tab } from '@livedoc/document';
 import { getTab, upsertTab } from '../db/tabs';
-import { nodeDocumentSql, nodeTransaction } from '../test-document-sql';
+import { nodeDocumentSql, nodeTransaction, ONE_OWNER_DB } from '../test-document-sql';
 import type { DocumentEnv } from '../types';
 import { readDocumentOutline } from './document-content';
 import { DocumentDb } from './document-db';
@@ -34,7 +34,7 @@ function roomEnv(id: string): DocumentEnv {
     onWrite: () => {},
   });
   room.exec(`INSERT INTO document (id, saved_at, created_at) VALUES ('${id}', 1, 1)`);
-  return { DOCUMENT_DB: db.asD1() } as unknown as DocumentEnv;
+  return { DB: ONE_OWNER_DB, DOCUMENT_DB: db.asD1() } as unknown as DocumentEnv;
 }
 
 beforeEach(() => {
@@ -48,7 +48,7 @@ beforeEach(() => {
     hasSchema: () => true,
     onWrite: () => {},
   });
-  env = { DOCUMENT_DB: db.asD1() } as unknown as DocumentEnv;
+  env = { DB: ONE_OWNER_DB, DOCUMENT_DB: db.asD1() } as unknown as DocumentEnv;
   room.exec(`INSERT INTO document (id, saved_at, created_at) VALUES ('${D}', 1, 1)`);
 });
 

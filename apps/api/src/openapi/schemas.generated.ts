@@ -10193,6 +10193,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "action_completed",
       "share_link_created",
       "share_link_expiring",
+      "shared_tab_parted",
       "team_created",
       "team_invite_received",
       "team_invite_accepted",
@@ -16158,11 +16159,52 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   "ShareRole": {
     "$ref": "#/components/schemas/AccessLevel"
   },
+  "SharedTabReach": {
+    "additionalProperties": false,
+    "properties": {
+      "documentId": {
+        "type": "string"
+      },
+      "documentName": {
+        "type": "string"
+      },
+      "link": {
+        "type": "boolean"
+      },
+      "tabId": {
+        "type": "string"
+      },
+      "tabName": {
+        "type": "string"
+      },
+      "teamName": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "tabId",
+      "tabName",
+      "documentId",
+      "documentName",
+      "teamName",
+      "link"
+    ],
+    "type": "object"
+  },
   "SharedTabsSummary": {
     "additionalProperties": false,
     "properties": {
       "documents": {
         "type": "number"
+      },
+      "open": {
+        "items": {
+          "$ref": "#/components/schemas/SharedTabReach"
+        },
+        "type": "array"
       },
       "tabs": {
         "type": "number"

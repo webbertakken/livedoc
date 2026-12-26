@@ -3,12 +3,15 @@
 // The editor header's badge for a document saved only in this browser reads "This Browser", matching
 // the Explorer's pill (docs/specs/006-document/offline-mode.md#this-browser-badge--explorer).
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   THIS_BROWSER_DESCRIPTION,
   THIS_BROWSER_LABEL,
 } from '@/components/primitives/ThisBrowserPill';
+const { apiSharedTabs } = vi.hoisted(() => ({ apiSharedTabs: vi.fn() }));
+vi.mock('@/lib/api-client', () => ({ apiSharedTabs }));
+
 import { SharedBadge } from './SharedBadge';
 
 afterEach(cleanup);
@@ -48,6 +51,51 @@ describe('SharedBadge', () => {
     expect(badge.getAttribute('aria-label')).toBe('Private');
     const id = badge.getAttribute('aria-describedby');
     expect(document.getElementById(id!)?.textContent).toBe('Only visible to you.');
+  });
+});
+
+// docs/specs/006-document/tab-document-many-to-many.md "Who else can open a tab".
+describe('a private document with a tab that others can open elsewhere', () => {
+  const REACH_OF = { ownerId: 'me', documentId: 'p' };
+  const where = '"Planning" is also in "Roadmap", which anyone with a link to it can open.';
+  const open = [
+    {
+      tabId: 't',
+      tabName: 'Planning',
+      documentId: 'b',
+      documentName: 'Roadmap',
+      teamName: null,
+      link: true,
+    },
+  ];
+
+  it('is asked as the legend opens, never before, and said in it and to a screen reader', async () => {
+    apiSharedTabs.mockReset().mockResolvedValue({ tabs: 1, documents: 1, open });
+    render(<SharedBadge shareable={false} reachOf={REACH_OF} />);
+    expect(apiSharedTabs).not.toHaveBeenCalled();
+    fireEvent.focus(screen.getByText('Private').closest('[tabindex]')!);
+    expect(screen.getByRole('status').textContent).toBe('');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(where));
+    const legend = document.querySelector('[data-visibility-legend]')!;
+    expect(legend.textContent).toContain('Only visible to you, except for the tab below.');
+    expect(legend.textContent).toContain(where);
+    expect(apiSharedTabs).toHaveBeenCalledWith('me', 'p', expect.any(AbortSignal));
+  });
+
+  it('asks nothing for a reader who may not manage its sharing', () => {
+    apiSharedTabs.mockReset();
+    render(<SharedBadge shareable={false} />);
+    fireEvent.focus(screen.getByText('Private').closest('[tabindex]')!);
+    expect(apiSharedTabs).not.toHaveBeenCalled();
+  });
+
+  it('keeps its words when the read fails', async () => {
+    apiSharedTabs.mockReset().mockRejectedValue(new Error('offline'));
+    render(<SharedBadge shareable={false} reachOf={REACH_OF} />);
+    fireEvent.focus(screen.getByText('Private').closest('[tabindex]')!);
+    await waitFor(() => expect(apiSharedTabs).toHaveBeenCalled());
+    const legend = document.querySelector('[data-visibility-legend]')!;
+    expect(legend.textContent).toContain('Only visible to you.');
   });
 });
 

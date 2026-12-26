@@ -228,9 +228,8 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
       );
       if (seedWorkbook instanceof Response) return seedWorkbook;
       // Ownership guard (security): upsertDocumentMeta is INSERT ... ON
-      // CONFLICT(id) DO UPDATE owner_id = excluded.owner_id, so a POST with an
-      // id that already exists under a DIFFERENT owner would silently transfer
-      // ownership to the caller. Document ids are unguessable UUIDs but they
+      // CONFLICT(id) DO UPDATE, so a POST with an id that already exists under a
+      // DIFFERENT owner would write over that document. Document ids are unguessable UUIDs but they
       // leak to every share-link visitor / team member, so refuse the create
       // when the id is already owned by someone else (legitimate updates go
       // through PUT, which gates on edit access). Owning a team document's row is not enough: its maker re-commits

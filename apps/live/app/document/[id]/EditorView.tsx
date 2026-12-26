@@ -287,6 +287,13 @@ export function EditorView() {
     ],
   );
 
+  // Whose tabs the visibility legend asks about: a document on the server, for who manages its sharing.
+  const mayReadReach = canShareDocument && hydrated && !isOffline;
+  const reachOf = useMemo(
+    () => (mayReadReach && documentId ? { ownerId: selfParticipant.id, documentId } : null),
+    [mayReadReach, documentId, selfParticipant.id],
+  );
+
   // The same visibility for the Explorer panel's Current Document card (document-visibility-store).
   usePublishDocumentVisibility(
     documentShareable,
@@ -298,6 +305,7 @@ export function EditorView() {
           track('UI', 'Opened', 'Share');
         }
       : undefined,
+    reachOf,
   );
 
   // A phone held sideways folds the actions and document groups (docs/specs/007-editor/live-app.md "A phone held
@@ -387,6 +395,7 @@ export function EditorView() {
               shareable: documentShareable,
               teamDocument: !!documentTeamId,
               offline: isOffline,
+              reachOf,
               notebookSyncedAt: documentOpenedDates?.notebookSyncedAt ?? null,
               onOpenShare: openShare,
               readOnly: isStructureReadOnly,

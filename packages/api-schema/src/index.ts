@@ -155,6 +155,21 @@ export type DocumentStats = {
 export type SharedTabsSummary = {
   tabs: number;
   documents: number;
+  // For the document's owner alone, whose documents these are too: where somebody else can open one of its tabs.
+  open?: SharedTabReach[];
+};
+
+// A tab that somebody other than the owner can open in another of the owner's documents
+// (docs/specs/006-document/tab-document-many-to-many.md "Who else can open a tab").
+export type SharedTabReach = {
+  tabId: string;
+  tabName: string;
+  documentId: string;
+  documentName: string;
+  // The team whose library that document is in.
+  teamName: string | null;
+  // Whether a share link that has not expired opens the tab there.
+  link: boolean;
 };
 
 // One row of the "Shared with you" list (shared_with, migration 0010):
