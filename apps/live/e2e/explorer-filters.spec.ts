@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { apiBase, darkVisitor } from './audit-screens';
-import { expect, expectNoPageErrors, mintSignedGuest, ownerHeaders, test } from './fixtures';
+import {
+  expect,
+  expectNoPageErrors,
+  mintSignedGuest,
+  ownerHeaders,
+  test,
+  showFilters,
+} from './fixtures';
 
 // The Explorer's filters for a guest (docs/specs/013-workspace/explorer-filters.md), in dark mode:
 // the Documents root lists its documents directly, the chips and the field write one lens into
@@ -47,13 +54,6 @@ const filters = (page: Page) => page.getByRole('group', { name: 'Filters' });
 async function arrive(page: Page, path: string) {
   await page.goto(path);
   await expect(field(page)).toBeVisible({ timeout: 30_000 });
-}
-
-/** The chips, behind the list's own button until asked for. */
-async function showFilters(page: Page) {
-  const button = page.getByRole('button', { name: 'Filter', exact: true });
-  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
-  await expect(filters(page)).toBeVisible();
 }
 
 test.describe('explorer filters', () => {

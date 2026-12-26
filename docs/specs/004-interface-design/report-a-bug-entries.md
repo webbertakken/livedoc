@@ -35,6 +35,7 @@ Every chrome entry's hover card reads "Report a Bug" / "Tell us what went wrong.
 - So reporting a bug or an improvement is one press away wherever someone is: the Explorer and every document kind.
 - The pair is one shared control (`AccountControls`): Report a Bug, then the account control, never apart.
 - In the Explorer header it is a full-height header action, the bug glyph over "Report a Bug".
+- In a drawn Explorer design's bar it is the bar's flat icon button, as the account beside it is.
 - In the editor actions group it is the group's flat icon button, named beside its icon by Button Labels.
 - In the office title row it is a round icon button, like Settings.
 - It appears with the account control, once the session is read, so neither moves when the other arrives.

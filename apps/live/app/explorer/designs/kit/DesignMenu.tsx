@@ -3,8 +3,7 @@
 // More, a drawn design's one menu for what is not finding a document (docs/specs/013-workspace/explorer-designs.md
 // "Choosing one"): Search, Settings, the appearance, Help, the source, and the design itself.
 import { useState } from 'react';
-import { BugIcon, EllipsisIcon, REPO_URL, Tooltip, useAppearance } from '@livedoc/ui';
-import { useOpenBugReport } from '@/components/bug-report/BugReportProvider';
+import { EllipsisIcon, REPO_URL, Tooltip, useAppearance } from '@livedoc/ui';
 import { GithubIcon, SearchGlyph, SettingsIcon } from '@/components/chrome/tab-bar-icons';
 import {
   DownloadIcon,
@@ -32,7 +31,6 @@ export const BAR_BUTTON =
 export function DesignMenu({ pane }: { pane: PaneModel }) {
   const { selected, setSearchOpen, setSettingsOpen, go, teamsEnabled, setTeamModalOpen } =
     useExplorer();
-  const openBugReport = useOpenBugReport();
   const { setting, cycle } = useAppearance();
   // In state, so the menu anchors to the button on the render that opens it.
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -119,11 +117,6 @@ export function DesignMenu({ pane }: { pane: PaneModel }) {
             icon={<HelpMarkIcon />}
             label="Help"
             onClick={run(() => assignAppLocation(helpArticleHref(pane.sectionHelp ?? 'folders')))}
-          />
-          <MenuActionRow
-            icon={<BugIcon />}
-            label="Report a Bug"
-            onClick={run(() => openBugReport({ trigger: anchor }))}
           />
           <MenuActionRow
             icon={<GithubIcon />}

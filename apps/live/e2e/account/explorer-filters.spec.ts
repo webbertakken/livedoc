@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, expectNoPageErrors } from '../fixtures';
+import { test, expect, expectNoPageErrors, showFilters } from '../fixtures';
 import { signIn, type Account } from './sign-in';
 
 // The Explorer's filters for a signed-in member (docs/specs/013-workspace/explorer-filters.md):
@@ -56,6 +56,7 @@ test('a team root lists its documents, and its lens reaches its folders', async 
   await expect(page.locator('main section').getByText('Roadmaps').first()).toBeVisible();
   await expect(docLink(page, 'Team AI plan')).toHaveCount(0);
   // A scoped view: no Space chip.
+  await showFilters(page);
   await expect(filters(page).getByRole('button', { name: /^Space/ })).toHaveCount(0);
 
   await filters(page).getByRole('button', { name: 'Made by, any' }).click();
@@ -83,6 +84,7 @@ test('Search results names a team in the Space chip, its pill by name', async ({
   await expect(docLink(page, 'My own notes')).toBeVisible({ timeout: 30_000 });
   await expect(docLink(page, 'Team charter')).toBeVisible({ timeout: 30_000 });
 
+  await showFilters(page);
   await filters(page).getByRole('button', { name: 'Space, any' }).click();
   const listbox = page.getByRole('listbox', { name: 'Space' });
   await listbox.getByRole('option', { name: 'Design guild' }).click();
@@ -94,7 +96,7 @@ test('Search results names a team in the Space chip, its pill by name', async ({
   await expect(docLink(page, 'Team charter')).toBeVisible();
   await expect(docLink(page, 'My own notes')).toHaveCount(0);
   // A team row carries what the filters read: its provenance badges it Generated here too.
-  await expect(page.locator('main section [data-generated]')).toHaveCount(1);
+  await expect(page.locator('[data-list] [data-generated]')).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath('search-space-team.png') });
 
   // A team id that is not the reader's reads as text and is reported, never probed.

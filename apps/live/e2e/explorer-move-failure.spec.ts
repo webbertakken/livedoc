@@ -30,7 +30,7 @@ test('a folder move the api refuses says so', async ({ page, pageErrors, baseURL
   await seedFolder(page, owner, origin, 'Projects');
 
   await page.goto('/explorer/all');
-  await page.getByRole('button', { name: 'Menu for Projects' }).click();
+  await page.getByRole('button', { name: 'Menu for Projects' }).first().click();
   await page.getByRole('menu').last().getByText('Change Folder', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Move to folder' });
   await dialog.getByRole('radio', { name: /^Documents/ }).click();
@@ -52,6 +52,6 @@ test('a folder move the api refuses says so', async ({ page, pageErrors, baseURL
     .poll(() => moves)
     .toEqual([expect.stringMatching(/^\[explorer-move\] folder failed folder=/)]);
   // Still at the root, beside Archive.
-  await expect(page.getByRole('button', { name: 'Menu for Projects' })).toBeVisible();
+  await expect(page.locator('[data-list] [data-name="Projects"]')).toBeVisible();
   expectNoPageErrors(pageErrors);
 });

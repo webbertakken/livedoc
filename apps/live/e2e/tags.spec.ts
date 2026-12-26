@@ -81,8 +81,8 @@ test.describe('tags', () => {
     await expect(page.getByText('Roadmap').first()).toBeVisible();
     await expect(page.getByText('Retro')).toHaveCount(0);
 
-    // The Tags page groups by tag, and the sidebar lists each tag under Tags.
-    await page.goto('/explorer/tags');
+    // The Tags page groups by tag, and Classic's sidebar lists each tag under Tags.
+    await page.goto('/explorer/tags?design=classic');
     await expect(page.locator('[data-tag-section]')).toHaveCount(2);
     const nav = page.getByRole('navigation', { name: 'Explorer' }).first();
     await expect(nav.getByRole('treeitem', { name: 'Design (1)' })).toBeVisible();

@@ -62,6 +62,11 @@ These hold in Daybook, Split, Index and Lightbox alike.
 - What other people did in the last 14 days is said on the document's own row, under its name.
 - The documents used most sit first where a design has room for them, under **At Hand**.
 
+### The bar
+
+- Report a Bug stands beside the account in every design's bar, never in More
+  ([Report a Bug entries](../004-interface-design/report-a-bug-entries.md#beside-the-account)).
+
 ### Marks
 
 - A row says only what differs from the usual.
@@ -91,6 +96,7 @@ These hold in Daybook, Split, Index and Lightbox alike.
 ### Moving
 
 - Going to a place inside a design never waits for the network: the page changes in the same frame as the press.
+  Once a newer build is live it loads the page instead ([Stale builds](../016-platform/stale-builds.md)).
 - The address, Back, Forward and the title follow ([Folders: routes](folders.md#explorer-routes)).
 - Motion shows where something went, inside the budget ([Motion](../004-interface-design/motion.md)).
   Each design has one move of its own; everything else is a short fade.
