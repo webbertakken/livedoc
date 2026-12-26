@@ -82,3 +82,13 @@ export function readFont(pdf: PDF, font: PdfDict): FontRead {
     box: fontBox(pdf, font),
   };
 }
+
+/** Whether a font's glyphs are the file's own drawing, not those of a font every reader has; so for one unread. */
+export function drawsOwnGlyphs(pdf: PDF, font: PdfDict | null): boolean {
+  const descriptor = resolved(pdf, font?.get('FontDescriptor'));
+  if (!font || isType3(font) || font.has('DescendantFonts')) return true;
+  return (
+    descriptor instanceof PdfDict &&
+    ['FontFile', 'FontFile2', 'FontFile3'].some((key) => descriptor.has(key))
+  );
+}

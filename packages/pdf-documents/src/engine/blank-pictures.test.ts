@@ -1,6 +1,15 @@
 // redaction-and-protection.md "The test of a redaction": a picture shows nothing under a box where every pixel wholly
 // under it is the same.
-import { PDF, PdfDict, PdfName, PdfNumber, PdfStream, type PdfObject } from '@libpdf/core';
+import {
+  PDF,
+  PdfArray,
+  PdfBool,
+  PdfDict,
+  PdfName,
+  PdfNumber,
+  PdfStream,
+  type PdfObject,
+} from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
 import type { Box } from '../mark';
 import { isBlankUnder } from './blank-pictures';
@@ -55,5 +64,38 @@ describe('isBlankUnder', () => {
     expect(isBlank(picture(same, { Filter: PdfName.of('DCTDecode') }))).toBe(false);
     expect(isBlank(picture(same, { ColorSpace: PdfName.of('Unheard') }))).toBe(false);
     expect(isBlank(picture(same.slice(0, 8)))).toBe(false);
+  });
+
+  it('reads as many samples a pixel as its colour space has', () => {
+    const three = (a: number, b: number) => row(a, b).flatMap((each) => [each, 0, each]);
+    const profile = pdf.register(
+      new PdfStream(PdfDict.of({ N: PdfNumber.of(3) }), new Uint8Array()),
+    );
+    const spaces = [
+      PdfName.of('DeviceRGB'),
+      new PdfArray([PdfName.of('ICCBased'), profile]),
+      new PdfArray([
+        PdfName.of('DeviceN'),
+        new PdfArray(['A', 'B', 'C'].map((each) => PdfName.of(each))),
+      ]),
+      new PdfArray([PdfName.of('Lab'), new PdfDict()]),
+    ];
+    for (const ColorSpace of spaces) {
+      expect(isBlank(picture(three(9, 9), { ColorSpace }))).toBe(true);
+      expect(isBlank(picture(three(9, 8), { ColorSpace }))).toBe(false);
+    }
+    for (const ColorSpace of [
+      new PdfArray([]),
+      new PdfArray([PdfName.of('ICCBased')]),
+      new PdfArray([PdfName.of('DeviceN')]),
+    ])
+      expect(isBlank(picture(three(9, 9), { ColorSpace }))).toBe(false);
+  });
+
+  it('reads a stencil, one bit a pixel, and shows nothing of a picture with no pixels', () => {
+    const stencil = { ImageMask: PdfBool.TRUE, Filter: new PdfArray([]) };
+    expect(isBlank(picture([0, 0b0110_0000, 0, 0], stencil))).toBe(true);
+    expect(isBlank(picture([0, 0b0010_0000, 0, 0], stencil))).toBe(false);
+    expect(isBlank(picture([], { Width: PdfNumber.of(0) }))).toBe(true);
   });
 });

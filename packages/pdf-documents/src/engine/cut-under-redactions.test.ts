@@ -184,3 +184,120 @@ describe('what a form is drawn with', () => {
     expect(opacities).toContain(0.5);
   });
 });
+
+describe('content that is not to be read', () => {
+  const shut = (keys: string) =>
+    `<< ${keys} /BBox [0 0 300 300] /Filter /Unheard /Length 1 >>\nstream\nx\nendstream`;
+
+  it('is taken whole, and its mark widened: a form', async () => {
+    const { applied, drawnBy } = await appliedTo(
+      pageOf(
+        '/X1 Do',
+        '/XObject << /X1 5 0 R >>',
+        [shut('/Type /XObject /Subtype /Form'), REDACT(WAY_BOX)],
+        '/Annots [6 0 R]',
+      ),
+    );
+    expect(applied.widened).toBe(1);
+    expect(drawnBy(0)).toEqual([]);
+  });
+
+  it('is taken whole: a pattern', async () => {
+    const { pdf } = await appliedTo(
+      pageOf(
+        '/Pattern cs /P1 scn 0 0 300 300 re f',
+        '/Pattern << /P1 5 0 R >>',
+        [shut('/PatternType 1 /PaintType 1 /TilingType 1 /XStep 300 /YStep 300'), REDACT(WAY_BOX)],
+        '/Annots [6 0 R]',
+      ),
+    );
+    expect(latin(await pdf.save())).not.toContain('/Unheard');
+  });
+
+  it('refuses the file where it can neither be read nor taken off: a soft mask', async () => {
+    const objects = pageOf(
+      '/G1 gs 0 0 300 300 re f',
+      '/ExtGState << /G1 << /SMask << /S /Alpha /G 5 0 R >> >> >>',
+      [shut('/Type /XObject /Subtype /Form'), REDACT(WAY_BOX)],
+      '/Annots [6 0 R]',
+    );
+    expect(await applyRedactions(pdfium, rawPdf(objects), null)).toEqual({
+      ok: false,
+      why: 'content-left',
+    });
+  });
+
+  it('refuses a file that draws more under a mark than is taken on', async () => {
+    const twice = (number: number) =>
+      FORM('/X Do /X Do', `/Resources << /XObject << /X ${number} 0 R >> >>`);
+    // Each form draws the next twice: 2^17 drawings from eighteen forms.
+    const forms = Array.from({ length: 17 }, (_, at) => twice(7 + at));
+    const objects = pageOf(
+      '/X1 Do',
+      '/XObject << /X1 6 0 R >>',
+      [REDACT(WAY_BOX), ...forms, FORM(LINE)],
+      '/Annots [5 0 R]',
+    );
+    expect(await applyRedactions(pdfium, rawPdf(objects), null)).toEqual({
+      ok: false,
+      why: 'too-much',
+    });
+  });
+});
+
+describe('an annotation’s look that draws what the page draws', () => {
+  it('keeps it: beside the mark it is still seen', async () => {
+    const look = FORM('/X1 Do', '/Resources << /XObject << /X1 5 0 R >> >>');
+    const { pdf } = await appliedTo(
+      pageOf(
+        '/X1 Do',
+        '/XObject << /X1 5 0 R >>',
+        [
+          FORM(LINE),
+          REDACT(WAY_BOX),
+          '<< /Type /Annot /Subtype /Stamp /Rect [220 220 290 290] /AP << /N 8 0 R /D << /On 8 0 R >> >> >>',
+          look,
+        ],
+        '/Annots [6 0 R 7 0 R]',
+      ),
+    );
+    const resolve = (ref: PdfRef) => pdf.getObject(ref);
+    const stamp = pdf.getPages()[0]!.dict.getArray('Annots', resolve)!.at(0, resolve) as PdfDict;
+    const drawn = stamp.getDict('AP', resolve)!.get('N', resolve) as PdfStream;
+    const form = drawn
+      .getDict('Resources', resolve)!
+      .getDict('XObject', resolve)!
+      .get('X1', resolve) as PdfStream;
+    expect(latin(form.getDecodedData())).toContain(LINE);
+  });
+});
+
+it('words said for marked content go from every element round it, by whichever way the tree is written', async () => {
+  const objects = pageOf(
+    '/Figure /MC0 BDC 20 100 m 280 100 l S EMC /P << /MCID 1 >> BDC 0 0 5 5 re f EMC',
+    '/Properties << /MC0 << /MCID 0 >> >>',
+    [
+      REDACT(WAY_BOX),
+      '<< /Type /StructTreeRoot /K [7 0 R] /ParentTree << /Kids [10 0 R] >> >>',
+      '<< /S /Sect /P 6 0 R /K [8 0 R 9 0 R] /Alt (Both) >>',
+      '<< /S /Figure /P 7 0 R /K 0 /Alt (The line) /E (line) >>',
+      '<< /S /P /P 7 0 R /K 1 /Alt (The square) >>',
+      '<< /Limits [0 0] /Nums [0 [8 0 R 9 0 R]] >>',
+    ],
+    '/Annots [5 0 R] /StructParents 0',
+  );
+  objects[0] = '<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R >>';
+  const { pdf } = await appliedTo(objects);
+  const resolve = (ref: PdfRef) => pdf.getObject(ref);
+  const section = pdf
+    .getCatalog()
+    .getDict('StructTreeRoot', resolve)!
+    .getArray('K', resolve)!
+    .at(0, resolve) as PdfDict;
+  const [figure, square] = [0, 1].map(
+    (at) => section.getArray('K', resolve)!.at(at, resolve) as PdfDict,
+  );
+  expect(section.has('Alt')).toBe(false);
+  expect([figure!.has('Alt'), figure!.has('E')]).toEqual([false, false]);
+  expect(square!.getString('Alt')?.asString()).toBe('The square');
+});

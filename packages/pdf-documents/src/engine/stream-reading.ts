@@ -52,6 +52,7 @@ import {
   type UnderKind,
   type Within,
 } from './drawn-under';
+import { drawsOwnGlyphs } from './type3-glyphs';
 import type { UnderRedactions } from './under-redactions';
 
 type Edit = { readonly from: number; readonly to: number; readonly text: string };
@@ -462,8 +463,10 @@ export class StreamReading {
     const reach = reachOfText(shown, this.#state, this.#pen);
     const near = this.#boxes.filter((box) => meets(box, reach));
     this.#textUnder ||= near.length > 0;
+    // The glyphs of a font the file brings may reach anywhere, so what they paint with is cut under every box.
+    const under = drawsOwnGlyphs(this.#file.pdf, this.#state.text.font) ? this.#boxes : near;
     const said =
-      this.#pattern('fill', near, UNKNOWN_REGION) + this.#pattern('stroke', near, UNKNOWN_REGION);
+      this.#pattern('fill', under, UNKNOWN_REGION) + this.#pattern('stroke', under, UNKNOWN_REGION);
     const { font } = this.#state.text;
     if (!font) {
       this.#file.ink(EVERYWHERE);

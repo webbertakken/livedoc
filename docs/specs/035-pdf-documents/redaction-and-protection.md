@@ -190,6 +190,8 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
   - A form, a pattern, a mask or a picture drawn more than once loses what lies under a mark only in the drawing that
     does: that drawing gets a copy of its own. What nothing draws any more is emptied.
   - A pattern's cell loses every part that a mark hides, unless a repeat shows the same part whole in the open.
+  - What text paints with is cut under every mark of the page where its font comes with the file: such a glyph may reach
+    anywhere.
   - What cannot be cut exactly goes whole, and its marks count as widened: a shading that may be a picture, a form that
     cannot be read, an operator no reader knows.
   - Words said in the place of content (actual text, alternative text, an expansion) go where part of it lay under a mark.

@@ -792,5 +792,78 @@ export function redactionWays(box: Box): Readonly<Record<string, RedactionWay>> 
       ),
       secret: [S],
     },
+    'glyphs drawn on the next line': {
+      pdf: page(
+        `${T}BT /T3 1 Tf 0 TL 0 0 Td (a) ' T* (b) Tj ET\n`,
+        '/Font << /T3 10 0 R /F1 5 0 R >>',
+        t3(`10 0 d0 ${out}`),
+      ),
+      secret: lines,
+    },
+    'glyphs drawn with spaces set': {
+      pdf: page(
+        `${T}BT /T3 1 Tf 0 0 TD 1 0 (ab) " ET\n`,
+        '/Font << /T3 10 0 R /F1 5 0 R >>',
+        t3(`10 0 d0 ${out}`),
+      ),
+      secret: lines,
+    },
+    'a glyph moved to by a matrix, painted with a pattern': {
+      pdf: page(
+        `${T}BT /Pattern cs /P1 scn /T3 1 Tf 1 0 0 1 0 0 Tm 100 Tz [(a) -10 (b)] TJ ET\n`,
+        '/Font << /T3 10 0 R /F1 5 0 R >> /Pattern << /P1 13 0 R >>',
+        [...t3(`10 0 d0 ${out}`), pat(secretText)],
+      ),
+      secret: [S, ...lines],
+    },
+    'a shape closed as it is painted, clipping too': {
+      pdf: page(
+        `${T}q 20.5 100.5 m 61.337 111.773 l 280.5 120.5 l W* b* Q 20.5 100.5 m 61.337 111.773 l 280.5 120.5 l s\n`,
+        '',
+      ),
+      secret: lines,
+    },
+    'a line stroked with a picture of a shading': {
+      pdf: page(
+        `${T}/Pattern CS /P1 SCN 20 w 20 120 m 280 120 l S\n`,
+        '/Pattern << /P1 << /PatternType 2 /Shading 10 0 R >> >>',
+        [
+          stream(
+            '/ShadingType 4 /ColorSpace /DeviceGray /BitsPerCoordinate 8 /BitsPerComponent 8 /BitsPerFlag 8 /Decode [0 300 0 300 0 1]',
+            '\0MESHY\0MESHYMESHY\0MESHY',
+          ),
+        ],
+      ),
+      secret: ['MESHY'],
+    },
+    'text painted with a picture of a shading': {
+      pdf: page(
+        `${T}BT /Pattern cs /P1 scn /F1 90 Tf 60 100 Td (M) Tj ET\n`,
+        '/Pattern << /P1 << /PatternType 2 /Shading << /ShadingType 1 /ColorSpace /DeviceGray /Domain [0 300 0 300] /Function 10 0 R >> >> >>',
+        [
+          stream(
+            '/FunctionType 0 /Domain [0 300 0 300] /Range [0 1] /Size [4 4] /BitsPerSample 8',
+            'SAMPLEDINSQUARES',
+          ),
+        ],
+      ),
+      secret: ['SAMPLEDINSQUARES'],
+    },
+    'a form said to draw with the state around it': {
+      pdf: page(
+        `${T}2 J 1 j [9 3] 1 d 5 M /Perceptual ri 1 i 1 Tc 2 Tw 90 Tz 3 TL 1 Ts 0 Tr /CS0 cs 0.4 scn /CS0 CS 0.6 SCN /F1 12 Tf /X1 Do\n`,
+        '/XObject << /X1 10 0 R >> /ColorSpace << /CS0 [/CalGray << /WhitePoint [1 1 1] >>] >>',
+        [form(`${out}BT 60 110 Td (${S}) Tj ET\n`)],
+      ),
+      secret: [S, ...lines],
+    },
+    'an inline picture painted with a pattern': {
+      pdf: page(
+        `${T}/Pattern cs /P1 scn q 170 0 0 60 40 90 cm BI /W 8 /H 8 /IM true ID ${'\u00a5'.repeat(8)}\nEI Q\n`,
+        '/Pattern << /P1 10 0 R >>',
+        [pat(secretText)],
+      ),
+      secret: [S],
+    },
   };
 }
