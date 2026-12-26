@@ -439,3 +439,18 @@ export async function withDocumentsOpen(page: Page): Promise<void> {
     if (localStorage.getItem(key) === null) localStorage.setItem(key, '["space:my-documents"]');
   });
 }
+
+/** Has Classic draw the Explorer, for a screen only Classic has
+ *  (docs/specs/013-workspace/explorer-designs.md "Choosing one"). */
+export async function inClassic(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('livedoc:v2:explorer-design', 'classic'));
+}
+
+/** Opens one of the Explorer's imports by its tool's name: More, Import From, the tool. */
+export async function openImport(page: Page, tool: string): Promise<void> {
+  await page.goto('/explorer/recent');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const more = page.getByRole('menu', { name: 'More' });
+  await more.getByText('Import From', { exact: true }).click();
+  await more.getByText(tool, { exact: true }).click();
+}

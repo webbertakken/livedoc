@@ -12,6 +12,7 @@ import {
   pageOwnerHeaders,
   startBlankDocument,
   switchToTab,
+  openImport,
 } from './fixtures';
 
 test.use({ colorScheme: 'dark' });
@@ -61,21 +62,12 @@ async function storedTabs(page: Page) {
   }, headers);
 }
 
-// The Explorer page header's "Import from" toolbar opens the import.
-async function openRemarkableImport(page: Page): Promise<void> {
-  await page.goto('/explorer/recent');
-  await page
-    .getByRole('toolbar', { name: 'Import from' })
-    .getByRole('button', { name: 'Import from reMarkable' })
-    .click();
-}
-
 test('reMarkable notebooks open as their own documents, a Sketch tab per page', async ({
   page,
   pageErrors,
 }) => {
   await startBlankDocument(page);
-  await openRemarkableImport(page);
+  await openImport(page, 'reMarkable');
   const dialog = page.getByRole('dialog', { name: 'Import from reMarkable' });
   await page.screenshot({ path: test.info().outputPath('remarkable-pick.png') });
   const chooser = page.waitForEvent('filechooser');
@@ -152,7 +144,7 @@ test('opening an imported notebook leaves each tab\u2019s elements as its origin
   pageErrors,
 }) => {
   await startBlankDocument(page);
-  await openRemarkableImport(page);
+  await openImport(page, 'reMarkable');
   const chooser = page.waitForEvent('filechooser');
   await page
     .getByRole('dialog', { name: 'Import from reMarkable' })

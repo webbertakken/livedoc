@@ -1,4 +1,4 @@
-import { test, expect, expectNoPageErrors } from '../fixtures';
+import { test, expect, expectNoPageErrors, inClassic } from '../fixtures';
 import { signIn, type Account } from './sign-in';
 
 // Explorer Home signed in (docs/specs/013-workspace/explorer-home.md): a team member's Home names what a teammate did on a team document, where it lives, and
@@ -23,6 +23,9 @@ async function api(
   expect(res.ok(), `${method} ${path} failed: ${res.status()}`).toBe(true);
   return res;
 }
+
+// Classic's Home; Split's is a list.
+test.beforeEach(({ page }) => inClassic(page));
 
 test('a teammate’s work on a team document reaches Home, named and placed', async ({
   page,
