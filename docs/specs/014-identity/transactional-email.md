@@ -123,17 +123,21 @@ A ceiling on emails is counted in one place, `apps/api/src/email/mail-allowance.
 
 **What counts against what** (`apps/api/src/email/ceilings.ts`). Every email names where its address comes from.
 
-| Counted                                     | Hour | UTC day               | UTC month |
-| ------------------------------------------- | ---- | --------------------- | --------- |
-| The account that typed the address          | 40   | 60                    |           |
-| The mailbox, for emails to typed addresses  |      | 3                     | 8         |
-| All emails to typed addresses together      |      | 20% of the provider's |           |
-| Everything but sign-in codes and operator's |      | 35% of the provider's |           |
+| Counted                                        | Hour | UTC day                             | UTC month |
+| ---------------------------------------------- | ---- | ----------------------------------- | --------- |
+| The account that typed the address             | 40   | 60                                  |           |
+| The mailbox, for emails to typed addresses     |      | 3                                   | 8         |
+| The mailbox of an account, for everything else |      | 3.5% of the provider's, at least 10 |           |
+| All emails to typed addresses together         |      | 20% of the provider's               |           |
+| Everything but sign-in codes and operator's    |      | 35% of the provider's               |           |
 
 - **A typed address** is one that somebody entered and whose owner has agreed to nothing: a team invite, its
   reminders, what a teammate sends an invitee, and the receipt of an abuse report. They share one count.
 - **The account is counted**, whatever session, token, team or workbench asks. A reminder counts for whoever sent the
   invite. A visitor who reports abuse has no account, so only the mailbox and the totals count.
+- **A mailbox of an account** gets at most a tenth of what all of them share: 35 a day at docs.nu. So nobody uses up the
+  others' notices by writing to themselves. The hourly caps of [notices](../034-text-documents/review.md#notifications)
+  (12 for each person) and of mentions and assigned actions (60 for each sender) stay beside it and spread a busy day.
 - **A sign-in code always finds room.** The provider's day may touch two UTC days, and twice 35% is still less than it
   sends. Sign-in codes take nothing from these ceilings: they have
   [their own](auth-and-guest-access.md#how-often-a-code-may-be-asked-for), a tenth of the provider's day for codes that

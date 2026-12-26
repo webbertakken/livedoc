@@ -65,12 +65,12 @@ What you do NOT need:
 
 ## Required GitHub Actions secrets
 
-If you're deploying via GitHub Actions (the default workflow), set two repo secrets:
+If you're deploying via GitHub Actions (the default workflow), make a GitHub environment named `production`, let it accept your `main` branch alone (**Settings > Environments > Deployment branches**), and set two secrets in it:
 
 - `CF_API_TOKEN`: the token from the step above.
 - `CF_ACCOUNT_ID`: your Cloudflare account id.
 
-Those two are the only **required** ones — the deploy workflow uses raw `pnpm exec wrangler deploy` against them. Optionally, it also syncs four worker secrets from repo secrets of the same name, each skipped when unset: `BETTER_AUTH_SECRET`, `GOOGLE_AUTH_CLIENT_SECRET`, `INTERNAL_EVENTS_KEY`, and `GOOGLE_AI_STUDIO_API_KEY` (the AI features' model key). Setting them here rather than by hand means they rotate by editing the GitHub secret — and, for `INTERNAL_EVENTS_KEY`, that the api and mcp workers can't drift apart. See [Secrets policy](../specs/002-project-scope/secrets-policy.md) for the full table.
+Those two are the only **required** ones — the deploy workflow uses raw `pnpm exec wrangler deploy` against them. Optionally, it also syncs four worker secrets from its secrets of the same name, each skipped when unset: `BETTER_AUTH_SECRET`, `GOOGLE_AUTH_CLIENT_SECRET`, `INTERNAL_EVENTS_KEY`, and `GOOGLE_AI_STUDIO_API_KEY` (the AI features' model key). Setting them here rather than by hand means they rotate by editing the GitHub secret — and, for `INTERNAL_EVENTS_KEY`, that the api and mcp workers can't drift apart. See [Secrets policy](../specs/002-project-scope/secrets-policy.md) for the full table.
 
 ## Optional sign-in
 
@@ -161,12 +161,11 @@ Or just push to `main` and use the bundled GitHub Actions workflows:
 - `.github/workflows/ci.yml` runs lint / format / typecheck / test / build on every PR and every push to `main`.
 - `.github/workflows/codeql.yml` runs CodeQL security scanning in one job; a fork needs CodeQL default setup off.
 - `.github/workflows/canvas-perf.yml` runs the canvas performance probe nightly and reports through one issue; optional, disable it in a fork that does not want it.
-- `.github/workflows/deploy-reusable.yml` holds the deploy itself — build, then all seven workers (marketing, live, telemetry, help, api, mcp, router) in the right order. The `deploy-mcp` job runs when the caller sets `deploy_mcp` (docs.nu's production does), so a fork that turns it on provisions its KV namespace first. It is a reusable workflow, not directly triggerable.
-- `.github/workflows/deploy.yml` calls it for **production**. In `webbertakken/livedoc` every merge to `main` deploys once its CI passes; in a fork the automatic trigger stands down, so dispatch it from the Actions tab, or widen its repository guard once your secrets are set.
-- `.github/workflows/preview.yml` deploys a preview of every pull request and deletes it when the pull request closes.
+- `.github/workflows/deploy.yml` deploys **production**: build, then all seven workers (marketing, live, telemetry, help, api, mcp, router) in the right order. Provision the mcp worker's KV namespace first, or remove the `deploy-mcp` job. In `webbertakken/livedoc` every merge to `main` deploys once its CI passes; in a fork the automatic trigger stands down, so dispatch it from the Actions tab, or widen its repository guard once your secrets are set.
+- `.github/workflows/preview.yml` builds a preview of every pull request, without a key; `preview-deploy.yml` deploys it from `main`, and deletes it when the pull request closes.
 - `.github/workflows/main-red.yml` turns any red run on `main` into an issue per workflow (`main-red`), closed by the next green run; it needs only the default token ([Deployment](../specs/016-platform/deployment.md#a-red-main)).
 
-Self-hosting needs only the production pair. `preview.yml` uses the same two secrets; a fork that does not want a preview per pull request deletes it ([Preview deployments](../specs/016-platform/preview-deployments.md))
+Self-hosting needs only `ci.yml` and `deploy.yml`. `preview-deploy.yml` reads the same two names from an environment named `preview`; a fork that does not want a preview per pull request deletes both preview workflows ([Preview deployments](../specs/016-platform/preview-deployments.md))
 
 See [Deployment](../specs/016-platform/deployment.md) for the deeper deploy mechanics, including how D1 migrations run BEFORE the worker deploy so the new code never briefly runs against the old schema.
 

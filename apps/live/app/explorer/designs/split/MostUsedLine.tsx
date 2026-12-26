@@ -1,6 +1,6 @@
 'use client';
 
-// The most used documents on Home (docs/specs/013-workspace/explorer-designs.md "Columns"): one line of pictures over
+// The most used documents on Home (docs/specs/013-workspace/explorer-designs.md "Split"): one line of pictures over
 // the recent list and its preview, as many as the width holds; on a phone it scrolls sideways.
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { isGenerated } from '@/components/primitives/GeneratedPill';

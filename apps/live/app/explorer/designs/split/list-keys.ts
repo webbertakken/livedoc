@@ -1,13 +1,13 @@
-// The keys of a column browser (docs/specs/013-workspace/explorer-designs.md "Columns"): up and down in a column, right
-// into what the row opens, left to the row that opened the column, a letter to the next name that starts with it.
+// The keys of Split's list (docs/specs/013-workspace/explorer-designs.md "Split"): up and down, right into what a row
+// opens, left to the folder above, a letter to the next name that starts with it.
 import type { KeyboardEvent } from 'react';
 import { documentLink } from '../../entry-selection';
 
-export const ROW = '[data-column-row]';
-const COLUMN = '[data-column]';
+export const ROW = '[data-list-row]';
+const LIST = '[data-list]';
 
-/** The part of a row that takes the focus: a folder's button, a document's link. */
-const focusRow = (row: Element | null | undefined): boolean => {
+/** Puts the focus on a row: a folder's button, a document's name. */
+export const focusRow = (row: Element | null | undefined): boolean => {
   const target = row && (row.querySelector<HTMLElement>('[data-row-focus]') ?? documentLink(row));
   if (!target) return false;
   target.focus();
@@ -15,17 +15,14 @@ const focusRow = (row: Element | null | undefined): boolean => {
   return true;
 };
 
-export const focusFirstRow = (column: Element | null | undefined) =>
-  focusRow(column?.querySelector(ROW));
-
-export function columnKeys(e: KeyboardEvent<HTMLElement>, onLeave: () => void): void {
+export function listKeys(e: KeyboardEvent<HTMLElement>, onUp: () => void): void {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
   const target = e.target as HTMLElement;
   if (target.closest('input, [role="menu"]')) return;
   const row = target.closest(ROW);
-  const column = target.closest<HTMLElement>(COLUMN);
-  if (!row || !column) return;
-  const rows = [...column.querySelectorAll(ROW)];
+  const list = target.closest(LIST);
+  if (!row || !list) return;
+  const rows = [...list.querySelectorAll(ROW)];
   const at = rows.indexOf(row);
   const go = (to: Element | null | undefined) => {
     if (focusRow(to)) e.preventDefault();
@@ -43,22 +40,18 @@ export function columnKeys(e: KeyboardEvent<HTMLElement>, onLeave: () => void): 
     case 'End':
       go(rows.at(-1));
       return;
-    case 'ArrowRight': {
+    case 'ArrowRight':
+      if (e.shiftKey) return;
       e.preventDefault();
       if (row.hasAttribute('data-folder'))
         row.querySelector<HTMLElement>('[data-row-focus]')?.click();
       else document.querySelector<HTMLElement>('[data-preview-open]')?.focus();
       return;
-    }
-    case 'ArrowLeft': {
+    case 'ArrowLeft':
+      if (e.shiftKey) return;
       e.preventDefault();
-      const columns = [...document.querySelectorAll(COLUMN)];
-      const before = columns[columns.indexOf(column) - 1];
-      if (before)
-        focusRow(before.querySelector(`${ROW}[data-on-path="true"]`) ?? before.querySelector(ROW));
-      else onLeave();
+      onUp();
       return;
-    }
     default: {
       if (e.key.length !== 1 || e.key === ' ' || e.shiftKey || e.key === 'x') return;
       const letter = e.key.toLocaleLowerCase();

@@ -316,12 +316,29 @@ describe('a member who has not accepted', () => {
     },
   );
 
-  it('gets the words once they have accepted', async () => {
+  async function joinedOne() {
     const { memberId, notify } = await inviteOne();
     const one = await signIn('one@b.test');
     const bearer = { headers: { Authorization: `Bearer ${one}` } };
     await call('/api/teams/invites', bearer);
     await call(`/api/teams/t/members/${memberId}/accept`, { method: 'POST', ...bearer });
+    return notify;
+  }
+
+  it('gets no more than a tenth of what everybody shares, once they have accepted', async () => {
+    const notify = await joinedOne();
+
+    for (let i = 0; i < 45; i++) await notify.action(i);
+
+    const subjects = (await mailsTo('one@b.test')).map((m) => m.subject);
+    const counted = subjects.filter((s) => !/ invited to | is your LiveDoc code$/.test(s));
+    expect(counted).toHaveLength(35);
+    await signIn('new@c.test');
+    expect((await mailsTo('new@c.test')).map((m) => m.subject)).toContain('Welcome to LiveDoc');
+  });
+
+  it('gets the words once they have accepted', async () => {
+    const notify = await joinedOne();
 
     await notify.action(1);
     await notify.mention(1);
