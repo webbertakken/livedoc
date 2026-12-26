@@ -80,18 +80,15 @@ const editOf: XmlEditOf = (element, parent) => {
 const REVIEW_NAMES =
   /comment|annotation|person|author|initials|change-info|chg-date-time|[:\s]date(?:Utc)?\s*=/;
 
-/** An XML part's text by its own mark of order, or null when its bytes are none. */
-function textOf(data: Uint8Array): { text: string; utf8: boolean } | null {
-  const [a, b] = data;
-  const encoding =
-    (a === 0xff && b === 0xfe) || (a === 0x3c && b === 0)
-      ? 'utf-16le'
-      : (a === 0xfe && b === 0xff) || (a === 0 && b === 0x3c)
-        ? 'utf-16be'
-        : 'utf-8';
+/** The encoding an XML part is written in, by its byte order: the two an office file may use. */
+function encodingOf([a, b]: Uint8Array): 'utf-8' | 'utf-16le' | 'utf-16be' {
+  if ((a === 0xff && b === 0xfe) || (a === 0x3c && b === 0)) return 'utf-16le';
+  return (a === 0xfe && b === 0xff) || (a === 0 && b === 0x3c) ? 'utf-16be' : 'utf-8';
+}
+
+function decoded(data: Uint8Array, encoding: string): string | null {
   try {
-    const text = new TextDecoder(encoding, { fatal: true }).decode(data);
-    return { text, utf8: encoding === 'utf-8' };
+    return new TextDecoder(encoding, { fatal: true, ignoreBOM: false }).decode(data);
   } catch {
     return null;
   }
@@ -99,15 +96,19 @@ function textOf(data: Uint8Array): { text: string; utf8: boolean } | null {
 
 /** An XML part without its review; the same bytes when it holds none, null when that cannot be told. */
 function xmlPart(data: Uint8Array): Uint8Array | null {
-  const read = textOf(data);
-  // Bytes no reader takes for XML: they hold a review only where its names stand among them.
-  if (!read) return REVIEW_NAMES.test(new TextDecoder().decode(data)) ? null : data;
-  if (!REVIEW_NAMES.test(read.text)) return data;
-  const text = rewriteXml(read.text, editOf);
+  const encoding = encodingOf(data);
+  const read = decoded(data, encoding);
+  // Bytes that are no text hold a review only where its names stand among them.
+  if (read === null)
+    return encoding !== 'utf-8' || REVIEW_NAMES.test(new TextDecoder().decode(data)) ? null : data;
+  if (!REVIEW_NAMES.test(read)) return data;
+  const text = rewriteXml(read, editOf);
   if (text === null) return null;
-  if (text === read.text) return data;
+  if (text === read) return data;
   return new TextEncoder().encode(
-    read.utf8 ? text : text.replace(/^(<\?xml[^>]*?encoding=)(["'])[^"']*\2/, '$1$2UTF-8$2'),
+    encoding === 'utf-8'
+      ? text
+      : text.replace(/^(<\?xml[^>]*?encoding=)(["'])[^"']*\2/, '$1$2UTF-8$2'),
   );
 }
 
