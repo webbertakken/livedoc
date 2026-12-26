@@ -15,7 +15,8 @@ import {
   type TextDocumentFileType,
 } from '@livedoc/text-documents';
 
-import { SERVER_PACKAGE_BUDGETS, writeZip } from '@livedoc/office-packages';
+import { SERVER_PACKAGE_BUDGETS } from '@livedoc/office-packages';
+import { writeTestZip } from '@livedoc/office-packages/testing';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { base64OfBytes } from '@livedoc/text-documents';
 import {
@@ -190,9 +191,13 @@ describe('a text document opened from a file', () => {
       return `${res.status} ${(await res.json<{ error: string }>()).error}`;
     };
     const text = (written: string) => new TextEncoder().encode(written);
-    const packed = writeZip([
-      { name: '[Content_Types].xml', data: text('<Types/>') },
-      { name: 'word/document.xml', data: text(`<w:document>${paragraphs}</w:document>`) },
+    const packed = writeTestZip([
+      { name: '[Content_Types].xml', data: '<Types/>' },
+      {
+        name: 'word/document.xml',
+        data: `<w:document>${paragraphs}</w:document>`,
+        method: 'deflate',
+      },
     ]);
     expect(packed.byteLength).toBeLessThan(10_000);
     expect(await sent(packed)).toBe('413 package_too_large');
