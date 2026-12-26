@@ -8,7 +8,7 @@
 //                                                                 last visible sheet
 // Editors only, never on a tab-scoped link. Answered inside the document's room.
 import { reserveRows } from '../written-rows/tally';
-import { ROWS_PER_CELL } from '../written-rows/weigh';
+import { weighSheetCopy } from '../written-rows/weigh';
 import { stampedBatch } from '../sheet-history/stamp';
 import { protectedRefusal, protectionCallerOf, sheetDeleteRefusal } from './sheet-protection';
 import type {
@@ -136,7 +136,7 @@ async function addSheet(ctx: DocumentRouteContext, documentId: string): Promise<
   if (source) {
     if (totals.cells + source.cellCount > SheetLimits.spreadsheet.documentCells)
       return workbookRefused('sheets_full', 413);
-    await reserveRows(source.cellCount * ROWS_PER_CELL);
+    await reserveRows(weighSheetCopy(source));
     const id = add.sheetId ?? makeSheetId();
     const grid = await newGridProblem(ctx, documentId, id, source.layout);
     if (grid) return grid;

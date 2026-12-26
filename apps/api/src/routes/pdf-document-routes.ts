@@ -49,7 +49,8 @@ const refusedUpdate = (
     | 'update_too_large'
     | 'update_unreadable'
     | 'stored_file_changed'
-    | 'tab_locked',
+    | 'tab_locked'
+    | 'change_id_taken',
   status: number,
 ) => {
   console.warn(`[pdf] update-refused ${where} name=${error}`);
@@ -140,8 +141,9 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   if (!PdfLiveChanges.decodes(update)) return refusedUpdate(where, 'update_invalid', 400);
   // The stored file the update was made on: the room refuses one made on another.
   const on = request.headers.get(PDF_STORED_FILE_HEADER);
-  // A Participant's own marks carry the key its identity has on the document (marks.md "Share roles").
-  const adderKey = level === 'participate' ? await adderKeyFor(documentId, owner) : null;
+  // Whose the update is: a Participant's own marks carry the key its identity has on the document (marks.md "Share
+  // roles"), and so does every client id it writes under (kinds-outside-the-canvas.md "Whose id a change is under").
+  const adderKey = await adderKeyFor(documentId, owner);
   const { status, limit, name } = await postLiveTabUpdate(
     env,
     PDF_LIVE_TAB,
@@ -152,6 +154,8 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   );
   if (status === 204) return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (status === 403 && name === 'not_your_mark') return forbidden('not_your_mark');
+  if (status === 403 && name === 'change_id_taken')
+    return refusedUpdate(where, 'change_id_taken', 409);
   if (status === 403) return tooLow(level);
   if (status === 409) return refusedUpdate(where, 'update_unreadable', 409);
   if (status === 412) return refusedUpdate(where, 'stored_file_changed', 409);

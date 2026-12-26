@@ -410,7 +410,8 @@ describe('textDocumentLevelAsked on suggestions', () => {
       askedOn((doc) => {
         const line = new Y.XmlElement('paragraph');
         line.setAttribute('insertion', mark('a1') as unknown as string);
-        line.setAttribute('props', { borders: { bottom: { width: 1 } } } as unknown as string);
+        const bottom = { width: 1, dash: 'solid', color: '#000000', space: 1 };
+        line.setAttribute('props', { borders: { bottom } } as unknown as string);
         doc.getXmlFragment('body').insert(0, [line]);
       }),
     ).toBe('participate');
@@ -441,6 +442,7 @@ describe('textDocumentLevelAsked on suggestions', () => {
           if (media) doc.getMap('media').set(key, media);
           const picture = new Y.XmlElement('picture');
           picture.setAttribute('media', key);
+          for (const side of ['width', 'height']) picture.setAttribute(side, 40 as never);
           if (insertion) picture.setAttribute('insertion', insertion as string);
           (doc.getXmlFragment('body').get(0) as Y.XmlElement).insert(1, [picture]);
         });
@@ -537,6 +539,24 @@ describe('textDocumentLevelAsked on suggestions', () => {
     expect(askedInBensTable((_, cell) => cell.insert(2, ' mine', { insertion: mark('a1') }))).toBe(
       'participate',
     );
+  });
+
+  /** A new table suggested as `insertion` says, a picture put plainly in its cell, its media with it. */
+  const pictureInTable = (insertion?: unknown) => (doc: Y.Doc) =>
+    doc.transact(() => {
+      const { table, run } = tableOf(insertion);
+      doc.getXmlFragment('body').insert(1, [table]);
+      const picture = new Y.XmlElement('picture');
+      picture.setAttribute('media', 'k1');
+      for (const side of ['width', 'height']) picture.setAttribute(side, 40 as never);
+      (run.parent as Y.XmlElement).insert(1, [picture]);
+      doc.getMap('media').set('k1', { mediaType: 'image/png', image: 'img-1' });
+    });
+
+  it('lets a Participant put a picture plainly in their own suggested table, never in another’s', () => {
+    expect(askedOn(pictureInTable(mark('a1')))).toBe('participate');
+    expect(askedOn(pictureInTable(mark('b1', BEN)))).toBe('edit');
+    expect(askedOn(pictureInTable())).toBe('edit');
   });
 
   // review.md "How a suggestion is kept": a table's row and cell carry an insertion or a deletion whole, a Participant's

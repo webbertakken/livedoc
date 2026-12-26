@@ -21,7 +21,7 @@ import {
   type MergeMode,
   type SheetLayout,
 } from '@livedoc/sheets';
-import { openHyperlink } from '@/lib/open-hyperlink';
+import { useOpenHyperlink } from '@/hooks/sheets/useOpenHyperlink';
 import { recentFormatCodes } from '@/lib/spreadsheet/recent-formats';
 import { useSheetController } from '@/components/sheets/sheet-controller';
 import type { SheetActions } from '@/components/sheets/useSheetActions';
@@ -63,8 +63,9 @@ export function useGridMenuBindings(
   const { selection, sheet } = c;
   const { layout } = sheet;
   const range = selection.ranges[selection.ranges.length - 1]!;
+  const openLink = useOpenHyperlink();
   const link = readWorkbook(c.version, () =>
-    c.workbook.hyperlinkOf(sheet.id, selection.active.r, selection.active.c),
+    c.workbook.webLinkOf(sheet.id, selection.active.r, selection.active.c),
   );
   // One pass over the open sheet's cells per change of it (D194).
   const recentCodes = useMemo(() => recentFormatCodes(sheet.cells.values()), [sheet]);
@@ -98,7 +99,7 @@ export function useGridMenuBindings(
       pasteSpecial: (mode) => void clip.pasteSpecial(mode),
       hide: (axis) => actions.hide(axis, true),
       resize: (axis, from, to) => c.setMenu({ kind: 'resize', axis, from, to }),
-      openLink: openHyperlink,
+      openLink,
       openCustomFormat: dialogs.openCustomFormat,
       openCustomCurrency: dialogs.openCustomCurrency,
       openCustomDateTime: dialogs.openCustomDateTime,

@@ -154,6 +154,11 @@ export function instantiate(template: string): string[] {
 
 class StorageTrap extends Error {}
 
+// Probes between two turns of the event loop. Node frees what a copied Request holds in a turn of its own, and a sweep
+// of two million probes that never gives one runs out of memory (default). Safe range 100 to 10,000.
+const PROBES_A_TURN = 1_000;
+const eventLoopTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 /** Probes the real worker. `candidates` lists the paths to try; every path is
  *  tried with every method in PROBE_METHODS unless `methods` narrows it. */
 export async function probeDispatch(
@@ -230,6 +235,7 @@ export async function probeDispatch(
           res.status === 405 || (res.status === 404 && (await errorOf(res)) === 'not_found');
         const outcome: ProbeOutcome = state.touched ? 'storage' : clean ? 'not-routed' : 'routed';
         results.push({ method, path: [...path], outcome, status: res.status });
+        if (results.length % PROBES_A_TURN === 0) await eventLoopTurn();
       }
     }
   } finally {

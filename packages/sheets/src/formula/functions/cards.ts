@@ -33,9 +33,9 @@ function matching(cards: CardSource, filters: Filter[]): CardRow[] {
 }
 
 function withCards(f: Frame, body: (cards: CardSource) => Value): Value {
-  f.readsCards();
-  if (!f.cards) return PENDING;
-  return f.cards.unavailable ? err('#REF!', f.cards.unavailable) : body(f.cards);
+  const cards = f.cards();
+  if (!cards) return PENDING;
+  return cards.unavailable ? err('#REF!', cards.unavailable) : body(cards);
 }
 
 export const CARD_FUNCTIONS: Record<string, FnDef> = {

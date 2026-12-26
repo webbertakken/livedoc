@@ -27,6 +27,7 @@ import { deleteOldNoticeSends } from './db/text-document-notice-people';
 import { runTimelineExpirySweep } from './timeline';
 import { runImageRetention } from './image-refs/retention';
 import {
+  deleteExpiredWsTickets,
   deleteOldEvents,
   deleteOldNotifyEmailClaims,
   deleteOldTimelineEvents,
@@ -53,7 +54,7 @@ import { handleOauthExchange } from './routes/oauth';
 import { DocumentRoom } from './document-room/document-room';
 import { LegacyDocumentRoom } from './document-room/legacy-document-room';
 import { WorkerIssuesLedger } from './worker-issues/ledger';
-import { answerCounted, runCounted } from './written-rows/counted-work';
+import { answerCounted, onTheHouse } from './written-rows/counted-work';
 import { WrittenRowsLedger } from './written-rows/ledger';
 import { withMeteredRows } from './written-rows/metered-d1';
 import { payerOf } from './written-rows/payer';
@@ -135,6 +136,7 @@ import {
   deleteOldDatabaseSizes,
   watchDatabaseSize,
 } from './kept-bytes/database-size';
+import { withReadWrites } from './kept-bytes/read-writes';
 import { withServerRelease } from './server-release-header';
 import { apiIsolate, ServerTiming, withServerTiming } from './server-timing';
 import { backgroundWaitUntil } from './background';
@@ -410,13 +412,15 @@ async function routeApiRequest(
     rows.isPaidBy(await payerOf(env, request, verifiedAccountId, Date.now()));
     await rows.open();
   }
-  // What a guest adds counts for their network (docs/specs/016-platform/kept-bytes.md "Guests"). A share link's id is
-  // not proven, so it never changes the network of a guest already known.
+  // What a guest adds counts for their network (docs/specs/016-platform/kept-bytes.md "Guests"): written down before the
+  // first row, a read's too. A share link's id is not proven, so it never changes the network of a guest already known.
   const guest = !sessionAccountId && !tokenAuth && !workbench ? resolveOwner() : null;
-  if (guest && (isWrite || segments[1] === 'share')) {
+  const noteNetwork = async () => {
+    if (!guest) return;
     const proven = OWNER_SCOPED_SEGMENTS.has(segments[1] ?? '');
     await noteGuestNetwork(env, request, { id: guest, proven }, Date.now());
-  }
+  };
+  if (isWrite) await noteNetwork();
   // Token-authed READS (docs/specs/015-api/public-api-and-tokens.md §3.5): reads under a token aren't covered by
   // the write limiter, so an external integration's reads get their own
   // per-token throttle. Optional binding → allow when absent (self-host).
@@ -449,7 +453,7 @@ async function routeApiRequest(
   // to the final notFound() (preserving the original behaviour).
   const ctx: RouteContext = {
     request: opened,
-    env,
+    env: isWrite ? env : withReadWrites(env, noteNetwork),
     url: openedUrl,
     segments: openedUrl.pathname.replace(/^\//, '').split('/'),
     sessionAccountId,
@@ -775,6 +779,8 @@ const worker = {
     // docs/specs/006-document/document-storage-move.md "The sweep": every minute, documents whose content is still
     // in D1 move into their rooms.
     if (event.cron === CONTENT_MOVE_CRON) {
+      // docs/specs/015-api/api.md "Realtime model": room tickets nobody used.
+      scheduleSweep(ctx, env, 'ws_tickets', 'rows', Date.now(), deleteExpiredWsTickets);
       // docs/specs/016-platform/kept-bytes.md "Webber hears of it": the ceilings follow the database's size.
       ctx.waitUntil(
         watchDatabaseSize(env, Date.now()).catch((err: unknown) =>
@@ -863,7 +869,7 @@ const worker = {
 export default {
   ...worker,
   scheduled: (event, env, ctx) =>
-    runCounted(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
+    onTheHouse(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
 } satisfies ExportedHandler<Env>;
 
 // Run one daily retention sweep in the background: delete rows older than

@@ -164,7 +164,11 @@ import { useAutosave } from './useAutosave';
 import { useAttachPendingEditor, usePendingCreate } from './usePendingCreate';
 import { useDocumentTrashed } from './useDocumentTrashed';
 import { useDriveFollow } from './useDriveFollow';
-import { createRemoteOpJournal, type RemoteOpJournal } from './save-baseline';
+import {
+  createRemoteOpJournal,
+  foldRemoteOpIntoBaseline,
+  type RemoteOpJournal,
+} from './save-baseline';
 import { useIdeaPosts } from '@/hooks/collab/useIdeaPosts';
 import { useElementDeltas } from '@/hooks/collab/useElementDeltas';
 import { usePerTabLoad } from './usePerTabLoad';
@@ -595,6 +599,13 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tickTabs,
     roomRef,
     onRefused: (message) => toast.error(message),
+    onTaken: (op) => {
+      foldRemoteOpIntoBaseline(
+        { tabs: lastSavedTabsRef, name: lastSavedNameRef, journal: remoteOpJournalRef },
+        op,
+      );
+      countAppliedOp();
+    },
   });
   // The mention notify (useCommentMentions, below): declared first because the
   // comments hook takes it before the teams it depends on exist.
@@ -1350,6 +1361,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readFollowing: () => followingRef.current,
     receivePoll: livePoll.receivePoll,
     receivePollAnswer: livePoll.receiveAnswer,
+    receiveOwnAnswerName: livePoll.receiveOwnAnswerName,
     receivePollEnd: livePoll.receivePollEnd,
     receiveQa: qaBoard.receiveQa,
     receiveDocumentTrashed: () => documentTrashed.setDocumentTrashed(true),
@@ -1566,7 +1578,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readSelection,
     setSelectedId,
     setMultiSelectedIds,
-    isReadOnly,
+    // A link to one tab receives no deck, so nothing is added to one from there.
+    isReadOnly: isStructureReadOnly,
+    asAudience: viewPreview,
     saveDeck: (serialised) => {
       if (!hydrated || !documentId) return;
       setDocumentPresentation(serialised);

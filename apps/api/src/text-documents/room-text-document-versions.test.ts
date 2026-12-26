@@ -4,6 +4,7 @@ import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { makeTestRouteContext } from '../routes/test-route-context';
 import { handleDocuments } from '../routes/documents';
 import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
+import { LiveTabAuthors } from '../live-versions/version-authors';
 import { TEXT_DOCUMENT_LIVE_TAB } from './text-document-live-tab';
 import { RoomLiveTabVersions, type VersionCaps } from '../live-versions/room-live-tab-versions';
 import { versionReadParts, versionRows } from '../live-versions/version-rows';
@@ -55,6 +56,9 @@ async function room(caps: Partial<VersionCaps> = {}) {
     change(browser);
     const update = TextDocumentState.since(TextDocumentState.encode(browser), before);
     await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1', update);
+    // As the room does before it relays an update (live-tabs/live-tab-writers.ts).
+    const authors = new LiveTabAuthors(db.env, TEXT_DOCUMENT_VERSIONED.tables, () => now);
+    await authors.claim('t1', update, author);
     await versions.stored(PLACE, update, author);
   };
   const type = (text: string, author = ADA) =>
@@ -122,28 +126,24 @@ describe('RoomLiveTabVersions, a text document’s', () => {
     expect(Object.keys(version!.deletedBy).sort()).toEqual(['k-ada', 'k-ben']);
   });
 
-  it('keeps the first author of a client id and logs another key using it', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('keeps the first author of a client id', async () => {
     const r = await room({ everyUpdates: 2 });
     await r.type('mine');
-    await r.type('forged', BEN);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[text-document] author-conflict'));
+    await r.type('handed in', BEN);
     const [version] = await r.rows();
     expect(version!.editors.map((e) => e.key)).toContain('k-ada');
-    warn.mockRestore();
   });
 
   it('logs a failed record and keeps the edit', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const r = await room();
-    const batch = r.db.env.DOCUMENT_DB.batch.bind(r.db.env.DOCUMENT_DB);
-    const spy = vi.spyOn(r.db.env.DOCUMENT_DB, 'batch').mockRejectedValueOnce(new Error('boom'));
+    const { lastEdits } = TEXT_DOCUMENT_VERSIONED.tables;
+    r.db.sql.prepare(`ALTER TABLE ${lastEdits} RENAME TO away`).run();
     await expect(r.type('kept')).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('[text-document] author-record-failed'),
     );
     expect(await r.text()).toEqual(['kept']);
-    spy.mockImplementation(batch);
     warn.mockRestore();
   });
 

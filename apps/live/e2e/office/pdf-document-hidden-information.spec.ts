@@ -79,9 +79,13 @@ test('Remove hidden information lists what pages hide, and takes hidden text and
   });
   await expect(dialog.getByRole('checkbox', { name: /^Hidden PDF layers/ })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: /^Recognised text/ })).not.toBeChecked();
-  await expect(dialog.locator('[data-pdf-hidden-row="overlapping"]')).toContainText(
-    '1 found. On page 1. Listed only',
+  // The last letters of a word lie wholly under a square: hidden text, as the four texts not seen at all are.
+  await expect(dialog.locator('[data-pdf-hidden-row="hiddenText"]')).toContainText(
+    '5 found. On page 1. Removed.',
   );
+  await expect(dialog.locator('[data-pdf-hidden-row="overlapping"]')).toContainText('None found');
+  await expect(dialog.locator('[data-pdf-hidden-row="otherData"]')).toBeAttached();
+  await expect(dialog.locator('[data-pdf-hidden-row="unread"]')).toHaveCount(0);
   await dialog.locator('[data-pdf-hidden-row="hiddenText"]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await page.screenshot({ path: test.info().outputPath('pdf-hidden-pages-dark.png') });

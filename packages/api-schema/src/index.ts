@@ -737,6 +737,7 @@ export * from './storm-export';
 export * from './storm-ask';
 export * from './poll';
 export * from './room-messages';
+export * from './room-sender';
 export * from './room-capacity';
 export * from './changesets';
 export * from './items';
@@ -835,6 +836,8 @@ export * from './share-preview';
 export * from './copy-out';
 export * from './http-errors';
 export * from './storage-full';
+export * from './client-network';
+export * from './bytes-up-to';
 export * from './oauth-clients';
 // Workbench embeds (docs/specs/013-workspace/workbench-embeds.md).
 export * from './workbench';

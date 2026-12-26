@@ -18,6 +18,10 @@ function room() {
     readSession: (ws) => (ws.deserializeAttachment() as SessionAttachment | null) ?? null,
     take: (_ws, msg) => void taken.push(msg),
     lapse: (ws) => void lapsed.push(ws),
+    after: (ms, work) => {
+      const timer = setTimeout(work, ms);
+      return () => clearTimeout(timer);
+    },
   });
   const seat = (session: Partial<SessionAttachment> | null, dead = false) => {
     let attachment: unknown = session;

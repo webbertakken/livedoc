@@ -20,6 +20,7 @@ const context = { ownerId: 'me', documentId: 'd', shareCode: null };
 const open = (tab: Tab, imageContext?: typeof context) =>
   render(
     <ExportTabDialog
+      mayTakeHiddenLayers
       tab={tab}
       documentName="Doc"
       onClose={vi.fn()}

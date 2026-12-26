@@ -3,6 +3,7 @@
 // and its stencil mask's. Plain samples are changed as they are held; any other picture is decoded by the reader, drawn
 // alone on a page of a copy made for it, and written again. A picture that cannot be cut leaves the file unwritten.
 import { PdfArray, PdfDict, PdfName, PdfNumber, PdfRef, PdfStream, type PDF } from '@libpdf/core';
+import type { PdfEngineLog } from '../engine-contract';
 import { PDF_PICTURE_CUT_JPEG_QUALITY, PDF_PICTURE_CUT_MAX_PIXELS } from '../limits';
 import { PictureSamples } from '../picture-samples';
 import { deflated } from './deflated';
@@ -19,6 +20,7 @@ import {
 } from './picture-streams';
 import type { Pdfium } from './reader';
 import { keepDrawing } from './kept-drawing';
+import { PagesRead } from './pages-read';
 import { withReaderFile } from './reader-file';
 import { pixelsOf } from './read-pictures';
 import { coloursOf, oneBit, rgbaOf, type JpegEncode } from './reduce-pictures';
@@ -189,9 +191,11 @@ async function opened(
   pdfium: Pdfium,
   bytes: Uint8Array,
   password: string | null,
+  log: PdfEngineLog,
 ): Promise<Opened | null> {
   const pdf = await openWriter(bytes, password);
-  const read = withReaderFile(pdfium, bytes, password, partlyShown);
+  const { next } = new PagesRead(log, 'pictures');
+  const read = withReaderFile(pdfium, bytes, password, (file) => partlyShown(file, next));
   return pdf && read && read.unread === 0 ? { pdf, bytes, partly: holdingMore(pdf, read) } : null;
 }
 
@@ -224,21 +228,22 @@ export async function openCut(
   bytes: Uint8Array,
   password: string | null,
   jpeg: JpegEncode | null,
+  log: PdfEngineLog = () => {},
 ): Promise<PicturesCut> {
-  const first = await opened(pdfium, bytes, password);
+  const first = await opened(pdfium, bytes, password, log);
   if (!first) return { ok: false, why: 'unread' };
   if (first.partly.size === 0) return { ok: true, pdf: first.pdf, count: 0 };
   const cut = await cutPictures(pdfium, first, password, jpeg);
   if (!cut.ok) return cut;
-  const second = await opened(pdfium, cut.bytes, password);
+  const second = await opened(pdfium, cut.bytes, password, log);
   if (!second) return { ok: false, why: 'unread' };
   if (second.partly.size === 0) return { ok: true, pdf: second.pdf, count: cut.count };
   const own = await lifted(pdfium, second, password);
-  const third = own && (await opened(pdfium, own, password));
+  const third = own && (await opened(pdfium, own, password, log));
   if (!third) return { ok: false, why: 'unread' };
   const again = await cutPictures(pdfium, third, password, jpeg);
   if (!again.ok) return again;
-  const last = await opened(pdfium, again.bytes, password);
+  const last = await opened(pdfium, again.bytes, password, log);
   if (!last || last.partly.size > 0) return { ok: false, why: 'unread' };
   return { ok: true, pdf: last.pdf, count: cut.count + again.count };
 }

@@ -18,6 +18,18 @@ import type { FileThread } from './comments';
 
 export type TextDocumentFormat = 'odf' | 'ooxml';
 
+/**
+ * What nothing in the file named when it was opened, so nothing deleted since can have been its anchor: it is the
+ * file's own (standard-mapping.md "Kept content").
+ */
+export type FilesOwn = {
+  /** Package parts by name. */
+  readonly parts: readonly string[];
+  /** Relationships and entries of a shared part (an endnote, a building block, a person), as `part#id`. */
+  readonly relationships: readonly string[];
+  readonly entries: readonly string[];
+};
+
 export type KeptEntry = {
   readonly name: string;
   readonly mediaType: string;
@@ -42,6 +54,8 @@ export type OdfSource = {
   readonly tabsFromIndent?: boolean;
   /** Package entries the model does not map (pictures, embedded objects), with their manifest media types. */
   readonly entries: readonly KeptEntry[];
+  /** Absent in a document opened before it was read. */
+  readonly own?: Pick<FilesOwn, 'parts'>;
 };
 
 /** What an OOXML file kept beyond the model, to write back around it. */
@@ -73,6 +87,8 @@ export type OoxmlSource = {
   /** Every relationship as the package had it, by source part. */
   readonly relationships: ReadonlyMap<string, readonly Relationship[]>;
   readonly defaults: ReadonlyMap<string, string>;
+  /** Absent in a document opened before it was read. */
+  readonly own?: FilesOwn;
 };
 
 export type TextDocument = {

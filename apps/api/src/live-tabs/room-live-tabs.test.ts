@@ -725,8 +725,9 @@ describe('a locked live tab', () => {
         `UPDATE tabs SET data = json_set(data, '$.locked', json('${locked}')), rev = rev + 1 WHERE id = 't1'`,
       )
       .run();
-  const comment = (base: Uint8Array) => {
+  const comment = (base: Uint8Array, client?: number, text = 'A thought') => {
     const doc = TextDocumentState.load([base]);
+    if (client !== undefined) doc.clientID = client;
     const before = TextDocumentState.stateVectorOf(base);
     LiveThreads.begin(
       doc,
@@ -737,7 +738,7 @@ describe('a locked live tab', () => {
         quote: '',
         comment: {
           id: 'c1',
-          text: 'A thought',
+          text,
           at: 1,
           author: { key: 'k-ada', name: 'Ada', colour: '#000' },
         },
@@ -781,6 +782,30 @@ describe('a locked live tab', () => {
     setLock(db, true);
     expect(await room.accept({ ...editor, level }, comment(base))).toBe(true);
     expect(await storedUpdates(db.env, 't1')).toHaveLength(2);
+  });
+
+  it('refuses a comment under a client id that is somebody else’s', async () => {
+    const db = sqliteD1();
+    const { room, sendTo } = await roomWith(db);
+    const base = TextDocumentState.fromBody(Body.of('Agreed'));
+    await room.acceptPosted('D', 't1', base);
+    setLock(db, true);
+    expect(await room.accept(editor, comment(base, 1111))).toBe(true);
+    const other = { ...editor, presenceId: 'p2', adderKey: 'k-bob' };
+    expect(await room.accept(other, comment(base, 1111, 'Another thought'))).toBe(false);
+    expect(sendTo).toHaveBeenCalledWith(ws, {
+      kind: 'op',
+      from: 'system',
+      op: { kind: 'text-document-refused', tabId: 't1', name: 'change_id_taken', client: 1111 },
+    });
+  });
+
+  it('refuses a Viewer for the level, not for the lock', async () => {
+    const db = sqliteD1();
+    const { room } = await roomWith(db);
+    setLock(db, true);
+    const update = TextDocumentState.fromBody(Body.of('More'));
+    expect(await room.acceptPosted('D', 't1', update, { level: 'view' })).toBe('level');
   });
 
   it('takes what was on its way for a while after the lock is stored, and nothing after', async () => {

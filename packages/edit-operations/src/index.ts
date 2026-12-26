@@ -12,6 +12,7 @@ export {
   SCHEMA_KIND_MAX_TOKENS,
 } from './element-format';
 export { applyEditOperations } from './apply';
+export { sameValue } from './equality';
 export { applyReplace } from './replace';
 export { graphBodyIssue } from './graph-body';
 export { formatResultFooter, formatResultLines } from './format-results';

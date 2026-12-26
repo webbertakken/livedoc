@@ -95,6 +95,7 @@ vi.mock('../auth/document-access', () => ({
   canReadDocument,
   canEditDocument,
   resolveDocumentGrant,
+  FULL_EDIT: { role: 'edit', tabScope: null, shareCode: null },
 }));
 
 // The thumbnail route (docs/specs/006-document/document-snapshots.md) delegates rendering to ./thumbnail; stub

@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { DocumentRoom } from './document-room/document-room';
+import { askedAtDoor } from './document-room/room-door';
 import { nodeDocumentSql, nodeTransaction } from './test-document-sql';
 import type { DocumentEnv, Env } from './types';
 
@@ -48,6 +49,12 @@ function namespaceOver(
             if (prop === 'fetch') {
               return async (input: RequestInfo | URL, init?: RequestInit) => {
                 const url = input instanceof Request ? input.url : String(input);
+                const asked = input instanceof Request ? askedAtDoor(input) : null;
+                if (asked) {
+                  const { documentRpc } = await import('./document-room/document-rpc');
+                  const rpc = documentRpc(env, background.waitUntil);
+                  return rpc[asked.door](id.documentName, asked.request, asked.identity);
+                }
                 const purging = new URL(url, 'https://room.invalid').pathname === '/purge';
                 if (purging) purge(id.documentName);
                 if (!real) return new Response(null, { status: purging ? 200 : 404 });
@@ -143,7 +150,8 @@ export function testDocumentRoom(
       writes++;
       return kv.delete(key);
     },
-    list: async () => new Map(kv),
+    list: async ({ prefix = '' }: { prefix?: string } = {}) =>
+      new Map([...kv].filter(([key]) => key.startsWith(prefix))),
     deleteAll: async () => {
       writes++;
       kv.clear();
@@ -177,6 +185,7 @@ export function testDocumentRoom(
       writes++;
       alarm = at;
     },
+    sync: async () => {},
     deleteAlarm: async () => {
       writes++;
       alarm = null;
@@ -195,6 +204,8 @@ export function testDocumentRoom(
     getWebSockets: () => [...sockets],
     // A socket the room accepts is listed until a test takes it away, as the runtime lists a live one.
     acceptWebSocket: (ws: WebSocket) => void sockets.push(ws),
+    // As the runtime: every connection ends. `wake` is what comes after.
+    abort: () => void sockets.splice(0),
   } as unknown as DurableObjectState;
   // A fired alarm is spent before its handler runs, as the runtime has it.
   const made = (): DocumentRoom => {
