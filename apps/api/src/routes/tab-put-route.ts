@@ -37,9 +37,10 @@ import { readBody, viaOf, type DocumentRouteContext } from './context';
 // (CS32).
 const RECORD_FIELDS = ['rev', 'documentId', 'orderIndex', 'updatedAt'] as const;
 
-// A token never does a whole-tab save (CS45): answered before anything is read.
-export function refuseTokenTabPut(
-  ctx: DocumentRouteContext,
+// A token never does a whole-tab save (CS45), neither by the tab's PUT nor by making its document again: answered
+// before the tab is read.
+export function refuseTokenWholeTab(
+  ctx: Pick<DocumentRouteContext, 'token'>,
   documentId: string,
   tabId: string,
 ): Response | null {

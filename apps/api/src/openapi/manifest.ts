@@ -486,7 +486,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['id', 'name'],
     },
     responseSchema: wrap('document', 'Document'),
-    statuses: [201, 400, 401, 403, 404, 410, 413, 422],
+    statuses: [201, 400, 401, 403, 404, 405, 410, 413, 422],
   },
   {
     method: 'GET',
