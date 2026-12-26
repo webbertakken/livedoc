@@ -4,6 +4,7 @@ import type { Element, ElementId } from './index';
 import type { Point } from './geometry-primitives';
 import { isMindNode } from './mind-map';
 import { isMindGroupFrame } from './mind-group';
+import { createRectTree } from './rect-tree';
 
 export type Box = { x: number; y: number; width: number; height: number };
 
@@ -87,10 +88,22 @@ function mindParents(elements: readonly Element[]): Map<ElementId, ElementId> {
   return links;
 }
 
-// The container of every non-arrow element: a grouped mind node's group frame, else its mind map parent, else the
-// smallest frame or lane of strictly greater area holding its centre (earlier on a tie), else null for the root. A
-// group's frame sits in its members' parent (docs/specs/009-elements/mind-node.md "Groups").
-export function deriveContainers(elements: readonly Element[]): Map<ElementId, ElementId | null> {
+// The first of a sorted list's places whose value is greater than `than`.
+function placeAfter(sorted: readonly number[], than: number): number {
+  let [lo, hi] = [0, sorted.length];
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid]! > than) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/** What holds each non-arrow element of a tab: a grouped mind node's group frame, else its mind map parent, else the
+ *  smallest frame or lane of strictly greater area holding its centre (earlier on a tie), else null for the root. A
+ *  group's frame sits in its members' parent (docs/specs/009-elements/mind-node.md "Groups"). Made once for a tab, it
+ *  answers for an element without looking at every container. */
+export function holderFinder(elements: readonly Element[]): (el: Element) => ElementId | null {
   const parents = new Map<ElementId, ElementId>(mindParents(elements));
   const groupFrames = new Set(elements.filter(isMindGroupFrame).map((el) => el.id));
   if (groupFrames.size > 0) {
@@ -100,29 +113,31 @@ export function deriveContainers(elements: readonly Element[]): Map<ElementId, E
       if (el.mindParentId && !parents.has(el.mindGroup)) parents.set(el.mindGroup, el.mindParentId);
     }
   }
+  // Ascending area, the earlier first on a tie: the first holder found is the smallest.
   const byArea = elements
     .filter(hasGeometry)
     .filter(isContainerShape)
+    .filter((c) => c.width >= 0 && c.height >= 0)
     .sort((a, b) => areaOf(a) - areaOf(b));
+  const areas = byArea.map(areaOf);
+  const holders = createRectTree(
+    byArea.map(({ id, x, y, width, height }) => [id, { x, y, width, height }] as const),
+  );
+  return (el) =>
+    parents.get(el.id) ??
+    (hasGeometry(el) ? holders.firstHolding(boxCentre(el), placeAfter(areas, areaOf(el))) : null);
+}
+
+/** Whether moving an element can change what holds another: a container's can, and a mind node's. */
+export function mayHoldOthers(el: Element): boolean {
+  return isContainer(el) || isMindNode(el);
+}
+
+/** The container of every non-arrow element (holderFinder). */
+export function deriveContainers(elements: readonly Element[]): Map<ElementId, ElementId | null> {
+  const holderOf = holderFinder(elements);
   const result = new Map<ElementId, ElementId | null>();
-  for (const el of elements) {
-    if (el.type === 'arrow') continue;
-    const id = el.id;
-    const parent = parents.get(id);
-    if (parent !== undefined) {
-      result.set(id, parent);
-      continue;
-    }
-    if (!hasGeometry(el)) {
-      result.set(id, null);
-      continue;
-    }
-    const area = areaOf(el);
-    const centre = boxCentre(el);
-    // Ascending area, the earlier first on a tie: the first holder found is the smallest.
-    const holder = byArea.find((c) => areaOf(c) > area && boxHoldsPoint(c, centre));
-    result.set(id, holder?.id ?? null);
-  }
+  for (const el of elements) if (el.type !== 'arrow') result.set(el.id, holderOf(el));
   return result;
 }
 

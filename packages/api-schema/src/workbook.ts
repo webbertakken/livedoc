@@ -125,6 +125,8 @@ export const WORKBOOK_ERRORS = [
   'functions_full',
   // A link read of a workbook past the cells a read works out (plan-links.md "Reading a sheet from another document").
   'link_too_large',
+  // A CSV or TSV of a sheet whose formulas read more than a server works out (performance.md "On a server").
+  'workbook_too_heavy',
   // A form link body or query that names no form or sheet (plan-links.md "Form responses").
   'form_link_invalid',
   // A connection past the forms a workbook keeps (WORKBOOK_FORMS_MAX).

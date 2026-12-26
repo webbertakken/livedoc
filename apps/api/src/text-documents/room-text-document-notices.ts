@@ -76,7 +76,6 @@ export class RoomTextDocumentNotices {
     const clients = await new LiveTabAuthors(
       this.deps.env,
       TEXT_DOCUMENT_VERSIONED.tables,
-      TEXT_DOCUMENT_VERSIONED.kind.tag,
       this.now,
     ).clients(tabId);
     const names = new Map<string, string | null>();

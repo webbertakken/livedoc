@@ -3,6 +3,7 @@ import type { AccessLevel } from '@livedoc/api-schema';
 import { base64OfBytes, Body, TextDocumentState } from '@livedoc/text-documents';
 import { ROOM_GATHERS_MS } from '../live-tabs/gathered-updates';
 import { ownerIdentity, roomNetwork, tabSeed } from '../test-room-network';
+import { ROOM_RESTS_MS } from '../written-rows/room-rows';
 import { typing } from '../written-rows/test-visitors';
 
 // docs/specs/016-platform/written-rows.md "What a room gathers", in a real room on SQLite.
@@ -131,8 +132,8 @@ describe('a room gathers what is typed', () => {
     const before = handle.storageWrites();
     for (const [i, update] of typing('a', 'ab', 'abc').entries()) ann.type(update, i + 1);
     await settle();
-    // Its order, and nothing else yet.
-    expect(handle.storageWrites() - before).toBe(1);
+    // Its order and whose the page's id is, each once, and nothing else yet.
+    expect(handle.storageWrites() - before).toBe(2);
     const last = Math.max(...ann.heard.map((f) => f.seq ?? 0), handle.room.seq);
     expect(order().seq).toBeGreaterThan(last);
 
@@ -150,7 +151,10 @@ describe('a room gathers what is typed', () => {
     const request = new Request('https://docs.test/api/documents/nobody');
     const answer = await documentRoom(net.env, 'nobody').route(request, ownerIdentity());
     expect(answer.status).toBe(404);
-    expect(net.room('nobody').storageWrites()).toBe(0);
+    const { room, storageWrites } = net.room('nobody');
+    room.rows.stir();
+    await vi.advanceTimersByTimeAsync(ROOM_RESTS_MS);
+    expect(storageWrites()).toBe(0);
   });
 
   it('sets its alarm once while typing goes on', async () => {

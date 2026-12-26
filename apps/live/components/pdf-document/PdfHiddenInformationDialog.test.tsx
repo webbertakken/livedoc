@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/redaction-and-protection.md "Its dialog": "Looking…" while searching; a row a kind with
 // how many and where; rows found ticked but links; nothing found dimmed; earlier saves always; Marks' Remove or Flatten
-// and Metadata's Keep the title; the consequences; Remove dimmed while nothing is ticked, focus on Cancel.
+// and Metadata's Keep the title; the consequences; Remove whatever is ticked, focus on Cancel; warnings first.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HiddenInformation, type HiddenFound } from '@livedoc/pdf-documents';
@@ -80,15 +80,28 @@ describe('PdfHiddenInformationDialog', () => {
     });
   });
 
-  it('dims Remove while nothing but what is always removed is ticked', () => {
-    shown('choosing');
+  it('writes the file anew though nothing but what is always removed is ticked', () => {
+    const removing = shown('choosing');
     fireEvent.click(tick(HIDDEN_ROWS.metadata.name));
     fireEvent.click(tick(HIDDEN_ROWS.marks.name));
     fireEvent.click(tick(HIDDEN_ROWS.hiddenText.name));
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: HIDDEN_COPY.remove }).disabled,
-    ).toBe(true);
     expect(screen.queryByRole('radio', { name: HIDDEN_COPY.flatten })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: HIDDEN_COPY.remove }));
+    expect(removing.remove).toHaveBeenCalledWith({
+      kinds: new Set(['earlierSaves']),
+      marks: 'remove',
+      keepTitle: true,
+    });
+  });
+
+  it('warns first of what cannot be taken away, and only where there is any', () => {
+    shown('choosing');
+    expect(screen.queryByText(HIDDEN_ROWS.unread.name)).toBeNull();
+    cleanup();
+    shown('choosing', { ...FOUND, unread: { count: 1, pages: [2] } });
+    const rows = document.querySelectorAll('[data-pdf-hidden-row]');
+    expect(rows[0]!.getAttribute('data-pdf-hidden-row')).toBe('unread');
+    expect(rows[0]!.querySelector('input')).toBeNull();
   });
 
   it('asks Editing’s question first on a signed file, and shows nothing when closed', () => {

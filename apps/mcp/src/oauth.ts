@@ -6,6 +6,8 @@
 // model — the heavy lifting (verify, revoke, caps, expiry) is the token's.
 import { appBase } from './tool-helpers';
 import {
+  bytesUpTo,
+  clientNetwork,
   DEVICE_CODE_GRANT,
   isLoopbackHostname,
   objectOrEmpty,
@@ -57,6 +59,20 @@ type AuthCode = {
   expiresAt?: number;
 };
 
+// A registration is kept for a month and needs no account: how many a network makes, and how large one is.
+export const REGISTRATIONS_PER_HOUR = 20;
+export const REDIRECT_URIS_MAX = 10;
+export const REDIRECT_URI_MAX_LENGTH = 512;
+export const REGISTRATION_MAX_BYTES = 16_384;
+
+function parsedJson(bytes: Uint8Array): unknown {
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
 const CLIENT_TTL = 60 * 60 * 24 * 30; // 30 days
 const SESSION_TTL = 60 * 10; // 10 minutes
 const CODE_TTL = 60 * 5; // 5 minutes
@@ -104,26 +120,36 @@ export function registerOauthRoutes(app: Hono<{ Bindings: Env }>): void {
 
   // --- Dynamic client registration (RFC 7591) ---
   app.post('/oauth/register', async (c) => {
-    // Per-IP cap (docs/specs/015-api/mcp-server.md §3.2) so an open registration endpoint can't be used
-    // to flood KV. KV-backed, sliding hour window; good enough for DCR abuse.
-    const ip = c.req.header('CF-Connecting-IP') ?? 'unknown';
-    const rateKey = `reg-rate:${ip}`;
+    // An open door (docs/specs/015-api/mcp-server.md §3.2), so a network has a minute's share of it, counted by a rate
+    // limiter that cannot be passed by asking at the same moment, and an hour's, counted in KV.
+    const network = clientNetwork(c.req.header('CF-Connecting-IP') ?? 'unknown');
+    const minute = await c.env.REGISTER_RATE_LIMITER?.limit({ key: `register:${network}` });
+    const rateKey = `reg-rate:${network}`;
     const count = Number((await c.env.OAUTH_KV.get(rateKey)) ?? '0');
-    if (count >= 20) return c.json({ error: 'rate_limited' }, 429);
+    if (minute?.success === false || count >= REGISTRATIONS_PER_HOUR) {
+      console.warn('[oauth] registration rate-limited');
+      return c.json({ error: 'rate_limited' }, 429);
+    }
     await c.env.OAUTH_KV.put(rateKey, String(count + 1), { expirationTtl: 3600 });
 
-    const body = objectOrEmpty(await c.req.json().catch(() => null)) as {
+    const bytes = await bytesUpTo(c.req.raw.body, REGISTRATION_MAX_BYTES);
+    if (bytes === null) return c.json({ error: 'invalid_client_metadata' }, 413);
+    const body = objectOrEmpty(parsedJson(bytes)) as {
       redirect_uris?: unknown;
       client_name?: unknown;
     };
     const uris = Array.isArray(body.redirect_uris)
       ? body.redirect_uris.filter((u) => typeof u === 'string')
       : [];
-    if (uris.length === 0 || !uris.every(isAllowedRedirectUri)) {
+    if (
+      uris.length === 0 ||
+      uris.length > REDIRECT_URIS_MAX ||
+      !uris.every((uri) => uri.length <= REDIRECT_URI_MAX_LENGTH && isAllowedRedirectUri(uri))
+    ) {
       return c.json(
         {
           error: 'invalid_redirect_uri',
-          error_description: 'https or localhost redirect_uris required',
+          error_description: `up to ${REDIRECT_URIS_MAX} https or localhost redirect_uris required`,
         },
         400,
       );

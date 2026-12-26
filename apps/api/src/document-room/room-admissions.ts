@@ -1,5 +1,6 @@
 import type { ClientMessage } from '../types';
 import type { SessionAttachment } from '../room-session';
+import type { RoomTimer } from '../written-rows/room-rows';
 
 // Each session's admission as the room keeps it (docs/specs/015-api/api.md "An admission has an end"). Nothing runs
 // on a clock: an admission that is over is noticed when the room is about to send its session a frame or to take one
@@ -16,7 +17,7 @@ type Standing = { until: number; ended: boolean };
 
 type Waiting = {
   ask: string;
-  timer: ReturnType<typeof setTimeout>;
+  callOff: () => void;
   toPage: string[];
   fromPage: ClientMessage[];
   chars: number;
@@ -30,6 +31,8 @@ type AdmissionsRoom = {
   take: (ws: WebSocket, msg: ClientMessage) => void;
   // The page did not show its access again.
   lapse: (ws: WebSocket) => void;
+  // The room's timer, whose time is paid for.
+  after: RoomTimer;
 };
 
 export class RoomAdmissions {
@@ -116,8 +119,8 @@ export class RoomAdmissions {
     if (held.full) return;
     if (held.chars > HELD_MAX_CHARS) {
       held.full = true;
-      clearTimeout(held.timer);
-      held.timer = setTimeout(() => this.room.lapse(ws), 0);
+      held.callOff();
+      held.callOff = this.room.after(0, () => this.room.lapse(ws));
       return;
     }
     held.chars += chars;
@@ -127,7 +130,7 @@ export class RoomAdmissions {
   private ask(ws: WebSocket): Waiting {
     const held: Waiting = {
       ask: crypto.randomUUID(),
-      timer: setTimeout(() => this.room.lapse(ws), RENEWAL_ANSWER_MS),
+      callOff: this.room.after(RENEWAL_ANSWER_MS, () => this.room.lapse(ws)),
       toPage: [],
       fromPage: [],
       chars: 0,
@@ -141,7 +144,7 @@ export class RoomAdmissions {
   private release(ws: WebSocket): Waiting | null {
     const held = this.waiting.get(ws);
     if (!held) return null;
-    clearTimeout(held.timer);
+    held.callOff();
     this.waiting.delete(ws);
     return held;
   }

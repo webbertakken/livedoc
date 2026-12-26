@@ -24,8 +24,8 @@ the running poll and every answer in its own storage (never D1) and replays
 them to each session on hello, so:
 
 - **A late joiner is prompted**, and sees the answers so far.
-- **A reload keeps your prompt and your answer**: yours comes back keyed by
-  your collab key.
+- **A reload keeps your prompt and your answer**: yours comes back under the
+  name the room gave it.
 - **A host who refreshes can still end it**: the poll carries its starter's
   collab key (`hostKey`).
 
@@ -35,19 +35,18 @@ it, from the room too.
 
 ## Op vocabulary
 
-Three additions to `RoomOp` (`packages/api-schema/src/room-messages.ts`). The
+Four additions to `RoomOp` (`packages/api-schema/src/room-messages.ts`). The
 wire keeps `op: unknown`; the room reads each op's kind to gate and order it,
 and reads these three to keep the running poll (above).
 
 - `{ kind: 'poll-start'; poll: LivePoll }` — the question, style, and options.
 - `{ kind: 'poll-answer'; pollId: string; value: string | null; key?: string }`
-  — one participant's answer; `null` means they skipped. Keyed by `key`, the
-  answerer's collab key (the sender's presence id only for an old client), so
-  re-sending replaces their previous answer, across a reconnect too. The sender
-  adds `proof` (its per-browser collab secret), which the room checks and never
-  relays. The room decides the key, relays only answers it accepted, and refuses
-  one that would change somebody else's answer or stuff the poll
-  ([Vote integrity](vote-integrity.md)).
+  — one participant's answer; `null` means they skipped. The sender's `key` is its collab key, so
+  re-sending replaces its previous answer, across a reconnect too, and `proof` its per-browser collab secret. The room
+  relays neither: what it sends on carries the random name it gave the answer ([Anonymity](#anonymity)). The room
+  refuses an answer that would change somebody else's or stuff the poll ([Vote integrity](vote-integrity.md)).
+- `{ kind: 'poll-answered'; pollId: string; key: string }`, from the room to the answerer alone: the name of their own
+  answer.
 - `{ kind: 'poll-end'; pollId: string }` — tear it down everywhere.
 
 None of them touches the document. `poll-answer` relays unordered like cursor /
@@ -186,27 +185,25 @@ when an op arrives so a hand-crafted frame can't blow up a peer's panel:
    everyone. Non-hosts additionally get a local **Dismiss** that hides their
    own panel and its button without ending the poll (and rescues them if the host vanished).
 
-## Anonymity — what is and isn't guaranteed
+## Anonymity
 
 **No answer is ever attributed to a person anywhere in the product.** The
 results panel shows counts and free-text answers with no names, no colours, and
 no ordering that tracks the presence list.
 
-**It is not anonymous on the wire.** Every op the room relays carries the
-sender's per-connection presence id, and the presence frame maps that id to a
-display name — so a participant with devtools open can attribute answers. The
-client even relies on the sender id, to key answers so a person changing their
-mind replaces their earlier answer rather than stacking a second one.
+**Nor on the wire** ([Unsigned contributions](unsigned-contributions.md)):
 
-This is a deliberate v1 limit, and the UI is worded to match: where it says
-anything at all it says answers **aren't shown against names**, never that the
-poll is anonymous. It says it **once**, on the prompt (plus the compose form),
-where it informs the decision a participant is about to make. The results
-panel does not repeat it: by then the answer is in, and the line was just
-chrome on a panel whose footer should read `N answered · N skipped`. Closing the
-gap means the room stripping the sender id on `poll-answer` before rebroadcast,
-which costs the per-sender dedupe (a client could then answer repeatedly). See
-"Out of scope".
+- The room relays and replays an answer without its sender, under a random name it gives that answer for as long as the
+  poll runs. A change of mind keeps the name, so it replaces the earlier answer.
+- The collab key and the proof stay in the room, which alone decides whose answer is whose
+  ([Vote integrity](vote-integrity.md)).
+- The answerer alone is told the name of their own answer (`poll-answered`). Their page keeps it for its own session and
+  drops it when the poll ends, so a refresh finds the answer again.
+- A verified account is told it on joining, from any device. A collab key in a hello is only a claim, so a guest who
+  joins from another tab is asked again, and their answer replaces the earlier one.
+
+The screen says it where a person decides to answer: on the prompt, on the compose form and on the
+[Session button](session-button.md). The words are that no name goes with an answer.
 
 ## Telemetry ([Telemetry + public transparency dashboard](../017-telemetry/telemetry.md))
 
@@ -217,7 +214,6 @@ answer content is ever emitted; `type` stays the fixed `'Poll'` token.
 
 ## Out of scope (v1)
 
-- **Wire-level anonymity** (stripping the sender id in the DO) — see above.
 - **A saved history of past polls.** Nothing is stored, so there is nothing to
   browse; Keep Results is the export path.
 - **Multiple concurrent polls.** One poll at a time per document; starting a
