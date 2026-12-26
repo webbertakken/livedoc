@@ -3,6 +3,9 @@
 // copy"): one record per document and tab in the kind's own database, apart from Offline Mode's, so it needs no
 // upgrade of that one. Each call opens the database, runs one transaction and closes it, so no tab of the browser
 // holds it between calls. A browser without IndexedDB, or one that refuses, rejects.
+import { isRecord } from '@livedoc/document';
+import { isLiveTabRefusal } from '@livedoc/api-schema';
+import type { DroppedChanges } from './live-tab-settling';
 
 const VERSION = 1;
 const STORE = 'copies';
@@ -18,16 +21,11 @@ export type LiveTabCopy = CopyKey & {
   on?: string;
   /** What the copy holds beyond the room, as its kind reads it. */
   beyond?: unknown;
-  /** What of it was written here: the first clock past it, by each client id it was written under. */
-  own?: readonly (readonly [client: number, end: number])[];
+  /** The same changes one by one, in the order they were made: a refusal of one costs that one alone. */
+  steps?: readonly Uint8Array[];
+  /** What the room refused before, until its author puts it away. */
+  dropped?: DroppedChanges;
 };
-
-const isOwn = (own: unknown): own is NonNullable<LiveTabCopy['own']> =>
-  Array.isArray(own) &&
-  own.every(
-    (pair: unknown) =>
-      Array.isArray(pair) && pair.length === 2 && pair.every((n) => typeof n === 'number'),
-  );
 
 function open(database: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -73,6 +71,15 @@ async function run<T>(
   }
 }
 
+const isSteps = (steps: unknown): steps is readonly Uint8Array[] =>
+  Array.isArray(steps) && steps.every((step) => step instanceof Uint8Array);
+
+const isDropped = (dropped: unknown): dropped is DroppedChanges =>
+  isRecord(dropped) &&
+  isLiveTabRefusal(dropped.refusal) &&
+  Array.isArray(dropped.words) &&
+  dropped.words.every((words) => typeof words === 'string');
+
 export type LiveTabCopyStore = {
   /** The copy left for this tab, or null. */
   read: (key: CopyKey) => Promise<LiveTabCopy | null>;
@@ -99,7 +106,8 @@ export const liveTabCopies = (database: string): LiveTabCopyStore => ({
       savedAt: copy.savedAt,
       ...(typeof copy.on === 'string' ? { on: copy.on } : {}),
       ...(copy.beyond === undefined ? {} : { beyond: copy.beyond }),
-      ...(isOwn(copy.own) ? { own: copy.own } : {}),
+      ...(isSteps(copy.steps) ? { steps: copy.steps } : {}),
+      ...(isDropped(copy.dropped) ? { dropped: copy.dropped } : {}),
     };
   },
   async write(copy) {

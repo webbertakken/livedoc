@@ -200,5 +200,47 @@ export function readChanges(
   return { adds, otherwise };
 }
 
+// Never between the halves of a surrogate pair, which Yjs would write as two unreadable characters.
+function wholeCharacter(structs: readonly Struct[], clock: number): number {
+  const struct = structs.find((each) => each.id.clock < clock && clock < structEnd(each));
+  if (!(struct instanceof Y.Item) || !(struct.content instanceof Y.ContentString)) return clock;
+  const unit = struct.content.str.charCodeAt(clock - struct.id.clock);
+  return unit >= 0xdc00 && unit <= 0xdfff ? clock - 1 : clock;
+}
+
+/** Whether the state says something else under the ids of these changes; `gone` as a page reads the state it is sent. */
+export function isHeldOtherwise(
+  held: Uint8Array,
+  changes: readonly Uint8Array[],
+  gone: ReadGone = 'same',
+): boolean {
+  const ends = changeEnds(held);
+  const overlapping = changes.filter((change) => overlapsHeld(ends, change));
+  if (overlapping.length === 0) return false;
+  return readChanges(ends, Y.mergeUpdates(overlapping), held, gone).otherwise.size > 0;
+}
+
+/**
+ * How far the state holds each client of these changes just as they were made: the first clock it lacks, or says
+ * something else at. `isRefused`: the ids the room refused, under which what is gone from the state was something else.
+ */
+export function heldJustSo(
+  held: Uint8Array,
+  changes: readonly Uint8Array[],
+  isRefused: (client: number) => boolean = () => false,
+): Map<number, number> {
+  const update = Y.mergeUpdates([...changes]);
+  const ends = Y.decodeStateVector(Y.encodeStateVectorFromUpdate(held));
+  const read = (gone: ReadGone) =>
+    overlapsHeld(ends, update) ? readChanges(ends, update, held, gone).otherwise : new Map();
+  const [same, strict]: ReadonlyMap<number, number>[] = [read('same'), read('otherwise')];
+  return new Map(
+    [...structsByClient(Y.decodeUpdate(update).structs)].map(([client, structs]) => {
+      const otherwise = (isRefused(client) ? strict : same)!.get(client) ?? Infinity;
+      return [client, wholeCharacter(structs, Math.min(ends.get(client) ?? 0, otherwise))];
+    }),
+  );
+}
+
 const theirsEnd = (structs: readonly Struct[] | undefined): number =>
   structs?.length ? structEnd(structs[structs.length - 1]!) : 0;

@@ -33,6 +33,8 @@ export function storyEditingPlugins(input: {
   readonly leave: () => void;
   /** Alt+F10: into the header's bar ("The bar"). */
   readonly toBar: () => void;
+  /** Whether the person is an Editor, whose undo reaches what others wrote since (text-document-undo-overtaken.ts). */
+  readonly mayEdit: boolean;
 }): Plugin[] {
   return [
     keymap({
@@ -47,7 +49,7 @@ export function storyEditingPlugins(input: {
     }),
     input.caret,
     new Plugin({ props: { transformPasted: withoutMarks } }),
-    ...textDocumentUndoPlugins({ story: true }),
+    ...textDocumentUndoPlugins({ story: true, mayEdit: () => input.mayEdit }),
     tableKeysPlugin(),
     listKeysPlugin(),
     writingKeysPlugin(input.readFormatting),
