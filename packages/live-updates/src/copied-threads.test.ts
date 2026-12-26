@@ -1,11 +1,12 @@
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "Copies, the Trash and versions"; docs/specs/034-text-documents/
 // files-and-print.md "Make a copy": without Copy comments a copy holds no thread; with it, resolved threads only with
-// Include resolved; both on, the state as it was. A thread left out leaves none of its words in the copy's bytes.
+// Include resolved; both on, every thread. What is left out, or was deleted before, leaves none of its words in the
+// copy's bytes.
 import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import type { OfficeComment } from '@livedoc/document';
 import { CommentThreads } from './comment-threads';
-import { CopiedThreads } from './copied-threads';
+import { CopiedThreads, WHOLE_REVIEW } from './copied-threads';
 
 const comment = (id: string, text: string): OfficeComment => ({
   id,
@@ -34,9 +35,21 @@ const read = (state: Uint8Array) => {
 const holds = (state: Uint8Array, words: string) => new TextDecoder().decode(state).includes(words);
 
 describe('CopiedThreads', () => {
-  it('hands the state on as it is when every thread is kept', () => {
-    const state = source();
-    expect(CopiedThreads.applied(state, { comments: true, resolved: true })).toBe(state);
+  it('keeps every thread with both, and nothing that was deleted', () => {
+    const doc = new Y.Doc({ gc: false });
+    Y.applyUpdate(doc, source());
+    const root = doc.getMap<Y.Map<unknown>>('threads');
+    CommentThreads.begin(root, 'gone', {}, comment('c3', 'Deleted remark'), null);
+    root.delete('gone');
+    doc.getMap('marks').set('m2', 'Deleted mark');
+    doc.getMap('marks').delete('m2');
+    const state = Y.encodeStateAsUpdate(doc);
+
+    const copied = CopiedThreads.applied(state, WHOLE_REVIEW);
+
+    expect(read(copied)).toEqual({ threads: ['done', 'open'], marks: { m1: 'kept' } });
+    expect(holds(state, 'Deleted remark') && holds(state, 'Deleted mark')).toBe(true);
+    expect(holds(copied, 'Deleted')).toBe(false);
   });
 
   it('keeps the open threads alone without Include resolved', () => {

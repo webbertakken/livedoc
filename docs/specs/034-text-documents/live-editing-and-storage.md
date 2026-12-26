@@ -145,12 +145,13 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   Every id, the state vector and the delete set stay, so an edit made on what was read applies to the whole state.
   Three keep what was deleted after their own starting point: a version's restore (since the version), a changeset's
   revert (what that changeset deleted) and the edit notification (since its window opened).
-  A browser holds the whole state, since it draws versions.
+  An Editor's browser holds the whole state, since it draws versions.
 - **Reading it**: `GET /api/documents/:id/text-documents/:tabId/state` answers the whole state as one Yjs update
   (read access, a tab-scoped link on its own tab); `404 text_document_not_found` when the tab is absent or another kind.
   With `since` (a state vector, base64) it answers only what the state holds beyond it, `400 state_vector_invalid`
   when that is no state vector; either way the state's own vector rides `X-State-Vector`, so a reader learns what
-  the room lacks.
+  the room lacks. An Editor alone reads the state whole; a Participant's holds nothing that was deleted
+  ([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
 - <a id="sending"></a>**Sending**: an edit goes to the room as one `text-document` op while the room is open and its
   update's base64 is at most `TEXT_DOCUMENT_FRAME_CHARS`; a larger one (a long paste, a catch-up after a long time
   offline) goes by `POST /api/documents/:id/text-documents/:tabId/updates`, the update's bytes as the body.
