@@ -212,8 +212,8 @@ export const PdfLiveChanges = {
   /** The field values people filled in, by field name; what does not hold a value is left out. */
   fieldValues: (doc: Y.Doc): FieldValue[] => {
     const values: FieldValue[] = [];
-    for (const entry of doc.getMap<Y.Map<unknown>>('fieldValues').values()) {
-      const value = FieldValue.parse(Object.fromEntries(entry.entries()));
+    for (const entry of doc.getMap<unknown>('fieldValues').values()) {
+      const value = entry instanceof Y.Map ? FieldValue.parse(entry.toJSON()) : null;
       if (value) values.push(value);
     }
     return values.sort((a, b) => (a.field < b.field ? -1 : a.field > b.field ? 1 : 0));
@@ -468,8 +468,8 @@ export const PdfLiveChanges = {
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();
-    for (const [id, entry] of doc.getMap<Y.Map<unknown>>('removed').entries()) {
-      const kind = entry.get('kind');
+    for (const [id, entry] of doc.getMap<unknown>('removed').entries()) {
+      const kind: unknown = entry instanceof Y.Map ? entry.get('kind') : undefined;
       if (
         kind === 'mark' ||
         kind === 'field' ||
@@ -495,9 +495,9 @@ export const PdfLiveChanges = {
   /** How far each turned page stands turned, by page name; a page nobody turned is not named. */
   pageTurns: (doc: Y.Doc): ReadonlyMap<PageName, 0 | 90 | 180 | 270> => {
     const turns = new Map<PageName, 0 | 90 | 180 | 270>();
-    for (const [name, entry] of doc.getMap<Y.Map<unknown>>('pages').entries()) {
+    for (const [name, entry] of doc.getMap<unknown>('pages').entries()) {
       const page = PageName.parse(name);
-      const rotation = entry.get('rotation');
+      const rotation: unknown = entry instanceof Y.Map ? entry.get('rotation') : undefined;
       if (page && (rotation === 0 || rotation === 90 || rotation === 180 || rotation === 270))
         turns.set(page, rotation);
     }

@@ -113,6 +113,7 @@ import {
   offlineTextDocumentState,
 } from '@/lib/offline/offline-text-documents';
 import { textDocumentSchema } from '@/lib/text-document/text-document-schema';
+import { undrawnReporter } from '@/lib/text-document/text-document-undrawn';
 import { focusWriting } from '@/lib/text-document/text-document-focus';
 import {
   setLocalTextDocumentCaret,
@@ -553,7 +554,7 @@ export function TextDocumentSurface({
         // outline"): built again for each tab shown.
         const pluginsFor = (body: Y.XmlFragment): Plugin[] => [
           // y-prosemirror types its plugin as any.
-          ySyncPlugin(body) as Plugin,
+          ySyncPlugin(body, { onUndrawn: undrawnReporter() }) as Plugin,
           // The page's selection as the editor last left it, to tell the person's newer move (editing-surface.md
           // "The caret").
           pageSelectionPlugin(),

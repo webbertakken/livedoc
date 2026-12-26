@@ -39,6 +39,7 @@ import { nullAttributes } from './text-document-attributes';
 import { bookmarkNodeSpec } from './text-document-bookmarks';
 import { contentsNodeSpec } from './text-document-contents';
 import { SUGGESTION_MARK_SPECS } from './text-document-suggestion-marks';
+import { UNDRAWN_NODE_SPECS } from './text-document-undrawn';
 
 const fieldText = (text: unknown): string => (typeof text === 'string' ? text : '');
 
@@ -271,6 +272,7 @@ const nodes: Record<string, NodeSpec> = {
     },
   },
   text: { group: 'inline' },
+  ...UNDRAWN_NODE_SPECS,
 };
 
 // The specs themselves, which the version view's schema extends (review.md "Version history").

@@ -3,9 +3,11 @@ import * as Y from 'yjs';
 import type { BlobKey, OfficeComment } from '@livedoc/document';
 import { pdfLevelAsked, threadsOwn } from './level-asked';
 import { PDF_MAX_MARKS } from './limits';
-import { PdfLiveChanges } from './live-changes';
+import { PdfLiveChanges, type PdfRoot } from './live-changes';
 import { Mark, type Quad } from './mark';
 import { PdfChange } from './pdf-change';
+import { PageName } from './page-name';
+import { RecognisedPage } from './recognised-page';
 import { PdfThreads } from './threads';
 
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "The room's op kinds": the room checks what an update
@@ -14,6 +16,12 @@ import { PdfThreads } from './threads';
 const BLOB = 'a'.repeat(64) as BlobKey;
 const OTHER = 'b'.repeat(64) as BlobKey;
 const QUAD: Quad = [72, 716, 300, 716, 72, 700, 300, 700];
+const PAGE = PageName.parse('p:4')!;
+const READ: RecognisedPage = {
+  words: [{ text: 'Offer', box: [72, 700, 120, 712], confidence: 0.9, line: false }],
+  languages: ['eng'],
+  dpi: 300,
+};
 const KEY = 'k-ada';
 const ANOTHER = 'k-bob';
 const highlight = (id: string, key: string | null = KEY) =>
@@ -66,7 +74,7 @@ describe('pdfLevelAsked', () => {
     expect(pdfLevelAsked([person.sent[0]!], person.last(), BLOB, KEY)).toBe('participate');
     PdfThreads.begin(person.doc, 'm1', said('c1', KEY), null);
     expect(pdfLevelAsked(person.sent.slice(0, 2), person.last(), BLOB, KEY)).toBe('participate');
-    person.doc.getMap('recognised').set('p:4', new Y.Map());
+    PdfChange.apply(person.doc, PdfChange.recognise(PAGE, READ));
     expect(pdfLevelAsked(person.sent.slice(0, 3), person.last(), BLOB, KEY)).toBe('participate');
   });
 
@@ -151,13 +159,12 @@ describe('pdfLevelAsked', () => {
     const back = onState(stored);
     back.doc.getMap('removed').delete('21');
     expect(pdfLevelAsked(stored, back.last(), BLOB, KEY)).toBe('edit');
-    // Whatever order its properties were set in, an entry that reads the same was not changed.
-    const again = onState(stored);
-    again.doc.transact(() => {
-      PdfLiveChanges.addMark(again.doc, highlight('m1'));
-      again.doc.getMap('removed').set('21', new Y.Map([['kind', 'field']]));
-    });
-    expect(pdfLevelAsked(stored, again.last(), BLOB, KEY)).toBe('participate');
+    // One written again reads the same and is another: nobody but an Editor touches what the file lost.
+    for (const entry of [new Y.Map([['kind', 'field']]), { kind: 'field' }]) {
+      const again = onState(stored);
+      again.doc.getMap('removed').set('21', entry);
+      expect(pdfLevelAsked(stored, again.last(), BLOB, KEY)).toBe('edit');
+    }
     const nothing = onState();
     nothing.doc.getMap('removed').set('17', null);
     expect(pdfLevelAsked([], nothing.last(), BLOB, KEY)).toBe('edit');
@@ -236,6 +243,72 @@ describe('pdfLevelAsked', () => {
       PdfChange.apply(person.doc, PdfChange.turnPage('p:4', null, 90)!);
     });
     expect(pdfLevelAsked([], person.last(), BLOB, KEY)).toBe('edit');
+  });
+
+  it('refuses what is not theirs written again with the same values, as a map or as values alone', () => {
+    const redaction = { ...highlight('m3', KEY), kind: 'redaction' };
+    const stored = stateOf((doc) => {
+      PdfLiveChanges.addMark(doc, highlight('m1', ANOTHER));
+      PdfLiveChanges.addMark(doc, highlight('m2', KEY));
+      doc.getMap('marks').set('m3', new Y.Map(Object.entries(redaction)));
+      PdfChange.apply(doc, PdfChange.removeFromFile('17', 'mark'));
+    });
+    const asked = (root: PdfRoot, id: string, as: (held: Y.Map<unknown>) => unknown) => {
+      const person = onState(stored);
+      const entries = person.doc.getMap<Y.Map<unknown>>(root);
+      (entries as Y.Map<unknown>).set(id, as(entries.get(id)!));
+      return pdfLevelAsked(stored, person.last(), BLOB, KEY);
+    };
+    const map = (held: Y.Map<unknown>) => held.clone();
+    const values = (held: Y.Map<unknown>) => held.toJSON();
+    for (const as of [map, values]) {
+      expect(asked('marks', 'm1', as)).toBe('not_your_mark');
+      expect(asked('marks', 'm3', as)).toBe('edit');
+      expect(asked('removed', '17', as)).toBe('not_your_mark');
+    }
+    // Their own mark is theirs to write again, as the mark that every reader reads.
+    expect(asked('marks', 'm2', map)).toBe('participate');
+    expect(asked('marks', 'm2', values)).toBe('edit');
+  });
+
+  it('refuses an entry that no reader reads, or that says it is another', () => {
+    const mark = { ...highlight('m1') };
+    const value = { field: 'name', value: 'Ada', by: 'Ada', at: 1_795_000_000_000 };
+    const asked = (root: PdfRoot, id: string, entry: unknown) => {
+      const person = onState();
+      person.doc.getMap<unknown>(root).set(id, entry);
+      return pdfLevelAsked([], person.last(), BLOB, KEY);
+    };
+    const mapOf = (entry: object) => new Y.Map<unknown>(Object.entries(entry));
+    expect(asked('marks', 'm1', mapOf(mark))).toBe('participate');
+    expect(asked('marks', 'm1', mapOf({ ...mark, quads: 5 }))).toBe('edit');
+    expect(asked('marks', 'm2', mapOf(mark))).toBe('edit');
+    expect(asked('fieldValues', 'name', mapOf(value))).toBe('participate');
+    expect(asked('fieldValues', 'amount', mapOf(value))).toBe('edit');
+    expect(asked('fieldValues', 'name', mapOf({ ...value, at: 'noon' }))).toBe('edit');
+    expect(asked('recognised', PAGE, mapOf(RecognisedPage.entry(READ)))).toBe('participate');
+    expect(asked('recognised', 'no page', mapOf(RecognisedPage.entry(READ)))).toBe('edit');
+    expect(asked('recognised', PAGE, new Y.Map())).toBe('edit');
+    for (const odd of [5, null, 'x', value, [1], new Y.Text('x')])
+      expect(asked('fieldValues', 'name', odd)).toBe('edit');
+  });
+
+  it('lets a Participant fill over any value, clear one, and write back what they filled over', () => {
+    const filled = (value: string, byKey: string) =>
+      PdfChange.fill({ field: 'name', value, by: byKey, at: 1_795_000_000_000, byKey });
+    const stored = stateOf((doc) => PdfChange.apply(doc, filled('Bob', ANOTHER)));
+    const person = onState(stored);
+    PdfChange.apply(person.doc, filled('Ada', KEY));
+    expect(pdfLevelAsked(stored, person.last(), BLOB, KEY)).toBe('participate');
+    // An undo gives the field its last value back under the key of who filled it.
+    PdfChange.apply(person.doc, filled('Bob', ANOTHER));
+    expect(pdfLevelAsked([...stored, person.sent[0]!], person.last(), BLOB, KEY)).toBe(
+      'participate',
+    );
+    PdfChange.apply(person.doc, PdfChange.clearField('name'));
+    expect(pdfLevelAsked([...stored, ...person.sent.slice(0, 2)], person.last(), BLOB, KEY)).toBe(
+      'participate',
+    );
   });
 
   it('lets a Participant name the stored file once, as the tab names it', () => {
@@ -319,6 +392,26 @@ describe('pdfLevelAsked', () => {
       const owner = onState(mine);
       PdfThreads.remove(owner.doc, 'm1', 'c1', null);
       expect(pdfLevelAsked(mine, owner.last(), BLOB, KEY)).toBe('participate');
+    });
+
+    it('refuses another’s thread or comment written again with the same words, and a mark said to be flattened', () => {
+      const theirs = begun();
+      const asked = (change: (thread: Y.Map<unknown>, threads: Y.Map<unknown>) => void) => {
+        const person = onState(theirs);
+        const threads = person.doc.getMap<unknown>('threads');
+        change(threads.get('m1') as Y.Map<unknown>, threads);
+        return pdfLevelAsked(theirs, person.last(), BLOB, KEY);
+      };
+      expect(asked((thread, threads) => threads.set('m1', thread.clone()))).toBe('edit');
+      expect(asked((thread, threads) => threads.set('m1', thread.toJSON()))).toBe('edit');
+      expect(
+        asked((thread) => {
+          const comments = thread.get('comments') as Y.Map<Y.Map<unknown>>;
+          comments.set('c1', comments.get('c1')!.clone());
+        }),
+      ).toBe('edit');
+      expect(asked((thread) => thread.set('flattened', true))).toBe('edit');
+      expect(asked((_, threads) => threads.set('m9', 5))).toBe('edit');
     });
 
     it('lets a Participant give another’s thread a state of their own, never one in another’s name', () => {

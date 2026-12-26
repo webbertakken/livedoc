@@ -67,8 +67,27 @@ api, agents) reads and writes one shape (default):
 - **Both ways**: a model written as a state reads back as the same model. A state without the maps beside the body
   (a new text document's) reads them as a blank text document of the tab's format has them, and a paragraph without a
   style is in Normal text.
-- **The editor's schema** has a node or mark for every element and attribute here, so binding the editor never drops
-  what it cannot show.
+- **One closed list** (`LiveShape`) names every element with what stands in it, every attribute and every mark, each
+  with the shape of its value. The editor's schema has exactly these: a test walks both, so a node, a mark or an
+  attribute added to one of them fails until the other has it.
+
+### What a page cannot draw
+
+A page left open over a release meets what a newer build writes, and a state may hold a broken element. **The page never
+sends a deletion that nobody made**: what it cannot draw stays in the live state as it is, and the changes beside it
+leave it alone (`patches/y-prosemirror@1.3.7.patch`).
+
+- **An element** the schema has not, one whose content or place the schema refuses, and anything that is no element: a
+  grey placeholder stands where it is, "Content this page can't show". It is selected, moved and deleted whole; a
+  paragraph split before it takes it along as it was; pasting leaves it out. A broken row or cell shows as its whole
+  table does.
+- **An element that two people emptied together**: a cell shows an empty paragraph, a table without rows shows nothing.
+- **A mark** the schema has not, or one that lacks what it needs: its text is drawn without it, and keeps it through
+  typing and other formatting. **An attribute** the schema has not stays on its element.
+- **An object in a text** takes one place there, drawn as one replacement character.
+- It is drawn as soon as a change makes that possible. Each name is logged once
+  (`[text-document] cannot draw`), and where another build is live the [new version
+  prompt](../016-platform/new-version-prompt.md) offers a reload.
 
 ## Presence
 
