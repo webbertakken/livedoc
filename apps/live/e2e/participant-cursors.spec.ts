@@ -31,10 +31,11 @@ async function room(page: Page, browser: Browser, baseURL: string) {
   // The peer's pointer over the owner's canvas: its cursor on the owner's screen, once both are in the room.
   const box = (await peer.locator(CANVAS).boundingBox())!;
   const cursor = page.locator('[data-remote-cursor]').first();
+  // In one move: a cursor first seen on its way would have left the place a test reads.
   let step = 0;
   await expect(async () => {
     step += 1;
-    await peer.mouse.move(box.x + 600 + step, box.y + 420, { steps: 3 });
+    await peer.mouse.move(box.x + 600 + step, box.y + 420);
     await expect(cursor).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
   return { peer, cursor };
