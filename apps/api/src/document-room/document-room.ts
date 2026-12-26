@@ -195,6 +195,19 @@ const SHARE_LINK_CHANGED_CLOSE = 4003;
 const payerOfSession = (session: SessionAttachment): Payer =>
   Payer.read(session.payer) ?? Payer.unnamed;
 
+// When this session may write again, as the counter last said while the room was awake; null when it may.
+const pauseOfSession = ({ pausedUntil = 0 }: SessionAttachment): number | null =>
+  pausedUntil > Date.now() ? pausedUntil : null;
+
+type OpMessage = Extract<ClientMessage, { kind: 'op' }>;
+type AdmittedOp = Exclude<ReturnType<typeof gateClientOp>, { kind: 'drop' }>;
+
+// Pointers and the like: relayed, and gone. An answer to a poll is relayed as they are, and stored.
+const storesNothing = (gate: AdmittedOp, op: unknown): boolean =>
+  gate.kind === 'relay' &&
+  gate.presence &&
+  (op as { kind?: unknown } | null)?.kind !== 'poll-answer';
+
 export class DocumentRoom extends DurableObject<Env | undefined> {
   state: DurableObjectState;
   // Per-session op-rate window (sliding 1s) so one connected peer can't
@@ -296,8 +309,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // the env it works with, its own storage by the state it works with. Nothing here holds either uncounted.
     const env = bindings && withMeteredRows(bindings);
     super(given, env);
-    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, (payer) =>
-      this.tellGoesOn(payer),
+    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, (payer, until) =>
+      this.keepPause(payer, until),
     );
     const state = env?.WRITTEN_ROWS_LEDGER
       ? overlay(given, { storage: meteredStorage(given.storage, (written) => rows.add(written)) })
@@ -1115,21 +1128,45 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     this.rows.run(payerOfSession(session), () => this.take(ws, session, msg));
   }
 
-  // Whether this session's changes are stored now; told when they wait otherwise
-  // (docs/specs/016-platform/written-rows.md "In a room").
-  private mayChange(ws: WebSocket, session: SessionAttachment): boolean {
-    const until = this.rows.pausedUntil(payerOfSession(session));
-    if (until === null) return true;
-    this.sendTo(ws, { kind: 'writes-paused', until });
-    return false;
+  // Whether what this session sent is stored now (docs/specs/016-platform/written-rows.md "In a room"): `work` runs
+  // with null, or with when it may be. At once, but for the first of a payer since the room woke: that one waits for
+  // the counter's answer, and those behind it wait with it, in their order.
+  private judge(session: SessionAttachment, work: (until: number | null) => void): void {
+    const payer = payerOfSession(session);
+    const paused = pauseOfSession(session);
+    if (paused !== null) return work(paused);
+    const awaited = this.rows.awaited(payer);
+    if (awaited === null) return work(this.rows.pausedUntil(payer));
+    void awaited
+      .then(() => this.rows.run(payer, () => work(this.rows.pausedUntil(payer))))
+      .catch((error: unknown) => console.error('[room] frame.failed', { error: String(error) }));
   }
 
-  // A paused payer may write again: his pages send what they kept now, not at their own next try.
-  private tellGoesOn(payer: Payer): void {
+  // Runs `change` with the session as it then is, once it may be stored; told when it waits until later.
+  private asChange(
+    ws: WebSocket,
+    session: SessionAttachment,
+    change: (session: SessionAttachment) => void,
+  ): void {
+    this.judge(session, (until) => {
+      const now = this.readSession(ws);
+      if (until !== null) this.sendTo(ws, { kind: 'writes-paused', until });
+      else if (now) change(now);
+    });
+  }
+
+  // What the counter answered about a payer, kept on his sessions: they outlive the room's sleep, and cost no row. One
+  // whose pause is over has his pages send what they kept now, not at their own next try.
+  private keepPause(payer: Payer, until: number): void {
     for (const ws of this.state.getWebSockets()) {
       const session = this.readSession(ws);
-      if (session && Payer.write(payerOfSession(session)) === Payer.write(payer))
+      if (!session || Payer.write(payerOfSession(session)) !== Payer.write(payer)) continue;
+      const { pausedUntil: before, ...rest } = session;
+      if (until > 0) ws.serializeAttachment({ ...rest, pausedUntil: until });
+      else if (before !== undefined) {
+        ws.serializeAttachment(rest satisfies SessionAttachment);
         this.sendTo(ws, { kind: 'writes-paused', until: 0 });
+      }
     }
   }
 
@@ -1169,13 +1206,19 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       for (const op of this.poll.replayOps()) this.sendTo(ws, { kind: 'op', from: 'system', op });
       this.broadcastPresence();
       this.noteMultiplayer();
-      this.baton.welcome(ws, session, presence.id, msg.facilitatorToken);
-      this.mayChange(ws, session);
+      const token = msg.facilitatorToken;
+      if (token === undefined) this.baton.welcome(ws, session, presence.id, undefined);
+      // The baton coming home is stored, so a paused payer's stays where it is.
+      else
+        this.judge(session, (until) =>
+          this.baton.welcome(ws, session, presence.id, until === null ? token : undefined),
+        );
+      const paused = pauseOfSession(session);
+      if (paused !== null) this.sendTo(ws, { kind: 'writes-paused', until: paused });
       return;
     }
     if (msg.kind === 'facilitator') {
-      if (!this.mayChange(ws, session)) return;
-      this.baton.handle(msg, session);
+      this.asChange(ws, session, (now) => this.baton.handle(msg, now));
       return;
     }
     if (msg.kind === 'sync') {
@@ -1200,153 +1243,166 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       });
       if (gate.kind === 'drop') return;
       // Pointers and the like go on; a change waits in the page that made it until its payer may write again.
-      const isPresence = gate.kind === 'relay' && gate.presence;
-      if (!isPresence && !this.mayChange(ws, session)) return;
-      if (gate.kind === 'participant-content') {
-        void this.participantWrites.applyContentOp(
-          {
-            ws,
-            presenceId: sender.id,
-            documentId: session.documentId ?? null,
-            adderKey: session.adderKey ?? null,
-          },
-          msg.op,
-          msg.ref,
-        );
-        return;
-      }
-      if (gate.kind === 'live-tab') {
-        // The room is a live tab's one writer: stored first, then relayed, or refused by the sender's level
-        // (room-live-tabs.ts). The gate has kept a tab-scoped session to its own tab.
-        const opKind = (msg.op as { kind: string }).kind;
-        const from = {
+      if (storesNothing(gate, msg.op)) return this.takeOp(ws, session, sender, msg, gate);
+      this.asChange(ws, session, (now) => {
+        if (now.presence) this.takeOp(ws, now, now.presence, msg, gate);
+      });
+    }
+  }
+
+  // One op the gate admitted, from a session that may store what it leads to.
+  private takeOp(
+    ws: WebSocket,
+    session: SessionAttachment,
+    sender: ParticipantPresence,
+    msg: OpMessage,
+    gate: AdmittedOp,
+  ): void {
+    if (gate.kind === 'participant-content') {
+      void this.participantWrites.applyContentOp(
+        {
           ws,
           presenceId: sender.id,
           documentId: session.documentId ?? null,
-          level: gate.level,
           adderKey: session.adderKey ?? null,
-          author: { name: sender.name || null, color: sender.color || null },
-        };
-        const frames = this.liveTabs.get(opKind);
-        if (frames) void frames.accept(from, msg.op, msg.ref);
-        // Not a frame: the kind's replacement of a state with its row.
-        else void this.liveTabReplacements.get(opKind)!.replace(from, msg.op, msg.ref);
-        return;
-      }
-      // What an op puts in the document is held to a save's rules before anyone is sent it
-      // (docs/specs/012-collaboration/realtime-conflict-resolution.md "Content is held to a save's rules").
-      const content = gate.presence ? msg.op : settleContentOp(msg.op);
-      if (content === null) {
-        console.warn('[room] op-content-refused', {
+        },
+        msg.op,
+        msg.ref,
+      );
+      return;
+    }
+    if (gate.kind === 'live-tab') {
+      // The room is a live tab's one writer: stored first, then relayed, or refused by the sender's level
+      // (room-live-tabs.ts). The gate has kept a tab-scoped session to its own tab.
+      const opKind = (msg.op as { kind: string }).kind;
+      const from = {
+        ws,
+        presenceId: sender.id,
+        documentId: session.documentId ?? null,
+        level: gate.level,
+        adderKey: session.adderKey ?? null,
+        author: { name: sender.name || null, color: sender.color || null },
+      };
+      const frames = this.liveTabs.get(opKind);
+      if (frames) void frames.accept(from, msg.op, msg.ref);
+      // Not a frame: the kind's replacement of a state with its row.
+      else void this.liveTabReplacements.get(opKind)!.replace(from, msg.op, msg.ref);
+      return;
+    }
+    // What an op puts in the document is held to a save's rules before anyone is sent it
+    // (docs/specs/012-collaboration/realtime-conflict-resolution.md "Content is held to a save's rules").
+    const content = gate.presence ? msg.op : settleContentOp(msg.op);
+    if (content === null) {
+      console.warn('[room] op-content-refused', {
+        documentId: session.documentId ?? null,
+        kind: (msg.op as { kind?: unknown }).kind,
+      });
+      return;
+    }
+    // A tab-scoped session keeps its tab's structure (room-scoped-structure.ts), judged against the stored tab the op
+    // is on: its own, or one of its drawing tabs, which the gate has admitted.
+    const admitted = session.tabScope
+      ? this.scopedStructure.admit(content, {
           documentId: session.documentId ?? null,
-          kind: (msg.op as { kind?: unknown }).kind,
-        });
+          tabId: opTabOf(content) ?? session.tabScope,
+        })
+      : { op: content };
+    if (!admitted) return;
+    const clientOp = admitted.op;
+    if (gate.participantAnswers) {
+      this.participantWrites.scheduleAnswers(
+        session.documentId ?? null,
+        (clientOp as { tabId?: unknown }).tabId,
+      );
+    }
+    const opKind = (clientOp as { kind?: unknown } | null | undefined)?.kind;
+    const isPresenceOp = gate.presence;
+    // Running the session belongs to whoever holds the baton (docs/specs/012-collaboration/facilitator.md).
+    // Only these two ops can be enforced here: a poll start / end is its own
+    // kind, while the timer and the dot vote ride the same `tab` /
+    // `tab-meta` ops as every shape move, so telling them apart would mean
+    // inspecting payloads for no gain against somebody who can already save
+    // the whole document over REST. Those stay a client-side rule, which is
+    // what docs/specs/012-collaboration/facilitator.md says out loud: who is driving, not who is allowed.
+    if (opKind === 'poll-start' || opKind === 'poll-end') {
+      if (!this.baton.mayRun(sender.id)) return;
+    }
+    // Remember the sender's current tab so a future joiner learns it
+    // from the presence list (tab-focus ops only fire on a switch, so
+    // they're invisible to anyone who joins afterwards). Persisted to
+    // the attachment — in-memory-only would forget everyone's tab on
+    // the next hibernation and mis-place peers for every later joiner.
+    // The live relay below still drives real-time updates for peers
+    // already connected.
+    // Every selection is noted for the api's held check, whatever the role; the check answers only
+    // the sessions that may change the content (liveSessions, docs/specs/024-agents/agent-changesets.md
+    // "Held elements"). The DO's output gate holds
+    // what follows until the write lands.
+    if (opKind === 'select')
+      this.judge(session, (until) => {
+        if (until === null) this.selections.note(sender.id, selectionFromOp(clientOp));
+      });
+    if (opKind === 'tab-focus') {
+      const { tabId, besideTabId } = clientOp as { tabId?: unknown; besideTabId?: unknown };
+      if (typeof tabId === 'string') {
+        sender.tabId = tabId.slice(0, MAX_TAB_ID_LEN);
+        // The other pane of a side by side split (docs/specs/007-editor/split-view.md "Presence"),
+        // clamped like tabId; anything but a string clears it. A tab-scoped session has one tab
+        // and no split, so it never holds one.
+        if (typeof besideTabId === 'string' && !session.tabScope)
+          sender.besideTabId = besideTabId.slice(0, MAX_TAB_ID_LEN);
+        else delete sender.besideTabId;
+        ws.serializeAttachment({ ...session, presence: sender } satisfies SessionAttachment);
+      }
+    }
+    // A follow is the room's to keep, never relayed: it tells the people followed, on their own sockets.
+    if (opKind === 'follow') {
+      this.noteFollow(ws, session, sender, clientOp);
+      return;
+    }
+    // Presence ops relay unordered (ephemeral, no catch-up). Mutation
+    // ops get a monotonic seq within the epoch and land in the catch-up
+    // log so a reconnecting peer can replay the delta (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 1).
+    if (isPresenceOp) {
+      // A shove (docs/specs/008-canvas/avatar-mode.md) is ADDRESSED, not broadcast: it asks one peer to
+      // step aside, and only the room knows which socket that is. Presence
+      // ids are server-minted precisely so a client never learns another
+      // peer's real owner id (docs/specs/015-api/public-api-and-tokens.md §6) — which also means a receiver can't
+      // recognise its own id in the packet. So the routing happens here, and
+      // a client acts on any avatar-push that reaches it.
+      // The room decides who an answer belongs to, and relays only what it accepted, under the key it chose
+      // (docs/specs/012-collaboration/vote-integrity.md): the sender's proof never leaves the room.
+      // Chained, so answers apply in the order they arrived even though each one is hashed first: a quick change
+      // of mind must not lose to the answer it replaced.
+      if (opKind === 'poll-answer') {
+        const op = clientOp;
+        this.pollAnswers = this.pollAnswers
+          .then(() => this.relayPollAnswer(ws, op))
+          .catch(() => {});
         return;
       }
-      // A tab-scoped session keeps its tab's structure (room-scoped-structure.ts), judged against the stored tab the op
-      // is on: its own, or one of its drawing tabs, which the gate has admitted.
-      const admitted = session.tabScope
-        ? this.scopedStructure.admit(content, {
-            documentId: session.documentId ?? null,
-            tabId: opTabOf(content) ?? session.tabScope,
-          })
-        : { op: content };
-      if (!admitted) return;
-      const clientOp = admitted.op;
-      if (gate.participantAnswers) {
-        this.participantWrites.scheduleAnswers(
-          session.documentId ?? null,
-          (clientOp as { tabId?: unknown }).tabId,
-        );
-      }
-      const opKind = (clientOp as { kind?: unknown } | null | undefined)?.kind;
-      const isPresenceOp = gate.presence;
-      // Running the session belongs to whoever holds the baton (docs/specs/012-collaboration/facilitator.md).
-      // Only these two ops can be enforced here: a poll start / end is its own
-      // kind, while the timer and the dot vote ride the same `tab` /
-      // `tab-meta` ops as every shape move, so telling them apart would mean
-      // inspecting payloads for no gain against somebody who can already save
-      // the whole document over REST. Those stay a client-side rule, which is
-      // what docs/specs/012-collaboration/facilitator.md says out loud: who is driving, not who is allowed.
-      if (opKind === 'poll-start' || opKind === 'poll-end') {
-        if (!this.baton.mayRun(sender.id)) return;
-      }
-      // Remember the sender's current tab so a future joiner learns it
-      // from the presence list (tab-focus ops only fire on a switch, so
-      // they're invisible to anyone who joins afterwards). Persisted to
-      // the attachment — in-memory-only would forget everyone's tab on
-      // the next hibernation and mis-place peers for every later joiner.
-      // The live relay below still drives real-time updates for peers
-      // already connected.
-      // Every selection is noted for the api's held check, whatever the role; the check answers only
-      // the sessions that may change the content (liveSessions, docs/specs/024-agents/agent-changesets.md
-      // "Held elements"). The DO's output gate holds
-      // what follows until the write lands.
-      if (opKind === 'select' && this.rows.pausedUntil(payerOfSession(session)) === null) {
-        this.selections.note(sender.id, selectionFromOp(clientOp));
-      }
-      if (opKind === 'tab-focus') {
-        const { tabId, besideTabId } = clientOp as { tabId?: unknown; besideTabId?: unknown };
-        if (typeof tabId === 'string') {
-          sender.tabId = tabId.slice(0, MAX_TAB_ID_LEN);
-          // The other pane of a side by side split (docs/specs/007-editor/split-view.md "Presence"),
-          // clamped like tabId; anything but a string clears it. A tab-scoped session has one tab
-          // and no split, so it never holds one.
-          if (typeof besideTabId === 'string' && !session.tabScope)
-            sender.besideTabId = besideTabId.slice(0, MAX_TAB_ID_LEN);
-          else delete sender.besideTabId;
-          ws.serializeAttachment({ ...session, presence: sender } satisfies SessionAttachment);
+      if (opKind === 'avatar-push') {
+        const targetId = (clientOp as { targetId?: unknown }).targetId;
+        if (typeof targetId === 'string') {
+          this.sendToPresence(targetId, { kind: 'op', from: sender.id, op: clientOp }, ws);
         }
-      }
-      // A follow is the room's to keep, never relayed: it tells the people followed, on their own sockets.
-      if (opKind === 'follow') {
-        this.noteFollow(ws, session, sender, clientOp);
         return;
       }
-      // Presence ops relay unordered (ephemeral, no catch-up). Mutation
-      // ops get a monotonic seq within the epoch and land in the catch-up
-      // log so a reconnecting peer can replay the delta (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 1).
-      if (isPresenceOp) {
-        // A shove (docs/specs/008-canvas/avatar-mode.md) is ADDRESSED, not broadcast: it asks one peer to
-        // step aside, and only the room knows which socket that is. Presence
-        // ids are server-minted precisely so a client never learns another
-        // peer's real owner id (docs/specs/015-api/public-api-and-tokens.md §6) — which also means a receiver can't
-        // recognise its own id in the packet. So the routing happens here, and
-        // a client acts on any avatar-push that reaches it.
-        // The room decides who an answer belongs to, and relays only what it accepted, under the key it chose
-        // (docs/specs/012-collaboration/vote-integrity.md): the sender's proof never leaves the room.
-        // Chained, so answers apply in the order they arrived even though each one is hashed first: a quick change
-        // of mind must not lose to the answer it replaced.
-        if (opKind === 'poll-answer') {
-          const op = clientOp;
-          this.pollAnswers = this.pollAnswers
-            .then(() => this.relayPollAnswer(ws, op))
-            .catch(() => {});
-          return;
-        }
-        if (opKind === 'avatar-push') {
-          const targetId = (clientOp as { targetId?: unknown }).targetId;
-          if (typeof targetId === 'string') {
-            this.sendToPresence(targetId, { kind: 'op', from: sender.id, op: clientOp }, ws);
-          }
-          return;
-        }
-        this.broadcast({ kind: 'op', from: sender.id, op: clientOp }, ws);
-      } else {
-        // No comment author id leaves the room, whatever a client sent: it is
-        // the author's owner id, a guest's credential. And a posted comment
-        // carries the name of the session that sent it, the one on its
-        // cursor, not whatever the frame claimed (docs/specs/012-collaboration/collab-race-hardening.md).
-        const op = stampCommentAuthor(opForTheWire(clientOp), sender);
-        const seq = this.sequenceMutation(sender.id, op, ws);
-        // The relay skips the sender, so tell it the seq its op took: its own
-        // ops are already applied, and a reconnect must not replay them. The
-        // op's `ref` comes back with it, so a save waiting on this op knows the
-        // ledger has it (docs/specs/012-collaboration/collab-race-hardening.md phase 6).
-        const ref = isRoomOpRef(msg.ref) ? { ref: msg.ref } : {};
-        this.sendTo(ws, { kind: 'cursor', epoch: this.epoch, seq, ...ref });
-        if (opKind === 'poll-start' || opKind === 'poll-end') this.poll.noteLifecycle(op);
-      }
+      this.broadcast({ kind: 'op', from: sender.id, op: clientOp }, ws);
+    } else {
+      // No comment author id leaves the room, whatever a client sent: it is
+      // the author's owner id, a guest's credential. And a posted comment
+      // carries the name of the session that sent it, the one on its
+      // cursor, not whatever the frame claimed (docs/specs/012-collaboration/collab-race-hardening.md).
+      const op = stampCommentAuthor(opForTheWire(clientOp), sender);
+      const seq = this.sequenceMutation(sender.id, op, ws);
+      // The relay skips the sender, so tell it the seq its op took: its own
+      // ops are already applied, and a reconnect must not replay them. The
+      // op's `ref` comes back with it, so a save waiting on this op knows the
+      // ledger has it (docs/specs/012-collaboration/collab-race-hardening.md phase 6).
+      const ref = isRoomOpRef(msg.ref) ? { ref: msg.ref } : {};
+      this.sendTo(ws, { kind: 'cursor', epoch: this.epoch, seq, ...ref });
+      if (opKind === 'poll-start' || opKind === 'poll-end') this.poll.noteLifecycle(op);
     }
   }
 

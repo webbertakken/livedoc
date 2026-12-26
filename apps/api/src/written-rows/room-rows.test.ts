@@ -35,10 +35,10 @@ function room({ until = null as number | null, hears = true } = {}) {
     put: (key: string, value: unknown) => void kept.set(key, value),
   };
   const storage = { kv } as unknown as Pick<DurableObjectStorage, 'kv'>;
-  const goesOn = vi.fn();
+  const answered = vi.fn();
   return {
-    goesOn,
-    rows: new RoomRows(ledger, storage, goesOn),
+    answered,
+    rows: new RoomRows(ledger, storage, answered),
     wake: () => new RoomRows(ledger, storage),
     ledger,
     used,
@@ -85,33 +85,42 @@ describe("a room's written rows", () => {
 
   it('stop for one who is paused, until he may again, and for nobody else', async () => {
     const { rows, state } = room({ until: NOW + 60_000 });
-    rows.pausedUntil(GUEST);
-    await vi.advanceTimersByTimeAsync(0);
+    await rows.awaited(GUEST);
     expect(rows.pausedUntil(GUEST)).toBe(NOW + 60_000);
     state.until = null;
+    await rows.awaited(ANN);
     expect(rows.pausedUntil(ANN)).toBeNull();
     vi.setSystemTime(NOW + 60_001);
     expect(rows.pausedUntil(GUEST)).toBeNull();
   });
 
-  it('are asked for again a minute after a refusal, and go on when there is room', async () => {
-    const { rows, state, goesOn } = room({ until: NOW + 8 * 3_600_000 });
-    rows.pausedUntil(GUEST);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(rows.pausedUntil(GUEST)).toBe(NOW + 8 * 3_600_000);
+  it('are not asked for again until the moment a refusal named', async () => {
+    const { rows, state, ledger, answered } = room({ until: NOW + 8 * 3_600_000 });
+    await rows.awaited(GUEST);
     state.until = null;
+    await vi.advanceTimersByTimeAsync(7 * 3_600_000);
+    expect(rows.awaited(GUEST)).toBeNull();
+    expect(rows.pausedUntil(GUEST)).toBe(NOW + 8 * 3_600_000);
+    expect(ledger.take).toHaveBeenCalledTimes(1);
 
-    await vi.advanceTimersByTimeAsync(59_000);
-    rows.pausedUntil(GUEST);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(rows.pausedUntil(GUEST)).not.toBeNull();
-    expect(goesOn).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(1_000);
-    rows.pausedUntil(GUEST);
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    await rows.awaited(GUEST);
     expect(rows.pausedUntil(GUEST)).toBeNull();
-    expect(goesOn).toHaveBeenCalledWith(GUEST);
+    expect(answered.mock.calls).toEqual([
+      [GUEST, NOW + 8 * 3_600_000],
+      [GUEST, 0],
+    ]);
+  });
+
+  it('wait for the first answer since the room woke, and for no other', async () => {
+    const { rows, ledger } = room();
+    const first = rows.awaited(GUEST);
+    expect(first).not.toBeNull();
+    expect(rows.awaited(GUEST)).toBe(first);
+    await first;
+    expect(rows.awaited(GUEST)).toBeNull();
+    expect(rows.awaited(Payer.house)).toBeNull();
+    expect(ledger.take).toHaveBeenCalledTimes(1);
   });
 
   it('are kept and told again when the counter did not hear them', async () => {

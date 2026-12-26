@@ -74,7 +74,7 @@ export function textDocumentLevelAsked(
   update: Uint8Array,
   adderKey: string | null,
 ): TextDocumentLevelAsked {
-  const doc = TextDocumentState.load(stored);
+  const doc = TextDocumentState.loadStanding(stored);
   const before = new Map(LiveThreads.read(doc).map((t) => [t.id, t]));
   const threads: CommentThreadsRoot = doc.getMap(THREADS_MAP);
   const places = ThreadPlaces.of(threads);
@@ -131,7 +131,7 @@ function ownSuggestions(
   roots: readonly string[],
   adderKey: string,
 ): boolean {
-  const before = TextDocumentState.load(stored);
+  const before = TextDocumentState.loadStanding(stored);
   const known = new Set(liveStoryIds(before).map((id) => `${STORY_PREFIX}${id}`));
   const isNewNote = (root: string) => root.startsWith(STORY_PREFIX) && !known.has(root);
   const writers = new Set(Y.decodeUpdate(update).structs.map((struct) => struct.id.client));
@@ -260,7 +260,7 @@ function ownMedia(
   bodies: ReadonlySet<string>,
   adderKey: string,
 ): boolean {
-  const replay = TextDocumentState.load(stored);
+  const replay = TextDocumentState.loadStanding(stored);
   const media = replay.getMap<unknown>(MEDIA_MAP);
   const held = new Set(media.keys());
   const written = new Set<string>();

@@ -351,6 +351,8 @@ export async function upsertDocumentMeta(
     Partial<RecordedIntent> &
     Partial<Pick<DocumentDTO, 'notebookOrigin' | 'notebookNotes'>> & {
       contentSummary?: ContentSummary;
+      // What the new document's content comes to, until its room says what it holds.
+      roomBytes?: number;
     },
 ): Promise<void> {
   // `shareCode` is intentionally absent from the INSERT — it now
@@ -369,8 +371,8 @@ export async function upsertDocumentMeta(
   // and never by the DO UPDATE, so nothing after the create re-derives or rewrites them. So are `notebook_origin` and
   // `notebook_notes` (docs/specs/020-import-export/remarkable-import.md "Notebook origin"): a PUT rewrites them.
   await env.DB.prepare(
-    `INSERT INTO documents (id, owner_id, name, shareable, folder_id, team_id, source, content_summary, saved_at, created_at, opens_in, tab_kind, template_family, notebook_origin, notebook_notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO documents (id, owner_id, name, shareable, folder_id, team_id, source, content_summary, saved_at, created_at, opens_in, tab_kind, template_family, notebook_origin, notebook_notes, room_bytes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        owner_id = excluded.owner_id,
        name = excluded.name,
@@ -393,6 +395,7 @@ export async function upsertDocumentMeta(
       d.templateFamily ?? null,
       notebookJson(d.notebookOrigin),
       notebookJson(d.notebookNotes),
+      d.roomBytes ?? 0,
     )
     .run();
 }
@@ -627,11 +630,21 @@ export async function copyDocument(
   if (left !== null && adds > left) throw new CopyUsageExceeded(left);
   const [inserted, ...rest] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO documents (id, owner_id, name, shareable, folder_id, saved_at, created_at, ${INTENT_COLS})
+      // The copy holds its content once more: it is asked for whole, before its room is made.
+      `INSERT INTO documents (id, owner_id, name, shareable, folder_id, saved_at, created_at, room_bytes, ${INTENT_COLS})
        SELECT ?1, ?2, ?3, 0,
               (SELECT f.id FROM folders f WHERE f.id = ?7 AND f.owner_id = ?2 AND f.team_id IS NULL),
-              ?4, ?5, ${INTENT_COLS} FROM documents WHERE id = ?6 AND trashed_at IS NULL`,
-    ).bind(newId, newOwnerId, newName, now, now, sourceId, chosen.folderId ?? null),
+              ?4, ?5, MAX(room_bytes, ?8), ${INTENT_COLS} FROM documents WHERE id = ?6 AND trashed_at IS NULL`,
+    ).bind(
+      newId,
+      newOwnerId,
+      newName,
+      now,
+      now,
+      sourceId,
+      chosen.folderId ?? null,
+      content.tabs.reduce((sum, tab) => sum + tab.data.length, 0),
+    ),
     ...imageGrantCopyStatements(env, sourceId, newId, images, now),
     ...blobGiveCopyStatements(env, sourceId, newOwnerId, blobs, now),
   ]);

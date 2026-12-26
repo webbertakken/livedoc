@@ -445,7 +445,7 @@ export class RoomContent {
     reportOverdue(kv, documentId, this.owedKeys(), now);
     this.draining = true;
     try {
-      const result = await drainOutbox(env, documentId);
+      const result = await drainOutbox(env, documentId, this.state.storage.sql.databaseSize);
       this.lastFlushAt = Date.now();
       if (result.failed > 0) this.flushAt = Date.now() + FLUSH_RETRY_MS;
       else if (result.more) this.flushAt = Date.now();

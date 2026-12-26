@@ -2,6 +2,7 @@
 // from `kept_limits`, which migration 0140 fills with these numbers and `syncKeptLimits` keeps to them.
 import { guestKeySecret } from '../auth/guest-key';
 import type { Env } from '../types';
+import type { KeptStore } from './kept-tables';
 
 const MB = 1_000_000;
 const GB = 1_000 * MB;
@@ -26,8 +27,6 @@ export type KeptLimits = {
   readonly newAccountsDayBytes: number | null;
 };
 
-export type KeptStore = 'database' | 'files';
-
 /** The hosted ceilings. An owner's own files are held to `FILE_MAX_BYTES_PER_OWNER` (blob-store/allowance.ts). */
 export const KEPT_LIMITS: Readonly<Record<KeptStore, KeptLimits>> = {
   database: {
@@ -42,6 +41,13 @@ export const KEPT_LIMITS: Readonly<Record<KeptStore, KeptLimits>> = {
     accountBytes: null,
     networkDayBytes: 500 * MB,
     guestsDayBytes: 3 * GB,
+    newAccountsDayBytes: 20 * GB,
+  },
+  rooms: {
+    guestBytes: 200 * MB,
+    accountBytes: 10 * GB,
+    networkDayBytes: 500 * MB,
+    guestsDayBytes: 5 * GB,
     newAccountsDayBytes: 20 * GB,
   },
 };
@@ -69,7 +75,7 @@ export function closedToAt(databaseBytes: number): ClosedTo {
 /** Writes the deployment's ceilings, and whom the database's size closes it to, where they differ. */
 export async function syncKeptLimits(env: Env, databaseBytes: number): Promise<void> {
   const closed = closedToAt(databaseBytes);
-  const rows = (['database', 'files'] as const).map((store) => ({
+  const rows = (Object.keys(KEPT_LIMITS) as KeptStore[]).map((store) => ({
     store,
     ...keptLimitsOf(env, store),
     closedTo: store === 'database' ? closed : 'none',

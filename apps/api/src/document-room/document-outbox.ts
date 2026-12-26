@@ -93,9 +93,13 @@ export function jsonChunks(rows: readonly unknown[]): string[] {
 
 // ---------- The document unit -----------------------------------------------------------------------------
 
+// A room's size is told in steps, so an ordinary save, which moves it by a page or two, counts nothing anew.
+const ROOM_BYTES_STEP = 262_144;
+
 async function summaryStatements(
   env: DocumentEnv,
   documentId: string,
+  databaseBytes: number,
 ): Promise<D1PreparedStatement[]> {
   const summary = await contentSummaryOf(env, documentId);
   const row = await env.DOCUMENT_DB.prepare('SELECT saved_at FROM document WHERE id = ?')
@@ -103,8 +107,15 @@ async function summaryStatements(
     .first<{ saved_at: number }>();
   return [
     env.DB.prepare(
-      'UPDATE documents SET content_summary = ?2, saved_at = MAX(saved_at, ?3) WHERE id = ?1',
-    ).bind(documentId, JSON.stringify(summary), row?.saved_at ?? 0),
+      `UPDATE documents SET content_summary = ?2, saved_at = MAX(saved_at, ?3),
+              room_bytes = CASE WHEN ?4 > 0 THEN ?4 ELSE room_bytes END
+        WHERE id = ?1`,
+    ).bind(
+      documentId,
+      JSON.stringify(summary),
+      row?.saved_at ?? 0,
+      Math.ceil(databaseBytes / ROOM_BYTES_STEP) * ROOM_BYTES_STEP,
+    ),
   ];
 }
 
@@ -536,7 +547,13 @@ type Unit = {
   build: () => Promise<Telling>;
 };
 
-function unitsOf(env: DocumentEnv, documentId: string, rows: OutboxRow[], now: number): Unit[] {
+function unitsOf(
+  env: DocumentEnv,
+  documentId: string,
+  rows: OutboxRow[],
+  now: number,
+  databaseBytes: number,
+): Unit[] {
   const documentRows = rows.filter((r) => r.kind !== 'tab');
   const units: Unit[] = [];
   if (documentRows.length > 0) {
@@ -547,7 +564,9 @@ function unitsOf(env: DocumentEnv, documentId: string, rows: OutboxRow[], now: n
       rows: documentRows,
       build: async () =>
         allTold([
-          telling(kinds.has('summary') ? await summaryStatements(env, documentId) : []),
+          telling(
+            kinds.has('summary') ? await summaryStatements(env, documentId, databaseBytes) : [],
+          ),
           telling(kinds.has('images') ? await imagesStatements(env, documentId, now) : []),
           ...(kinds.has('cards') ? [await cardsStatements(env, documentId)] : []),
           ...(kinds.has('items') ? [await itemsSearchStatements(env, documentId)] : []),
@@ -581,7 +600,12 @@ export async function pooled<T>(tasks: (() => Promise<T>)[], limit: number): Pro
 
 // One drain: at most DRAIN_TABS tab units and the document unit, PUSH_CONCURRENCY batches at once. Never throws for a
 // unit: a failed unit keeps its keys (logged) and is counted in `failed`, so the room retries later.
-export async function drainOutbox(env: DocumentEnv, documentId: string): Promise<DrainResult> {
+export async function drainOutbox(
+  env: DocumentEnv,
+  documentId: string,
+  // What the room's database holds, where the runtime says it.
+  databaseBytes?: number,
+): Promise<DrainResult> {
   const db = env.DOCUMENT_DB;
   const last = await db.prepare('SELECT MAX(id) AS id FROM outbox').first<{ id: number | null }>();
   const upTo = last?.id ?? null;
@@ -625,7 +649,7 @@ export async function drainOutbox(env: DocumentEnv, documentId: string): Promise
   };
   // The tabs' units first: a tab's unit refreshes what the document's reads (a live tab's digest and the image
   // references it holds), so the document's unit, built after them, carries them in this drain (D8).
-  const units = unitsOf(env, documentId, rows, now);
+  const units = unitsOf(env, documentId, rows, now, databaseBytes ?? 0);
   const outcomes = [
     ...(await pooled(units.filter((u) => u.kind === 'tab').map(push), PUSH_CONCURRENCY)),
     ...(await pooled(units.filter((u) => u.kind === 'document').map(push), PUSH_CONCURRENCY)),

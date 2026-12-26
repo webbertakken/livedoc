@@ -8,6 +8,9 @@
 /** What a row is taken to cost beside its text: its ids, its numbers and its entries in the indexes. */
 export const ROW_OVERHEAD_BYTES = 256;
 
+/** Where bytes are kept: D1 itself, the object storage behind blobs and images, or the documents' rooms. */
+export type KeptStore = 'database' | 'files' | 'rooms';
+
 type Sized = {
   /** The columns whose length a person decides, counted by their bytes. */
   readonly text: readonly string[];
@@ -15,12 +18,15 @@ type Sized = {
   readonly derived?: readonly string[];
 };
 
-/** The bytes a row names in object storage. */
+/** The bytes a row names outside D1: a file's in object storage, a document's in its room. */
 export type FileBytes = {
+  readonly store: Exclude<KeptStore, 'database'>;
   /** The column with their number. */
   readonly size: string;
   /** A SQL condition on `$` that holds until the bytes have come: the row claims room for them. */
   readonly claimed?: string;
+  /** What is there may grow by itself, which is counted and never refused; what goes makes room in the day. */
+  readonly grows?: true;
 };
 
 export type OwnedTable = Sized & {
@@ -61,6 +67,7 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
     owner: 'owner_id',
     text: ['name', 'source', 'share_password', 'notebook_origin', 'notebook_notes'],
     derived: ['content_summary'],
+    file: { store: 'rooms', size: 'room_bytes', grows: true },
   },
   folders: { by: 'owner', owner: 'owner_id', text: ['name'] },
   custom_themes: { by: 'owner', owner: 'owner_id', text: ['name', 'definition'] },
@@ -79,7 +86,7 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
     by: 'owner',
     owner: 'owner_id',
     text: ['original_name'],
-    file: { size: 'byte_size' },
+    file: { store: 'files', size: 'byte_size' },
   },
   // A row given with a copy or a change of owner is stored already and never refused: the change it comes with is.
   blobs: {
@@ -87,7 +94,7 @@ export const KEPT_TABLES: Readonly<Record<string, KeptTable>> = {
     owner: 'owner_id',
     text: ['object'],
     told: '$.stored_at IS NOT NULL',
-    file: { size: 'size', claimed: '$.stored_at IS NULL' },
+    file: { store: 'files', size: 'size', claimed: '$.stored_at IS NULL' },
   },
   blob_uploads: { by: 'owner', owner: 'owner_id', text: ['r2_upload'], derived: ['parts'] },
   form_reads: { by: 'owner', owner: 'owner_id', text: [] },

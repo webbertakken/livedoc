@@ -80,6 +80,9 @@ export type SessionAttachment = {
   //   - `payer`: who pays for the rows this session's changes write, from X-Verified-Payer
   //     (docs/specs/016-platform/written-rows.md "Who pays").
   payer?: string | null;
+  //   - `pausedUntil`: when the payer may write again, as the counter of written rows last answered; absent while it
+  //     may. Here because the room forgets its answers as it sleeps.
+  pausedUntil?: number;
 };
 
 // A person tag is a SHA-256 hex digest; the clamp keeps a forged header from bloating the attachment.
