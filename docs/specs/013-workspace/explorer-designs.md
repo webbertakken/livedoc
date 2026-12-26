@@ -80,6 +80,8 @@ These hold in Daybook, Split, Index and Lightbox alike.
 
 - Selection, its bar and its keys are the Explorer's ([Selection](explorer-selection.md)), except that Space peeks and
   **X** selects.
+- In Split a press shows a document and ticks nothing. The first check box pressed is ticked at once, and one ticked
+  while another document is shown takes that one along.
 - The bar docks over the list, so nothing moves for it.
 - On a phone no check box waits on a row: **Select** in the document's menu begins a selection.
 - In a design with no places on screen, picking up a document raises the **drop shelf** from the bottom edge:

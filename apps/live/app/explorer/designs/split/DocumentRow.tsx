@@ -16,6 +16,7 @@ import { rowTime, type TimeGroup } from '../kit/time-groups';
 import type { Place } from '../kit/places';
 import { rem } from '../kit/text-size';
 import { hasPreview, setActiveDocument, useIsActiveDocument } from './active';
+import { rowSelection } from './row-selection';
 
 const FOLDER_ROW_PX = 40;
 /** A thumb's height (touch-targets.md), where that is what presses the row. */
@@ -45,7 +46,7 @@ export function DocumentRow({
   now,
   height,
   group = null,
-  several,
+  picked,
 }: {
   entry: DocumentEntryProps;
   /** Where it lives, in a list of many places; none in its own folder. */
@@ -54,14 +55,15 @@ export function DocumentRow({
   height: number;
   /** What heads the row, so its time never repeats it. */
   group?: TimeGroup['kind'] | null;
-  /** More than one document is selected: the one shown alone wears no check box. */
-  several: boolean;
+  /** Whether documents are picked: the one shown wears no tick for being shown. */
+  picked: boolean;
 }) {
-  const { document: doc, ownerId, selection } = entry;
-  const selected = several && entry.selected === true;
+  const { document: doc, ownerId } = entry;
+  const selection = entry.selection && rowSelection(entry.selection, picked);
+  const selected = selection?.selected === true;
   const active = useIsActiveDocument(doc.id);
   const others = useDesignData().activityOf(doc.id);
-  const { href, root, menu, menuButton } = useDesignEntry(entry, false);
+  const { href, root, menu, menuButton } = useDesignEntry({ ...entry, selected, selection }, false);
   const { onClick: select, ...rest } = root;
   const show = () => setActiveDocument(doc.id);
   const picks = (e: MouseEvent) => e.shiftKey || e.ctrlKey || e.metaKey;
@@ -107,8 +109,8 @@ export function DocumentRow({
         />
         <SelectionCheckbox
           name={doc.name}
-          selection={selection && { ...selection, selected, anySelected: several }}
-          className={`design-check ${several ? '' : 'max-md:hidden'}`}
+          selection={selection}
+          className={`design-check ${selection?.anySelected ? '' : 'max-md:hidden'}`}
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">

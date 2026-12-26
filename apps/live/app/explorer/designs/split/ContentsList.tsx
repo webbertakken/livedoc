@@ -218,7 +218,7 @@ export function ContentsList({
                               now={now}
                               height={rowPx}
                               group={group.kind}
-                              several={pane.selection.size > 1}
+                              picked={pane.selection.picked}
                             />
                           ))}
                         </ul>
