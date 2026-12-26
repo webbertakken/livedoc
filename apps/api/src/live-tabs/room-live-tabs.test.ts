@@ -794,7 +794,7 @@ describe('a locked live tab', () => {
     const base = TextDocumentState.fromBody(Body.of('Agreed'));
     expect(await room.acceptPosted('D', 't1', base)).toBe('stored');
     setLock(db, true);
-    const doc = TextDocumentState.load([base, bytesOfBase64(comment(base).update)]);
+    const doc = TextDocumentState.load([base, bytesOfBase64(comment(base).update)!]);
     const before = TextDocumentState.stateVectorOf(TextDocumentState.encode(doc));
     LiveThreads.resolve(doc, 'th', true, 'me');
     const resolved = TextDocumentState.since(TextDocumentState.encode(doc), before);
