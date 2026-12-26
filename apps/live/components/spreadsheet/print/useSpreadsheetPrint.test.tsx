@@ -37,7 +37,10 @@ import { track } from '@/lib/telemetry';
 
 beforeAll(stubResizeObserver);
 beforeEach(() => vi.mocked(track).mockClear());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const BYTES = new Uint8Array([37, 80, 68, 70]);
 const ACCESS = { ownerId: 'owner1', documentId: 'doc1', shareCode: null };
@@ -130,6 +133,20 @@ async function setup(
     { canEdit: true, ...(opts.canShape === undefined ? {} : { canShape: opts.canShape }) },
   );
   return { h, actions: () => actions };
+}
+
+/** A browser whose view holds only the pages numbered here; jsdom has no observer, so there every page is drawn. */
+function pagesInView(...numbers: number[]) {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe(page: HTMLElement) {
+        this.report([{ isIntersecting: numbers.includes(Number(page.dataset.printPage)) }]);
+      }
+      disconnect() {}
+    },
+  );
 }
 
 const view = () => screen.queryByRole('dialog', { name: PRINT_SETTINGS_TITLE });
@@ -282,7 +299,24 @@ describe('the print settings view', () => {
     expect(screen.getAllByRole('img', { name: /^Page / })).toHaveLength(1);
   });
 
+  it('draws only the pages near the view, the others empty sheets of their size', async () => {
+    pagesInView(1);
+    const fake = fakeHand();
+    const { actions } = await setup(fake.hand, { cells: { A1: 'a', A90: 'z' }, rows: 90 });
+    act(() => actions()[PRINT_ITEM]!.run());
+    fireEvent.change(screen.getByRole('combobox', { name: 'Scale' }), {
+      target: { value: 'normal' },
+    });
+    const pages = screen.getAllByRole('img', { name: /^Page / });
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.map((page) => page.querySelector('svg') !== null)).toEqual(
+      pages.map((_, index) => index === 0),
+    );
+    expect(new Set(pages.map((page) => page.style.aspectRatio)).size).toBe(1);
+  });
+
   it('holds Next back on a print past 1,000 pages', async () => {
+    pagesInView();
     const fake = fakeHand();
     const { actions } = await setup(fake.hand, {
       cells: { A1: 'a', Z100: 'z' },
@@ -290,12 +324,6 @@ describe('the print settings view', () => {
       cols: 26,
     });
     act(() => actions()[PRINT_ITEM]!.run());
-    fireEvent.change(screen.getByRole('combobox', { name: 'Scale' }), {
-      target: { value: 'custom' },
-    });
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Percent' }), {
-      target: { value: '400' },
-    });
     fireEvent.change(screen.getByRole('combobox', { name: 'Margins' }), {
       target: { value: 'custom' },
     });
@@ -303,6 +331,13 @@ describe('the print settings view', () => {
       fireEvent.change(screen.getByRole('spinbutton', { name: side }), { target: { value: '3' } });
     fireEvent.change(screen.getByRole('combobox', { name: 'Paper Size' }), {
       target: { value: 'statement' },
+    });
+    // The scale last, so that no setting before it lays out hundreds of pages.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Scale' }), {
+      target: { value: 'custom' },
+    });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Percent' }), {
+      target: { value: '400' },
     });
     // No width left: each column a page of its own, two rows down each, 1,300 pages.
     expect(screen.getByRole('status').textContent).toBe(PRINT_TOO_LONG);
