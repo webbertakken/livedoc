@@ -794,17 +794,21 @@ tools read them, so the room never sends them:
   ([A Viewer's copy](live-editing-and-storage.md#a-viewers-copy)). A Viewer's connection, the state door, the file
   door and a copy of the document a Viewer makes all answer from it; an Editor and a Participant get the document
   itself.
-- <a id="undrawn-content"></a>**Undrawn content** (a file's parts LiveDoc does not draw: its theme, settings, fonts,
-  endnotes, a chart's workbook) is in a Viewer's copy as the file brought it, byte for byte, but for its review
+- <a id="undrawn-content"></a>**Undrawn content** ([kept content](standard-mapping.md#kept-content): a text box, a
+  table's or a page's own formatting, an endnote; and the file's parts LiveDoc does not draw: its theme, settings,
+  fonts, a chart's workbook) is in a Viewer's copy as the file brought it, byte for byte, but for its review
   (`UndrawnReview`):
   - A comment goes out whole, with its marks. So does every part that holds comments or lists who commented, with what
     names it: Word's `comments*.xml` and `people.xml`, the versions LibreOffice saves in the file.
+  - Another file put in whole (Word's `w:altChunk`) goes out with its part: nothing here reads or draws it (default).
   - A tracked change stays, its writer replaced by "Someone" and its date taken out; an OpenDocument one, which has to
     have a date, reads 1 January 1970, and what its writer said of it goes (default).
   - What may hold a review and cannot be read is left out: XML that names comments or writers and does not parse. A file
     inside the file that may hold one (a workbook with comments, a Word file) is emptied, its place kept (default).
 - **Nothing else carries them**: a Viewer gets no Inbox rows and no email for the document's comments, mentions or
-  assignments, and a text document's search text holds its writing, never its comments
+  assignments. The [changesets](../024-agents/agent-changesets.md#a-text-documents-changesets) of a text document are
+  left out whole for a Viewer, in the document's list, by their id (`404`) and as the room's live notice: each names
+  its author, what they said of it and the suggestions and comments it made; the change itself arrives as writing. And a text document's search text holds its writing, never its comments
   ([Content search](../013-workspace/content-search.md#what-is-searched)).
 - **The stated limit**: a Viewer's copy still holds where suggestions are, their ids and times, and the text a pending
   one would add; the Viewer's editor draws them as not yet made, but developer tools can read that text. Stripping it

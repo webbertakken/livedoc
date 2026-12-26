@@ -4,6 +4,7 @@
 //   POST /api/documents/<id>/changesets/<tc_…>/revert    its undo step undone, as a new changeset
 // The engine applies the operations to the state as it stands; the room stores and relays the update as an editor's.
 import {
+  isPdfChangesetId,
   type ChangesetCounts,
   type ChangesetSummary,
   type TextChangesetError,
@@ -39,9 +40,10 @@ import {
   deniedParticipate,
   gateEdit,
   gateParticipate,
-  gateRead,
+  gateGrant,
   type DocumentRouteContext,
 } from '../routes/context';
+import { isTabInScope } from '../tab-scope';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { storedTextDocumentTab } from '../text-documents/text-document-store';
 import type { DocumentDTO } from '../types';
@@ -334,8 +336,11 @@ export async function showTextChangeset(
   record: TextChangesetRecord,
   owner: string,
 ): Promise<Response> {
-  if (!(await gateRead(ctx, document.id, document.ownerId, document.teamId, record.tabId)))
+  const grant = await gateGrant(ctx, document.id, document.ownerId, document.teamId);
+  if (!grant || !(await isTabInScope(ctx.env, document.id, grant.tabScope, record.tabId)))
     return notFound();
+  // It names who suggested and commented what, which no Viewer is told (review.md "What a Viewer receives").
+  if (grant.role === 'view' && !isPdfChangesetId(record.id)) return notFound();
   const parts = await getTextChangesetParts(ctx.env, record.id);
   const results = parts.results ? (JSON.parse(parts.results) as string[]) : [];
   return json({

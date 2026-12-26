@@ -232,8 +232,9 @@ dialog, for every level. The copy is the person's own and keeps the format.
 - **Folder**: where the copy goes, **Change** opening the folder picker Move uses, the person's own folders alone (a
   copy is theirs, never a team's): the source's folder for its owner, else Documents. A document in This Browser
   is copied in This Browser, and has no folder row.
-- **Copy comments and suggestions**, off (Google's): off, the copy holds no comment thread and every pending
-  suggestion rejected; on, both as they are. Not offered to a Viewer, who receives neither
+- **Copy comments and suggestions**, off (Google's): off, the copy holds no comment thread, every pending
+  suggestion rejected, and no comment or writer's name in what it keeps undrawn
+  ([Undrawn content](review.md#undrawn-content)); on, all as they are. Not offered to a Viewer, who receives neither
   ([What a Viewer receives](review.md#what-a-viewer-receives)).
 - **Include resolved comments and suggestions**, off, shown only while the one above is on: off, resolved threads are
   left out. A settled suggestion is not kept, so only threads are resolved.

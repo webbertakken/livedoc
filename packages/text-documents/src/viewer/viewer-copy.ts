@@ -58,6 +58,9 @@ function anonymised(value: unknown): unknown {
   return out;
 }
 
+/** A value as the copy holds it: no author of a suggestion, and no review in what it keeps of a file. */
+const redacted = (value: unknown): unknown => anonymised(UndrawnReview.without(value));
+
 const isFragmentName = (name: string) =>
   name === BODY_FRAGMENT || name.startsWith(TAB_FRAGMENT_PREFIX) || name.startsWith(STORY_PREFIX);
 
@@ -65,7 +68,7 @@ const isFragmentName = (name: string) =>
 function textAttributes(attributes: Record<string, unknown> | undefined) {
   if (!attributes) return undefined;
   const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attributes)) out[key] = anonymised(value);
+  for (const [key, value] of Object.entries(attributes)) out[key] = redacted(value);
   return out;
 }
 
@@ -271,7 +274,7 @@ export class ViewerCopy {
     const want: Record<string, unknown> = real.getAttributes();
     const have: Record<string, unknown> = copy.getAttributes();
     for (const [name, value] of Object.entries(want)) {
-      const next = anonymised(value);
+      const next = redacted(value);
       // Yjs types an attribute's value as a string; the live state keeps objects there.
       if (!sameValue(next, have[name])) copy.setAttribute(name, next as never);
     }
@@ -302,7 +305,7 @@ export class ViewerCopy {
       this.linkTree(type, sharedOf(copy.get(key)));
       return;
     }
-    const next = anonymised(value);
+    const next = redacted(value);
     if (!copy.has(key) || !sameValue(next, copy.get(key))) copy.set(key, next);
   }
 
@@ -339,13 +342,13 @@ export class ViewerCopy {
 
   private syncArray(real: Y.Array<unknown>, copy: Y.Array<unknown>): void {
     const want = real.toArray();
-    if (sameValue(anonymised(real.toJSON()), copy.toJSON())) return;
+    if (sameValue(redacted(real.toJSON()), copy.toJSON())) return;
     copy.delete(0, copy.length);
     copy.insert(
       0,
       want.map((v) => {
         const type = sharedOf(v);
-        return type ? this.cloneOf(type) : anonymised(v);
+        return type ? this.cloneOf(type) : redacted(v);
       }),
     );
     want.forEach((v, i) => {
@@ -371,7 +374,7 @@ export class ViewerCopy {
       const element = new Y.XmlElement(real.nodeName);
       const attributes: Record<string, unknown> = real.getAttributes();
       for (const [name, value] of Object.entries(attributes))
-        element.setAttribute(name, anonymised(value) as never);
+        element.setAttribute(name, redacted(value) as never);
       const children = real.toArray().flatMap((c) => {
         const type = sharedOf(c);
         const clone = type ? this.cloneOf(type) : null;
@@ -384,7 +387,7 @@ export class ViewerCopy {
       const map = new Y.Map<unknown>();
       for (const [key, value] of real.entries()) {
         const type = sharedOf(value);
-        map.set(key, type ? this.cloneOf(type) : anonymised(value));
+        map.set(key, type ? this.cloneOf(type) : redacted(value));
       }
       return map;
     }
@@ -395,7 +398,7 @@ export class ViewerCopy {
         0,
         real.toArray().map((v) => {
           const type = sharedOf(v);
-          return type ? this.cloneOf(type) : anonymised(v);
+          return type ? this.cloneOf(type) : redacted(v);
         }),
       );
     return array;

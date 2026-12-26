@@ -1,6 +1,6 @@
 // The comments and names in what LiveDoc keeps of a file and does not draw (docs/specs/034-text-documents/review.md
 // "What a Viewer receives", "Undrawn content"): one reading of the XML of both formats, for whoever may have the
-// document without its review. A comment goes out whole, a tracked change stays and loses its writer and its date.
+// document without its review (a Viewer's copy, a copy made without comments and suggestions). A comment goes out whole, a tracked change stays and loses its writer and its date.
 // Everything else is handed on as the file has it, byte for byte; what may hold a review and cannot be read is left out.
 import {
   listZip,
@@ -10,12 +10,14 @@ import {
   resolvePartName,
   rewriteXml,
   startsWithZip,
+  type KeptXml,
   type XmlEditOf,
   type XmlName,
 } from '@livedoc/office-packages';
 import type { KeptEntry, OdfSource, OoxmlSource } from '../model/text-document';
 import { W_NS, W_STRICT_NS } from '../ooxml/ooxml-names';
 import type { Source } from './live-source';
+import { isObject } from './live-values';
 
 /** Who made a change, once nobody may read who did: the same for every change (default). */
 export const NOBODY_NAMED = 'Someone';
@@ -38,6 +40,8 @@ const WORD_COMMENT = new Set([
   'commentId',
   'commentExtensible',
   'person',
+  // Another file put in whole, its own comments and names with it, which nothing here reads or draws.
+  'altChunk',
 ]);
 /** What names the writer of a Word change, and when it was made; `null` is taken out. */
 const WORD_WRITER: Readonly<Record<string, string | null>> = {
@@ -78,7 +82,7 @@ const editOf: XmlEditOf = (element, parent) => {
 
 /** The names a review is written with: XML without any of them holds none, and is not read further. */
 const REVIEW_NAMES =
-  /comment|annotation|person|author|initials|change-info|chg-date-time|[:\s]date(?:Utc)?\s*=/;
+  /comment|annotation|person|altChunk|author|initials|change-info|chg-date-time|[:\s]date(?:Utc)?\s*=/;
 
 /** The encoding an XML part is written in, by its byte order: the two an office file may use. */
 function encodingOf([a, b]: Uint8Array): 'utf-8' | 'utf-16le' | 'utf-16be' {
@@ -136,9 +140,49 @@ function partWithout(part: KeptEntry): KeptEntry | null {
   return holdsUnreadReview(part.data) ? { ...part, data: NOTHING } : part;
 }
 
-/** The parts that hold comments and nothing else, by their type or the type of what names them. */
+/** The parts that hold comments, or another file put in whole, by their type or the type of what names them. */
 const COMMENTS_TYPE = /wordprocessingml\.(?:comments|people)/i;
-const COMMENTS_RELATIONSHIP = /\/(?:comments\w*|people)$/;
+const COMMENTS_RELATIONSHIP = /\/(?:comments\w*|people|aFChunk)$/;
+
+const isKept = (value: unknown): value is KeptXml =>
+  isObject(value) && typeof value.xml === 'string' && isObject(value.ns);
+
+/** A start tag kept alone (a section's), read by closing it. */
+function startTagWithout({ xml, ns }: KeptXml): string | null {
+  const name = /^<([^\s/>]+)/.exec(xml)?.[1];
+  const close = `</${name}>`;
+  const read = name === undefined ? null : rewriteXml(xml + close, editOf, ns);
+  return read?.endsWith(close) ? read.slice(0, -close.length) : null;
+}
+
+/** A kept element without its review: null when it was a comment, or may hold one and cannot be read. */
+function keptWithout(kept: KeptXml): KeptXml | null {
+  if (!REVIEW_NAMES.test(kept.xml)) return kept;
+  const xml = rewriteXml(kept.xml, editOf, kept.ns) ?? startTagWithout(kept);
+  if (!xml) return null;
+  return xml === kept.xml ? kept : { ...kept, xml };
+}
+
+const NO_XML: KeptXml = { xml: '', ns: {} };
+
+/** A value without the review in the XML it keeps, at any depth and under any name; the same value when it has none. */
+function valueWithout(value: unknown): unknown {
+  if (isKept(value)) return keptWithout(value) ?? NO_XML;
+  if (Array.isArray(value)) {
+    const items = value.flatMap((item: unknown) => {
+      const kept = valueWithout(item);
+      return kept === NO_XML ? [] : [kept];
+    });
+    return items.length === value.length && items.every((item, i) => item === value[i])
+      ? value
+      : items;
+  }
+  if (!isObject(value)) return value;
+  const entries = Object.entries(value).map(([key, inner]) => [key, valueWithout(inner)] as const);
+  return entries.every(([key, inner]) => inner === value[key])
+    ? value
+    : Object.fromEntries(entries);
+}
 
 function ooxmlWithout(source: OoxmlSource): OoxmlSource {
   const out = new Set<string>();
@@ -175,7 +219,11 @@ const odfWithout = (source: OdfSource): OdfSource => ({
 });
 
 export const UndrawnReview = {
+  /** Any value of the document (an attribute, a style, a text's formatting) without the review in the XML it keeps. */
+  without: <T>(value: T): T => valueWithout(value) as T,
   /** What a file brought around the document, without its comments and names. */
-  withoutSource: (source: Source): Source =>
-    source.format === 'ooxml' ? ooxmlWithout(source) : odfWithout(source),
+  withoutSource: (source: Source): Source => {
+    const kept = valueWithout(source) as Source;
+    return kept.format === 'ooxml' ? ooxmlWithout(kept) : odfWithout(kept);
+  },
 } as const;
