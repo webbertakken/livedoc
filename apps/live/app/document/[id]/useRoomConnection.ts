@@ -45,7 +45,13 @@ import {
 } from '@livedoc/api-schema';
 import { nextFreeColor, type Participant } from '@/lib/identity';
 import { usePublishedPicture } from '@/hooks/persistence/usePublishedPicture';
-import { apiCreateRoomTicket, connectRoom, type RoomHandlers } from '@/lib/api-client';
+import {
+  apiCreateRoomTicket,
+  apiRenewRoomAdmission,
+  connectRoom,
+  TICKET_REFUSED,
+  type RoomHandlers,
+} from '@/lib/api-client';
 import { parseLaserConfig } from '@/lib/laser-config';
 import {
   createPresenceCoalescer,
@@ -828,12 +834,18 @@ export function useRoomConnection(opts: {
         // peers see a trustworthy Viewer / Editor badge. Each connect needs its
         // own ticket: the upgrade spends the one it admits.
         mintTicket: async () => {
-          const minted = await apiCreateRoomTicket(self.id, documentId, shareCode);
+          const answer = await apiCreateRoomTicket(self.id, documentId, shareCode);
+          const minted = answer === 'refused' ? null : answer;
           // A Participant's key comes back with every ticket (the same key, derived per document); the
           // first answer also says when there is none.
           if (minted?.adderKey || firstMint) announceAdderKey(minted?.adderKey ?? null);
           firstMint = false;
-          return minted?.ticket ?? null;
+          return answer === 'refused' ? TICKET_REFUSED : (minted?.ticket ?? null);
+        },
+        renewAdmission: async (ask) => {
+          const renewed = await apiRenewRoomAdmission(self.id, documentId, shareCode, ask);
+          if (renewed.adderKey) announceAdderKey(renewed.adderKey);
+          return renewed.outcome;
         },
         readFollowing: roomReadFollowing,
       },

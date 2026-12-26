@@ -2,6 +2,7 @@
 // Values arrive by acceptValue; until then a changed cell keeps its last value, shown faded (stale).
 import { layoutIndex } from '../layout';
 import { isArray, type Value } from '../formula/values';
+import type { CellImage } from '../images/cell-image';
 import type { Sheet } from '../sheet';
 import { NO_CELL, type CellNo } from './cell-numbers';
 import { Workbook, type CellAt, type WorkbookOptions } from './workbook';
@@ -9,9 +10,32 @@ import { Workbook, type CellAt, type WorkbookOptions } from './workbook';
 export class WorkbookCopy extends Workbook {
   // Cells whose new value is on its way.
   private stale = new Set<CellNo>();
+  // The pictures the Worker said may be fetched once a formula read another document; null while none did.
+  private shownImages: readonly string[] | null = null;
 
   constructor(opts: Omit<WorkbookOptions, 'trackForgotten'>) {
     super(opts);
+  }
+
+  /** A formula read another document: only these pictures of the web are drawn from now on, each fetched whether or not
+   * it is (imports.md "What the web is asked"). */
+  acceptWebImages(urls: readonly string[]): void {
+    this.shownImages = urls;
+    this.version++;
+  }
+
+  override webImages(): readonly string[] | null {
+    return this.shownImages;
+  }
+
+  override readElsewhere(): boolean {
+    return this.shownImages !== null;
+  }
+
+  // A picture is worked out here from the values held, which the reader's own reading may have changed already.
+  override imageOf(sheetId: string, r: number, c: number): CellImage | null {
+    const image = super.imageOf(sheetId, r, c);
+    return image && this.shownImages && !this.shownImages.includes(image.url) ? null : image;
   }
 
   /** A formula's value arrived (its whole array when it spills), so it shows and stops waiting. */

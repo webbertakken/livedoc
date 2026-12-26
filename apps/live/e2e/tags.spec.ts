@@ -57,7 +57,10 @@ test.describe('tags', () => {
     await page.keyboard.press('Escape');
     await expect(picker).toBeHidden();
 
-    // The row carries both chips; a chip opens its tag's page.
+    // The row carries a dot for each; its preview the chips, and a chip opens its tag's page.
+    await expect(page.getByRole('img', { name: 'Tags: Design, Q4 Launch' })).toBeVisible();
+    const roadmap = page.locator('[data-list] [data-name="Roadmap"]');
+    await roadmap.getByRole('link', { name: 'Roadmap' }).click();
     await expect(page.getByRole('button', { name: 'Tag Design', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Tag Q4 Launch', exact: true })).toBeVisible();
 
@@ -69,9 +72,8 @@ test.describe('tags', () => {
       })
       .toBe(2);
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Tag Q4 Launch', exact: true })).toBeVisible({
-      timeout: 30_000,
-    });
+    await roadmap.getByRole('link', { name: 'Roadmap' }).click({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Tag Q4 Launch', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Tag Q4 Launch', exact: true }).click();
     await expect(page).toHaveURL(/\/explorer\/tags\?id=/);
@@ -79,8 +81,8 @@ test.describe('tags', () => {
     await expect(page.getByText('Roadmap').first()).toBeVisible();
     await expect(page.getByText('Retro')).toHaveCount(0);
 
-    // The Tags page groups by tag, and the sidebar lists each tag under Tags.
-    await page.goto('/explorer/tags');
+    // The Tags page groups by tag, and Classic's sidebar lists each tag under Tags.
+    await page.goto('/explorer/tags?design=classic');
     await expect(page.locator('[data-tag-section]')).toHaveCount(2);
     const nav = page.getByRole('navigation', { name: 'Explorer' }).first();
     await expect(nav.getByRole('treeitem', { name: 'Design (1)' })).toBeVisible();

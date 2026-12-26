@@ -43,7 +43,7 @@ export type CertificateSigning = {
   readonly setCertify: (certify: Certification | null) => void;
   /** The time stamp authority the host names; null where none is, and no time stamp is offered. */
   readonly timeStampAuthority: string | null;
-  /** Add a trusted time stamp: offered where an authority is named. */
+  /** Add a time stamp: offered where an authority is named. */
   readonly timeStamp: boolean;
   readonly setTimeStamp: (timeStamp: boolean) => void;
   /** Add verification information: offered while the time stamp is ticked. */

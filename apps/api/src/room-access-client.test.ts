@@ -4,6 +4,7 @@ import { sentJson } from '@livedoc/vitest-config/sent-request';
 const { db } = vi.hoisted(() => ({ db: { listDocumentsByTeam: vi.fn() } }));
 vi.mock('./db', () => db);
 
+import { adderKeyFor } from './adder-key';
 import { personTagFor } from './person-tag';
 import {
   closeMemberTeamSessions,
@@ -77,6 +78,7 @@ describe('closeMemberTeamSessions', () => {
       expect(call.body).toEqual({
         match: 'person',
         personTag: await personTagFor(id, 'user_gone'),
+        adderKey: await adderKeyFor(id, 'user_gone'),
       });
     }
   });

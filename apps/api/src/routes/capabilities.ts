@@ -1,6 +1,6 @@
 import { DOCUMENT_FORMAT } from '@livedoc/api-schema';
 import { identityConfigOf } from '../auth/identity-config';
-import { aiConfigured } from '../ai-provider';
+import { aiConfigured, aiProviderNames } from '../ai-provider';
 import { emailEnabled } from '../email/client';
 import { emailTransportKind } from '../email/transport';
 import { driveMode } from '../drive/config';
@@ -54,6 +54,7 @@ export function handleCapabilities(ctx: RouteContext): Response {
     return methodNotAllowed();
   }
   const timeStamps = pdfTimeStampAuthorityOf(env);
+  const aiEnabled = aiConfigured(env);
   return json({
     // A usable provider for the AI features (docs/specs/007-editor/ai-assistance.md); both features
     // resolve from the same keys, so one flag answers for both.
@@ -65,7 +66,9 @@ export function handleCapabilities(ctx: RouteContext): Response {
     // that flag has to make this line auth-aware in the same change — which is
     // also why production locks the endpoint down with `AI_ALLOWED_ORIGINS`
     // instead (see apps/api/wrangler.toml).
-    aiEnabled: aiConfigured(env),
+    aiEnabled,
+    // Who answers each feature, so the editor says where a person's work goes before it goes.
+    ...(aiEnabled ? { aiProviders: aiProviderNames(env) } : {}),
     // Insert > Image > By URL (docs/specs/009-elements/images.md "A picture by its address"): turned on, with somewhere
     // to keep the picture.
     imagesByUrl: env.IMAGES_BY_URL === 'on' && hasImageStore(env),

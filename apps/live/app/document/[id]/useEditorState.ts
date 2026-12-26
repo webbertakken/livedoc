@@ -1758,7 +1758,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // Server capabilities (docs/specs/007-editor/ai-assistance.md). Fetched once at mount; determines
   // whether the AI panel option is shown in Settings and rendered.
   const capabilities = useCapabilities(sharePasswordGate === null);
-  const { emailEnabled } = capabilities;
+  const { aiProviders, emailEnabled } = capabilities;
   // A workbench offers no AI: the person's agent sits beside it.
   const aiCapable = capabilities.aiEnabled && !workbenchMode;
 
@@ -2871,6 +2871,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // Who is in which tab, by participant id: a text document keeps a drawing someone is in (objects.md "Deleting").
     remoteTabFocus,
     aiCapable,
+    aiProviders,
     anyWelcomeOpen,
     applyImageToElement,
     autoAlignTab,

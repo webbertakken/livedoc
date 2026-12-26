@@ -27,14 +27,14 @@ const numbersOf = (pdf: PDF, dict: PdfDict, key: string): number[] =>
   );
 
 /** An annotation's `Rect` upright; null where it has none a reader could place. */
-function rectOf(pdf: PDF, dict: PdfDict): Box | null {
+export function rectOf(pdf: PDF, dict: PdfDict): Box | null {
   const [x1, y1, x2, y2] = numbersOf(pdf, dict, 'Rect');
   if (![x1, y1, x2, y2].every(Number.isFinite)) return null;
   return [Math.min(x1!, x2!), Math.min(y1!, y2!), Math.max(x1!, x2!), Math.max(y1!, y2!)];
 }
 
 /** A `Redact`'s boxes: each of its `QuadPoints`' bounds, or its `Rect` where it has none (as it reads back). */
-function redactBoxes(pdf: PDF, dict: PdfDict): Box[] {
+export function redactBoxes(pdf: PDF, dict: PdfDict): Box[] {
   const points = numbersOf(pdf, dict, 'QuadPoints');
   if (points.length >= 8 && points.length % 8 === 0 && points.every(Number.isFinite))
     return Array.from({ length: points.length / 8 }, (_, at) =>
@@ -47,7 +47,7 @@ function redactBoxes(pdf: PDF, dict: PdfDict): Box[] {
 /** Whether two boxes share any area. */
 const meets = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
-const isRedact = (dict: PdfDict): boolean => dict.getName('Subtype')?.value === 'Redact';
+export const isRedact = (dict: PdfDict): boolean => dict.getName('Subtype')?.value === 'Redact';
 
 /** The entries of a page's list that leave with a redaction: under one, or answering one that leaves. */
 function leaving(pdf: PDF, entries: readonly PdfObject[], boxes: readonly Box[]): Set<PdfObject> {
@@ -122,6 +122,12 @@ export function clearUnderRedactions(pdf: PDF): {
       const dict = dictOf(pdf, entry);
       if (dict?.getName('Subtype')?.value === 'Widget')
         widgetLeaves(pdf, entry, dict, { clearValue: true });
+    }
+    // A structure tree or a pop-up may still name one: nothing it said is to be found there.
+    for (const entry of gone) {
+      const dict = dictOf(pdf, entry);
+      for (const key of [...(dict?.keys() ?? [])])
+        if (key.value !== 'Type' && key.value !== 'Subtype') dict!.delete(key);
     }
     page.dict.set('Annots', new PdfArray(entries.filter((entry) => !gone.has(entry))));
   });

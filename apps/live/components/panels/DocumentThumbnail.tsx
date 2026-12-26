@@ -174,7 +174,9 @@ export function DocumentThumbnail({
   }, [offline, empty, answered, documentId]);
 
   useEffect(() => {
-    if (offline || empty || !visible || !ownerId || peekThumbnail(fetchKey)) return;
+    // Whether this drawing has its answer, never whether the cache holds one by now: another thumbnail of the document
+    // may have had it land since, and nothing would draw this one again.
+    if (offline || empty || !visible || !ownerId || answered) return;
     let cancelled = false;
     // The cache owns the blob URL (and revokes it on eviction), so there is
     // nothing to release when this thumbnail unmounts.
@@ -192,6 +194,7 @@ export function DocumentThumbnail({
     offline,
     empty,
     visible,
+    answered,
     ownerId,
     documentId,
     version,

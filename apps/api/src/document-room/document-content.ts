@@ -20,6 +20,7 @@ import type { ContentSummary } from '../db/content-summary';
 import { rowToTabSummary, type TabRow } from '../tab-row';
 import type { DocumentEnv, TabSummaryDTO } from '../types';
 import { liveTabKindOfTab } from '../live-tabs/live-tab-kinds';
+import { startingState } from '../live-tabs/live-tab-past';
 import { chunkStatements, readLiveTabState } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { viewerStateOf } from '../text-documents/room-viewer-copies';
@@ -495,13 +496,14 @@ export async function importDocumentCopy(
         .bind(tabId, ref.sheetId),
     );
   }
-  // Each live tab's state under its tab's new id, as chunks; the tab's outbox entry rebuilds its digest.
+  // Each live tab's state under its tab's new id, as chunks, nothing deleted in it; the tab's outbox entry rebuilds its
+  // digest.
   const kindOf = new Map(copy.tabs.map((t) => [t.id, liveTabKindOfTab(t)]));
   for (const { tabId, state } of copy.liveStates ?? []) {
     const id = tabIdMap.get(tabId);
     const live = kindOf.get(tabId);
     if (!id || !live) continue;
-    stmts.push(...chunkStatements(env, live, id, state, now));
+    stmts.push(...chunkStatements(env, live, id, startingState(live, state), now));
   }
   await db.batch(stmts);
   return contentSummaryOf(env, documentId);

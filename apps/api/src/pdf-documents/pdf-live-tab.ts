@@ -12,6 +12,7 @@ import {
   pdfDigest,
   pdfLevelAsked,
 } from '@livedoc/pdf-documents';
+import { LivePast } from '@livedoc/live-updates';
 import { liveTabKind } from '../live-tabs/live-tab-kind';
 import { PDF_REPLACEMENT } from './pdf-replacement';
 
@@ -19,9 +20,12 @@ export const PDF_LIVE_TAB = liveTabKind({
   tabKind: 'pdf',
   frame: 'pdf',
   threads: { anchor: 'mark', log: 'pdf-threads' },
+  // version-history.md "Share roles": a Participant sees the versions, which never show a comment thread.
+  versions: { seenFrom: 'participate', editorsAlone: ['threads'] },
   tag: '[pdf]',
   tables: { updates: 'pdf_updates', chunks: 'pdf_chunks', digest: 'pdf_digest' },
   state: {
+    past: LivePast,
     merge: (updates) => PdfLiveChanges.merge(updates),
     decodes: (update) => PdfLiveChanges.decodes(update),
     // A PDF's size is its stored file's; its live changes are bounded by their bytes alone.

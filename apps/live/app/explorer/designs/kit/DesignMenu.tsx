@@ -3,8 +3,8 @@
 // More, a drawn design's one menu for what is not finding a document (docs/specs/013-workspace/explorer-designs.md
 // "Choosing one"): Search, Settings, the appearance, Help, the source, and the design itself.
 import { useState } from 'react';
-import { BugIcon, EllipsisIcon, REPO_URL, Tooltip, useAppearance } from '@livedoc/ui';
-import { useOpenBugReport } from '@/components/bug-report/BugReportProvider';
+import { EllipsisIcon, REPO_URL, Tooltip, useAppearance } from '@livedoc/ui';
+import { BAR_BUTTON } from '@/components/chrome/bar-button';
 import { GithubIcon, SearchGlyph, SettingsIcon } from '@/components/chrome/tab-bar-icons';
 import {
   DownloadIcon,
@@ -24,22 +24,12 @@ import { helpArticleHref } from '@/lib/help-articles';
 import { assignAppLocation } from '@/lib/app-location';
 import { useExplorer } from '../../ExplorerContext';
 import type { PaneModel } from '../../usePaneModel';
-import {
-  DESIGN_LABELS,
-  EXPLORER_DESIGNS,
-  pickExplorerDesign,
-  useExplorerDesign,
-} from '../explorer-design';
-
-export const BAR_BUTTON =
-  'inline-flex size-field shrink-0 items-center justify-center rounded-control text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500 aria-expanded:bg-slate-200/70 pointer-coarse:size-11 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-slate-50 dark:aria-expanded:bg-slate-700/70';
+import { DesignChoices } from '../DesignChoices';
 
 export function DesignMenu({ pane }: { pane: PaneModel }) {
   const { selected, setSearchOpen, setSettingsOpen, go, teamsEnabled, setTeamModalOpen } =
     useExplorer();
-  const openBugReport = useOpenBugReport();
   const { setting, cycle } = useAppearance();
-  const design = useExplorerDesign();
   // In state, so the menu anchors to the button on the render that opens it.
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -118,26 +108,13 @@ export function DesignMenu({ pane }: { pane: PaneModel }) {
             open={section === 'design'}
             onToggle={() => setSection((s) => (s === 'design' ? null : 'design'))}
           >
-            {EXPLORER_DESIGNS.map((choice) => (
-              <MenuActionRow
-                key={choice}
-                icon={null}
-                label={DESIGN_LABELS[choice]}
-                checked={choice === design}
-                onClick={run(() => pickExplorerDesign(choice))}
-              />
-            ))}
+            <DesignChoices onPicked={close} />
           </MenuAccordionSection>
           <MenuGroupSeparator />
           <MenuActionRow
             icon={<HelpMarkIcon />}
             label="Help"
-            onClick={run(() => assignAppLocation(helpArticleHref('folders')))}
-          />
-          <MenuActionRow
-            icon={<BugIcon />}
-            label="Report a Bug"
-            onClick={run(() => openBugReport({ trigger: anchor }))}
+            onClick={run(() => assignAppLocation(helpArticleHref(pane.sectionHelp ?? 'folders')))}
           />
           <MenuActionRow
             icon={<GithubIcon />}

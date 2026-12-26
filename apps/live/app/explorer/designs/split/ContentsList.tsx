@@ -7,8 +7,8 @@ import { ChevronRightIcon } from '@livedoc/ui';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
-import { useExplorerDropTarget } from '../../useExplorerDropTarget';
 import type { PaneModel } from '../../usePaneModel';
+import { ViewInfo } from '../../ViewInfo';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { OriginSwitch } from '../kit/OriginSwitch';
@@ -77,7 +77,6 @@ export function ContentsList({
     `${active} ${listKey} ${list.folders.length} ${list.documents.length}`,
   );
 
-  const teamId = selected.kind === 'team' ? selected.id : null;
   const folderId = selected.kind === 'folder' ? selected.id : list.teamFolderId;
   const landing = useRef<Landing>(null);
   useLayoutEffect(() => {
@@ -101,7 +100,6 @@ export function ContentsList({
         ?.focus();
   };
 
-  const drop = useExplorerDropTarget({ teamId, folderId });
   // Nothing in the place at all: no list to name, to split or to filter.
   const bare = state !== null && list.bare;
   const ranked = list.narrowed && lensResult.text.length > 0;
@@ -117,11 +115,10 @@ export function ContentsList({
     <section
       data-list=""
       aria-label={title}
-      {...(isSpace ? drop.handlers : {})}
       onKeyDown={(e) => listKeys(e, goUp)}
       className={`flex min-h-0 min-w-0 flex-1 flex-col border-slate-200 dark:border-slate-700 ${
         state ? '' : 'lg:w-[26rem] lg:flex-none xl:w-[30rem] lg:border-r'
-      } ${isSpace && drop.isDragOver ? 'bg-brand-50 dark:bg-brand-500/10' : ''}`}
+      }`}
     >
       <div className="flex h-12 shrink-0 items-center gap-1 pl-4 pr-2">
         {crumbs.length > 0 ? (
@@ -160,6 +157,11 @@ export function ContentsList({
           <FilterChips open wrap />
         </div>
       ) : null}
+      {bare || selected.kind !== 'offline' ? null : (
+        <div className="shrink-0 px-3">
+          <ViewInfo selected={selected} />
+        </div>
+      )}
       <div ref={scroller} className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-6">
         <span
           ref={glide}
@@ -212,7 +214,7 @@ export function ContentsList({
                               now={now}
                               height={rowPx}
                               group={group.kind}
-                              several={pane.selection.size > 1}
+                              picked={pane.selection.picked}
                             />
                           ))}
                         </ul>

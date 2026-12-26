@@ -51,9 +51,9 @@ Under **Who answers**, choose one of three hands. Each writes the same kind of s
 
 - **CLI** (recommended): **Copy Prompt** copies a prompt for a coding agent that has the [LiveDoc command line](/help/developers/cli/). Paste it into your agent; its suggestions appear on the board as it works.
 - **MCP**: the same, for an AI tool [connected through MCP](/help/account-and-data/connect-ai-mcp/).
-- **Built-in**: **Ask** sends the board to the small model your LiveDoc runs, and the suggestions are added in place as one step that a single Undo takes back. It shows its progress and can be cancelled; closing the popover does not stop it. It is offered only where the server has a model set up.
+- **Built-in**: **Ask** sends the whole board to a small model of the AI provider your LiveDoc uses (Google on docs.nu; the popover names it), and the suggestions are added in place as one step that a single Undo takes back. It shows its progress and can be cancelled; closing the popover does not stop it. It is offered only where the server has a model set up.
 
-The prompt names the board by its ids, so it still reaches the board if the board is renamed before you paste it. A board saved only in [This Browser](/help/privacy-and-security/offline-mode/) is out of an agent's reach, so the popover says so and points you at the built-in model instead.
+The prompt names the board by its ids, so it still reaches the board if the board is renamed before you paste it. A board saved only in [This Browser](/help/privacy-and-security/offline-mode/) is out of an agent's reach, so the popover says so. The built-in model can still answer, and pressing **Ask** then sends that board out of your browser to the AI provider.
 
 <Tip>The hand you used last is remembered on this device, so the next ask opens ready to go.</Tip>
 

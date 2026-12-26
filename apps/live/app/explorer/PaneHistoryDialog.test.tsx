@@ -21,7 +21,7 @@ vi.mock('./ExplorerContext', () => ({ useExplorer: () => ({ ownerId: 'me' }) }))
 vi.mock('./useDocumentEntryFor', () => ({ useExplorerDocumentsById: () => new Map() }));
 vi.mock('./views', () => ({ SharedList: () => null, SkeletonRows: () => null }));
 
-import { PaneHistoryDialog } from './PaneSections';
+import { PaneHistoryDialog } from './PaneHistoryDialog';
 
 const paneWith = (historyFor: { id: string; name: string } | null) =>
   ({ historyFor, closeHistory: vi.fn() }) as unknown as PaneModel;
