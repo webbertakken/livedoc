@@ -33,9 +33,9 @@ export const PLACED_ROW_PX = 52;
 /** The ring of a row whose name has the keyboard's focus. */
 export const ROW_FOCUS =
   'has-[a:focus-visible]:outline-2 has-[[data-row-focus]:focus-visible]:outline-2 -outline-offset-2 outline-brand-500';
-/** A row's time, which gives way to its menu under the pointer. */
+/** A row's time, which gives way to its menu under the pointer, and never takes a press from it. */
 export const QUIET_ON_HOVER =
-  'shrink-0 text-supporting tabular-nums text-slate-600 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:opacity-100! dark:text-slate-400';
+  'pointer-events-none shrink-0 text-supporting tabular-nums text-slate-600 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:opacity-100! dark:text-slate-400';
 
 /** A touch opens a document, and so does any press where there is no preview to show it in. */
 const opensAtOnce = () => window.matchMedia('(pointer: coarse)').matches || !hasPreview();

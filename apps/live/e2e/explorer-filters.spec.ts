@@ -199,6 +199,7 @@ test.describe('explorer filters', () => {
     await expect(field(page)).toBeFocused();
     await expect(page.getByRole('heading', { name: 'Search results', level: 1 })).toBeVisible();
     await expect(docLink(page, 'AI payment flow')).toBeVisible({ timeout: 30_000 });
+    await showFilters(page);
     await expect(filters(page).getByRole('button', { name: 'Space, any' })).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: 'Explorer' }).first();
@@ -282,6 +283,7 @@ test.describe('explorer filters', () => {
     await expect(page.getByRole('heading', { name: 'Documents', level: 1 })).toBeVisible();
     const box = await field(page).boundingBox();
     expect(box!.width).toBeGreaterThan(250);
+    await showFilters(page);
     await filters(page).getByRole('button', { name: 'Made by, any' }).click();
     await page.getByRole('option', { name: 'Generated' }).click();
     await page.keyboard.press('Escape');

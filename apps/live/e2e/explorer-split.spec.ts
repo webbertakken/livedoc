@@ -84,6 +84,29 @@ test.describe('on a desktop', () => {
     expectNoPageErrors(pageErrors);
   });
 
+  test('a row’s own button opens its menu, and a folder opens from anywhere on its row', async ({
+    page,
+    pageErrors,
+    baseURL,
+  }) => {
+    await arrive(page, baseURL!);
+    const folder = page.locator('[data-list] [data-list-row][data-name="Archive"]');
+    for (const [name, of] of [
+      ['Bravo', row(page, 'Bravo')],
+      ['Archive', folder],
+    ] as const) {
+      await of.hover();
+      await of.getByRole('button', { name: `Menu for ${name}` }).click();
+      await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toHaveCount(0);
+    }
+    const { width, height } = (await folder.boundingBox())!;
+    await folder.click({ position: { x: width - 60, y: height / 2 } });
+    await expect(page).toHaveURL(/\/explorer\/folder\?id=/);
+    expectNoPageErrors(pageErrors);
+  });
+
   test('moves what is ticked with one toast and one Undo', async ({
     page,
     pageErrors,
@@ -98,7 +121,7 @@ test.describe('on a desktop', () => {
       page.locator('[data-list] [data-list-row][data-name="Archive"]'),
     );
     await expect(rows(page)).toHaveCount(2);
-    await expect(toasts(page)).toContainText('2 documents moved to Archive');
+    await expect(toasts(page)).toContainText('2 documents moved to “Archive”');
     await toasts(page).getByRole('button', { name: /^Undo/ }).click();
     await expect(rows(page)).toHaveCount(4);
     expectNoPageErrors(pageErrors);
@@ -112,6 +135,15 @@ test.describe('on a desktop', () => {
         await box(page, name).check();
       }
       await expect(bar(page)).toBeVisible();
+      // A row's time fades as the pointer comes and goes: read at rest.
+      await page.mouse.move(1000, 850);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => document.getAnimations().filter((a) => a.playState === 'running').length,
+          ),
+        )
+        .toBe(0);
       const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
       expect(
         violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target.join(' ')).join()}`),
