@@ -100,7 +100,7 @@
     "asn1js": "^4.0.0",
     "bidi-js": "1.1.0",
     "harfbuzzjs": "1.6.4",
-    "pako": "^2.2.0",
+    "pako": "^3.0.0",
     "pkijs": "^4.0.1",
     "yjs": "^13.6.33"
   },
@@ -108,7 +108,6 @@
     "@livedoc/oxlint-config": "workspace:*",
     "@livedoc/vitest-config": "workspace:*",
     "@types/node": "^26.6.4",
-    "@types/pako": "^2.0.4",
     "@vitest/coverage-v8": "^5.0.5",
     "jpeg-js": "0.4.4",
     "oxlint": "^1.88.0",

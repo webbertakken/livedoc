@@ -1,5 +1,5 @@
 // A stream unpacked as the engine unpacks it (docs/specs/035-pdf-documents/performance.md "What a file asks for").
-import { deflateSync } from 'node:zlib';
+import { constants, deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { PDF_SERVER_ASKS } from '../limits';
 import { AskBudget, AsksTooMuch } from './budget';
@@ -91,6 +91,10 @@ describe('a stream unpacked', () => {
       Buffer.from('junk behind it'),
     ]);
     expect(unpacked('<< /Filter /FlateDecode >>', new Uint8Array(broken))).toBe('whole');
+    // A block of the reserved type behind a flushed one: an error with the words still in hand.
+    const flushed = deflateSync(Buffer.from('held words'), { finishFlush: constants.Z_SYNC_FLUSH });
+    const spoilt = Buffer.concat([flushed, Buffer.of(0x07)]);
+    expect(unpacked('<< /Filter /FlateDecode >>', new Uint8Array(spoilt))).toBe('held words');
   });
 
   it('undoes a predictor, of PNG and of TIFF', () => {
