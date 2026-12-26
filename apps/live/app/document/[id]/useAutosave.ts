@@ -24,7 +24,6 @@ import { saveFailureStatus } from './save-failure';
 import { isDocumentDeleted } from '@/lib/document-tombstones';
 import { debugLog } from '@/lib/debug-log';
 import { isDocumentTrashedError } from '@/lib/document-trashed';
-import { computeTabSaveDiff } from './editor-page-helpers';
 import { prepareTabSave, relayParticipantChanges, saveTabAndRelay } from './tab-save-flow';
 import type { OwnElementWrites } from './own-element-writes';
 import {
@@ -37,17 +36,26 @@ import {
 } from './save-baseline';
 import { emptyAfterSave } from '@/lib/list-row-empty';
 import { createTabSaveQueue, type TabSaveQueue } from './tab-save-queue';
+import {
+  changedSinceSent,
+  createUnsettledSaves,
+  noteSaveFailed,
+  noteSaveLanded,
+  noteTabsInDoubt,
+  unsavedChanges,
+  type SentSave,
+} from './unsettled-saves';
 import { useUnloadFlush } from './useUnloadFlush';
 import { sampleSaveTiming, startEditorTiming } from '@/lib/timing';
-import { noteSaveFailing, noteTabTooLarge } from '@/lib/save-health';
+import { isSaveFailing, noteSaveFailing, noteTabTooLarge } from '@/lib/save-health';
 import { noteWritesTaken, writesHeldForMs } from '@/lib/writes-paused';
 
 // Per-tab autosave (docs/specs/006-document/per-tab-storage.md), lifted out of editor-page.tsx. Two effects:
 // a debounced (600ms) save and a beforeunload flush so a fast edit ->
-// reload doesn't lose changes. Both diff via the tested computeTabSaveDiff
-// kernel. The last-saved mirror refs live in the page (the hydration
-// effect seeds them) and are passed in, as are the realtime room ref and
-// the status/list setters.
+// reload doesn't lose changes. Both diff via unsavedChanges
+// (unsettled-saves.ts). The last-saved mirror refs live in the page (the
+// hydration effect seeds them) and are passed in, as are the realtime room ref
+// and the status/list setters.
 export function useAutosave(opts: {
   hydrated: boolean;
   documentId: string | null;
@@ -81,7 +89,7 @@ export function useAutosave(opts: {
   // (docs/specs/013-workspace/trash.md): writes stop, the editor shows why.
   onDocumentTrashed: () => void;
   // A deletion refused because somebody locked the tab meanwhile (docs/specs/006-document/locked-tabs.md "Deleting"):
-  // the tab as last saved, which stays in the document.
+  // the tab as last saved or sent, which stays in the document.
   onTabStays: (tab: Tab) => void;
   // The changeset revision each tab holds, committed with the `tabs` of this render
   // (useChangesetSeen): sent with each save so the api merges only what the save lacks.
@@ -140,9 +148,10 @@ export function useAutosave(opts: {
   // doomed PUT, which is what produced hundreds of 403s in a single day.
   const writesForbiddenRef = useRef(false);
 
+  // What the server may hold that the baseline does not say: the saves on the wire, and what failed ones sent.
+  const unsettledRef = useRef(createUnsettledSaves());
   // What `hasUnsavedChanges` reads when called (docs/specs/016-platform/new-version-prompt.md): the
-  // inputs as of the last commit, and how many saves are still on the wire.
-  const savesInFlightRef = useRef(0);
+  // inputs as of the last commit.
   const currentRef = useRef({ hydrated, documentId, isReadOnly, tabs, documentName });
   useEffect(() => {
     currentRef.current = { hydrated, documentId, isReadOnly, tabs, documentName };
@@ -150,15 +159,14 @@ export function useAutosave(opts: {
   const hasUnsavedChanges = useCallback((): boolean => {
     const now = currentRef.current;
     if (!now.hydrated || !now.documentId || now.isReadOnly) return false;
-    if (savesInFlightRef.current > 0) return true;
-    return computeTabSaveDiff(
-      lastSavedTabsRef.current,
-      now.tabs,
-      lastSavedNameRef.current,
-      now.documentName,
-      loadedTabIdsRef.current,
+    if (unsettledRef.current.sent.size > 0) return true;
+    return unsavedChanges(
+      { tabs: lastSavedTabsRef.current, name: lastSavedNameRef.current },
+      unsettledRef.current,
+      remoteOpJournalRef.current,
+      { tabs: now.tabs, name: now.documentName, loadedTabIds: loadedTabIdsRef.current },
     ).hasChanges;
-  }, [lastSavedTabsRef, lastSavedNameRef, loadedTabIdsRef]);
+  }, [lastSavedTabsRef, lastSavedNameRef, loadedTabIdsRef, remoteOpJournalRef]);
 
   // Saves can overlap (a PUT slower than the debounce). Only the NEWEST one to
   // land may move the baseline, or a slow older save would roll it back.
@@ -171,11 +179,11 @@ export function useAutosave(opts: {
   // effect, which re-sends whatever still differs from the last saved state.
   const [retryTick, setRetryTick] = useState(0);
   const retryAttemptsRef = useRef(0);
-  // Tabs to write again, content only: a peer changed them while (or just after) our save wrote them, so what D1
-  // kept may be our older copy (docs/specs/012-collaboration/collab-race-hardening.md "A save that wrote over a
-  // peer's change writes again"). The tick re-runs the save effect for them.
-  const resaveTabIdsRef = useRef(new Set<string>());
+  // Re-runs the save effect without an edit: for tabs a peer changed while (or just after) our save wrote them, so
+  // what D1 kept may be our older copy (docs/specs/012-collaboration/collab-race-hardening.md "A save that wrote over
+  // a peer's change writes again"), and for a save that waited for the one on the wire.
   const [resaveTick, setResaveTick] = useState(0);
+  const waitingRef = useRef(false);
   const resaveTimersRef = useRef(new Set<number>());
   useEffect(() => {
     const timers = resaveTimersRef.current;
@@ -215,6 +223,8 @@ export function useAutosave(opts: {
   // A different document gets a clean slate: the block is about THIS one.
   useEffect(() => {
     writesForbiddenRef.current = false;
+    unsettledRef.current = createUnsettledSaves();
+    waitingRef.current = false;
     noteSaveFailing(false);
     noteTabTooLarge(false);
     return () => {
@@ -238,6 +248,8 @@ export function useAutosave(opts: {
     lastSavedTabsRef,
     lastSavedNameRef,
     loadedTabIdsRef,
+    unsettledRef,
+    remoteOpJournalRef,
     changesetSeen,
     writesForbiddenRef,
     roomRef,
@@ -282,45 +294,59 @@ export function useAutosave(opts: {
         // Bail if the document was just deleted (the debounce can still be
         // pending when the delete fires) so we don't re-create it.
         if (isDocumentDeleted(documentId)) return;
-        const { changedTabs, deletedIds, orderChanged, nameChanged, hasChanges } =
-          computeTabSaveDiff(
-            lastSavedTabsRef.current,
-            tabs,
-            lastSavedNameRef.current,
-            documentName,
-            loadedTabIdsRef.current,
-          );
-        // The tabs to write again: the same content as the baseline, so they send no ops, only the PUT.
-        const changedIds = new Set(changedTabs.map((t) => t.id));
-        const resaveTabs = participant
-          ? []
-          : tabs.filter(
-              (t) =>
-                resaveTabIdsRef.current.has(t.id) &&
-                !changedIds.has(t.id) &&
-                loadedTabIdsRef.current.has(t.id),
-            );
-        resaveTabIdsRef.current.clear();
-        if (!hasChanges && resaveTabs.length === 0) {
+        const journal = remoteOpJournalRef.current;
+        const unsettled = unsettledRef.current;
+        const screen = { tabs, name: documentName, loadedTabIds: loadedTabIdsRef.current };
+        // Something a save on the wire writes has changed since: only once that save has settled is it known what is
+        // left to send (docs/specs/012-collaboration/collab-race-hardening.md "Undone while its save is on the wire").
+        waitingRef.current = changedSinceSent(unsettled, journal, screen);
+        if (waitingRef.current) {
+          debugLog('[autosave] waits for the save on the wire', { sent: unsettled.sent.size });
+          return;
+        }
+        // A tab in doubt is among the changed ones: the same content as the baseline, so it sends no ops, only the PUT.
+        const { changedTabs, deletedIds, orderChanged, nameChanged, hasChanges } = unsavedChanges(
+          { tabs: lastSavedTabsRef.current, name: lastSavedNameRef.current },
+          unsettled,
+          journal,
+          screen,
+        );
+        if (!hasChanges) {
           // Same content, different objects (a peer's op applied to both
           // sides): adopt ours so the next diff is an identity check again.
           lastSavedTabsRef.current = tabs;
+          // A failed change undone, none of it sent: nothing is unsaved any more.
+          if (isSaveFailing()) {
+            setSaveStatus('saved');
+            noteSaveFailing(false);
+          }
           return;
         }
-        if (resaveTabs.length > 0) {
-          debugLog('[autosave] writing again over a peer change', { tabs: resaveTabs.length });
+        if (unsettled.doubtfulTabs.size > 0 || unsettled.doubtfulMeta > 0) {
+          debugLog('[autosave] writing again what is in doubt', {
+            tabs: unsettled.doubtfulTabs.size,
+            meta: unsettled.doubtfulMeta > 0,
+          });
         }
 
         setSaveStatus('saving');
-        savesInFlightRef.current++;
         // How long the save took, Saving to Saved (docs/specs/017-telemetry/timing-telemetry.md), sampled
         // to one per page per minute. A failed save records nothing; the Error category counts it.
         const timing = startEditorTiming('Save');
-        const journal = remoteOpJournalRef.current;
         const mark = openSaveWindow(journal);
         let windowHeld = false;
-        const savedTabIds = new Set([...changedTabs, ...resaveTabs].map((t) => t.id));
+        const savedTabIds = new Set(changedTabs.map((t) => t.id));
+        // A Participant's changes are ops the room takes in order: never on the wire here, never in doubt.
         const gen = ++saveGenRef.current;
+        const sent: SentSave = {
+          gen,
+          tabs,
+          name: documentName,
+          mark,
+          tabIds: new Set(participant ? [] : [...savedTabIds, ...deletedIds]),
+          meta: !participant && (orderChanged || nameChanged),
+        };
+        unsettled.sent.add(sent);
         // What this client had seen of the room at the snapshot (docs/specs/012-collaboration/collab-race-hardening.md phase
         // 3): the api merges in only the answers and ticks it hadn't.
         const roomCursor = roomRef.current?.cursor() ?? null;
@@ -328,7 +354,7 @@ export function useAutosave(opts: {
         // The saves of tabs the last save did not have: the tab order waits for them (below).
         const newTabWrites: Promise<unknown>[] = [];
         const savedIds = new Set(lastSavedTabsRef.current.map((t) => t.id));
-        for (const t of [...changedTabs, ...resaveTabs]) {
+        for (const t of changedTabs) {
           // Granular ops (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 0), derived from the last state
           // peers saw, so concurrent different-element edits merge instead of the whole tab clobbering.
           const before = lastSavedTabsRef.current.find((s) => s.id === t.id);
@@ -366,7 +392,9 @@ export function useAutosave(opts: {
         }
         // A Participant never deletes a tab or changes the document's metadata.
         for (const tabId of participant ? [] : deletedIds) {
-          const deleted = lastSavedTabsRef.current?.find((t) => t.id === tabId);
+          const deleted =
+            lastSavedTabsRef.current.find((t) => t.id === tabId) ??
+            unsettled.doubtfulCopies.get(tabId);
           writes.push(
             saveQueueRef
               .current!.run(tabId, () => apiDeleteTab(selfId, documentId, tabId, sessionShareCode))
@@ -378,7 +406,7 @@ export function useAutosave(opts: {
               }),
           );
         }
-        if (!participant && (orderChanged || nameChanged)) {
+        if (sent.meta) {
           // The order only places tab rows that exist (docs/specs/006-document/per-tab-storage.md "New tabs and the
           // tab order"): written beside the saves that create them, as a template's several tabs are, it could land
           // first, and the new tabs then sat at the end in id order. Settled, not succeeded: a failed new tab is
@@ -414,8 +442,12 @@ export function useAutosave(opts: {
               }),
           );
         }
-        Promise.all(writes)
+        // It says how it went at its first failure, but is on the wire until every write has answered: a write landing
+        // later must not land over the next save's.
+        const answered = Promise.allSettled(writes);
+        void Promise.all(writes)
           .then(() => {
+            noteSaveLanded(unsettled, sent);
             // The snapshot is saved; peers' ops that arrived since go back on
             // top of it (docs/specs/012-collaboration/collab-race-hardening.md). An older save landing after a newer one
             // leaves the baseline alone.
@@ -434,8 +466,12 @@ export function useAutosave(opts: {
                 ? []
                 : tabsChangedByPeersSince(journal, mark, savedTabIds);
               closeSaveWindow(journal);
-              if (touched.length === 0) return;
-              for (const id of touched) resaveTabIdsRef.current.add(id);
+              // One deleted since is no longer anybody's to write.
+              const kept = touched.filter((id) =>
+                lastSavedTabsRef.current.some((t) => t.id === id),
+              );
+              if (kept.length === 0) return;
+              noteTabsInDoubt(unsettled, gen, kept);
               setResaveTick((t) => t + 1);
             }, SAVE_RESAVE_GRACE_MS);
             resaveTimersRef.current.add(timer);
@@ -466,8 +502,7 @@ export function useAutosave(opts: {
           })
           .catch((err: unknown) => {
             timing.cancel();
-            // What was to be written again still is.
-            for (const t of resaveTabs) resaveTabIdsRef.current.add(t.id);
+            noteSaveFailed(unsettled, sent);
             if (isDocumentTrashedError(err)) {
               writesForbiddenRef.current = true;
               reportTrashed();
@@ -492,14 +527,20 @@ export function useAutosave(opts: {
               }, delay);
             }
           })
-          .finally(() => {
-            savesInFlightRef.current--;
+          .then(() => answered)
+          .then(() => {
+            unsettled.sent.delete(sent);
             // A save that landed keeps its window open a little longer (above).
             if (!windowHeld) closeSaveWindow(journal);
+            if (waitingRef.current) setResaveTick((t) => t + 1);
           });
         // While the server takes no changes, an edit waits with the ones before it.
       },
-      Math.max(saveDelayMs(), writesHeldForMs()),
+      // One that waited for the save on the wire has had its debounce.
+      Math.max(
+        waitingRef.current && unsettledRef.current.sent.size === 0 ? 0 : saveDelayMs(),
+        writesHeldForMs(),
+      ),
     );
     return () => window.clearTimeout(handle);
   }, [

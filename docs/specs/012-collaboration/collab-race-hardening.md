@@ -310,7 +310,20 @@ A tab's writes are queued per tab (`tab-save-queue.ts`): a save holding Plan led
 `ROOM_SEQUENCE_ACK_TIMEOUT_MS` for the room before its PUT, and a newer save of the same tab used to overtake it, so
 the server kept the older snapshot while the client believed the newer one saved and peers received the older
 element ops last. Each save or delete of a tab now starts only once that tab's previous one has settled, landed or
-failed; different tabs never wait on each other.
+failed; a save of other tabs goes at once.
+
+### Undone while its save is on the wire
+
+- The save baseline moves once a whole save has landed, so until then it does not know what that save sent.
+- Compared with the baseline alone, an edit undone meanwhile is no difference: nothing was sent, and the server kept it.
+- On a slow connection an undo could be gone after a reload, and a tab removed at once came back.
+- So a save waits while something a save on the wire writes has changed since, and goes as soon as that one settles.
+- What a save on the wire writes is each tab it saves or deletes, and the document's name and tab order together.
+- A failed save may have landed in part, so what it wrote is in doubt: the next save writes it again.
+- A tab in doubt that is no longer on screen is deleted; one a peer changed during a save is in doubt too (below).
+- The flush on the way out counts both: what changed since a save on the wire, and what is in doubt.
+- A Participant's changes are ops the room takes in order, so none waits and none is in doubt.
+- `unsettled-saves.ts` holds what is on the wire and what is in doubt.
 
 ### A save that wrote over a peer's change writes again
 

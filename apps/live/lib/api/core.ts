@@ -536,10 +536,13 @@ export async function apiDelete(
     // cascade does server-side (docs/specs/013-workspace/timeline.md §3.5). Omit for a DELETE that
     // merely changes something (a share link, a favourite).
     purge?: { sourceType: string; sourceId: string };
+    // Abandons the request when it aborts (saveTimeoutSignal).
+    signal?: AbortSignal;
   },
 ): Promise<void> {
   const res = await apiFetch(url, {
     method: 'DELETE',
+    ...(opts.signal ? { signal: opts.signal } : {}),
     headers: await apiHeaders(ownerId, {
       ...(opts.share === undefined ? {} : { share: opts.share }),
       ...(opts.extra ? { extra: opts.extra } : {}),

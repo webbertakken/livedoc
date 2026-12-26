@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, seedTab, startBlankDocument, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 
@@ -7,6 +8,9 @@ import { officeMenuItem } from './office-menus';
 // double-click opens it again, and Save and close makes the same one picture again.
 
 const BODY = '[role="textbox"][aria-label="Document body"]';
+
+/** The canvas's code may come in after the drawing's bar: until then nobody hears its keys. */
+const canvasReady = (page: Page) => page.locator('[data-canvas-a11y-root]').waitFor();
 
 test('a new drawing is drawn in the canvas and placed in the writing', async ({
   page,
@@ -28,6 +32,7 @@ test('a new drawing is drawn in the canvas and placed in the writing', async ({
   await page.screenshot({ path: test.info().outputPath('drawing-open.png') });
 
   // A square in the middle of the canvas.
+  await canvasReady(page);
   await page.keyboard.press('r');
   await page.mouse.click(640, 430);
   await page.keyboard.press('Escape');
@@ -54,6 +59,7 @@ test('a new drawing is drawn in the canvas and placed in the writing', async ({
   // Opened again by a double-click, a second square drawn, Save and close: the same one picture, made again.
   await picture.dblclick();
   await expect(bar).toContainText('Drawing in');
+  await canvasReady(page);
   await page.keyboard.press('r');
   await page.mouse.click(820, 430);
   await page.keyboard.press('Escape');
@@ -80,6 +86,7 @@ test('a copied drawing gets its own drawing when opened', async ({ page, pageErr
   await (await officeMenuItem(page, ['Insert', 'Drawing', 'New'])).click();
   const bar = page.getByRole('region', { name: 'Drawing', exact: true });
   await expect(bar).toContainText('Drawing in');
+  await canvasReady(page);
   await page.keyboard.press('r');
   await page.mouse.click(640, 430);
   await page.keyboard.press('Escape');
@@ -99,6 +106,7 @@ test('a copied drawing gets its own drawing when opened', async ({ page, pageErr
   // The copy opened, a second square drawn: the copy shows two, the first still one.
   await pictures.nth(1).dblclick();
   await expect(bar).toContainText('Drawing in');
+  await canvasReady(page);
   await page.keyboard.press('r');
   await page.mouse.click(820, 430);
   await page.keyboard.press('Escape');
