@@ -7,10 +7,9 @@ import {
   PDF_REMEMBERED_VALUES_PER_NAME,
   type PageField,
 } from '@livedoc/pdf-documents';
+import { PDF_REMEMBERED_ENTRIES_PREFIX } from '@/lib/account-keepings';
+import { accountHasLeft } from '@/lib/browser-account';
 import { debugLog } from '@/lib/debug-log';
-
-/** Where one person's remembered entries are kept in this browser: the prefix, then their key. */
-export const PDF_REMEMBERED_ENTRIES_PREFIX = 'livedoc:v2:pdf-form-entries:';
 
 /** Told on the page whenever its person's entries are kept or forgotten here. */
 export const PDF_REMEMBERED_ENTRIES_CHANGED = 'livedoc:pdf-form-entries-changed';
@@ -95,7 +94,7 @@ export function rememberedEntriesStore(storage: RememberedEntriesStorage | null,
     /** Keeps `value` for `name`; false where it is not kept. */
     keep: (name: string, value: string, numbers: boolean): boolean => {
       const next = keepEntry(read(), name, value, numbers);
-      if (!next || !storage) return false;
+      if (!next || !storage || accountHasLeft(person)) return false;
       try {
         storage.setItem(key, JSON.stringify(next));
         told();

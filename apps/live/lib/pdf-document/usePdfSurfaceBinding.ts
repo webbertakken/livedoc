@@ -9,12 +9,14 @@ import type { RoomAnswer } from '@/lib/api/room';
 import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
+import { browserAccount } from '@/lib/browser-account';
+import type { LiveTabCopyStore } from '@/lib/live-tab/live-tab-copies';
 import { startPdfEngineWorker } from './pdf-engine-client';
 import { pdfDocumentDeps, type PdfDocumentDeps } from './pdf-document-deps';
 import { pdfReadsOf, type PdfHome } from './pdf-home';
 import type { BindPdfLiveChanges } from './pdf-live-binding';
 import { pdfLocalBinding } from './pdf-local-binding';
-import { pdfRoomBinding, type PdfFrame } from './pdf-room-binding';
+import { pdfDocumentCopies, pdfRoomBinding, type PdfFrame } from './pdf-room-binding';
 import type { PdfStoredAsking } from './pdf-budget-replacement';
 import type { PdfVersion } from './pdf-version';
 
@@ -56,6 +58,14 @@ export function usePdfSurfaceBinding({
   useLayoutEffect(() => {
     live.current = { canReview, sequence, offer, level };
   });
+  // Where this person's unsent changes are kept, asked once for them: the surface binds again on a replaced stored file,
+  // and what it carries there stays theirs, whoever is at the browser by then.
+  const kept = useRef<{ ownerId: string; copies: LiveTabCopyStore } | null>(null);
+  const copiesOf = useCallback((of: string): LiveTabCopyStore => {
+    if (kept.current?.ownerId !== of)
+      kept.current = { ownerId: of, copies: pdfDocumentCopies(browserAccount()) };
+    return kept.current.copies;
+  }, []);
   const bind = useCallback<BindPdfLiveChanges>(
     (read, past) =>
       version
@@ -68,8 +78,9 @@ export function usePdfSurfaceBinding({
                 return live.current.canReview;
               },
               offer: (op) => live.current.offer(op),
+              copies: copiesOf(ownerId),
             })(read, past),
-    [version, home, ownerId, documentId, tabId, shareCode],
+    [version, home, ownerId, documentId, tabId, shareCode, copiesOf],
   );
   const deps = useMemo<PdfDocumentDeps>(
     () => version?.deps ?? early ?? pdfDocumentDeps(pdfReadsOf(home), startPdfEngineWorker),

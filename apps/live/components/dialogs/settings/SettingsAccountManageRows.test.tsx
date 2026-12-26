@@ -233,13 +233,13 @@ describe('SettingsSignOutRow', () => {
     expect(row().available?.({ signedIn: false } as never)).toBe(false);
   });
 
-  it('signs this browser out as the account menu does, and counts it', () => {
-    const signOut = vi.fn(async () => {});
+  it('signs this browser out as the account menu does, and counts it', async () => {
+    const signOut = vi.fn(async () => 'signed-out');
     auth.value = { ...auth.value, signOut };
     render(<SettingsSignOutRow row={row()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
-    expect(telemetry.track).toHaveBeenCalledWith('Session', 'SignedOut');
     expect(signOut).toHaveBeenCalledWith({ redirectUrl: '/' });
+    await waitFor(() => expect(telemetry.track).toHaveBeenCalledWith('Session', 'SignedOut'));
     expect(screen.getByRole('button', { name: 'Signing Out…' })).toHaveProperty('disabled', true);
   });
 });

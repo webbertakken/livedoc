@@ -12,6 +12,7 @@ import {
   type ClockRange,
 } from '@livedoc/live-updates';
 import type { RoomAnswer } from '@/lib/api/room';
+import type { LiveTabCopyStore } from './live-tab-copies';
 import type { UnconfirmedStep } from './unconfirmed-steps';
 
 // The most times one settling offers changes to the room before what is still refused goes together: 24 refused among
@@ -30,6 +31,10 @@ export type DroppedChanges = {
 
 /** A binding whose change the room refused, for the next one to take over from. */
 export type LiveTabPast = {
+  /** Whose its changes are, an account's or null for a guest's, whoever is at the browser by now. */
+  readonly maker: string | null;
+  /** Where its maker's copies are kept: the changes stay there until the room has them. */
+  readonly copies: LiveTabCopyStore;
   /** The document as its author still sees it, with what the room refused. */
   readonly doc: Y.Doc;
   /** The room has answered everything sent before the change it refused: what it holds of them is in its state. */

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ShapeElement } from '@livedoc/document';
+import { forgetAccount } from './forget-account';
 import { ownPickOf, rememberOwnPick } from './own-picks';
 
 // docs/specs/012-collaboration/estimate-card.md "Who holds a pick"
@@ -28,6 +29,13 @@ describe('ownPickOf', () => {
     rememberOwnPick(card(), '8');
     expect(ownPickOf(card('5'), 'me')).toBe('5');
     expect(ownPickOf(card(), 'me')).toBeUndefined();
+  });
+
+  // docs/specs/014-identity/what-a-browser-keeps.md "What goes"
+  it('is nobody’s once the account that picked has left this browser', () => {
+    rememberOwnPick(card(), '8');
+    forgetAccount('acct_ada', { deleted: false });
+    expect(ownPickOf(card(''), 'me')).toBeUndefined();
   });
 
   it('is of one round alone', () => {

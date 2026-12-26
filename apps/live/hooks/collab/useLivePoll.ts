@@ -18,6 +18,7 @@ import {
 } from '@livedoc/api-schema';
 import { pollStyleUsesRoster } from '@livedoc/document';
 import { pollCollaboratorOptions, type PollCandidate } from '@/lib/poll-collaborators';
+import { accountHasLeft, browserAccount } from '@/lib/browser-account';
 import { ensureCollabSecret } from '@/lib/local-identity';
 import { forgetOwnAnswer, ownAnswerName, rememberOwnAnswer } from '@/lib/poll-own-answer';
 import { track } from '@/lib/telemetry';
@@ -76,7 +77,15 @@ export function useLivePoll(deps: {
   // unlock the results panel. null = not responded.
   const [myAnswer, setMyAnswerState] = useState<{ value: string | null } | null>(null);
   const myAnswerRef = useRef<{ value: string | null } | null>(null);
+  // The account our answer is, null for a guest's: a page left open keeps it in memory after that account has left this
+  // browser (docs/specs/014-identity/what-a-browser-keeps.md), and it is not the next person's to give.
+  const answererRef = useRef<string | null>(null);
+  const answererHasLeft = useCallback(
+    () => answererRef.current !== null && accountHasLeft(answererRef.current),
+    [],
+  );
   const setMyAnswer = useCallback((next: { value: string | null } | null) => {
+    answererRef.current = next && browserAccount();
     myAnswerRef.current = next;
     setMyAnswerState(next);
   }, []);
@@ -152,14 +161,19 @@ export function useLivePoll(deps: {
       if (!pollSupersedes(clean, pollRef.current)) {
         // Back in the room before it named our answer: asked again, or it would stand beside its own replay.
         const mine = myAnswerRef.current;
-        if (mine && clean.id === pollRef.current?.id && !ownAnswerName(clean.id))
-          sendAnswer(clean.id, mine.value);
+        if (!mine || clean.id !== pollRef.current?.id) return;
+        if (answererHasLeft()) {
+          const others = new Map(answersRef.current);
+          others.delete(UNNAMED);
+          setAnswers(others);
+          setMyAnswer(null);
+        } else if (!ownAnswerName(clean.id)) sendAnswer(clean.id, mine.value);
         return;
       }
       setHostedPollId(clean.hostKey && clean.hostKey === selfKey() ? clean.id : null);
       openPoll(clean);
     },
-    [openPoll, selfKey, sendAnswer],
+    [openPoll, selfKey, sendAnswer, answererHasLeft, setAnswers, setMyAnswer],
   );
 
   // One participant answered, or changed their mind: the room calls their answer the same each time.
@@ -180,7 +194,7 @@ export function useLivePoll(deps: {
   // The room says what our own answer is called: the one we just gave, or the one our account gave elsewhere.
   const receiveOwnAnswerName = useCallback(
     (pollId: string, name: string) => {
-      if (pollRef.current?.id !== pollId) return;
+      if (pollRef.current?.id !== pollId || answererHasLeft()) return;
       rememberOwnAnswer(pollId, name);
       const mine = myAnswerRef.current;
       if (mine) {
@@ -191,7 +205,7 @@ export function useLivePoll(deps: {
         setMyAnswer({ value: answersRef.current.get(name) ?? null });
       }
     },
-    [setAnswers, setMyAnswer],
+    [answererHasLeft, setAnswers, setMyAnswer],
   );
 
   const receivePollEnd = useCallback(

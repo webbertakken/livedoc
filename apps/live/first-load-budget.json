@@ -6,6 +6,6 @@
     { "page": "^/explorer(/|$)", "kib": 642 },
     { "page": "^/form/", "kib": 285 },
     { "page": "^/(sign-in|get-started)$", "kib": 290 },
-    { "page": ".", "kib": 270 }
+    { "page": ".", "kib": 273 }
   ]
 }

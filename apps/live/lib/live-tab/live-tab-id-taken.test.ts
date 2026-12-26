@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import {
@@ -11,8 +13,15 @@ import {
 import { base64OfBytes, bytesOfBase64 } from '@livedoc/office-packages';
 import { ApiError } from '@/lib/api/core';
 import type { RoomAnswer } from '@/lib/api/room';
+import { browserAccount, markBrowserAccount } from '@/lib/browser-account';
 import { liveTabBus } from './live-tab-bus';
-import type { CopyKey, LiveTabCopy } from './live-tab-copies';
+import {
+  LIVE_TAB_COPY_DATABASES,
+  liveTabCopies,
+  type CopyKey,
+  type LiveTabCopy,
+  type LiveTabCopyStore,
+} from './live-tab-copies';
 import {
   openLiveTabRoom,
   type LiveTabClientKind,
@@ -41,7 +50,15 @@ const KIND: LiveTabClientKind<'test'> = {
 };
 
 /** A room that keeps whose each id is and what it holds, one page on it, and what its browser keeps. */
-function harness(opts: { keepsCopies?: boolean; clears?: boolean } = {}) {
+function harness(
+  opts: {
+    keepsCopies?: boolean;
+    clears?: boolean;
+    /** The browser's own copies, as a surface asks for them each time it opens the tab. */
+    copiesNow?: () => LiveTabCopyStore;
+    beforeReopening?: () => void;
+  } = {},
+) {
   const stored: Uint8Array[] = [];
   const foreign = new Set<number>();
   const copies = new Map<string, LiveTabCopy>();
@@ -88,7 +105,7 @@ function harness(opts: { keepsCopies?: boolean; clears?: boolean } = {}) {
         update: Y.diffUpdate(sent(), vector),
         stateVector: Y.encodeStateVectorFromUpdate(sent()),
       }),
-      copies: {
+      copies: opts.copiesNow?.() ?? {
         read: async (key) => copies.get(id(key)) ?? null,
         write: async (copy) => {
           if (opts.keepsCopies === false) throw new Error('no IndexedDB');
@@ -100,7 +117,10 @@ function harness(opts: { keepsCopies?: boolean; clears?: boolean } = {}) {
     });
     page.binding = binding;
     // As a surface does: the state is opened again, and the new binding takes over.
-    binding.onRefused(() => void open(binding.past()));
+    binding.onRefused(() => {
+      opts.beforeReopening?.();
+      void open(binding.past());
+    });
     return binding.doc;
   };
   const inRoom = () => load([state()]).getText('body').toJSON();
@@ -129,6 +149,7 @@ beforeEach(() => bus.connected());
 afterEach(() => {
   h.page.binding?.close();
   bus.disconnected();
+  markBrowserAccount(null);
 });
 
 describe('a change under an id the room holds others under', () => {
@@ -428,5 +449,83 @@ describe('what the room holds just so', () => {
     type(doc, 'once');
     await settle();
     expect([h.inRoom(), h.page.opened]).toEqual(['once', 1]);
+  });
+});
+
+// docs/specs/014-identity/what-a-browser-keeps.md "Unsent work": the page itself holds what is settled until the room has
+// it, and whoever is at the browser by then may be somebody else.
+describe('a refused change settled as the browser changes hands', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    // jsdom's own hands back another realm's bytes, which are read as no copy of ours.
+    vi.stubGlobal('structuredClone', (value: unknown) => value);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const kept = (account: string | null) =>
+    liveTabCopies(LIVE_TAB_COPY_DATABASES.textDocument, account);
+  const refusedAs = async (from: string | null, to: string | null) => {
+    markBrowserAccount(from);
+    h = harness({
+      copiesNow: () => kept(browserAccount()),
+      beforeReopening: () => markBrowserAccount(to),
+    });
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    h.forged(doc.clientID, 'no');
+    type(doc, 'yes');
+    await settle();
+  };
+  const openAgainAs = async (account: string | null) => {
+    h.page.binding!.close();
+    await h.page.binding!.settled();
+    markBrowserAccount(account);
+    await h.open();
+    await settle();
+  };
+
+  it('is neither sent nor shown as the next account’s, and is back for its maker', async () => {
+    await refusedAs('acct_ada', 'acct_bas');
+    expect(h.inRoom()).toBe('Offer: ');
+
+    await openAgainAs('acct_bas');
+    expect([h.here(), h.inRoom()]).toEqual(['Offer: ', 'Offer: ']);
+
+    await openAgainAs('acct_ada');
+    expect([h.here(), h.inRoom()]).toEqual(['Offer: yes', 'Offer: yes']);
+  });
+
+  it('waits for its maker who signed out, not for the browser’s guest', async () => {
+    await refusedAs('acct_ada', null);
+    await openAgainAs(null);
+    expect([h.here(), h.inRoom()]).toEqual(['Offer: ', 'Offer: ']);
+
+    await openAgainAs('acct_ada');
+    expect([h.here(), h.inRoom()]).toEqual(['Offer: yes', 'Offer: yes']);
+  });
+
+  it('goes with a guest who signs in', async () => {
+    await refusedAs(null, 'acct_ada');
+    expect([h.here(), h.inRoom()]).toEqual(['Offer: yes', 'Offer: yes']);
+  });
+
+  it('leaves no guest’s copy behind for the next account once the room has it', async () => {
+    markBrowserAccount(null);
+    h = harness({ copiesNow: () => kept(browserAccount()) });
+    const doc = await h.open();
+    bus.disconnected();
+    type(doc, 'as a guest');
+    h.page.binding!.close();
+    await h.page.binding!.settled();
+
+    markBrowserAccount('acct_ada');
+    h.offer.mockImplementationOnce(async () => ({ idTaken: 5 }));
+    bus.connected();
+    await h.open();
+    await settle();
+    await h.page.binding!.settled();
+
+    expect([h.inRoom(), h.page.opened]).toEqual(['as a guest', 3]);
+    expect(await kept(null).read({ documentId: 'D', tabId: 't1' })).toBeNull();
   });
 });

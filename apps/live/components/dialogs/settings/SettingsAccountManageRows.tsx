@@ -19,7 +19,7 @@ import {
   type AccountSessionRow,
 } from '@/lib/account-manage';
 import { useAuthConfig } from '@/lib/auth-config';
-import { track } from '@/lib/telemetry';
+import { useSignOut } from '@/hooks/persistence/useSignOut';
 import { SETTINGS_ROW_BUTTON, SettingsRowShell } from './SettingsRowShell';
 import type {
   SettingsAccountNameRowSpec,
@@ -321,7 +321,7 @@ export function SettingsSessionsRow({ row }: { row: SettingsSessionsRowSpec }) {
 
 // Sign Out, here as in the account menu: counted first, then the session ends and the page lands on the front door.
 export function SettingsSignOutRow({ row }: { row: SettingsSignOutRowSpec }) {
-  const { signOut } = useDeferredAuth();
+  const signOut = useSignOut();
   const [busy, setBusy] = useState(false);
   return (
     <SettingsRowShell
@@ -333,8 +333,7 @@ export function SettingsSignOutRow({ row }: { row: SettingsSignOutRowSpec }) {
           disabled={busy}
           onClick={() => {
             setBusy(true);
-            track('Session', 'SignedOut');
-            void signOut({ redirectUrl: '/' });
+            void signOut().then(setBusy);
           }}
         >
           {busy ? 'Signing Out…' : 'Sign Out'}

@@ -219,7 +219,8 @@ sent and not yet answered, or waiting to be sent again. Leaving the page never l
 
 - **Kept in this browser**: each sheet's unsent writes are kept in this browser (IndexedDB, `livedoc-sheet-writes`)
   as they are made, in order, with their flags, and the copy goes once none is left. A browser that cannot keep them
-  edits as before, logged `[sheets] sheets.writes.unkept`.
+  edits as before, logged `[sheets] sheets.writes.unkept`. They are the person's who made them: no other account in
+  this browser sends them ([What a browser keeps](../014-identity/what-a-browser-keeps.md#unsent-work)).
 - **Sent as the page goes**: when the page is hidden or goes (`visibilitychange` to hidden, `pagehide`), the writes
   gathered for this moment are sent at once rather than at its end.
 - **Sent again on the next open**: opening the document in this browser again sends what was kept for each of its
