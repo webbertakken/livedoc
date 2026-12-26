@@ -31,6 +31,7 @@ const TEXT_DOCUMENT_LIVE_TAB: LiveTabClientKind<'text-document'> = {
   load: (updates) => TextDocumentState.load(updates),
   carriedValue: DroppedTextChanges.carriedValue,
   lostWords: DroppedTextChanges.words,
+  waitsForUnlock: true,
 };
 
 /** Read the state (and any local copy left behind), then bind it to the room. Rejects when the state cannot be read. */

@@ -22,6 +22,16 @@ export function tabShowsEveryCard(elements: readonly object[]): boolean {
   );
 }
 
+/** Whether a tab shows this card: its own Plan card, or a board or plan view, which show every one. */
+export function tabShowsCard(elements: readonly object[], itemId: string): boolean {
+  return (
+    tabShowsEveryCard(elements) ||
+    (elements as readonly TabItemElement[]).some(
+      (el) => el.shape === 'plan-card' && el.planCard?.itemId === itemId,
+    )
+  );
+}
+
 export function itemIdsShownOnTab(elements: readonly object[], items: Iterable<Item>): Set<string> {
   const ids = new Set<string>();
   for (const el of elements as readonly TabItemElement[])

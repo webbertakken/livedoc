@@ -37,6 +37,7 @@ const db = vi.hoisted(() => ({
   listSharedWith: vi.fn(async () => [] as unknown[]),
   upsertTab: vi.fn(async () => {}),
   deleteTabRow: vi.fn(),
+  isTabLocked: vi.fn(async () => false),
   documentsContainingTab: vi.fn(),
   linkTabToDocument: vi.fn(),
   tabLinkedToOwnedDocument: vi.fn(),

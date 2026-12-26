@@ -20,12 +20,14 @@ export function useParticipantSession(
   previewKey: string | null,
   // The document's copy out setting (docs/specs/013-workspace/copy-out.md), for `can.copyOut`.
   viewersCopyOut: boolean,
+  // The open tab's lock (docs/specs/006-document/locked-tabs.md): while it holds, `can` changes nothing.
+  tabLocked: boolean,
 ) {
   const [roomAdderKey, setAdderKey] = useState<string | null>(null);
   const adderKey = previewKey ?? roomAdderKey;
   const can = useMemo(
-    () => resolveEditorCapabilities({ level, adderKey, viewersCopyOut }),
-    [level, adderKey, viewersCopyOut],
+    () => resolveEditorCapabilities({ level, adderKey, viewersCopyOut, tabLocked }),
+    [level, adderKey, viewersCopyOut, tabLocked],
   );
   const participating = level === 'participate';
   const lastNoticeRef = useRef(0);

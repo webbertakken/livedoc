@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { presetSetup } from '@livedoc/items';
 import {
+  keepLockedTab,
   keepStoredStructure,
   structureChange,
   structureRefusal,
@@ -14,7 +15,7 @@ const card = (id: string, itemId: string) => ({ id, shape: 'plan-card', planCard
 const box = (id: string, label = '') => ({ id, shape: 'square', label });
 const tab = (
   elements: object[],
-  over: { name?: string; form?: unknown } = {},
+  over: { name?: string; form?: unknown; locked?: boolean } = {},
 ): StructuredTab & { elements: object[] } => ({
   name: 'Board',
   elements,
@@ -53,6 +54,35 @@ describe('structureChange', () => {
         't1',
       ),
     ).toBe('form');
+  });
+});
+
+describe('structureChange, the lock', () => {
+  it('names a lock set or taken off, and passes one kept', () => {
+    expect(structureChange(tab([]), tab([], { locked: true }), 't1')).toBe('lock');
+    expect(structureChange(tab([], { locked: true }), tab([]), 't1')).toBe('lock');
+    expect(structureChange(tab([]), tab([], { locked: false }), 't1')).toBeNull();
+  });
+});
+
+describe('keepLockedTab', () => {
+  const vote = (votes: object, active = true) => ({ vote: { active, votes, votesPerPerson: 3 } });
+
+  it('keeps the stored tab, taking what taking part left on its elements', () => {
+    const stored = { elements: [{ ...box('x', 'a'), commentThread: 1 }, box('y')], locked: true };
+    const sent = { elements: [{ ...box('x', 'b'), responses: 2 }, box('z')], locked: false };
+    expect(keepLockedTab(sent, stored)).toEqual({
+      elements: [{ ...box('x', 'a'), responses: 2 }, box('y')],
+      locked: true,
+    });
+  });
+
+  it('takes the dots of the vote that runs, never its set-up', () => {
+    const stored = { elements: [], ...vote({}) };
+    const sent = { elements: [], vote: { ...vote({ x: ['v'] }).vote, votesPerPerson: 99 } };
+    expect(keepLockedTab(sent, stored)).toEqual({ elements: [], ...vote({ x: ['v'] }) });
+    const ended = { elements: [], ...vote({}, false) };
+    expect(keepLockedTab(sent, ended)).toEqual(ended);
   });
 });
 

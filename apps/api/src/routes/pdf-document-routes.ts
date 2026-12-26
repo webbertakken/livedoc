@@ -49,6 +49,7 @@ const refusedUpdate = (
     | 'update_too_large'
     | 'update_unreadable'
     | 'stored_file_changed'
+    | 'tab_locked'
     | 'change_id_taken',
   status: number,
 ) => {
@@ -158,6 +159,7 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   if (status === 403) return tooLow(level);
   if (status === 409) return refusedUpdate(where, 'update_unreadable', 409);
   if (status === 412) return refusedUpdate(where, 'stored_file_changed', 409);
+  if (status === 423) return refusedUpdate(where, 'tab_locked', 409);
   if (status === 413) return json({ error: 'live_changes_too_large', limit }, { status: 413 });
   if (status === 404) return notPdf();
   if (status === 400) return refusedUpdate(where, 'update_invalid', 400);
@@ -179,6 +181,7 @@ const REFUSAL_STATUS: Readonly<Record<PdfReplacementRefusalName, number>> = {
   cannot_check_calculated: 422,
   files_unavailable: 503,
   version_not_found: 404,
+  tab_locked: 409,
 };
 
 // The stored file replaced without a socket (the command line's repository sync): the asking the socket op carries,

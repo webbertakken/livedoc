@@ -23,9 +23,11 @@ vi.mock('@/lib/api-client', () => ({
   connectRoom: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number;
-    constructor(action: string, status: number) {
+    code: string | null;
+    constructor(action: string, status: number, code: string | null = null) {
       super(`${action} failed: ${status}`);
       this.status = status;
+      this.code = code;
     }
   },
   SessionTokenUnavailableError: class SessionTokenUnavailableError extends Error {},
@@ -69,7 +71,12 @@ function setup() {
   };
   // Stable, as the real state setters are: a fresh function each render would re-run the save
   // effect on every render and hide whether it re-runs for the right reason.
-  const setters = { setSaveStatus: vi.fn(), setSavedAt: vi.fn(), setDocumentList: vi.fn() };
+  const setters = {
+    setSaveStatus: vi.fn(),
+    setSavedAt: vi.fn(),
+    setDocumentList: vi.fn(),
+    onTabStays: vi.fn(),
+  };
   const noneSeen: ReadonlyMap<string, number> = new Map();
   const useSubject = (
     tabs: Tab[],
@@ -114,6 +121,56 @@ describe('useAutosave and tab revisions', () => {
     rerender({ tabs: [tab('again')] });
     await act(async () => vi.advanceTimersByTime(600));
     expect(noted).toHaveBeenCalledTimes(1);
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md "Deleting".
+describe('useAutosave and a tab locked as it is deleted here', () => {
+  it('hands the tab back once, and calls the rest saved', async () => {
+    const { ApiError } = await import('@/lib/api-client');
+    const { refs, useSubject, setters } = setup();
+    const agreed = { ...tab('Agreed'), id: 't2' };
+    refs.lastSavedTabsRef.current = [tab('saved'), agreed];
+    apiDeleteTab.mockRejectedValueOnce(new ApiError('delete tab', 422, 'element_locked'));
+    renderHook(() => useSubject([tab('saved')], 0));
+    await act(async () => vi.advanceTimersByTime(600));
+    expect(setters.onTabStays).toHaveBeenCalledExactlyOnceWith(agreed);
+    expect(setters.setSaveStatus).toHaveBeenLastCalledWith('saved');
+  });
+
+  it('does not ask for the deletion again once the tab is back', async () => {
+    const { ApiError } = await import('@/lib/api-client');
+    const { refs, useSubject } = setup();
+    refs.loadedTabIdsRef.current.add('t2');
+    const agreed = { ...tab('Agreed'), id: 't2' };
+    refs.lastSavedTabsRef.current = [tab('saved'), agreed];
+    apiDeleteTab.mockRejectedValueOnce(new ApiError('delete tab', 422, 'element_locked'));
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('saved')] },
+    });
+    await act(async () => vi.advanceTimersByTime(600));
+    rerender({ tabs: [tab('saved'), { ...agreed, locked: true }] });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(120_000)));
+    expect(apiDeleteTab).toHaveBeenCalledTimes(1);
+    expect(isSaveFailing()).toBe(false);
+  });
+
+  it('hands back a tab only a failed save had sent', async () => {
+    const { ApiError } = await import('@/lib/api-client');
+    const { refs, useSubject, setters } = setup();
+    refs.loadedTabIdsRef.current.add('t2');
+    const added = { ...tab('Agreed'), id: 't2' };
+    // The tab itself lands; the tab order beside it does not.
+    apiSaveDocumentMeta.mockRejectedValueOnce(new ApiError('save document', 500, null));
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('saved'), added] },
+    });
+    await act(async () => vi.advanceTimersByTime(600));
+    apiDeleteTab.mockRejectedValueOnce(new ApiError('delete tab', 422, 'element_locked'));
+    rerender({ tabs: [tab('saved')] });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600)));
+    expect(setters.onTabStays).toHaveBeenCalledExactlyOnceWith(added);
+    expect(setters.setSaveStatus).toHaveBeenLastCalledWith('saved');
   });
 });
 
@@ -615,7 +672,9 @@ describe('useAutosave and what is undone while its save is on the wire', () => {
     const { useSubject, setters } = setup();
     const { rerender } = renderHook(
       ({ tabs }) => useSubject(tabs, 0, undefined, undefined, undefined, true),
-      { initialProps: { tabs: [tab('edit')] } },
+      {
+        initialProps: { tabs: [tab('edit')] },
+      },
     );
     await debounce();
     expect(isSaveFailing()).toBe(true);
@@ -796,6 +855,7 @@ describe('useAutosave held for a create', () => {
         ...refs,
         ...setters,
         onDocumentTrashed: () => {},
+        onTabStays: () => {},
         changesetSeen: noneSeen,
       });
   }

@@ -5,6 +5,7 @@ import type { AccessLevel } from '@livedoc/api-schema';
 import type { CommentMention, Element, TextDocumentFormat } from '@livedoc/document';
 import type { TextDocumentScope } from '@/lib/api/text-documents';
 import type { TextDocumentFrame } from '@/lib/text-document/room-yjs-provider';
+import type { OfficeLock } from '@/lib/office/office-lock';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { DrawingTabs } from '@/lib/text-document/text-document-drawing-open-plugin';
 import type { LinkDocument } from '@/lib/text-document/text-document-links';
@@ -42,6 +43,8 @@ export type TextDocumentSurfaceProps = {
   arrival?: ArrivingThread | null;
   // Names the tab's format after a conversion (standard-mapping.md "Conversion"); absent where it may not be converted.
   setFormat?: ((format: TextDocumentFormat) => void) | null;
+  // The tab's lock, where it holds this session back (docs/specs/006-document/locked-tabs.md "In the editor").
+  lock?: OfficeLock | null;
 };
 
 /** The reader's account (For you reads it) and what a comment added with mentions tells the editor. */

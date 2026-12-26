@@ -6,13 +6,13 @@ import { LockedTab } from '@/components/illustrations/tabs';
 export const metadata = helpMetadata({
   title: 'Locking a Tab',
   description:
-    'Lock a tab to make its whole canvas read-only, so its elements cannot be moved, edited, erased, or deleted by accident. Unlock it to edit again.',
+    'Lock a tab to make it read-only for everyone: a canvas, a text document, a PDF, a board, a sheet, a dashboard or a form. Unlock it to edit again.',
   path: '/help/tabs/locking-tabs/',
 });
 
-<ArticleLayout title="Locking a Tab" description="Make an entire canvas read-only in one step, so a finished tab stays exactly as you left it." categoryTitle="Tabs" categorySlug="tabs" subArticles={getSubArticles("locking-tabs")}>
+<ArticleLayout title="Locking a Tab" description="Make a whole tab read-only in one step, so what is finished stays exactly as you left it." categoryTitle="Tabs" categorySlug="tabs" subArticles={getSubArticles("locking-tabs")}>
 
-When a whole canvas is finished, locking the tab protects everything on it at once, rather than locking elements one by one. A locked tab becomes read-only: you can still look at it and switch to it, but nothing on it changes until you unlock it.
+When a tab is finished, locking it protects everything on it at once. This works on every kind of tab. A locked tab becomes read-only: you can still look at it and switch to it, but nothing on it changes until you unlock it.
 
 <Figure caption="A locked tab shows a padlock before its name, on the active tab and in the tab list.">
   <LockedTab />
@@ -20,31 +20,51 @@ When a whole canvas is finished, locking the tab protects everything on it at on
 
 ## Locking and unlocking a tab
 
-Open the tab's menu (the **⋯** button on the active tab, or right-click the tab) and press the padlock button, **Lock Tab**, in the row of quick actions along the top. The same button reads **Unlock Tab** afterwards (and shows as pressed), so it toggles the tab back to editable. A locked tab shows a small **padlock** before its name, on the active tab and in the [tab list](/help/user-interface/tab-bar/), so you can tell at a glance which boards are frozen.
+Open the tab's menu (the **⋯** button on the active tab, or right-click the tab) and press the padlock button, **Lock Tab**, in the row of quick actions along the top. The same button reads **Unlock Tab** afterwards (and shows as pressed), so it toggles the tab back to editable. A locked tab shows a small **padlock** before its name, on the active tab and in the [tab list](/help/user-interface/tab-bar/), so you can tell at a glance which tabs are frozen.
 
-The lock is part of the document, so it applies to everyone who opens it, not just you. Anyone with edit access can unlock it again.
+The lock is part of the document, so it applies to everyone who opens it, not just you. Anyone with edit access to the document can unlock it again. Someone who may only comment or take part can't, and neither can a visitor with a [link to one tab](/help/collaboration/sharing/one-tab/): while their tab is locked, they change nothing on it.
 
-## What a locked tab protects
+If somebody is typing as you lock the tab, their last words still arrive. Then their page stops and tells them that the tab is locked.
 
-While a tab is locked, its whole canvas is read-only:
+## What a lock does on each kind of tab
+
+| Tab           | What stays as it is                         | What still works                    |
+| ------------- | ------------------------------------------- | ----------------------------------- |
+| Canvas        | Every element, the theme and the background | Comments, votes and answers         |
+| Text document | The writing, suggestions and document tabs  | Comments, replies and resolving     |
+| PDF           | Pages, marks, filled fields and signatures  | Comments on the marks it has        |
+| Board         | The columns and settings, and its cards     | Opening a card and commenting on it |
+| Sheet         | Every cell, row and column                  | Comments                            |
+| Dashboard     | Its rows and cards                          | Opening what it shows               |
+| Form          | Its questions and settings                  | Taking responses                    |
+
+A text document or a PDF says **Locked** where the mode usually stands, at the top. Open it and press **Unlock Tab** to go on editing.
+
+A card belongs to the document, not to one board. If another tab that isn't locked shows the same card, it can still be changed there, and the locked board shows the change.
+
+A form keeps taking responses, also into a locked board or sheet. To stop them, close the form.
+
+## What a lock does on a canvas
+
+While a canvas is locked:
 
 - Elements **can't be moved, resized, restyled, or edited**, and nothing new can be added or pasted onto the tab.
 - The [eraser](/help/selection-modes/eraser/) skips everything on the tab.
 - The **Undo** and **Redo** buttons are greyed out on the tab.
-- In the tab menu, **Import** and **Clear** are greyed out (an import started from the command palette is refused), the [layout tidiers](/help/tabs/tab-cleanup/) have no effect, and the tab itself **can't be deleted** until you unlock it.
+- In the tab menu, **Import** and **Clear** are greyed out (an import started from the command palette is refused), the [layout tidiers](/help/tabs/tab-cleanup/) have no effect, and the tab itself **can't be deleted** until you unlock it. That goes for every kind of tab, and for the tools and scripts that work through the [API](/help/developers/working-with-documents/).
 
 Locking clears your current selection. You can still look around, pan and zoom, follow [links](/help/tabs/linking-tabs/), and **rename**, **duplicate**, or **export** the tab from the same menu. Duplicating gives you an editable copy if you want to keep building from a locked original.
 
 ## When to use it
 
-- Freeze a signed-off or presented canvas so a later edit can't disturb it.
+- Freeze a signed-off agreement or a presented canvas so a later edit can't disturb it.
 - Protect a reference or template tab you copy from but never change.
 - Hand a document to collaborators with the finished tabs locked, leaving only the working tabs open.
 
 <Tip>
-  To protect just a few elements rather than a whole canvas, lock them individually instead. See
-  [locking elements](/help/canvas/locking/). To stop someone editing anything at all, share a
-  [view-only link](/help/collaboration/sharing/) instead.
+  To protect just a few elements of a canvas, lock them individually instead. See [locking
+  elements](/help/canvas/locking/). To stop someone editing anything at all, share a [view-only
+  link](/help/collaboration/sharing/) instead.
 </Tip>
 
 </ArticleLayout>

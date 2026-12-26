@@ -136,7 +136,7 @@ describe('rejection builders', () => {
     expect(tabLocked()).toEqual({
       code: 'element_locked',
       details: ['the tab is locked'],
-      hint: 'unlock it in the editor, or leave it out of the changeset',
+      hint: 'unlock it in the editor',
     });
     expect(elementLocked(2, byId('n3'), { scope: 'layer', layer: 'Base' }).details).toEqual([
       'locked:',

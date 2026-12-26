@@ -27,6 +27,8 @@ export type UnsettledSaves = {
   // Tabs whose copy on the server may not be the baseline's: a failed save sent them, or a peer changed them while a
   // save wrote them. Each with the last save that left it in doubt, until one as late that writes it lands.
   readonly doubtfulTabs: Map<string, number>;
+  // A tab in doubt as a failed save last sent it: the baseline may not have it at all.
+  readonly doubtfulCopies: Map<string, Tab>;
   // The same for the document's name and tab order; 0 while they are not in doubt.
   doubtfulMeta: number;
 };
@@ -39,13 +41,15 @@ export type OnScreen = {
 };
 
 export function createUnsettledSaves(): UnsettledSaves {
-  return { sent: new Set(), doubtfulTabs: new Map(), doubtfulMeta: 0 };
+  return { sent: new Set(), doubtfulTabs: new Map(), doubtfulCopies: new Map(), doubtfulMeta: 0 };
 }
 
 /** A save landed: what it wrote is in doubt no longer, unless a later save failed meanwhile. */
 export function noteSaveLanded(unsettled: UnsettledSaves, save: SentSave): void {
   for (const id of save.tabIds) {
-    if ((unsettled.doubtfulTabs.get(id) ?? 0) <= save.gen) unsettled.doubtfulTabs.delete(id);
+    if ((unsettled.doubtfulTabs.get(id) ?? 0) > save.gen) continue;
+    unsettled.doubtfulTabs.delete(id);
+    unsettled.doubtfulCopies.delete(id);
   }
   if (save.meta && unsettled.doubtfulMeta <= save.gen) unsettled.doubtfulMeta = 0;
 }
@@ -53,6 +57,7 @@ export function noteSaveLanded(unsettled: UnsettledSaves, save: SentSave): void 
 /** A save failed: any of its writes may have landed all the same. */
 export function noteSaveFailed(unsettled: UnsettledSaves, save: SentSave): void {
   noteTabsInDoubt(unsettled, save.gen, save.tabIds);
+  for (const t of save.tabs) if (save.tabIds.has(t.id)) unsettled.doubtfulCopies.set(t.id, t);
   if (save.meta) unsettled.doubtfulMeta = Math.max(unsettled.doubtfulMeta, save.gen);
 }
 

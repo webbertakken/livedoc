@@ -99,6 +99,7 @@ export function EditorStartPanels() {
     !zenMode &&
     !embedMode &&
     !isReadOnly &&
+    !ctx.activeTabLocked &&
     ctx.editorMode.mode === 'plan' &&
     (activeTab.kind === 'dashboard'
       ? !dashboardHasRows

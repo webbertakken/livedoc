@@ -14,6 +14,8 @@
 // - once the room refuses a change, or the client id it is under, nothing more is sent from here: its kind opens the
 //   state again with this binding's `past`, which settles every change made since ("A change the room refuses",
 //   "Whose id a change is under", live-tab-settling.ts);
+// - changes a locked tab keeps out wait here for the unlock, for a kind that says so, and are no refusal: they go out
+//   with the next catch-up the room takes (locked-tabs.md "Somebody who is typing");
 // - a change handed over stays its maker's: once that account has left the browser it waits in their copy, and is never
 //   sent for whoever is here next (docs/specs/014-identity/what-a-browser-keeps.md "Unsent work");
 // - for a kind that reads what lies beyond the room, what the room is known to hold is kept, that reading is kept
@@ -178,6 +180,9 @@ export async function openLiveTabRoom<Frame extends string>(
   // The ids the room refused; null among them for one it did not name, which may be any this page wrote under.
   const idsTaken = new Set<number | null>();
   const refusedListeners = new Set<(why: LiveTabStop) => void>();
+  // The tab's lock kept out the last changes offered, and they wait here.
+  let waitsForUnlock = false;
+  const waitListeners = new Set<() => void>();
   let dropped = left?.dropped ?? null;
   const droppedListeners = new Set<() => void>();
   // Failed: the door did not take an update, or this browser could not keep its copy; both last until the room holds
@@ -186,7 +191,7 @@ export async function openLiveTabRoom<Frame extends string>(
   let doorFailed = false;
   let copyFailed = false;
   const syncFacts = () => {
-    if (CopyLedger.isClean(ledger)) doorFailed = copyFailed = false;
+    if (CopyLedger.isClean(ledger)) doorFailed = copyFailed = waitsForUnlock = false;
     facts.set({ pending: !CopyLedger.isClean(ledger), failed: doorFailed || copyFailed });
   };
 
@@ -285,7 +290,15 @@ export async function openLiveTabRoom<Frame extends string>(
       roomHolds(update);
       noteWritesTaken();
     }
-    return answer;
+    waitsForUnlock =
+      kind.waitsForUnlock === true &&
+      typeof answer === 'object' &&
+      'refused' in answer &&
+      answer.refused === 'tab_locked';
+    if (!waitsForUnlock) return answer;
+    debugLog(`${tag} change-waits`, { tabId, for: 'unlock' });
+    for (const listener of [...waitListeners]) listener();
+    return 'unanswered';
   };
 
   // The room refused a change, or its id: nothing goes out from here any more, for nothing after it can be read there.
@@ -323,7 +336,8 @@ export async function openLiveTabRoom<Frame extends string>(
     if (typeof answer === 'object') refuse(answer, covers, at);
     ledger = CopyLedger.settled(ledger, stored);
     ledgerChanged();
-    if (answer === 'unanswered' && fitsFrame(update) && edit && bus.isConnected()) void catchUp();
+    const isUnheard = answer === 'unanswered' && !waitsForUnlock;
+    if (isUnheard && fitsFrame(update) && edit && bus.isConnected()) void catchUp();
     return stored;
   };
 
@@ -493,6 +507,12 @@ export async function openLiveTabRoom<Frame extends string>(
       const already = over;
       if (already) queueMicrotask(() => refusedListeners.has(listener) && listener(already.why));
       return () => refusedListeners.delete(listener);
+    },
+    onWaitsForUnlock: (listener) => {
+      waitListeners.add(listener);
+      if (waitsForUnlock)
+        queueMicrotask(() => waitListeners.has(listener) && waitsForUnlock && listener());
+      return () => waitListeners.delete(listener);
     },
     past: () => ({
       maker,

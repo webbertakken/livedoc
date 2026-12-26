@@ -12,7 +12,12 @@ const shape = (extra: Record<string, unknown> = {}) =>
 
 describe('resolveEditorCapabilities', () => {
   it('gives an Editor everything', () => {
-    const can = resolveEditorCapabilities({ level: 'edit', adderKey: null, viewersCopyOut: true });
+    const can = resolveEditorCapabilities({
+      level: 'edit',
+      adderKey: null,
+      viewersCopyOut: true,
+      tabLocked: false,
+    });
     expect(can.takePart && can.addContent && can.planCards && can.sheetCells).toBe(true);
     // Suggestions are an Editor's alone (docs/specs/021-event-storming/suggestions.md "Share roles").
     expect(can.suggestions).toBe(true);
@@ -26,7 +31,12 @@ describe('resolveEditorCapabilities', () => {
   // Locks the role in as capabilities are added: every flag and every per-element check is false for a Viewer (with
   // copying out off, the one thing the sharing may give it, docs/specs/013-workspace/copy-out.md).
   it('gives a Viewer nothing at all, whatever the element', () => {
-    const can = resolveEditorCapabilities({ level: 'view', adderKey: ME, viewersCopyOut: false });
+    const can = resolveEditorCapabilities({
+      level: 'view',
+      adderKey: ME,
+      viewersCopyOut: false,
+      tabLocked: false,
+    });
     const els = [sticky(), sticky({ addedBy: ME }), shape(), shape({ shape: 'mind-node' })];
     for (const [key, value] of Object.entries(can)) {
       if (key === 'level') continue;
@@ -37,7 +47,12 @@ describe('resolveEditorCapabilities', () => {
   });
 
   it('gives a Viewer nothing', () => {
-    const can = resolveEditorCapabilities({ level: 'view', adderKey: ME, viewersCopyOut: true });
+    const can = resolveEditorCapabilities({
+      level: 'view',
+      adderKey: ME,
+      viewersCopyOut: true,
+      tabLocked: false,
+    });
     expect(
       can.takePart || can.addContent || can.planCards || can.sheetCells || can.suggestions,
     ).toBe(false);
@@ -51,6 +66,7 @@ describe('resolveEditorCapabilities', () => {
       level: 'participate',
       adderKey: ME,
       viewersCopyOut: true,
+      tabLocked: false,
     });
     // A Participant who moves a note changes no context (candidate-contexts.md "Share roles").
     expect(can.contexts).toBe(false);
@@ -85,7 +101,7 @@ describe('resolveEditorCapabilities', () => {
   // `pdfEdits`. Ruling F7 gives a Participant all of Reviewing; the room checks what a Participant's update touches.
   it('gives Reviewing a PDF to a Participant, and Editing it to an Editor alone', () => {
     const can = (level: 'edit' | 'participate' | 'view') =>
-      resolveEditorCapabilities({ level, adderKey: ME, viewersCopyOut: true });
+      resolveEditorCapabilities({ level, adderKey: ME, viewersCopyOut: true, tabLocked: false });
     expect([can('edit').pdfReviews, can('edit').pdfEdits]).toEqual([true, true]);
     expect([can('participate').pdfReviews, can('participate').pdfEdits]).toEqual([true, false]);
     expect([can('view').pdfReviews, can('view').pdfEdits]).toEqual([false, false]);
@@ -94,7 +110,8 @@ describe('resolveEditorCapabilities', () => {
   // docs/specs/034-text-documents/review.md "Threads in the margin", Who: an Editor or a Participant comments with its key.
   it('signs comments with the adder key for an Editor and a Participant, never for a Viewer', () => {
     const key = (level: 'edit' | 'participate' | 'view', adderKey: string | null = ME) =>
-      resolveEditorCapabilities({ level, adderKey, viewersCopyOut: true }).commentKey;
+      resolveEditorCapabilities({ level, adderKey, viewersCopyOut: true, tabLocked: false })
+        .commentKey;
     expect([key('edit'), key('participate'), key('view')]).toEqual([ME, ME, null]);
     expect([key('edit', null), key('participate', null)]).toEqual([null, null]);
   });
@@ -104,6 +121,7 @@ describe('resolveEditorCapabilities', () => {
       level: 'participate',
       adderKey: null,
       viewersCopyOut: true,
+      tabLocked: false,
     });
     expect(can.addContent).toBe(false);
     expect(can.remove(sticky({ addedBy: ME }))).toBe(false);
@@ -146,8 +164,38 @@ describe('copy out', () => {
     ['view', true, true],
     ['view', false, false],
   ] as const)('lets %s copy out with the setting %s: %s', (level, viewersCopyOut, copyOut) => {
-    expect(resolveEditorCapabilities({ level, adderKey: 'k', viewersCopyOut }).copyOut).toBe(
-      copyOut,
-    );
+    expect(
+      resolveEditorCapabilities({ level, adderKey: 'k', viewersCopyOut, tabLocked: false }).copyOut,
+    ).toBe(copyOut);
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md: a locked tab changes for nobody, and says so apart from the level.
+describe('on a locked tab', () => {
+  const on = (level: 'edit' | 'participate' | 'view') =>
+    resolveEditorCapabilities({ level, adderKey: 'k', viewersCopyOut: true, tabLocked: true });
+
+  it.each(['edit', 'participate', 'view'] as const)('changes nothing at the level %s', (level) => {
+    const sticky = { id: 's', type: 'sticky', x: 0, y: 0, width: 1, height: 1, addedBy: 'k' };
+    const el = sticky as unknown as Element;
+    const can = on(level);
+    expect(can).toMatchObject({
+      level,
+      tabLocked: true,
+      shapesTab: false,
+      addContent: false,
+      planCards: false,
+      sheetCells: false,
+      textDocumentEdits: false,
+      pdfReviews: false,
+      pdfEdits: false,
+    });
+    for (const may of [can.writeText, can.move, can.resize, can.recolour, can.remove])
+      expect(may(el)).toBe(false);
+  });
+
+  it('leaves taking part, comments and copying out as the level has them', () => {
+    expect(on('participate')).toMatchObject({ takePart: true, commentKey: 'k', copyOut: true });
+    expect(on('view')).toMatchObject({ takePart: false, commentKey: null });
   });
 });

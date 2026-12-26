@@ -37,6 +37,7 @@ const NOTES = liveTabKind({
     merge: (updates) => bytes(updates.map(text).join('')),
     decodes: (update) => !text(update).includes('!'),
     insertedCharacters: (update) => text(update).length,
+    threadsAlone: () => false,
     digest: (updates) => {
       const all = updates.map(text).join('');
       return {

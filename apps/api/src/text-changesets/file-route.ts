@@ -23,6 +23,7 @@ import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab
 import { storedTextDocumentTab } from '../text-documents/text-document-store';
 import type { DocumentDTO } from '../types';
 import {
+  lockedTextTab,
   postTextUpdate,
   recordTextChangeset,
   textChangesetLog,
@@ -171,6 +172,8 @@ export async function submitFileChangeset(
   const { file, baseRev, summary } = parsed.value;
   const stored = await storedTextDocumentTab(ctx.env, document.id, tabId);
   if (!stored) return { status: 404, body: { error: 'not_found' } };
+  // Before the file's pictures reach the gallery.
+  if (stored.locked) return lockedTextTab(where);
   if (parsed.value.merge)
     return submitFileMerge(
       ctx,

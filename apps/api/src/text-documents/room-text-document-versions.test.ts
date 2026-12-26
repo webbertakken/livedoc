@@ -340,6 +340,22 @@ describe('RoomLiveTabVersions, a text document’s', () => {
       expect(await r.rows()).toHaveLength(1);
     });
 
+    // docs/specs/006-document/locked-tabs.md
+    it('restores nothing over a locked tab', async () => {
+      const r = await room({ everyUpdates: 1 });
+      await r.type('original');
+      await r.type('changed');
+      r.db.sql.exec(
+        "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1 WHERE id = 't1'",
+      );
+      expect(await r.versions.restore(PLACE, 'v1', BEN)).toEqual({
+        ok: false,
+        error: 'tab_locked',
+      });
+      expect(await r.text()).toEqual(['changed']);
+      expect(r.relayed).toHaveLength(0);
+    });
+
     it('refuses a version the tab does not have', async () => {
       const r = await room();
       expect(await r.versions.restore(PLACE, 'nope', BEN)).toEqual({

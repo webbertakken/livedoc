@@ -29,6 +29,11 @@ export type LiveTabClientKind<Frame extends string> = {
   readonly carriedValue?: CarriedValue;
   /** The words that went with changes the room refused, for their author to copy. */
   readonly lostWords?: (live: Y.Doc, lost: readonly ClockRange[]) => string[];
+  /**
+   * Whether changes a locked tab kept out wait here for its unlock (docs/specs/006-document/locked-tabs.md "Somebody who
+   * is typing"); else they are dropped, as any the room refused.
+   */
+  readonly waitsForUnlock?: boolean;
 };
 
 export type LiveTabFrame<Frame extends string> = {
@@ -88,6 +93,8 @@ export type LiveTabOpenRoomBinding = LiveTabRoomBinding & {
   /** Told once, when the room refuses a change made here, or its id: nothing is sent from then on, and `past` hands
    * it over. */
   onRefused: (listener: (why: LiveTabStop) => void) => () => void;
+  /** Told each time the tab's lock kept out changes that wait here, and at once while some do. */
+  onWaitsForUnlock: (listener: () => void) => () => void;
   /** For the binding opened next on the state as the room holds it, which settles every change made here. */
   past: () => LiveTabPast;
   /** What the room refused and is no longer here, until its author puts it away. */

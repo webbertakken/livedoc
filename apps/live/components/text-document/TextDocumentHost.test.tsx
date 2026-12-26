@@ -85,4 +85,30 @@ describe('TextDocumentHost', () => {
     render(<TextDocumentHost tab={text} readOnly />);
     expect(surface.props?.arrival).toBeNull();
   });
+
+  // docs/specs/006-document/locked-tabs.md: a locked text document is read and commented on.
+  describe('on a locked tab', () => {
+    const toggle = vi.fn();
+    const lockedFor = (level: 'edit' | 'participate' | 'view', isStructureReadOnly = false) => {
+      editor(isStructureReadOnly);
+      ctx.value.can = { textDocumentEdits: false, tabLocked: true, level, commentKey: 'k' };
+      ctx.value.toggleActiveTabLock = toggle;
+      render(<TextDocumentHost tab={text} />);
+      return surface.props!;
+    };
+
+    it('takes no writing, still takes comments, and offers an Editor the unlock', () => {
+      const props = lockedFor('edit');
+      expect(props).toMatchObject({ canEdit: false, createDrawing: null, setFormat: null });
+      expect(props.commenter).toMatchObject({ key: 'k' });
+      (props.lock as { unlock: () => void }).unlock();
+      expect(toggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells a Participant and a visitor of one tab without offering it, and a Viewer nothing', () => {
+      expect(lockedFor('participate').lock).toEqual({ unlock: null });
+      expect(lockedFor('edit', true).lock).toEqual({ unlock: null });
+      expect(lockedFor('view').lock).toBeNull();
+    });
+  });
 });

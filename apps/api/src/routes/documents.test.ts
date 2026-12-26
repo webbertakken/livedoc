@@ -74,6 +74,7 @@ const { db, canReadDocument, canEditDocument, resolveDocumentGrant } = vi.hoiste
     copyDocument: vi.fn(),
     listSharedWith: vi.fn(),
     deleteTabRow: vi.fn(),
+    isTabLocked: vi.fn(async () => false),
     deleteShareLinksForTab: vi.fn(async (): Promise<string[]> => []),
     deleteFormLinksForTab: vi.fn(async (): Promise<number> => 0),
     // No live form links: a deleted tab unpublishes no form here (forms.test.ts covers it).

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   drawingTabIdsOf,
   isDrawingTab,
+  isTabHeldByLock,
   listedTabIdFor,
   listedTabs,
   nextDrawingName,
@@ -95,5 +96,25 @@ describe('presenceOnListedTabs', () => {
       ['gone', [ann]],
       ['stray', [bo]],
     ]);
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md: a drawing is part of its text document, so it is locked with it.
+describe('isTabHeldByLock', () => {
+  const tabs = [
+    { id: 't', locked: true },
+    { id: 'drawing', drawingOf: 't' },
+    { id: 'free' },
+    { id: 'freeDrawing', drawingOf: 'free', locked: false },
+  ];
+
+  it.each([
+    ['t', true],
+    ['drawing', true],
+    ['free', false],
+    ['freeDrawing', false],
+    ['gone', false],
+  ])('answers for %s: %s', (id, held) => {
+    expect(isTabHeldByLock(tabs, id)).toBe(held);
   });
 });

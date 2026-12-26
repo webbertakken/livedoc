@@ -12,6 +12,7 @@ export * from './snapshot-keys';
 export * from './notebook-origin';
 export * from './team-recent';
 export * from './tab-save-document';
+export * from './locked-tabs';
 export * from './tabs';
 export * from './participants';
 export * from './share';

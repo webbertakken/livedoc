@@ -465,13 +465,14 @@ export const LIVE_TAB_LIMIT_NAMES = ['characters', 'state'] as const;
 export type LiveTabLimitName = (typeof LIVE_TAB_LIMIT_NAMES)[number];
 /**
  * Why the room refused a live tab's update that passed no limit: its sender's level does not allow what it changes,
- * it changes a PDF's mark its sender does not own, or it was made on something the tab's row no longer names (a
- * PDF's stored file, replaced since).
+ * it changes a PDF's mark its sender does not own, it was made on something the tab's row no longer names (a PDF's
+ * stored file, replaced since), or the tab is locked and it changes more than comments.
  */
 export const LIVE_TAB_REFUSAL_NAMES = [
   'level_too_low',
   'not_your_mark',
   'stored_file_changed',
+  'tab_locked',
 ] as const;
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
 /** Why the room refused a live tab's update: the limit it would pass, or the name of another refusal. */
@@ -523,7 +524,9 @@ export type PdfReplacementRefusalName =
   | 'cannot_check_protected'
   | 'cannot_check_calculated'
   // A restore names a version the tab keeps in an earlier term (version-history.md "Restoring a version").
-  | 'version_not_found';
+  | 'version_not_found'
+  // Its tab is locked (docs/specs/006-document/locked-tabs.md).
+  | 'tab_locked';
 
 // The set of `op` kinds the live editor knows how to send + receive
 // inside the room's `op` envelopes. The api worker's view

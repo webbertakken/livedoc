@@ -187,16 +187,10 @@ export async function handleDocumentSubresources(
             : null;
         if (guarded) return protectedRefusal(guarded, id);
       }
-      await removeDocumentTab(ctx, id, tabId);
       // Its drawing tabs go with a text document tab (objects.md "Deleting"); an editor's own later delete of each
       // is a 404 its client lets through.
       const drawings = drawingTabIdsOf(existing.tabs, tabId);
-      for (const drawing of drawings) await removeDocumentTab(ctx, id, drawing);
-      if (drawings.length > 0)
-        console.log(
-          `[tab-removal] drawing tabs removed id=${id} tab=${tabId} count=${drawings.length}`,
-        );
-      return noContent();
+      return (await removeDocumentTab(ctx, id, tabId, drawings)) ?? noContent();
     }
   }
 

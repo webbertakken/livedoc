@@ -10,6 +10,7 @@ import {
   TextDocumentState,
   textDocumentDigest,
   textDocumentLevelAsked,
+  textDocumentThreadsAlone,
 } from '@livedoc/text-documents';
 import { LivePast } from '@livedoc/live-updates';
 import { liveTabKind } from '../live-tabs/live-tab-kind';
@@ -41,6 +42,7 @@ export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
     placedImages: (update) => TextDocumentState.galleryImagesWritten(update),
     // review.md "How a comment is kept": a Participant's update is judged by what it touches, its own comments alone.
     asks: (stored, update, _tab, sender) => textDocumentLevelAsked(stored, update, sender.adderKey),
+    threadsAlone: (stored, update) => textDocumentThreadsAlone(stored, update),
   },
   thinning: {
     fromBytes: TEXT_DOCUMENT_THIN_FROM_BYTES,

@@ -473,6 +473,7 @@ export {
   type MergedCellWriting,
 } from './live/live-cell-reshapes';
 export { textDocumentLevelAsked, type TextDocumentLevelAsked } from './level-asked';
+export { textDocumentThreadsAlone } from './threads-alone';
 export {
   addLiveTab,
   copyLiveTabBody,

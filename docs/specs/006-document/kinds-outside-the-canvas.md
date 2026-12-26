@@ -192,6 +192,9 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   says what that is. Every frame then names what it was made on (`on`), and so does a posted update; one made on
   anything else is refused whole, told to its sender as `stored_file_changed` (the door: `409`), since its items
   follow others the state no longer holds.
+- **A locked tab** takes an update that lands in the kind's comment threads alone, from anyone; the kind says so of an
+  update (`threadsAlone`). Any other is refused whole, told as `tab_locked`, and so is a replacement
+  ([Locked tabs](locked-tabs.md)).
 - **Replacing a state with its row**: such a kind may declare an op that replaces both in one step. The room, on its
   write queue, has the kind judge the op against the stored tab, the stored state and the sender's level; then, in
   one transaction, writes the tab's row at the revision it read, removes the state's log and chunks, writes the
@@ -267,6 +270,10 @@ with the text document):
   - **What was dropped is given back**: a kind may declare how it reads the words that went. They stay in the local
     copy, sent to no one, until their author has put them away.
   - An op refused by the door goes the same way. A door that fails for another reason is no refusal.
+  - **What a lock kept out may wait instead** ([Locked tabs](locked-tabs.md#somebody-who-is-typing)): a kind says so
+    (`waitsForUnlock`; a text document does, a PDF does not). Nothing is dropped or bound again: the changes stay in the
+    page and its local copy, their author is told, and they go out with the catch-up after the unlock.
+    Logged `change-waits`.
   - Logged `change-refused` (refusal, changes) and `change-dropped` (name, words).
 - **A change refused for its client id is made again** ([Whose id a change is under](#whose-id)), the same way: nothing
   is dropped, so what was written here and the room lacks, or holds otherwise, comes back under a fresh id, every word,

@@ -688,8 +688,8 @@ never on `isReadOnly`.
 
 A **locked tab** refuses every change, as every edit there is: an Editor sees its Dashboard as a Viewer does (no cog,
 grip, edges or editing in a card), and the Dashboard's writes (a layout change, a slot's content, a new kind from Start
-Planning) are refused even when something asks (`usePlanTabActions`). A board's cards and a Sheet's cells are the
-document's, not the tab's, so a lock leaves them as the board or Sheet offers.
+Planning) are refused even when something asks (`usePlanTabActions`). A board's cards and a
+Sheet's cells are held too, on the tab that is locked ([Locked tabs](../006-document/locked-tabs.md#cards)).
 
 ## Telemetry
 

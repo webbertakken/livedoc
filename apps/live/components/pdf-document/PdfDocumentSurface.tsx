@@ -18,6 +18,7 @@ import {
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
+import { useOfficeLockNotice } from '@/components/office/useOfficeLockNotice';
 import { useOfficeAbusePlace } from '@/components/office/useOfficeAbusePlace';
 import { debugLog } from '@/lib/debug-log';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
@@ -233,6 +234,7 @@ import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
 import { PdfAreaBox } from './PdfAreaBox';
+import type { OfficeLock } from '@/lib/office/office-lock';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
@@ -253,6 +255,8 @@ import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panel-specs';
 
 const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
+// A PDF drops what the room refused, so nothing waits for an unlock.
+const nothingKept = () => {};
 // A version shown read-only sends nothing to a room.
 const NO_ROOM = () => Promise.resolve(false);
 const NO_ANSWER = () => Promise.resolve('unanswered' as const);
@@ -268,6 +272,7 @@ export function PdfDocumentSurface({
   tabName = '',
   level,
   canReview,
+  lock = null,
   author,
   authorKey,
   commenter = null,
@@ -293,6 +298,8 @@ export function PdfDocumentSurface({
   level: AccessLevel;
   // Whether this session may change what Reviewing changes (`can.pdfReviews`).
   canReview: boolean;
+  // The tab's lock, where it holds this session back (docs/specs/006-document/locked-tabs.md "In the editor").
+  lock?: OfficeLock | null;
   // The display name a mark made here carries.
   author: string;
   // The key a mark made here carries, which makes it this person's own (marks.md "Share roles"); none for no key.
@@ -333,21 +340,29 @@ export function PdfDocumentSurface({
   // Where its live changes and stored file come from, and what reads them.
   const { bind, deps, live } = usePdfSurfaceBinding({
     ...{ scope, home, version, early },
-    ...{ canReview, sequence, offer, level },
+    // On a locked tab the comments still go to the room.
+    ...{ canReview: canReview || lock !== null, sequence, offer, level },
   });
   useZoomablePage('pdf');
   const open = usePdfDocument(scope, bind, attempt, deps);
   // A file that forbids changes is drawn for Viewing until its permissions password is given (opening.md).
   const drawnLevel = pdfLimitedLevel(level, open.phase === 'ready' ? open.permissions : null);
   const {
-    mode,
+    mode: heldIn,
     choice,
     actions: modeActions,
-  } = useOfficeMode(drawnLevel, PDF_MODES, 'PdfDocumentMode');
+  } = useOfficeMode(drawnLevel, PDF_MODES, 'PdfDocumentMode', undefined, lock);
+  // Locked is drawn as Viewing is, but for the comments (`speaker`).
+  const mode = heldIn === 'locked' ? 'viewing' : heldIn;
+  // Said as a lock arrives; a change it kept out is said as any the room refused is (droppedChangeCopy).
+  const { notice: lockNotice } = useOfficeLockNotice(lock, nothingKept);
   const [problem, setProblem] = useState<string | null>(null);
   const ready = open.phase === 'ready' ? open : null;
   // Marks are Reviewing's: in Viewing a tool that marks is neither offered nor in hand (editing-modes.md).
   const marking = canReview && mode !== 'viewing' && ready !== null;
+  // Threads are Reviewing's too, but a lock leaves them: what stands on the pages is still talked about, nothing new is
+  // put on them (docs/specs/006-document/locked-tabs.md "What a lock leaves").
+  const speaker = marking || (heldIn === 'locked' && ready !== null) ? commenter : null;
   const marks = useMemo(() => (ready ? pdfMarksStore(ready.binding.doc) : null), [ready]);
   // "Changing a mark": the marks a person may change, the file's own among them, and those the pages are drawn without.
   const changeable = useMemo(
@@ -1118,14 +1133,14 @@ export function PdfDocumentSurface({
   // comments.md: the threads, Comment on the selection, the margin's card and the comments panel's rows.
   const threads = usePdfThreads({
     ready,
-    commenter: marking ? commenter : null,
+    commenter: speaker,
     marks: changeable,
-    selectedText: textSelection.selected,
+    selectedText: marking ? textSelection.selected : null,
     clearSelection: textSelection.clear,
     chosen: markSelection.chosen?.ids ?? NO_IDS,
     showPage,
     onProblem: setProblem,
-    tools: placingTools,
+    tools: marking ? placingTools : null,
     texts: textSelection.texts,
     notify,
   });
@@ -1134,7 +1149,7 @@ export function PdfDocumentSurface({
     documentId,
     threads: threads.threads,
     selected: threads.selected,
-    selfKey: marking ? (commenter?.key ?? '') : '',
+    selfKey: speaker?.key ?? '',
     letGo: threads.letGo,
   });
   usePdfThreadArrival({
@@ -1157,7 +1172,7 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
   });
   const { threads: threadList, selected: threadSelected, press: pressThread } = threads;
-  const commenting = marking && commenter !== null;
+  const commenting = speaker !== null;
   const pageThreads = useMemo(
     () => ({
       counts: openThreadCounts(threadList),
@@ -1464,6 +1479,7 @@ export function PdfDocumentSurface({
           chip={chipWords ? <PdfSignatureChip words={chipWords} onOpen={revealSignatures} /> : null}
         />
       ) : null}
+      {lockNotice}
       {ready ? (
         <PdfFileNotices
           permissions={ready.permissions}
@@ -1553,10 +1569,10 @@ export function PdfDocumentSurface({
                           choosing={markSelection.choosing}
                           doc={ready.binding.doc}
                           pages={ready.pages}
-                          commenter={marking ? commenter : null}
+                          commenter={speaker}
                           selfUserId={selfUserId}
                           summary={panelSummary}
-                          onImport={panelImport}
+                          onImport={marking ? panelImport : null}
                         />
                       ) : findListShown ? (
                         <PdfFindResults
@@ -1651,7 +1667,7 @@ export function PdfDocumentSurface({
                         <PdfThreadMargin
                           threads={threads}
                           reading={threadReading}
-                          commenter={marking ? commenter : null}
+                          commenter={speaker}
                           selfUserId={selfUserId}
                           pages={pagesElement}
                           view={viewer.viewStore}

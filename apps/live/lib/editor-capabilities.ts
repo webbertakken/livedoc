@@ -17,6 +17,12 @@ import { mayCopyOut, type AccessLevel } from '@livedoc/api-schema';
 
 export type EditorCapabilities = {
   level: AccessLevel;
+  // The tab is locked (docs/specs/006-document/locked-tabs.md): nothing on it changes, for anyone, whatever the level.
+  // The flags below say so already; this one is for saying why.
+  tabLocked: boolean;
+  // Changes what the tab is set up as: a board's columns, a Sheet's rows and columns, a form's questions. An Editor's,
+  // on an unlocked tab.
+  shapesTab: boolean;
   // Session tools: dots, estimates, temperature checks, the Done check, quizzes, ideas.
   takePart: boolean;
   // Add a sticky, text or image, or grow a mind map (PARTICIPANT_ADDABLE_TYPES, `addableOn`).
@@ -63,7 +69,39 @@ const always = () => true;
 
 const isLocked = (el: Element) => (el as { locked?: boolean }).locked === true;
 
+// What a lock takes from everyone; taking part, comments and copying out stay as the level has them.
+const HELD_BY_LOCK = {
+  tabLocked: true,
+  shapesTab: false,
+  addContent: false,
+  writeText: never,
+  move: never,
+  resize: never,
+  recolour: never,
+  remove: never,
+  planCards: false,
+  sheetCells: false,
+  textDocumentEdits: false,
+  pdfReviews: false,
+  pdfEdits: false,
+  suggestions: false,
+  contexts: false,
+  structure: false,
+} as const satisfies Partial<EditorCapabilities>;
+
+// May this session change the open tab now? Its level and the tab's lock, asked in this one place.
 export function resolveEditorCapabilities(input: {
+  level: AccessLevel;
+  adderKey: string | null;
+  viewersCopyOut: boolean;
+  // Whether the open tab is locked.
+  tabLocked: boolean;
+}): EditorCapabilities {
+  const can = capabilitiesOfLevel(input);
+  return input.tabLocked ? { ...can, ...HELD_BY_LOCK } : can;
+}
+
+function capabilitiesOfLevel(input: {
   // The effective level: a preview reads as view.
   level: AccessLevel;
   // This Participant's adder key, from its room ticket; null until one is held.
@@ -76,6 +114,8 @@ export function resolveEditorCapabilities(input: {
   if (level === 'edit') {
     return {
       level,
+      tabLocked: false,
+      shapesTab: true,
       takePart: true,
       addContent: true,
       writeText: always,
@@ -98,6 +138,8 @@ export function resolveEditorCapabilities(input: {
   if (level === 'view') {
     return {
       level,
+      tabLocked: false,
+      shapesTab: false,
       takePart: false,
       addContent: false,
       writeText: never,
@@ -120,6 +162,8 @@ export function resolveEditorCapabilities(input: {
   const own = (el: Element) => addedByAdder(el, adderKey);
   return {
     level,
+    tabLocked: false,
+    shapesTab: false,
     takePart: true,
     // Nothing added without a key could be proven the Participant's later, so the room refuses it (SR5).
     addContent: adderKey !== null,

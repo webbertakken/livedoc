@@ -119,6 +119,16 @@ describe('gateClientOp: a tab op keeps to its tab', () => {
     ).toEqual(relay(false));
   });
 
+  // "Structure": a tab's lock is structure too, so a scoped session neither sets nor clears it.
+  it.each([
+    { kind: 'tab-meta', tabId: 't1', patch: { locked: true } },
+    { kind: 'tab-meta', tabId: 't1', patch: { locked: false } },
+    { kind: 'tab-meta', tabId: 't1', patch: {}, clear: ['locked'] },
+  ])('drops a lock or an unlock from a session scoped to one tab: %j', (op) => {
+    expect(gateClientOp(op, { ...as('edit'), tabScope: 't1' })).toEqual({ kind: 'drop' });
+    expect(gateClientOp(op, as('edit'))).toMatchObject({ kind: 'relay' });
+  });
+
   // "Structure": a tab's name is structure, so a scoped session never renames its tab.
   it("drops a scoped session's rename of its own tab, and lets an unscoped one through", () => {
     const scoped = as('edit', { tabScope: 't1' });

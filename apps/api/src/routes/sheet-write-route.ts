@@ -40,6 +40,8 @@ import {
   documentSavedStatement,
   type SheetHead,
 } from '../db';
+import { isTabLocked } from '../db/locked-tabs';
+import { tabLockedResponse } from '../tab-lock';
 import { sheetTabRenameStatement } from '../db/tabs';
 import { isSpreadsheet } from '../db/workbook';
 import { forbidden, json } from '../responses';
@@ -186,6 +188,14 @@ export async function storeSheetWrite(
         ? await readCellWriteHead(ctx.env, documentId, sheetId, write)
         : await readSheetHead(ctx.env, documentId, sheetId);
     if (!head || (scopeTab && head.tabId !== scopeTab)) return sheetNotFound();
+    // A locked tab's cells change for nobody (docs/specs/006-document/locked-tabs.md): a title names the tab, which a
+    // lock leaves, and the room's own writes (a response's row, a formula following another sheet) are no person's.
+    if (
+      write.kind !== 'title' &&
+      caller !== PROTECTION_SYSTEM &&
+      (await isTabLocked(ctx.env, documentId, head.tabId))
+    )
+      return tabLockedResponse({ documentId, tabId: head.tabId }, 'sheet-write');
     if (opts.growthOnly) {
       let grows: boolean;
       try {

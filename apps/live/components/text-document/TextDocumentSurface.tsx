@@ -115,7 +115,7 @@ import {
   TEXT_DOCUMENT_LIMIT_NOTICES,
   textDocumentLimitPlugin,
 } from '@/lib/text-document/text-document-limit';
-import type { TextDocumentLimit } from '@/lib/text-document/text-document-bus';
+import { TextDocumentBus, type TextDocumentLimit } from '@/lib/text-document/text-document-bus';
 import { openLocalYjs } from '@/lib/text-document/local-yjs-provider';
 import {
   offlineSaveTextDocumentState,
@@ -143,6 +143,7 @@ import { levelInMode, proposalsInMode } from '@/lib/office/office-mode';
 import { useOfficeMode } from '@/lib/office/useOfficeMode';
 import { TEXT_DOCUMENT_MODES } from '@/lib/text-document/text-document-modes';
 import { OfficePanel, OfficePanelLayout } from '@/components/office/OfficePanel';
+import { useOfficeLockNotice } from '@/components/office/useOfficeLockNotice';
 import { TextDocumentRightPanel } from './TextDocumentRightPanel';
 import { useTextDocumentWatermark } from './useTextDocumentWatermark';
 import { watermarkLook } from '@/lib/text-document/text-document-watermark';
@@ -310,6 +311,7 @@ export function TextDocumentSurface({
   mentions = null,
   arrival = null,
   setFormat = null,
+  lock = null,
 }: TextDocumentSurfaceProps) {
   const root = useRef<HTMLDivElement | null>(null);
   const mount = useRef<HTMLDivElement | null>(null);
@@ -388,7 +390,7 @@ export function TextDocumentSurface({
     mode,
     choice: modeChoice,
     actions: modeActions,
-  } = useOfficeMode(level, TEXT_DOCUMENT_MODES, 'TextDocumentMode', scope.tabId);
+  } = useOfficeMode(level, TEXT_DOCUMENT_MODES, 'TextDocumentMode', scope.tabId, lock);
   // Viewing draws what a Viewer sees (review.md "Editing modes"): no comment, card or review panel, no one's caret, and
   // every pending suggestion rejected.
   const reviews = mode !== 'viewing';
@@ -456,6 +458,9 @@ export function TextDocumentSurface({
       suggesting: suggesting.dispatch,
     };
   });
+  // Changes the lock kept out stay in this browser, and go to the room once the tab is unlocked.
+  const sendKept = useCallback(() => TextDocumentBus.resync(tabId), [tabId]);
+  const { notice: lockNotice, refused: lockRefused } = useOfficeLockNotice(lock, sendKept);
   // Where the person was in this tab, back when they return to it.
   const { noteViewChanged } = useSurfaceView({
     documentId,
@@ -818,6 +823,7 @@ export function TextDocumentSurface({
         };
         setSaveFacts(binding.saveFacts);
         setDropped(binding.dropped ?? null);
+        const offWaits = binding.onWaitsForUnlock?.(lockRefused);
         liveDoc.current = doc;
         setTabsStore(textDocumentTabsStore(doc));
         // The body bound to another fragment of the same tab: a preview's settled copy, or the live writing again.
@@ -835,6 +841,7 @@ export function TextDocumentSurface({
           setEditorView(null);
           setSaveFacts(null);
           setDropped(null);
+          offWaits?.();
           setTabsStore(null);
           liveDoc.current = null;
           view.destroy();
@@ -872,6 +879,7 @@ export function TextDocumentSurface({
     drawingHosts,
     bindBody,
     spellingSource.source,
+    lockRefused,
   ]);
 
   useEffect(() => {
@@ -1673,6 +1681,7 @@ export function TextDocumentSurface({
           {TEXT_DOCUMENT_LIMIT_NOTICES[limitReached]}
         </p>
       ) : null}
+      {lockNotice}
       {clipboard.notice}
       {suggesting.notice}
       {pictures.notice}

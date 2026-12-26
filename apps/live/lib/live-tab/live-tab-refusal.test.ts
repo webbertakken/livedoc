@@ -22,11 +22,12 @@ function harness(why: LiveTabRefusal = 'level_too_low') {
   const copies = new Map<string, TextDocumentCopy>();
   const idOf = (key: CopyKey) => `${key.documentId}/${key.tabId}`;
   const state = () => Y.mergeUpdates(stored);
-  const room = { answers: true };
+  const room = { answers: true, locked: false };
   const judge = (update: Uint8Array): RoomAnswer => {
     if (!room.answers) return 'unanswered';
     const doc = TextDocumentState.load([state()]);
     if (touchedRoots(doc, update) === 'unreadable') return 'unanswered';
+    if (room.locked) return { refused: 'tab_locked' };
     if (words(doc).includes('NO')) return { refused: why };
     stored.push(update);
     return 'taken';
@@ -116,6 +117,103 @@ afterEach(() => {
   for (const { binding } of bindings) binding.close();
   bindings = [];
   TextDocumentBus.disconnected();
+});
+
+// docs/specs/006-document/locked-tabs.md "Somebody who is typing": what a text document wrote after its lock.
+describe('changes a locked tab keeps out of a text document', () => {
+  async function lockedWhileAway() {
+    const h = harness();
+    const page = await held(h);
+    write(page.binding, 'Agreed.');
+    await settled();
+    TextDocumentBus.disconnected();
+    write(page.binding, ' And');
+    write(page.binding, ' more.');
+    h.room.locked = true;
+    TextDocumentBus.connected();
+    await settled();
+    return { h, page };
+  }
+
+  it('stay in the page and its copy, are said to wait, and go out after the unlock', async () => {
+    const { h, page } = await lockedWhileAway();
+    const told = vi.fn();
+    page.binding.onWaitsForUnlock(told);
+    await settled();
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(page.renewals).toBe(0);
+    expect(page.binding.dropped.get()).toBeNull();
+    expect(h.roomReads()).toBe('Agreed.');
+    expect(words(page.binding.doc)).toBe('Agreed. And more.');
+    expect(h.copy()).not.toBeNull();
+
+    h.room.locked = false;
+    TextDocumentBus.resync('t1');
+    await settled();
+    expect(h.roomReads()).toBe('Agreed. And more.');
+    expect(h.copy()).toBeNull();
+    const later = vi.fn();
+    page.binding.onWaitsForUnlock(later);
+    await settled();
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  it('wait through a page opened again while it is locked', async () => {
+    const { h, page } = await lockedWhileAway();
+    page.binding.close();
+    await page.binding.settled();
+    const again = await held(h);
+    const told = vi.fn();
+    again.binding.onWaitsForUnlock(told);
+    await settled();
+    expect(told).toHaveBeenCalled();
+    expect(words(again.binding.doc)).toBe('Agreed. And more.');
+    h.room.locked = false;
+    TextDocumentBus.resync('t1');
+    await settled();
+    expect(h.roomReads()).toBe('Agreed. And more.');
+  });
+
+  it('are asked once each, never again and again', async () => {
+    const h = harness();
+    const page = await held(h);
+    write(page.binding, 'Agreed.');
+    await settled();
+    h.offer.mockClear();
+    h.room.locked = true;
+    write(page.binding, ' Late.');
+    await settled();
+    expect(h.offer).toHaveBeenCalledTimes(1);
+    expect(page.binding.saveFacts.get().pending).toBe(true);
+  });
+
+  it('wait too where the door is the one that says so', async () => {
+    const h = harness();
+    const page = await held(h);
+    h.room.locked = true;
+    h.post.mockRejectedValue(new ApiError('update', 409, 'tab_locked'));
+    write(page.binding, 'a'.repeat(TEXT_DOCUMENT_FRAME_CHARS));
+    await settled();
+    expect(page.renewals).toBe(0);
+    expect(words(page.binding.doc)).toHaveLength(TEXT_DOCUMENT_FRAME_CHARS);
+    expect(page.binding.saveFacts.get().failed).toBe(false);
+  });
+
+  it('wait when the lock comes while another refusal is settled', async () => {
+    const h = harness();
+    const page = await held(h);
+    write(page.binding, 'NO');
+    h.room.locked = true;
+    write(page.binding, ' Kept.');
+    await settled();
+    expect(page.renewals).toBe(1);
+    expect(words(page.binding.doc)).toBe(' Kept.');
+    expect(page.binding.dropped.get()?.words).toEqual(['NO']);
+    h.room.locked = false;
+    TextDocumentBus.resync('t1');
+    await settled();
+    expect(h.roomReads()).toBe(' Kept.');
+  });
 });
 
 describe('a change the room refuses', () => {

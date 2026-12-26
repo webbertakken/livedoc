@@ -109,20 +109,31 @@ export type LiveTabAsker = Pick<LiveTabSender, 'documentId' | 'level'> &
 
 const NO_LABEL = { name: null, color: null };
 
+/**
+ * How long after a lock is stored the tab still takes what was on its way (ms, (default)): an editor stops at once as
+ * the lock reaches it, so what it sent until then arrives within this (locked-tabs.md "Somebody who is typing").
+ */
+export const LOCK_SETTLES_MS = 10_000;
+
 // How often a replacement reads the tab's row again when a save moved it in between.
 const REPLACE_ATTEMPTS = 3;
 
 /** Why a frame was refused, for the log's fingerprint. */
 export type LiveTabRefusal =
-  'shape' | 'decode' | 'wrong-kind' | 'no-store' | 'unreadable' | 'stands-elsewhere';
+  'shape' | 'decode' | 'wrong-kind' | 'no-store' | 'unreadable' | 'stands-elsewhere' | 'locked';
 
 /**
  * Why an update that reached a tab of the kind was kept out: its sender's level asks more, it changes what is not its
- * sender's own, it cannot be read yet, it was made on something the tab's row no longer names, or it is under a client
- * id that is somebody else's or that the room holds other changes under.
+ * sender's own, it cannot be read yet, it was made on something the tab's row no longer names, the tab is locked, or it
+ * is under a client id that is somebody else's or that the room holds other changes under.
  */
 type StandingRefusal =
-  'level' | 'not-yours' | 'unreadable' | 'stands-elsewhere' | { readonly client: number };
+  | 'level'
+  | 'not-yours'
+  | 'unreadable'
+  | 'stands-elsewhere'
+  | 'locked'
+  | { readonly client: number };
 
 /** What became of an update sent by the door: stored (and relayed), or why it was refused. */
 export type PostedOutcome =
@@ -136,6 +147,7 @@ const REFUSAL_NAMES: Record<
   level: 'level_too_low',
   'not-yours': 'not_your_mark',
   'stands-elsewhere': 'stored_file_changed',
+  locked: 'tab_locked',
 };
 
 /** The frame, when the op is one of the kind's; else null. */
@@ -167,6 +179,8 @@ export class RoomLiveTabs {
   private readonly hooks: RoomLiveTabHooks;
   // Each tab's updates relayed and not stored yet, by tab id.
   private readonly gathered = new Map<string, GatheredUpdates>();
+  // When each tab's lock was stored, while what was on its way may still arrive.
+  private readonly lockedAt = new Map<string, number>();
   // Whose id each change is under; none for a kind whose updates are not Yjs's, or a room without storage.
   private readonly writers: LiveTabWriters | null;
 
@@ -185,6 +199,21 @@ export class RoomLiveTabs {
         : null;
   }
 
+  /** The save that locks the tab has just been stored; everyone hears of it next. */
+  lockStored(tabId: string): void {
+    this.lockedAt.set(tabId, Date.now());
+  }
+
+  /** Whether the lock its row holds keeps changes out of the tab now. */
+  private isHeldByLock(tabId: string, tab: Readonly<Record<string, unknown>>): boolean {
+    if (tab.locked !== true) return false;
+    const at = this.lockedAt.get(tabId);
+    if (at === undefined) return true;
+    if (Date.now() - at < LOCK_SETTLES_MS) return false;
+    this.lockedAt.delete(tabId);
+    return true;
+  }
+
   private refused(documentId: string | null, tabId: string | null, reason: LiveTabRefusal): void {
     console.warn(
       `${this.kind.tag} update-refused document=${documentId ?? 'unbound'} tab=${tabId ?? '-'} reason=${reason}`,
@@ -199,9 +228,10 @@ export class RoomLiveTabs {
 
   /**
    * Whether this update is kept out of a tab of the kind: the refusal, or what is to be done once it is taken. One made
-   * on anything but what the tab's row names is refused first, and a Viewer's unread. Then one under an id that is
-   * taken, before its level is judged: the judge reads what an update changes, and one passed over changes nothing.
-   * Then a Participant's by what the kind says it asks.
+   * on anything but what the tab's row names is refused first, and a Viewer's unread. Then, on a locked tab, one that
+   * changes more than comments, whoever sends it. Then one under an id that is taken, before its level is judged: the
+   * judge reads what an update changes, and one passed over changes nothing. Then a Participant's by what the kind says
+   * it asks.
    */
   private async standingRefusal(
     env: DocumentEnv,
@@ -214,6 +244,16 @@ export class RoomLiveTabs {
     if (kind.standsOn && sent.on !== (kind.standsOn(tab) ?? undefined)) {
       this.refused(documentId, tabId, 'stands-elsewhere');
       return 'stands-elsewhere';
+    }
+    if (level !== 'view' && this.isHeldByLock(tabId, tab)) {
+      // Judged against the state as it stands, so what was gathered is stored first.
+      await this.storeGathered();
+      const alone = kind.state.threadsAlone(await storedUpdates(env, kind, tabId), update, tab);
+      if (alone !== true) {
+        const reason = alone === false ? 'locked' : alone;
+        this.refused(documentId, tabId, reason);
+        return reason;
+      }
     }
     const { writers } = this;
     const place = { documentId, tabId };
@@ -322,6 +362,11 @@ export class RoomLiveTabs {
         if (!row) {
           this.refused(documentId, tabId, 'wrong-kind');
           return { ok: false, judged: false, tabId, refusal: 'wrong-kind' };
+        }
+        // Its stored file is the tab's content, whatever the replacement is made for (locked-tabs.md).
+        if (this.isHeldByLock(tabId, row.body)) {
+          console.warn(`${kind.tag} replacement-refused ${where} name=${REFUSAL_NAMES.locked}`);
+          return { ok: false, judged: true, tabId, refusal: REFUSAL_NAMES.locked };
         }
         const now = Date.now();
         const before = await storedUpdates(env, kind, tabId);

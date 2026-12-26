@@ -1,6 +1,7 @@
 // The room's half of a tab-scoped Editor's limits (docs/specs/013-workspace/tab-scoped-share-links.md "Structure"):
-// whether an op from a session confined to one tab keeps that tab's structure (its name, the Plan elements that pull
-// cards onto it, where its form's responses go). Pure, in two steps so most ops cost no read: `structureFirst`
+// whether an op from a session confined to one tab keeps that tab's structure (its name, its lock, the Plan elements
+// that pull cards onto it, where its form's responses go), and, while the tab is locked, changes nothing on it
+// (docs/specs/006-document/locked-tabs.md "A right, not a reminder"). Pure, in two steps so most ops cost no read: `structureFirst`
 // answers from the op alone where it can, and `structureAgainst` answers the rest from the stored tab.
 //
 // What the op alone decides:
@@ -11,7 +12,7 @@
 //     changes what an element is (a board's set-up patch refuses a result that is not a readable set-up);
 //   - a `tab-meta` patch whose form keeps its targets on the tab, or carries no form: relayed;
 //   - an `el` op of no kind the room knows: dropped, as no receiver could judge it either;
-//   - every other op: relayed. The rename of a `tab-meta` patch is the op gate's (room-scope.ts `scopedRenames`).
+//   - every other op: relayed. The rename of a `tab-meta` patch is the op gate's (room-scope.ts `scopedRenamesOrLocks`).
 // What needs the stored tab:
 //   - any other `el` add, since an add of an id the tab already holds replaces that element on every receiver;
 //   - an `el` update or remove, which may change or remove a stored Plan element;
@@ -20,20 +21,21 @@
 import { elementReach } from '@livedoc/items';
 import { formLeavesTab, reachIndex, sameReach, type StructuredTab } from './tab-structure';
 
-/** The parts of a stored tab the room judges against: its name, each Plan element's reach by id, its form. */
+/** The parts of a stored tab the room judges against: its name, its lock, each Plan element's reach by id, its form. */
 export type StoredStructure = {
   readonly name: unknown;
+  readonly locked: boolean;
   readonly reach: ReadonlyMap<string, string>;
   readonly form: unknown;
 };
 
-/** Why a scoped op is dropped: it changes the reach or the form, or can't be read. */
-export type StructureWhy = 'reach' | 'form' | 'malformed';
+/** Why a scoped op is dropped: it changes the reach or the form, the tab is locked, or it can't be read. */
+export type StructureWhy = 'reach' | 'form' | 'locked' | 'malformed';
 
 export type FirstVerdict =
   { kind: 'relay' } | { kind: 'stored' } | { kind: 'drop'; why: StructureWhy };
 
-/** `op` is what goes out: the op as sent, or a whole-tab op under the stored name (`renamed`). */
+/** `op` is what goes out: the op as sent, or a whole-tab op under the stored name and lock (`renamed`). */
 export type StoredVerdict =
   { kind: 'relay'; op: unknown; renamed: boolean } | { kind: 'drop'; why: StructureWhy };
 
@@ -58,7 +60,30 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const names = (list: unknown, key: string): boolean => Array.isArray(list) && list.includes(key);
 
 export function storedStructureOf(tab: StructuredTab): StoredStructure {
-  return { name: tab.name, reach: reachIndex(tab.elements), form: tab.form };
+  return {
+    name: tab.name,
+    locked: tab.locked === true,
+    reach: reachIndex(tab.elements),
+    form: tab.form,
+  };
+}
+
+// The element deltas that take part rather than change what an element holds: what a lock leaves everyone.
+const TAKING_PART_DELTAS = new Set([
+  'response',
+  'idea',
+  'comment-add',
+  'comment-remove',
+  'comment-rekey',
+  'comment-resolve',
+]);
+
+/** Whether the op changes what its tab holds, which a locked tab refuses; a comment, an answer or a dot does not. */
+export function changesContent(op: unknown): boolean {
+  const o: LooseOp & { delta?: unknown } = isObject(op) ? op : {};
+  if (o.kind === 'el-delta')
+    return !(isObject(o.delta) && TAKING_PART_DELTAS.has(o.delta.kind as string));
+  return o.kind === 'el' || o.kind === 'tab' || o.kind === 'tab-meta';
 }
 
 /** What the op alone says: relay it, drop it, or judge it against the stored tab. */
@@ -91,10 +116,12 @@ export function structureFirst(op: unknown, scope: string): FirstVerdict {
   }
 }
 
-/** A whole-tab op under the tab's stored name, since every receiver merges that op name and all; any other op as sent. */
+/** A whole-tab op under the tab's stored name and unlocked as it is, since every receiver merges that op name and all;
+ *  any other op as sent. */
 export function scopedTabOp(op: unknown, storedName: unknown): unknown {
   if (!isObject(op) || op.kind !== 'tab' || !isObject(op.tab)) return op;
-  return { ...op, tab: { ...op.tab, name: storedName } };
+  const { locked: _, ...tab } = op.tab;
+  return { ...op, tab: { ...tab, name: storedName } };
 }
 
 /** An op `structureFirst` sent to the store, judged against the stored tab. */
@@ -103,13 +130,14 @@ export function structureAgainst(
   stored: StoredStructure,
   scope: string,
 ): StoredVerdict {
+  if (stored.locked && changesContent(op)) return drop('locked');
   const o: LooseOp = isObject(op) ? op : {};
   if (o.kind === 'tab') {
     if (!isObject(o.tab)) return drop('malformed');
     const tab = o.tab as StructuredTab;
     if (!sameReach(stored.reach, reachIndex(tab.elements))) return drop('reach');
     if (formLeavesTab(stored.form, tab.form, scope)) return drop('form');
-    const renamed = tab.name !== stored.name;
+    const renamed = tab.name !== stored.name || tab.locked === true;
     return { kind: 'relay', op: renamed ? scopedTabOp(op, stored.name) : op, renamed };
   }
   if (o.kind === 'tab-meta') {

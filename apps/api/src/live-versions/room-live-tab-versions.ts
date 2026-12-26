@@ -7,6 +7,7 @@ import type { VersionEditorDto } from '@livedoc/api-schema';
 import { VersionSnapshots } from '@livedoc/live-updates';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { fromBlob } from '../db/blob';
+import { isTabLocked } from '../db/locked-tabs';
 import type { DocumentEnv } from '../types';
 import type { LiveTabKind } from '../live-tabs/live-tab-kind';
 import { LiveTabAuthors, type VersionAuthor } from './version-authors';
@@ -25,7 +26,7 @@ import { thinningStatements } from './version-thinning-apply';
 export type VersionPlace = { readonly documentId: string; readonly tabId: string };
 
 export type VersionWriteError =
-  'version_not_found' | 'named_versions_full' | 'version_signed' | 'blob_missing';
+  'version_not_found' | 'named_versions_full' | 'version_signed' | 'blob_missing' | 'tab_locked';
 export type VersionWrite =
   | { readonly ok: true; readonly version: VersionRow }
   | { readonly ok: false; readonly error: VersionWriteError };
@@ -392,7 +393,8 @@ export class RoomLiveTabVersions {
   /**
    * Restores a version. In the current term: an automatic version of now first, then one change by the restorer that
    * makes the state read as it, stored and relayed, then a version of the result, restored from it. In an earlier
-   * term: the kind replaces the state with its row, which opens a version restored from it.
+   * term: the kind replaces the state with its row, which opens a version restored from it. Nothing is restored over a
+   * locked tab (docs/specs/006-document/locked-tabs.md).
    */
   async restore(place: VersionPlace, versionId: string, by: VersionAuthor): Promise<VersionWrite> {
     const { env } = this.deps;
@@ -400,6 +402,12 @@ export class RoomLiveTabVersions {
     const rows = await this.rows(place.tabId);
     const index = rows.findIndex((r) => r.id === versionId);
     if (index < 0) return { ok: false, error: 'version_not_found' };
+    if (await isTabLocked(env, place.documentId, place.tabId)) {
+      console.warn(
+        `${this.tag} version-restore-refused document=${place.documentId} tab=${place.tabId} name=tab_locked`,
+      );
+      return { ok: false, error: 'tab_locked' };
+    }
     const target = rows[index]!;
     const standing = await this.versioned.standing(env, place);
     const where = `document=${place.documentId} tab=${place.tabId}`;

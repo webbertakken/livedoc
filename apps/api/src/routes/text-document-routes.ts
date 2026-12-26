@@ -272,7 +272,7 @@ function stateResponse(ctx: DocumentRouteContext, state: Uint8Array, started: nu
 }
 
 const refusedUpdate = (
-  error: 'update_invalid' | 'update_too_large' | 'change_id_taken',
+  error: 'update_invalid' | 'update_too_large' | 'tab_locked' | 'change_id_taken',
   status: number,
 ) => json({ error }, { status });
 
@@ -315,5 +315,6 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   if (status === 403 && name === 'change_id_taken') return refusedUpdate('change_id_taken', 409);
   if (status === 404) return notTextDocument();
   if (status === 400) return refusedUpdate('update_invalid', 400);
+  if (status === 423) return refusedUpdate('tab_locked', 409);
   return json({ error: 'room_unavailable' }, { status: 503 });
 }

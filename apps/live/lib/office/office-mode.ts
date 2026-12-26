@@ -4,6 +4,7 @@
 import { levelAtLeast, lowerLevel, type AccessLevel } from '@livedoc/api-schema';
 import type { IconPrim } from '@livedoc/icons';
 import type { OfficeItemStatus } from './office-catalogue';
+import { LOCKED_MODE, type LockedMode } from './office-lock';
 
 export type OfficeModeInfo<M extends string = string> = {
   mode: M;
@@ -20,8 +21,8 @@ export type OfficeModeInfo<M extends string = string> = {
   // only these items run above it.
   proposes?: readonly string[];
   status: OfficeItemStatus;
-  // Its menu item, whose catalogue row holds its shortcut.
-  item: string;
+  // Its menu item, whose catalogue row holds its shortcut; none for a mode nobody chooses (Locked).
+  item?: string;
 };
 
 /** The kind's modes a level reaches, in the kind's order. */
@@ -50,7 +51,7 @@ export type OfficeProposals = {
 const proposingFor = <M extends string>(
   modes: readonly OfficeModeInfo<M>[],
   level: AccessLevel,
-  mode: M,
+  mode: M | LockedMode,
 ): OfficeModeInfo<M> | null => {
   const found = modes.find((m) => m.mode === mode);
   return found?.proposes && levelAtLeast(level, found.level) && !levelAtLeast(level, found.drawnAt)
@@ -65,8 +66,9 @@ const proposingFor = <M extends string>(
 export function levelInMode<M extends string>(
   modes: readonly OfficeModeInfo<M>[],
   level: AccessLevel,
-  mode: M,
+  mode: M | LockedMode,
 ): AccessLevel {
+  if (mode === LOCKED_MODE.mode) return lowerLevel(level, LOCKED_MODE.drawnAt);
   const proposing = proposingFor(modes, level, mode);
   if (proposing) return proposing.drawnAt;
   return lowerLevel(level, modes.find((m) => m.mode === mode)?.drawnAt ?? 'view');
@@ -76,7 +78,7 @@ export function levelInMode<M extends string>(
 export function proposalsInMode<M extends string>(
   modes: readonly OfficeModeInfo<M>[],
   level: AccessLevel,
-  mode: M,
+  mode: M | LockedMode,
 ): OfficeProposals | null {
   const proposing = proposingFor(modes, level, mode);
   return proposing ? { below: level, runs: new Set(proposing.proposes) } : null;

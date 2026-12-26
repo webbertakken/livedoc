@@ -78,6 +78,7 @@ const VERSION_ERROR_STATUS: Record<VersionWriteError, number> = {
   named_versions_full: 409,
   version_signed: 409,
   blob_missing: 409,
+  tab_locked: 409,
 };
 
 // What the door's route answers for each outcome of a live tab's update (text-document-routes.ts).
@@ -91,6 +92,7 @@ const POSTED_STATUS: Record<PostedOutcome, number> = {
   'id-taken': 403,
   unreadable: 409,
   'stands-elsewhere': 412,
+  locked: 423,
   characters: 413,
   state: 413,
 };
