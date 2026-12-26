@@ -106,6 +106,7 @@ export type HomeJumpBackInItem = HomeDocument & {
 
 /** Somebody who acted. */
 export type HomePerson = {
+  /** Tells the group's people apart, and means nothing outside it: never an owner id. */
   id: string;
   /** The reader, under any identity they have had: named **You**. */
   you: boolean;
@@ -119,6 +120,7 @@ export type HomeAction = {
   /** The event's id. */
   id: string;
   verb: HomeVerb;
+  /** Whose it is: a `HomePerson.id` of the same group. */
   personId: string;
   occurredAt: number;
   /** The comment's words, the action's name, or the team's name; null for an edit. */

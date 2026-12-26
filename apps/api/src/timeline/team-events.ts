@@ -170,7 +170,7 @@ export async function recordMemberRemoved(
       eventType: 'team_member_removed',
       dedupeKey: dedupeKeyOnce(),
       title: 'Member Removed',
-      description: member.name ? `${member.name} · ${team.name}` : team.name,
+      description: `${member.name ?? 'Someone'} · ${team.name}`,
       snapshot: { teamId: team.id, teamName: team.name, memberName: member.name },
     },
     // The removed person sees it too — being removed from a team

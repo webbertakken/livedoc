@@ -27,6 +27,7 @@ import { DOCUMENT_OPEN_HEADER, readDocumentOpen } from '@livedoc/api-schema';
 import { grantedTab, recordTabRead } from './granted-tab';
 import { documentImageSvg } from '../document-image';
 import { awaitsBrowserThumbnail } from '../pdf-documents/pdf-browser-thumbnail';
+import { withPictureFor } from '../profile-picture-reader';
 import { redactDocumentForReader, redactDocumentForScope } from '../redact-document';
 import { answerOverview, parseViewQuery } from './document-views-route';
 import { handleDocumentDelete } from './document-delete-route';
@@ -122,7 +123,7 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       return json({
         document: liveDoc,
         openedTab,
-        reader: own ? { ...own, pictureUrl: ctx.verifiedAccountId ? own.pictureUrl : null } : null,
+        reader: own && withPictureFor(ctx, own),
       });
     }
     if (request.method === 'PUT') {

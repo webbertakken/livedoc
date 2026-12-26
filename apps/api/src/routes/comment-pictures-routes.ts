@@ -8,6 +8,7 @@
 
 import { elementThreads, type Element } from '@livedoc/document';
 import { getDocumentMeta, getParticipant, getTab } from '../db';
+import { seesPictures } from '../profile-picture-reader';
 import { forbidden, json } from '../responses';
 import { gateRead, missingDocument, requireOwner, type DocumentRouteContext } from './context';
 
@@ -33,7 +34,7 @@ export async function handleCommentPicturesRoute(
   const existing = await getDocumentMeta(env, id);
   if (!existing) return missingDocument(ctx, id);
   if (!(await gateRead(ctx, id, existing.ownerId, existing.teamId, tabId))) return forbidden();
-  if (!ctx.verifiedAccountId) return json({ pictures: {} });
+  if (!seesPictures(ctx)) return json({ pictures: {} });
   const tab = await getTab(env, id, tabId);
   return json({ pictures: tab ? await commentPictures(env, tab.elements) : {} });
 }

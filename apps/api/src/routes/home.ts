@@ -18,6 +18,7 @@ import { getScopeState, markScopeSeen } from '../db/timeline';
 import { isNewVisit } from '../timeline/seen';
 import { groupRecentActivity } from '../home/recent-activity';
 import { parseTimeZone } from '../home/local-day';
+import { withPictureFor } from '../profile-picture-reader';
 import { json, missingAuth, notFound, rateLimited } from '../responses';
 import { userScope } from '../timeline';
 import { withVisitHandles } from '../auth/read-only-caller';
@@ -58,9 +59,10 @@ export async function handleHome(ctx: RouteContext): Promise<Response> {
   if (rows.length >= HOME_RECENT_ACTIVITY_ACTION_MAX) {
     console.warn(`home: recent-activity-capped max=${HOME_RECENT_ACTIVITY_ACTION_MAX}`);
   }
+  const shown = rows.map((row) => ({ ...row, actor: withPictureFor(ctx, row.actor) }));
   const recentActivity = withVisitHandles(
     ctx,
-    groupRecentActivity(rows, timeZone, { id: personId, ids: me }),
+    groupRecentActivity(shown, timeZone, { id: personId, ids: me }),
     (d) => d.documentId,
   );
   // Most used, then recent: the view merges this browser's local documents in by the same rule.

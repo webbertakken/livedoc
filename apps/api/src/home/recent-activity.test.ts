@@ -121,7 +121,7 @@ describe('groupRecentActivity', () => {
       READER,
     );
     expect(one[0]!.summary).toBe(false);
-    expect(one[0]!.people.map((p) => p.id)).toEqual(['priya']);
+    expect(one[0]!.people.map((p) => p.name)).toEqual(['Priya']);
 
     const many = groupRecentActivity(
       [
@@ -137,8 +137,8 @@ describe('groupRecentActivity', () => {
     );
     expect(many[0]!.summary).toBe(true);
     expect(many[0]!.people).toEqual([
-      { id: 'sam', you: false, name: 'Sam', color: null, pictureUrl: null },
-      { id: 'priya', you: false, name: 'Priya', color: '#f00', pictureUrl: null },
+      { id: '1', you: false, name: 'Sam', color: null, pictureUrl: null },
+      { id: '2', you: false, name: 'Priya', color: '#f00', pictureUrl: null },
     ]);
   });
 
@@ -169,7 +169,7 @@ describe('groupRecentActivity', () => {
     expect(group!.actions[0]).toEqual({
       id: 'e4',
       verb: 'assigned_you',
-      personId: 'priya',
+      personId: '1',
       occurredAt: AT,
       detail: 'Fix',
     });
@@ -192,9 +192,9 @@ describe('groupRecentActivity', () => {
     );
     expect(group!.summary).toBe(false);
     expect(group!.people).toEqual([
-      { id: 'me', you: true, name: 'Me', color: null, pictureUrl: null },
+      { id: '1', you: true, name: 'Me', color: null, pictureUrl: null },
     ]);
-    expect(group!.actions.map((a) => a.personId)).toEqual(['me', 'me']);
+    expect(group!.actions.map((a) => a.personId)).toEqual(['1', '1']);
   });
 
   it('says the reader assigned an action, never that they assigned themselves one as "you"', () => {
@@ -226,11 +226,11 @@ describe('groupRecentActivity', () => {
       READER,
     );
     expect(group!.actions.map((a) => [a.id, a.personId])).toEqual([
-      ['agent', 'priya'],
-      ['sam', 'sam'],
-      ['comment', 'priya'],
+      ['agent', '1'],
+      ['sam', '2'],
+      ['comment', '1'],
     ]);
-    expect(group!.people.map((p) => p.id)).toEqual(['priya', 'sam']);
+    expect(group!.people.map((p) => p.id)).toEqual(['1', '2']);
   });
 
   it('drops a row it has no verb for rather than guessing', () => {

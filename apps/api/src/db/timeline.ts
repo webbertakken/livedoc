@@ -14,6 +14,7 @@ import { HOME_OPENED_EVENT_TYPE } from '@livedoc/api-schema';
 import type { TimelineEvent, TimelineScopeRef, TimelineVia } from '@livedoc/api-schema';
 import type { Env } from '../types';
 import { VISIBLE_DOCUMENTS_CTES } from './document-visibility';
+import { forgetTimelineSubject } from './timeline-subject';
 
 export type TimelineEventDraft = {
   actorId: string | null;
@@ -161,6 +162,8 @@ function rowToEvent(row: TimelineRow): TimelineEvent {
     // still worth showing — title and description carry the meaning,
     // the snapshot only enriches it. Fall through with {}.
   }
+  // Whom an action went to is an owner id, and only Home's read asks (db/home.ts): it leaves with no feed (§6.1).
+  delete snapshot.assigneeId;
   // An entry names its document as it is called NOW, not as it was called
   // when the event happened: a rename is not a timeline moment, so older
   // entries follow it instead (docs/specs/013-workspace/timeline.md §4.2). A document that is
@@ -591,6 +594,7 @@ export async function deleteTimelineForOwner(env: Env, ownerId: string): Promise
     .bind(ownerId)
     .run();
   await env.DB.prepare('DELETE FROM timeline_events WHERE actor_id = ?1').bind(ownerId).run();
+  await forgetTimelineSubject(env, ownerId);
   await env.DB.prepare(
     "DELETE FROM timeline_scope_state WHERE scope_type = 'user' AND scope_id = ?1",
   )

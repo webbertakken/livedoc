@@ -67,6 +67,7 @@ account across devices. Its default is one named constant,
 | Presence avatars (the document group, the tab list, Collaborators, and every roster built from presence) | always           | when your switch is on  | initials                      |
 | Live cursor labels                                                                                       | n/a              | when your switch is on  | initials                      |
 | Comment authors (thread popover, on-canvas bubbles)                                                      | always           | when your switch is on  | initials                      |
+| Recent Activity on Explorer Home ([Home](../013-workspace/explorer-home.md#recent-activity))             | always           | when your switch is on  | initials                      |
 | Team member lists                                                                                        | always           | when your switch is on  | n/a (teams are signed-in)     |
 
 **Signed-in collaborator** means a viewer whose own session is a verified
@@ -92,6 +93,7 @@ verified session and both cleared when the switch is off:
   `GET /api/documents/<id>/tabs/<tabId>/comment-pictures` answers a reader
   with read access with comment id to picture URL, and an anonymous reader
   with an empty map. Your own comments show your own picture to you.
+- **Explorer Home** looks the people of Recent Activity up the same way, and names none of them by owner id.
 - **The realtime room's presence.** A signed-in client's room join mints a
   one-time room ticket over authenticated REST, which records that the
   session is a verified account (`ws_tickets.account`, same migration). The
@@ -100,6 +102,11 @@ verified session and both cleared when the switch is off:
   the same roster without it. Turning the switch off or on sends an
   `identity` frame over the open socket, which updates the roster in place
   without re-joining.
+
+Every REST answer a share-link visitor can get asks one function whether this reader sees a picture
+(`apps/api/src/profile-picture-reader.ts`), and a test reads every published read as a share-link visitor for a picture
+or an owner id (`apps/api/src/openapi/guest-reads.test.ts`). An
+[assigned action](../012-collaboration/assigned-actions.md) in a tab's content is the one place such a visitor meets an id.
 
 Trust: the room and the participant record accept only `https` URLs on
 `lh3.googleusercontent.com`, at most 512 characters, from a verified account. They cannot
