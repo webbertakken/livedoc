@@ -53,7 +53,7 @@ describe('useExplorerDesign', () => {
   });
 
   it('always draws Classic in a workspace frame', () => {
-    localStorage.setItem(DESIGN_STORAGE_KEY, 'columns');
+    localStorage.setItem(DESIGN_STORAGE_KEY, 'split');
     surface = 'workbench';
     expect(design().current).toBe('classic');
   });

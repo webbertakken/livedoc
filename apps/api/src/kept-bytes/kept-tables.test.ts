@@ -66,7 +66,7 @@ describe('every D1 table', () => {
 describe('the ceilings', () => {
   it('are the same in the migration as in the code', () => {
     const { sql } = sqliteD1();
-    for (const store of ['database', 'files'] as const) {
+    for (const store of Object.keys(KEPT_LIMITS) as (keyof typeof KEPT_LIMITS)[]) {
       const row = sql.prepare('SELECT * FROM kept_limits WHERE store = ?').get(store)!;
       expect({ ...row }).toEqual({
         store,

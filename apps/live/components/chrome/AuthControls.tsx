@@ -125,7 +125,7 @@ function AuthControlsEnabled({ onOpenAccount }: AuthControlsProps) {
             {accountInitial(user)}
           </PictureDisc>
         </Slot>
-        <span className={`max-w-[4.5rem] truncate ${inGroup ? 'text-optical-centre' : ''}`}>
+        <span className={`max-w-[4.5rem] truncate ${inGroup ? 'text-optical-line' : ''}`}>
           {pillLabel ?? 'Account'}
         </span>
       </button>

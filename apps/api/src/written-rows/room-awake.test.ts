@@ -1,0 +1,216 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROOM_OP_KINDS, type AccessLevel } from '@livedoc/api-schema';
+import { base64OfBytes } from '@livedoc/text-documents';
+import { roomNetwork, tabSeed } from '../test-room-network';
+import { PAYER_ROWS_PER_DAY } from './ceilings';
+import { typing } from './test-visitors';
+
+// docs/specs/016-platform/written-rows.md "Time awake", in a real room on SQLite with the real counters.
+
+const NOW = Date.UTC(2026, 11, 24, 12);
+const GUEST = 'guest:g1';
+const HOST = 'account:host';
+const POLL = { id: 'p', question: 'Ok?', style: 'text', options: [], startedAt: 1, hostKey: 'h' };
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  for (const level of ['info', 'warn', 'log', 'error'] as const)
+    vi.spyOn(console, level).mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+// What an op of any kind may be about: a kind reads its own and leaves the rest.
+const ABOUT = {
+  tabId: 't',
+  elementIds: ['e'],
+  pollId: POLL.id,
+  value: 'No',
+  update: base64OfBytes(typing('a')[0]!),
+};
+
+type Frame = {
+  kind: string;
+  until?: number;
+  token?: string;
+  op?: { kind: string; update?: string };
+};
+
+async function room() {
+  const net = roomNetwork(['d']);
+  const { documentRoom } = await import('../document-room/document-client');
+  await documentRoom(net.env, 'd').create(tabSeed([{ id: 't', extra: { kind: 'text-document' } }]));
+  const handle = net.room('d');
+  let awake = handle.room;
+  const seat = (level: AccessLevel, payer = GUEST) => {
+    let attachment: unknown = null;
+    const heard: Frame[] = [];
+    const ws = {
+      send: (frame: string) => void heard.push(JSON.parse(frame) as Frame),
+      close: () => {},
+      serializeAttachment: (value: unknown) => void (attachment = structuredClone(value)),
+      deserializeAttachment: () => attachment,
+    } as unknown as WebSocket;
+    const none = null;
+    awake.acceptSession(
+      ws,
+      level,
+      false,
+      none,
+      none,
+      false,
+      none,
+      none,
+      none,
+      'k',
+      'd',
+      false,
+      payer,
+    );
+    const say = (frame: unknown) => awake.webSocketMessage(ws, JSON.stringify(frame));
+    const hello = (facilitatorToken?: string) =>
+      say({
+        kind: 'hello',
+        participant: { id: 'me', name: 'Me', color: '#123456' },
+        ...(facilitatorToken === undefined ? {} : { facilitatorToken }),
+      });
+    hello();
+    const change = (update: Uint8Array) =>
+      say({
+        kind: 'op',
+        op: { kind: 'text-document', tabId: 't', update: base64OfBytes(update) },
+      });
+    return {
+      heard,
+      say,
+      hello,
+      change,
+      paused: () => heard.filter((f) => f.kind === 'writes-paused'),
+    };
+  };
+  const written = () =>
+    Number(handle.sql.prepare('SELECT total_changes() AS n').get()!.n) + handle.storageWrites();
+  const stored = () =>
+    Number(handle.sql.prepare('SELECT COUNT(*) AS n FROM text_document_updates').get()!.n);
+  // Asleep, it forgets everything but its storage and its sockets.
+  const sleeps = async () => {
+    await vi.advanceTimersByTimeAsync(60_000);
+    awake = handle.wake();
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  return { net, seat, stored, written, sleeps };
+}
+
+const quiet = () => vi.advanceTimersByTimeAsync(60_000);
+const full = (net: Awaited<ReturnType<typeof room>>['net']) =>
+  net.rows.of(GUEST).settle(GUEST, 0, PAYER_ROWS_PER_DAY.guest);
+
+describe('a paused payer', () => {
+  it('stays paused in a room that slept', async () => {
+    const { net, seat, stored, sleeps } = await room();
+    full(net);
+    const me = seat('edit');
+    await quiet();
+    const before = stored();
+
+    for (const update of typing('a', 'ab', 'abc', 'abcd', 'abcde')) {
+      await sleeps();
+      me.change(update);
+      await quiet();
+    }
+
+    expect(stored()).toBe(before);
+    expect(me.paused()).toHaveLength(5);
+  });
+
+  it('writes no row by any frame, before the room slept or after', async () => {
+    const { net, seat, written, sleeps } = await room();
+    const host = seat('edit', HOST);
+    host.say({ kind: 'facilitator', action: 'claim' });
+    host.say({ kind: 'op', op: { kind: 'poll-start', poll: POLL } });
+    await quiet();
+    full(net);
+
+    for (const kind of ROOM_OP_KINDS) {
+      const me = seat('edit');
+      await sleeps();
+      const before = written();
+      for (let again = 0; again < 3; again++) me.say({ kind: 'op', op: { kind, ...ABOUT } });
+      await vi.advanceTimersByTimeAsync(1_000);
+      me.say({ kind: 'op', op: { kind, ...ABOUT } });
+      await quiet();
+      expect({ kind, rows: written() - before }).toEqual({ kind, rows: 0 });
+    }
+  });
+
+  it('does not move the baton by saying hello', async () => {
+    const { net, seat, written, sleeps } = await room();
+    const me = seat('edit');
+    me.say({ kind: 'facilitator', action: 'claim' });
+    await quiet();
+    const token = me.heard.find((f) => f.token !== undefined)!.token;
+    full(net);
+    const again = seat('edit');
+    await sleeps();
+    const before = written();
+
+    for (let i = 0; i < 5; i++) {
+      again.hello(token);
+      me.hello(token);
+    }
+    await quiet();
+
+    expect(written()).toBe(before);
+  });
+
+  it('goes on when the pause is over, and his other pages hear it', async () => {
+    const { net, seat, stored, sleeps } = await room();
+    full(net);
+    const [me, other] = [seat('edit'), seat('edit')];
+    const [first, second] = typing('a', 'ab');
+    me.change(first!);
+    await quiet();
+    const before = stored();
+    vi.setSystemTime(NOW + 13 * 3_600_000);
+    await sleeps();
+
+    me.change(first!);
+    me.change(second!);
+    await quiet();
+
+    expect(stored()).toBeGreaterThan(before);
+    expect(other.paused().at(-1)?.until).toBe(0);
+  });
+});
+
+describe('a payer who may write', () => {
+  it.each(['select', 'poll-answer', 'text-document'])('has his %s stored', async (kind) => {
+    const { seat, written } = await room();
+    seat('edit', HOST).say({ kind: 'op', op: { kind: 'poll-start', poll: POLL } });
+    const me = seat('edit');
+    await quiet();
+    const before = written();
+
+    me.say({ kind: 'op', op: { kind, ...ABOUT } });
+    await quiet();
+
+    expect(written()).toBeGreaterThan(before);
+  });
+
+  it('has every change stored in its order when the room had slept', async () => {
+    const { seat, sleeps, stored } = await room();
+    const [me, bea] = [seat('edit'), seat('edit', HOST)];
+    await sleeps();
+    const before = stored();
+    const updates = typing('a', 'ab', 'abc');
+
+    for (const update of updates) me.change(update);
+    await quiet();
+
+    const received = bea.heard.filter((f) => f.op?.kind === 'text-document');
+    expect(received.map((f) => f.op!.update)).toEqual(updates.map((u) => base64OfBytes(u)));
+    expect(stored()).toBe(before + 1);
+  });
+});

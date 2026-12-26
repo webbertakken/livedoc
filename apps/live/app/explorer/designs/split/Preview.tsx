@@ -1,7 +1,7 @@
 'use client';
 
-// The last column (docs/specs/013-workspace/explorer-designs.md "Columns"): the document shown, large, with its facts;
-// with none shown, what the place holds.
+// The preview of Split (docs/specs/013-workspace/explorer-designs.md "Split"): the document shown, large, with its facts;
+// in a place that holds only folders, what it holds.
 import Link from 'next/link';
 import { Button } from '@livedoc/ui';
 import { FolderSolidIcon, ShareIcon } from '@/components/primitives/explorer-icons';
@@ -10,32 +10,21 @@ import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { DocumentEntryProps } from '../../explorer-view-props';
 import { hrefForDocument } from '../../document-row-shared';
 import { NewDocumentButton } from '../../new-document/NewDocumentButton';
-import { useExplorer } from '../../ExplorerContext';
 import { useExplorerDocumentsById } from '../../useDocumentEntryFor';
 import type { PaneModel } from '../../usePaneModel';
 import { DocumentFacts } from '../kit/DocumentFacts';
 import { DocumentPicture, useDesignEntry } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
-import { countOrigins } from '../kit/origin';
 import type { DesignList } from '../kit/useDesignList';
-import { TeamPageLink } from '../kit/TeamPageLink';
+import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import { useActiveDocument } from './active';
-import type { FolderColumn } from './useColumns';
 
-export function Preview({
-  list,
-  columns,
-  pane,
-}: {
-  list: DesignList;
-  columns: FolderColumn[] | null;
-  pane: PaneModel;
-}) {
+export function Preview({ list, pane }: { list: DesignList; pane: PaneModel }) {
   const active = useActiveDocument();
   const byId = useExplorerDocumentsById();
   const doc = active === null ? undefined : byId.get(active);
-  const leaf = columns?.at(-1);
-  if (!doc && !leaf) return null;
+  const onlyFolders = list.documents.length === 0 && list.folders.length > 0;
+  if (!doc && !onlyFolders) return null;
   return (
     <aside
       aria-label="Preview"
@@ -43,9 +32,9 @@ export function Preview({
     >
       {doc ? (
         <ShownDocument key={doc.id} entry={documentEntryPropsFor(pane.documentViewProps, doc)} />
-      ) : leaf ? (
-        <ShownPlace column={leaf} list={list} pane={pane} />
-      ) : null}
+      ) : (
+        <ShownPlace list={list} pane={pane} />
+      )}
     </aside>
   );
 }
@@ -55,7 +44,7 @@ function ShownDocument({ entry }: { entry: DocumentEntryProps }) {
   const { menu, menuButton } = useDesignEntry(entry);
   const href = hrefForDocument(doc);
   return (
-    <div className="columns-preview-body mx-auto max-w-2xl">
+    <div className="split-preview-body mx-auto max-w-2xl">
       <Link href={href} aria-hidden="true" tabIndex={-1} className="block">
         <DocumentPicture
           document={doc}
@@ -93,30 +82,20 @@ function ShownDocument({ entry }: { entry: DocumentEntryProps }) {
   );
 }
 
-function ShownPlace({
-  column,
-  list,
-  pane,
-}: {
-  column: FolderColumn;
-  list: DesignList;
-  pane: PaneModel;
-}) {
-  const { ownerId, loading } = useExplorer();
-  if (loading) return null;
-  const counts = countOrigins(column.documents, ownerId ?? '');
+function ShownPlace({ list, pane }: { list: DesignList; pane: PaneModel }) {
+  const { title } = usePlaceCrumbs(list);
   const lines: [string, number][] = [
-    ['Folders', column.folders.length],
-    ['By you', counts.you],
-    ['Generated', counts.generated],
-    ['By others', counts.others],
+    ['Folders', list.folders.length],
+    ['By you', list.counts.you],
+    ['Generated', list.counts.generated],
+    ['By others', list.counts.others],
   ];
   return (
-    <div className="columns-preview-body mx-auto flex max-w-xs flex-col items-center pt-[18vh] text-center">
+    <div className="split-preview-body mx-auto flex max-w-xs flex-col items-center pt-[18vh] text-center">
       <span aria-hidden className="mb-3 text-brand-700 dark:text-brand-400 [&_svg]:size-12">
         <FolderSolidIcon />
       </span>
-      <h2 className="text-name">{column.title}</h2>
+      <h2 className="text-name">{title}</h2>
       <dl className="mb-6 mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-body">
         {lines
           .filter(([, n]) => n > 0)
@@ -131,7 +110,6 @@ function ShownPlace({
         {pane.newDocumentPlace && list.lists ? (
           <NewDocumentButton place={pane.newDocumentPlace} />
         ) : null}
-        <TeamPageLink />
       </div>
     </div>
   );

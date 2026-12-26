@@ -88,7 +88,7 @@ const fragmentOf = (doc: Y.Doc) => tabFragment(doc, liveTabList(doc)[0]!.id);
 
 /** The tab merged with the file; the state itself is never changed. */
 export function mergeFileText(input: FileMergeInput): FileMerged {
-  const doc = TextDocumentState.load(input.state);
+  const doc = TextDocumentState.loadStanding(input.state);
   const fileDoc = TextDocumentState.load([TextDocumentState.fromDocument(input.file)]);
   const baseDoc = input.base
     ? TextDocumentState.load([TextDocumentState.fromDocument(input.base)])

@@ -1,6 +1,6 @@
 'use client';
 
-// The left menu of Columns (docs/specs/013-workspace/explorer-designs.md "Columns"): three places to start from, then
+// The menu of Split (docs/specs/013-workspace/explorer-designs.md "Split"): three places to start from, then
 // the person's own folders with all the room there is, and what is looked up now and then at the foot.
 import { useRef, type ReactNode } from 'react';
 import {
@@ -25,7 +25,7 @@ import { LIBRARY_FIRST, inLibrary } from './library';
 /** The places every document is looked at from, wherever it lives. */
 const FROM_HOME = new Set<SelectedNode['kind']>(['home', 'recent', 'search']);
 
-export function PlacesMenu({ onPick }: { onPick: () => void }) {
+export function PlacesMenu() {
   const { selected, go, activity, teams, teamsEnabled, invites, offlineDocuments } = useExplorer();
   const signInAvailable = useSignInAvailable();
   const nav = useRef<HTMLElement>(null);
@@ -43,8 +43,6 @@ export function PlacesMenu({ onPick }: { onPick: () => void }) {
       data-places=""
       aria-label="Explorer"
       {...keyboard}
-      // After the row acted, so the address names what was picked here.
-      onClick={onPick}
       className="flex min-h-0 flex-1 flex-col"
     >
       <Tree label="Start">

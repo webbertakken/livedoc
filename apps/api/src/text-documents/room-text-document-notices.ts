@@ -67,7 +67,7 @@ export class RoomTextDocumentNotices {
   }
 
   private async threadsOf(tabId: string): Promise<TextDocumentThread[]> {
-    return LiveThreads.read(TextDocumentState.load(await this.deps.storedUpdates(tabId)));
+    return LiveThreads.read(TextDocumentState.loadStanding(await this.deps.storedUpdates(tabId)));
   }
 
   /** The writing applied in a window, each change with its author's key and the name they wrote under. */
@@ -82,7 +82,11 @@ export class RoomTextDocumentNotices {
     const names = new Map<string, string | null>();
     for (const author of clients.values()) if (author.key) names.set(author.key, author.name);
     for (const d of deleters) if (!names.get(d.key)) names.set(d.key, d.name);
-    const doc = TextDocumentState.load(await this.deps.storedUpdates(tabId));
+    // What the window deleted is told, so only what was deleted before it is dropped.
+    const doc = TextDocumentState.loadStanding(
+      await this.deps.storedUpdates(tabId),
+      VersionSnapshots.decodeDeletions(baseline.deletions),
+    );
     const changes = NoticeChanges.since(doc, baseline, {
       ofClient: (client) => clients.get(client)?.key ?? null,
       deleters: new Map(deleters.map((d) => [d.key, d.deletions])),
@@ -153,7 +157,7 @@ export class RoomTextDocumentNotices {
         .bind(place.tabId)
         .first<{ one: number }>();
       if (open) return;
-      const doc = TextDocumentState.load(await this.deps.storedUpdates(place.tabId));
+      const doc = TextDocumentState.loadStanding(await this.deps.storedUpdates(place.tabId));
       const { stateVector, deletions } = VersionSnapshots.stateOf(TextDocumentState.encode(doc));
       const now = this.now();
       await env.DOCUMENT_DB.prepare(

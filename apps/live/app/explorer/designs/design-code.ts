@@ -8,7 +8,7 @@ export const loadDesignSurface = () => import('./DesignSurface').then((m) => m.D
 
 export const DESIGN_CODE: Readonly<Record<DrawnDesign, () => Promise<ComponentType>>> = {
   daybook: () => import('./daybook/Daybook').then((m) => m.Daybook),
-  columns: () => import('./columns/Columns').then((m) => m.Columns),
+  split: () => import('./split/Split').then((m) => m.Split),
   index: () => import('./index/IndexDesign').then((m) => m.IndexDesign),
   lightbox: () => import('./lightbox/Lightbox').then((m) => m.Lightbox),
 };
