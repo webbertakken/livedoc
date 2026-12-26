@@ -9,6 +9,7 @@
 // Made on first write, never on construction (document-db.ts `ensureSchema`): a room a stray id wakes stores
 // nothing. Versioned by `_document_schema`; a change appends a step and never edits one that has shipped.
 
+import { HOLDS_STEP } from '../db/holds-schema';
 import { SHEET_HISTORY_MADE_STEP, SHEET_HISTORY_STEP } from '../sheet-history/schema';
 import { liveTabSchemaStep } from '../live-tabs/live-tab-schema';
 import { LIVE_TAB_REVISION_STEP } from '../live-tabs/live-tab-revision';
@@ -957,6 +958,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   PDF_FILE_READINGS_STEP,
   // How far a drain has read, by which every outbox trigger queues a key once (settleOutboxTriggers, below).
   OUTBOX_TAKEN,
+  // What the document holds outside itself (docs/specs/009-elements/images.md "What holds an image").
+  HOLDS_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;

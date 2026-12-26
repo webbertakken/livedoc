@@ -195,9 +195,10 @@ translate (w/2 h/2)` on the frame, θ the counter-clockwise radians; OOXML `rot`
   storage under the same placement rules as the byte endpoint, and a file written in this browser reads them through
   that endpoint; a media it cannot read leaves its picture out of the file, logged (`picture-unavailable`) and counted
   (`X-Pictures-Left-Out`), and the title row says how many pictures the download left out, never silently.
-- **Referenced.** The gallery images a text document's pictures hold are its references in the
-  [reference index](../009-elements/images.md#reference-index), so retention never sweeps them; media no picture
-  holds is no reference.
+- **Referenced.** The gallery images a text document's pictures and its image watermark hold are its references in the
+  [reference index](../009-elements/images.md#reference-index), so retention never sweeps them; media nothing
+  holds is no reference. One taken out is kept while a version shows it
+  ([What holds an image](../009-elements/images.md#what-holds-an-image)).
 
 ### Inserting
 

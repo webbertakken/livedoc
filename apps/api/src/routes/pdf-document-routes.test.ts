@@ -398,12 +398,19 @@ describe('share roles', () => {
   });
 
   it('says which tab holds a key, and none for a key no tab names', async () => {
-    expect(await documentBlobHold(db.env, 'D', key, null)).toEqual({
+    expect(await documentBlobHold(db.env, 'D', key, { tabScope: null, versions: false })).toEqual({
       tabId: 't1',
       size: PDF.byteLength,
     });
-    expect(await documentBlobHold(db.env, 'D', key, 't2')).toBeNull();
-    expect(await documentBlobHold(db.env, 'D', 'e'.repeat(64) as BlobKey, null)).toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', key, { tabScope: 't2', versions: false }),
+    ).toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', 'e'.repeat(64) as BlobKey, {
+        tabScope: null,
+        versions: false,
+      }),
+    ).toBeNull();
   });
 });
 
@@ -622,13 +629,19 @@ describe('a custom stamp’s picture', () => {
         headers: { 'Content-Length': String(PICTURE.byteLength) },
       }),
     );
-    expect(await documentBlobHold(db.env, 'D', pictureKey, null)).toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', pictureKey, { tabScope: null, versions: false }),
+    ).toBeNull();
     expect((await call('POST', UPDATES, 'ada', await placed(pictureKey))).status).toBe(204);
-    expect(await documentBlobHold(db.env, 'D', pictureKey, null)).toEqual({
+    expect(
+      await documentBlobHold(db.env, 'D', pictureKey, { tabScope: null, versions: false }),
+    ).toEqual({
       tabId: 't1',
       size: PICTURE.byteLength,
     });
-    expect(await documentBlobHold(db.env, 'D', pictureKey, 't2')).toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', pictureKey, { tabScope: 't2', versions: false }),
+    ).toBeNull();
     const served = await call('GET', `/api/documents/D/files/${pictureKey}`);
     expect(served.status).toBe(200);
     expect(new Uint8Array(await served.arrayBuffer())).toEqual(PICTURE);
@@ -641,7 +654,9 @@ describe('a custom stamp’s picture', () => {
     withRoom();
     const pictureKey = await blobKeyOf(PICTURE);
     expect((await call('POST', UPDATES, 'ada', await placed(pictureKey))).status).toBe(204);
-    expect(await documentBlobHold(db.env, 'D', pictureKey, null)).toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', pictureKey, { tabScope: null, versions: false }),
+    ).toBeNull();
   });
 });
 

@@ -517,14 +517,24 @@ describe('a previous version', () => {
     vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ['Date'] });
     expect(await tabs.replace(editor, await asking())).toBe(true);
     const day = dayOf(1_800_000_000_000);
-    expect(await documentBlobHold(db.env, 'D', first, null, day - 1)).toEqual({
+    expect(
+      await documentBlobHold(db.env, 'D', first, { tabScope: null, versions: false }, day - 1),
+    ).toEqual({
       tabId: 't1',
       size: FIRST.byteLength,
     });
-    expect(await documentBlobHold(db.env, 'D', first, 't1', day - 1)).not.toBeNull();
-    expect(await documentBlobHold(db.env, 'D', first, 't2', day - 1)).toBeNull();
-    expect(await documentBlobHold(db.env, 'D', first, null, day)).toBeNull();
-    expect(await documentBlobHold(db.env, 'D', second, null)).toEqual({
+    expect(
+      await documentBlobHold(db.env, 'D', first, { tabScope: 't1', versions: false }, day - 1),
+    ).not.toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', first, { tabScope: 't2', versions: false }, day - 1),
+    ).toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', first, { tabScope: null, versions: false }, day),
+    ).toBeNull();
+    expect(
+      await documentBlobHold(db.env, 'D', second, { tabScope: null, versions: false }),
+    ).toEqual({
       tabId: 't1',
       size: SECOND.byteLength,
     });

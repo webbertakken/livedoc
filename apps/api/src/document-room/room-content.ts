@@ -386,6 +386,13 @@ export class RoomContent {
     return settled.outcome;
   }
 
+  /** Drain what the room owes D1 now, rather than when a write would: for a room asked to tell what it holds. */
+  drainSoon(): void {
+    if (!this.owesD1()) return;
+    this.flushAt = Date.now();
+    this.hooks.armAlarm();
+  }
+
   // The earliest of the drains' deadlines, for the room's one alarm; null with nothing owed.
   deadline(): number | null {
     const due = [this.flushAt, this.shareAt, this.upkeepAt].filter((d): d is number => d !== null);

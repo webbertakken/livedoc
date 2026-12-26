@@ -179,6 +179,7 @@ export async function makeComparison(
           teamId: place.teamId,
           folderId: place.folderId,
           textDocuments: [{ tabId, state }],
+          imagesFrom: [primary.documentId, request.selected.id],
         }),
       await placementOf(api.loadDocument, request.ownerId, primary.documentId),
     );

@@ -1,6 +1,7 @@
 // The daily unused-image sweep (docs/specs/009-elements/images.md, "Retention"),
-// reading only the placed images each document's room pushes to D1 (document_images).
+// reading only the images each document's room says it holds (document_images).
 
+import { UNTOLD_DOCUMENT } from '../holds/untold';
 import type { Env } from '../types';
 
 // Page size of the daily sweep: R2 delete() takes at most 1000 keys.
@@ -25,24 +26,30 @@ export function sweepTripped(old: number, unused: number): boolean {
   return unused > IMAGE_SWEEP_TRIPWIRE_MIN && unused / old > IMAGE_SWEEP_TRIPWIRE_RATIO;
 }
 
-// Store-wide, whoever owns the document. A purged document's rows went with it (FK cascade).
-const LIVE_REFERENCE = `EXISTS (SELECT 1 FROM document_images r WHERE r.image_id = images.id)`;
+// Store-wide, whoever owns the document, shown now or held for a version it can restore (`shown` is not asked). A
+// purged document's rows went with it (FK cascade).
+const HELD = `EXISTS (SELECT 1 FROM document_images r WHERE r.image_id = images.id)`;
 
-// A document whose room has never pushed has an unknown set of images. It can only show its owner's and those granted
-// to it, so these wait for it, and everybody else's are swept all the same: one document that never pushes keeps its
-// own images, never the store's.
-const MAY_BE_UNTOLD = `(owner_id IN (SELECT owner_id FROM documents WHERE content_summary IS NULL)
+// A document whose room has not told all it holds has an unknown set of images. It can only hold its owner's and those
+// granted to it, so these wait for it, and everybody else's are swept all the same: one document that never tells keeps
+// its own images, never the store's.
+const MAY_BE_UNTOLD = `(owner_id IN (SELECT d.owner_id FROM documents d WHERE ${UNTOLD_DOCUMENT})
   OR id IN (SELECT g.image_id FROM image_grants g
-             WHERE g.document_id IN (SELECT d.id FROM documents d WHERE d.content_summary IS NULL)))`;
+             WHERE g.document_id IN (SELECT d.id FROM documents d WHERE ${UNTOLD_DOCUMENT})))`;
 
-const IN_USE = `(${LIVE_REFERENCE} OR ${MAY_BE_UNTOLD})`;
+// Let go of since the cutoff: an Undo in an open page, a paste elsewhere and a board, which keeps no versions, still
+// bring it back. The database notes when, whatever let go (migration 0156).
+const IN_GRACE = `COALESCE(let_go_at, 0) >= ?1`;
+
+// ?1: the cutoff.
+const IN_USE = `(${HELD} OR ${MAY_BE_UNTOLD} OR ${IN_GRACE})`;
 
 // Daily retention sweep (docs/specs/009-elements/images.md "Retention"). Deletes images that are
-// BOTH older than `cutoff` AND referenced by no tab, reading only the index.
+// held by no document AND uploaded and last held before `cutoff`, reading only the index.
 // Returns the number of images deleted.
 //
 // Keeps bytes whenever in doubt: a no-op without R2, waiting for the images of a
-// document that has not pushed, and slowed by the tripwire to one capped page, oldest
+// document that has not told what it holds, and slowed by the tripwire to one capped page, oldest
 // first. Each page is deleted from D1 by a statement that re-checks the
 // reference at that instant, then from R2, so an image placed after it was
 // counted survives.
@@ -51,7 +58,7 @@ export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<n
   const bucket = env.IMAGES;
   const { old, unused } = (await env.DB.prepare(
     `SELECT COUNT(*) AS old, COALESCE(SUM(NOT ${IN_USE}), 0) AS unused
-       FROM images WHERE created_at < ?`,
+       FROM images WHERE created_at < ?1`,
   )
     .bind(cutoff)
     .first<{ old: number; unused: number }>())!;
@@ -71,6 +78,7 @@ export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<n
       env,
       bucket,
       page.results.map((r) => r.id),
+      cutoff,
     );
   }
 
@@ -87,7 +95,7 @@ export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<n
     const ids = page.results.map((r) => r.id);
     if (ids.length === 0) break;
     after = ids[ids.length - 1]!;
-    deleted += await reapPage(env, bucket, ids);
+    deleted += await reapPage(env, bucket, ids, cutoff);
     if (ids.length < IMAGE_SWEEP_PAGE) break;
   }
   return deleted;
@@ -97,13 +105,18 @@ export async function deleteOldUnusedImages(env: Env, cutoff: number): Promise<n
 // their dangling references, then their bytes. Returns how many rows went. An
 // empty page (every candidate referenced again since the count) deletes nothing
 // and returns at the goneIds check below.
-async function reapPage(env: Env, bucket: R2Bucket, ids: string[]): Promise<number> {
+async function reapPage(
+  env: Env,
+  bucket: R2Bucket,
+  ids: string[],
+  cutoff: number,
+): Promise<number> {
   const gone = await env.DB.prepare(
     `DELETE FROM images
-      WHERE id IN (SELECT value FROM json_each(?)) AND NOT ${IN_USE}
+      WHERE id IN (SELECT value FROM json_each(?2)) AND NOT ${IN_USE}
       RETURNING id`,
   )
-    .bind(JSON.stringify(ids))
+    .bind(cutoff, JSON.stringify(ids))
     .all<{ id: string }>();
   const goneIds = gone.results.map((r) => r.id);
   if (goneIds.length === 0) return 0;

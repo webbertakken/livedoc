@@ -256,6 +256,9 @@ export async function apiCreateDocument(
     workbook?: WorkbookRecord;
     // What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Notebook origin").
     notebookOrigin?: NotebookOriginInput;
+    // The documents its pictures come from (docs/specs/009-elements/images.md "Carried by a create"): a copy made in
+    // the browser shows them to everyone who reads it, whoever uploaded them.
+    imagesFrom?: readonly string[];
   },
   // Set by the Offline Mode sync path (docs/specs/006-document/offline-mode.md). A sync is a plain POST, so
   // without this the worker records it as a brand-new document being created.
@@ -291,6 +294,7 @@ export async function apiCreateDocument(
       ...(d.pdfDocuments && d.pdfDocuments.length ? { pdfDocuments: d.pdfDocuments } : {}),
       ...(d.workbook ? { workbook: d.workbook } : {}),
       ...(d.notebookOrigin ? { notebookOrigin: d.notebookOrigin } : {}),
+      ...(d.imagesFrom?.length ? { imagesFrom: d.imagesFrom } : {}),
     }),
   });
   const { document: liveDoc } = await expectOk<DocumentResponse>(res, 'create document');

@@ -23,6 +23,7 @@ The **Image Gallery** lives under **Library** in the Explorer sidebar's More gro
 Each image appears as a card with its name, its size in pixels and on disk, and a badge saying where it is used:
 
 - **Used in 2 documents** (or however many) means a document of yours still shows it. Click the badge to list those documents, each a link that opens it.
+- **In 1 version history** (or however many) means no document of yours shows it any more, but a version you can still restore does. Click the badge to see which documents.
 - **Not used** means none of your documents points at it, so it is usually safe to delete.
 
 <Figure caption="Each card shows the image, its size, a delete button and a badge saying where it is used.">
@@ -33,11 +34,11 @@ To add an image, drop it, paste it, or click the **Drop, paste, or click to uplo
 
 ## Deleting images
 
-Press the bin on a card to delete an image and reclaim the space. The confirmation tells you what will happen: if the image is still used in one or more documents, it warns that those images will show as broken afterwards; otherwise it says the image will be removed for good. Either way, a deleted image cannot be brought back.
+Press the bin on a card to delete an image and reclaim the space. The confirmation tells you what will happen: if the image is still used in one or more documents, it warns that those images will show as broken afterwards; if only a version history still shows it, it says that restoring such a version won't bring the image back; otherwise it says the image will be removed for good. Either way, a deleted image cannot be brought back.
 
 ## Automatic cleanup of unused images
 
-You do not have to keep on top of this by hand. Once a day, LiveDoc removes uploads that are **both** more than **30 days old** and **used in no document**, freeing the storage automatically. The 30-day window is deliberately generous: an image you uploaded recently, or one any document still references, is always left alone, so a picture you have not placed on the canvas yet is never swept out from under you. An image in use stays put no matter how old it is.
+You do not have to keep on top of this by hand. Once a day, LiveDoc removes uploads that **no document has used for 30 days**, freeing the storage automatically. The 30 days count from the upload, or from the moment the image was last taken out of a document, so a picture you have not placed yet and one you just removed are both left alone. An image in use stays put no matter how old it is, and a version of a text document or a spreadsheet that you can still restore counts as use: restore it, and its pictures come back with it.
 
 ## Who has a gallery
 

@@ -1,11 +1,13 @@
 'use client';
 
+import type { ImageUse } from '@livedoc/api-schema';
 import { lucideGlyph } from '@livedoc/ui';
 import { lucideImage } from '@livedoc/icons/lucide';
 
 import { TrashIcon } from '@/components/primitives/explorer-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { apiDeleteImage, apiImageUsage, apiListImages, type ImageSummary } from '@/lib/api-client';
+import { imageDeleteDetail, imageUseBadge } from '@/lib/image-use-words';
 import { ImageUploadError, uploadImageFile } from '@/lib/upload-image';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { EmptyState } from '@livedoc/ui';
@@ -25,7 +27,7 @@ type GalleryPaneProps = {
   ownerId: string;
 };
 
-type Usage = Record<string, { id: string; name: string }[]>;
+type Usage = Record<string, ImageUse[]>;
 
 // `compact`: inside the editor's Explorer pane, a narrow column: three tiles to a row and the small empty state.
 export function GalleryPane({
@@ -67,15 +69,9 @@ export function GalleryPane({
   }, [refresh]);
 
   const handleDelete = async (image: ImageSummary) => {
-    const refs = usage[image.id] ?? [];
-    const detail = refs.length
-      ? `It's still attached to ${refs.length} document${
-          refs.length === 1 ? '' : 's'
-        }: those tiles will render as broken images.`
-      : 'This image will be permanently removed from your gallery. This can’t be undone.';
     const ok = await confirm({
       title: `Delete "${image.originalName ?? 'image'}"?`,
-      message: detail,
+      message: imageDeleteDetail(usage[image.id] ?? []),
       confirmLabel: 'Delete image',
     });
     if (!ok) return;
@@ -165,7 +161,7 @@ function GalleryCard({
 }: {
   image: ImageSummary;
   ownerId: string;
-  usage: { id: string; name: string }[];
+  usage: ImageUse[];
   onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -210,7 +206,7 @@ function GalleryCard({
             className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-supporting text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/25"
             aria-expanded={open}
           >
-            Used in {usage.length} {usage.length === 1 ? 'document' : 'documents'}
+            {imageUseBadge(usage)}
           </button>
         )}
       </div>
@@ -224,6 +220,9 @@ function GalleryCard({
               >
                 {d.name || 'Untitled document'}
               </a>
+              {d.inVersions ? (
+                <span className="text-slate-600 dark:text-slate-400"> · version history</span>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -11,7 +11,8 @@ import type { Item } from '@livedoc/items';
 import type { ContentSummary } from '../db/content-summary';
 import { contentSummaryOf } from './content-summary';
 import { readItem } from '../db';
-import { documentPlacesImage } from '../db/image-refs';
+import { readableImages, type ImageReader } from '../db/image-holds';
+import { holdsTold } from '../holds/room-holds';
 import { answerFormRequest } from '../routes/forms';
 import type { SheetRowOutcome } from '../forms/sheet-response';
 import {
@@ -53,8 +54,14 @@ export type DocumentRoomRpc = {
   outline(documentId: string): Promise<DocumentOutline>;
   // Whether the document holds the tab (a tab-scoped link's mint and check, a workbench ticket).
   hasTab(documentId: string, tabId: string): Promise<boolean>;
-  // Whether the document places the image (on one tab for a tab-scoped visitor): the byte endpoint's place check.
-  placesImage(documentId: string, imageId: string, onlyTabId: string | null): Promise<boolean>;
+  // Of the images asked for, those the reader sees in the document: the byte endpoint's place check.
+  readableImages(
+    documentId: string,
+    imageIds: readonly string[],
+    reader: ImageReader,
+  ): Promise<string[]>;
+  // Whether D1 has everything the document holds; when not, what it owes is queued (holds/room-holds.ts).
+  tellHolds(documentId: string): Promise<boolean>;
   // A drawn snapshot, share card or live image of the document (document-image-request.ts).
   image(documentId: string, request: Request, identity: RouteIdentity): Promise<Response>;
   // A copy's two halves (document-content.ts).
@@ -111,8 +118,9 @@ export function documentRpc(
     create: (documentId, seed) => createDocumentContent(env, documentId, seed, waitUntil),
     outline: (documentId) => readDocumentOutline(env, documentId),
     hasTab: (documentId, tabId) => documentHasTab(env, documentId, tabId),
-    placesImage: (documentId, imageId, onlyTabId) =>
-      documentPlacesImage(env, documentId, imageId, onlyTabId),
+    readableImages: (documentId, imageIds, reader) =>
+      readableImages(env, documentId, imageIds, reader),
+    tellHolds: (documentId) => holdsTold(env, documentId),
     image: (documentId, request, identity) =>
       answerDocumentImage(documentRouteContext(env, request, identity, waitUntil), documentId),
     exportCopy: (documentId, onlyTabId, redactAuthorsFor, viewer, review) =>

@@ -490,6 +490,7 @@ export {
   type ComparisonRefusal,
   type ComparisonResult,
 } from './compare/compare-documents';
+export { galleryImagesAtVersions } from './versions/version-images';
 export { restoreUpdate, versionDocument } from './versions/version-restore';
 export * from './agent-edits';
 export {
