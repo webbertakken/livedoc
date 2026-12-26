@@ -47,7 +47,7 @@ test('delete, find it in Settings › Trash, restore it', async ({ page, baseURL
   await asOwner(page, owner);
 
   await page.goto('/explorer/all');
-  await page.getByRole('button', { name: 'Menu for Quarterly plan' }).click();
+  await page.getByRole('button', { name: 'Menu for Quarterly plan' }).first().click();
   await page.getByRole('menu').last().getByText('Delete', { exact: true }).click();
   // Nothing is asked: the row leaves, and the toast offers it back.
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -67,7 +67,8 @@ test('delete, find it in Settings › Trash, restore it', async ({ page, baseURL
     .not.toContain(id);
 
   // Settings › Account › Open Trash, the one way in.
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menu').getByText('Settings', { exact: true }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await settings.getByRole('button', { name: /^Account/ }).click();
   await settings.getByRole('link', { name: 'Open Trash' }).click();
@@ -91,12 +92,12 @@ test('Undo on the delete toast puts the document back', async ({ page, baseURL, 
   await asOwner(page, owner);
 
   await page.goto('/explorer/all');
-  await page.getByRole('button', { name: 'Menu for Roadmap' }).click();
+  await page.getByRole('button', { name: 'Menu for Roadmap' }).first().click();
   await page.getByRole('menu').last().getByText('Delete', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'Menu for Roadmap' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo: restore “Roadmap”' }).click();
   await expect(page.getByText('“Roadmap” restored')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Menu for Roadmap' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Menu for Roadmap' }).first()).toBeVisible();
   const back = await page.request.get(`${apiBase}/documents/${id}`, {
     headers: ownerHeaders(owner),
   });

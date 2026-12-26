@@ -19,6 +19,9 @@ const GATE_KEEPERS = [
   'src/db/share.ts',
   'src/db/shared.ts',
   'src/db/ws-tickets.ts',
+  'src/room-access.ts',
+  'src/room-admission.ts',
+  'src/document-room/room-admissions.ts',
   'src/routes/share.ts',
   // Link previews name a shared document (docs/specs/013-workspace/share-link-previews.md).
   'src/routes/share-preview.ts',

@@ -3,6 +3,7 @@
 // The link chip on a touch screen (docs/specs/029-sheets/formulas.md "Text", On a touch screen): a tap on a HYPERLINK
 // selects it and shows its address under the cell with Open, the finger's way to it without Ctrl/⌘. Shown while the
 // tapped cell is still the selection; its presses stay its own, so the grid under it is not tapped too.
+import type { WebLink } from '@livedoc/sheets';
 import { readWorkbook } from '@/components/sheets/read-workbook';
 import { useSheetController } from './sheet-controller';
 import { SheetCellSlot } from './SheetCellSlot';
@@ -14,7 +15,7 @@ export function SheetTouchLinkChip({
   onOpen,
 }: {
   tapped: TouchLinkCell | null;
-  onOpen: (link: string) => void;
+  onOpen: (link: WebLink) => void;
 }) {
   const c = useSheetController();
   const { selection } = c;
@@ -39,7 +40,7 @@ export function SheetTouchLinkChip({
     only.r2 <= cell.r2 &&
     only.c2 <= cell.c2;
   const link = still
-    ? readWorkbook(c.version, () => c.workbook.hyperlinkOf(c.sheet.id, tapped.r, tapped.c))
+    ? readWorkbook(c.version, () => c.workbook.webLinkOf(c.sheet.id, tapped.r, tapped.c))
     : null;
   if (!still || !link) return null;
   const box = cellBox(c.geometry, tapped.r, tapped.c, c.scroll);
@@ -58,7 +59,7 @@ export function SheetTouchLinkChip({
         onPointerDown={stop}
         onClick={stop}
       >
-        <span className="min-w-0 truncate">{link}</span>
+        <span className="min-w-0 truncate">{link.href}</span>
         <button
           type="button"
           className="h-field shrink-0 cursor-pointer rounded-control bg-white/10 px-3 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"

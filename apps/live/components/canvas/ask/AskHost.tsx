@@ -15,12 +15,14 @@ export function AskHost({
   documentId,
   documentName,
   aiEnabled,
+  provider,
   acts,
 }: {
   tab: Tab;
   documentId: string;
   documentName: string;
   aiEnabled: boolean;
+  provider: string | undefined;
   acts: AskActions & { arrange: () => void };
 }) {
   const view = useAskView(tab.id);
@@ -34,6 +36,7 @@ export function AskHost({
       asking={view.asking}
       failure={view.failure}
       aiEnabled={aiEnabled}
+      provider={provider}
       thisBrowser={thisBrowser}
       board={{
         document: documentName,

@@ -26,6 +26,7 @@ import {
 import { downloadBlob } from '@/lib/export-tab';
 import { sanitizeFilename } from '@/lib/export-filename';
 import { track } from '@/lib/telemetry';
+import { aiProviderName } from '@/lib/ai-provider-name';
 import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
 
 // What each refusal says, in the person's words, with what to do next.
@@ -63,7 +64,7 @@ export function DomainModelExportPanel({
   onDone: () => void;
   onBack: () => void;
 }) {
-  const { aiEnabled } = useCapabilities();
+  const { aiEnabled, aiProviders } = useCapabilities();
   const languageId = useId();
   const fileId = useId();
   const [language, setLanguage] = useState<DomainLanguage>(() =>
@@ -139,7 +140,7 @@ export function DomainModelExportPanel({
       </p>
       <p className="text-body text-slate-600 dark:text-slate-300">
         {aiEnabled
-          ? 'A spec of the domain and its types, written from this board by the model, with the board reading beside them, in one .zip.'
+          ? `A spec of the domain and its types, written from this board by a model, with the board reading beside them, in one .zip. The board, and an earlier export you add, are sent to ${aiProviderName(aiProviders.assistant)}.`
           : 'The board reading and the brief that turns it into a spec and types, in one .zip. This deployment has no model: hand the brief to a coding agent working in your repository.'}
       </p>
       <label

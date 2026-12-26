@@ -716,6 +716,21 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "string"
   },
+  "AiProviderNames": {
+    "additionalProperties": false,
+    "properties": {
+      "assistant": {
+        "type": "string"
+      },
+      "reader": {
+        "type": "string"
+      },
+      "storm": {
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
   "AiRequest": {
     "additionalProperties": false,
     "properties": {
@@ -2157,6 +2172,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       },
       "aiEnabled": {
         "type": "boolean"
+      },
+      "aiProviders": {
+        "$ref": "#/components/schemas/AiProviderNames"
       },
       "apiBase": {
         "type": "string"

@@ -12,7 +12,7 @@ import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 // alike. The host's capabilities and both relays are answered here, as the api would hand the replies on.
 
 const SIGNED_NONE =
-  'Signed with a trusted time stamp. The issuer gave no revocation data, so no verification information was added.';
+  'Signed with a time stamp. The issuer gave no revocation data, so no verification information was added.';
 const STAMPED_NONE =
   'Time stamp added. Its issuer gave no revocation data, so no verification information was added.';
 
@@ -78,11 +78,11 @@ test('signing with verification information, and saying where none came', async 
   const verify = dialog.getByRole('checkbox', { name: 'Add verification information' });
   await expect(verify).not.toBeChecked();
   await dialog
-    .getByRole('checkbox', { name: `Add a trusted time stamp from ${TEST_PKI_TIME_STAMPS}` })
+    .getByRole('checkbox', { name: `Add a time stamp from ${TEST_PKI_TIME_STAMPS}` })
     .uncheck();
   await expect(verify).toBeHidden();
   await dialog
-    .getByRole('checkbox', { name: `Add a trusted time stamp from ${TEST_PKI_TIME_STAMPS}` })
+    .getByRole('checkbox', { name: `Add a time stamp from ${TEST_PKI_TIME_STAMPS}` })
     .check();
   await verify.check();
   await dialog.getByRole('checkbox', { name: 'Show it on a page' }).uncheck();
@@ -112,8 +112,10 @@ test('signing with verification information, and saying where none came', async 
   await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
   const rows = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(rows).toHaveCount(2);
-  for (const row of await rows.all())
-    await expect(row).toContainText('Not changed since it was signed');
+  await expect(rows.nth(0)).toContainText('Changed since it was signed');
+  await expect(rows.nth(0)).toContainText('1 more signature');
+  // Its verification information alone came after the second: that changes nothing a person sees.
+  await expect(rows.nth(1)).toContainText('Not changed since it was signed');
   await page.screenshot({ path: test.info().outputPath('pdf-verification-panel.png') });
   expectNoPageErrors(pageErrors);
 });

@@ -99,6 +99,41 @@ describe('textDocumentLevelAsked on suggestions in stories', () => {
       expect(askedOn((doc) => doc.transact(() => addNote(doc, ADA, 'why')))).toBe('participate');
     });
 
+    // page-layout.md "Footnotes": a note in an OpenDocument document holds its 10 pt as its paragraph's own formatting.
+    it('lets a Participant put in a note whose paragraph has a look of its own', () => {
+      const inOdf = (written: string) => (doc: Y.Doc) =>
+        doc.transact(() => {
+          addNote(doc, ADA, written);
+          const paragraph = storyFragment(doc, 'n9').get(0) as Y.XmlElement;
+          paragraph.setAttribute('text', { size: 10 } as never);
+        });
+      expect(askedOn(inOdf(''))).toBe('participate');
+      expect(askedOn(inOdf('why'))).toBe('participate');
+    });
+
+    it('asks for Editing for a new note that holds more than a paragraph without words', () => {
+      const holding = (more: () => Y.XmlElement) => (doc: Y.Doc) =>
+        doc.transact(() => {
+          addNote(doc);
+          storyFragment(doc, 'n9').push([more()]);
+        });
+      expect(askedOn(holding(() => new Y.XmlElement('paragraph')))).toBe('edit');
+      expect(askedOn(holding(() => new Y.XmlElement('horizontal_line')))).toBe('edit');
+    });
+
+    it('asks for Editing for a new note whose paragraph carries a mark in another’s name', () => {
+      for (const name of ['insertion', 'deletion', 'formatChange'])
+        expect(
+          askedOn((doc) =>
+            doc.transact(() => {
+              addNote(doc);
+              const paragraph = storyFragment(doc, 'n9').get(0) as Y.XmlElement;
+              paragraph.setAttribute(name, mark('b-forged', BEN) as never);
+            }),
+          ),
+        ).toBe('edit');
+    });
+
     it('asks for Editing for a new note named by a plain mark or another’s, or written in plainly', () => {
       expect(askedOn((doc) => doc.transact(() => addNote(doc, BEN)))).toBe('edit');
       expect(
@@ -109,6 +144,35 @@ describe('textDocumentLevelAsked on suggestions in stories', () => {
           }),
         ),
       ).toBe('edit');
+    });
+
+    // review.md "Inside a suggested block", "Rows and columns": what one puts in one's own suggested table, row or cell
+    // carries no mark of its own.
+    /** A table with a footnote in its cell, each part suggested as `by` names it. */
+    const addNoteInTable = (doc: Y.Doc, by: { [part: string]: typeof ADA }) => {
+      const parts = ['table', 'table_row', 'table_cell', 'paragraph', FOOTNOTE].map((name) => {
+        const element = new Y.XmlElement(name);
+        if (by[name]) element.setAttribute('insertion', mark(`in-${name}`, by[name]) as never);
+        return element;
+      });
+      parts.at(-1)!.setAttribute('story', 'n9');
+      parts.slice(1).forEach((part, i) => parts[i]!.insert(0, [part]));
+      paragraphOf(storyFragment(doc, 'n9'), '');
+      doc.getXmlFragment('body').push([parts[0]!]);
+    };
+    const inTable = (by: { [part: string]: typeof ADA }) =>
+      askedOn((doc) => doc.transact(() => addNoteInTable(doc, by)));
+
+    it('lets a Participant put in a note plainly in their own suggested table', () => {
+      expect(inTable({ table: ADA })).toBe('participate');
+      expect(inTable({ table: ADA, [FOOTNOTE]: ADA })).toBe('participate');
+    });
+
+    it('asks for Editing for a note in a table that is not theirs, or that another suggested', () => {
+      expect(inTable({})).toBe('edit');
+      expect(inTable({ table: BEN })).toBe('edit');
+      expect(inTable({ paragraph: ADA })).toBe('edit');
+      expect(inTable({ table: ADA, [FOOTNOTE]: BEN })).toBe('edit');
     });
   });
 });

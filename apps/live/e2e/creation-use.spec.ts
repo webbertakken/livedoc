@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, expectNoPageErrors, mintSignedGuest, test } from './fixtures';
+import { expect, expectNoPageErrors, mintSignedGuest, test, openImport } from './fixtures';
 import { asGuest } from './home-seed';
 import { syntheticExportZip } from './ms-whiteboard-board';
 
@@ -15,11 +15,7 @@ const UNTITLED_BOARD = 'Whiteboard, 1 Jan 2026';
 
 /** The Explorer's Microsoft Whiteboard import of a synthesised export of `boards` boards. */
 async function importBoards(page: Page, boards: 1 | 2): Promise<void> {
-  await page.goto('/explorer/recent');
-  await page
-    .getByRole('toolbar', { name: 'Import from' })
-    .getByRole('button', { name: 'Import from Microsoft Whiteboard' })
-    .click();
+  await openImport(page, 'Microsoft Whiteboard');
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose a .zip' }).click();
   await (
@@ -50,7 +46,7 @@ test('a board imported on its own is in Jump Back In without being opened', asyn
   await page.setViewportSize({ width: 1280, height: 800 });
   await importBoards(page, 1);
 
-  await page.goto('/explorer/home');
+  await page.goto('/explorer/home?design=classic');
   const tile = jumpBackIn(page).getByRole('link', { name: SINGLE_BOARD });
   await expect(tile).toBeVisible();
   await expect(jumpBackIn(page).getByRole('link')).toHaveCount(1);
@@ -71,7 +67,7 @@ test('a two-board import marks neither used: Jump Back In stays empty, Recent ha
   await page.setViewportSize({ width: 1280, height: 800 });
   await importBoards(page, 2);
 
-  await page.goto('/explorer/home');
+  await page.goto('/explorer/home?design=classic');
   const jump = page.getByRole('region', { name: 'Jump Back In' });
   await expect(jump).toContainText('The documents you use most and last will gather here.');
   await expect(jumpBackIn(page).getByRole('link')).toHaveCount(0);
@@ -85,7 +81,7 @@ test('a two-board import marks neither used: Jump Back In stays empty, Recent ha
   await page.getByRole('link', { name: SINGLE_BOARD }).first().click();
   await expect(page).toHaveURL(/\/document\//);
   await expect(page.getByText(SINGLE_BOARD).first()).toBeVisible();
-  await page.goto('/explorer/home');
+  await page.goto('/explorer/home?design=classic');
   await expect(jumpBackIn(page).getByRole('link', { name: SINGLE_BOARD })).toBeVisible();
   await expect(jumpBackIn(page).getByRole('link', { name: UNTITLED_BOARD })).toHaveCount(0);
   expectNoPageErrors(pageErrors);

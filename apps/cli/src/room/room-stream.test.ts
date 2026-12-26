@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createApiClient } from '@livedoc/api-client';
-import { DOCUMENT_TRASHED_CLOSE, ROOM_FULL_CLOSE } from '@livedoc/api-schema';
+import { ACCESS_CHANGED_CLOSE, DOCUMENT_TRASHED_CLOSE, ROOM_FULL_CLOSE } from '@livedoc/api-schema';
 import { fakeIo, type Route } from '../testing/fake-io';
 import {
   openRoomStream,
@@ -61,6 +61,42 @@ describe('openRoomStream', () => {
     expect(socket.closedWith).toBe(1000);
     expect(await stream.ended).toBe('stopped');
     expect(logs).toContain('room open');
+  });
+
+  // docs/specs/015-api/api.md "An admission has an end".
+  it('shows its access again when the room asks, over the same socket', async () => {
+    const bodies: unknown[] = [];
+    const { io, logs } = setUp(async (request, url) => {
+      const body = await request.clone().text();
+      if (body) bodies.push(JSON.parse(body));
+      return body ? Response.json({ renewed: true }) : ticketing(request, url);
+    });
+    await tick();
+    io.sockets[0]!.open();
+    io.sockets[0]!.send({ kind: 'renew', ask: 'A1' });
+    await tick();
+    await tick();
+    expect(bodies).toEqual([{ renew: 'A1' }]);
+    expect(logs).toContain('room access renewed');
+    expect(io.sockets).toHaveLength(1);
+  });
+
+  it('ends when the door refuses to renew it, once the room lets it go', async () => {
+    let refused = false;
+    const { io, logs, stream } = setUp((request, url) =>
+      refused ? Response.json({ error: 'not_found' }, { status: 404 }) : ticketing(request, url),
+    );
+    const ended = stream.ended.catch((err: unknown) => String(err));
+    await tick();
+    io.sockets[0]!.open();
+    refused = true;
+    io.sockets[0]!.send({ kind: 'renew', ask: 'A1' });
+    await tick();
+    await tick();
+    expect(logs.some((line) => line.startsWith('room access not renewed'))).toBe(true);
+    io.sockets[0]!.drop(ACCESS_CHANGED_CLOSE);
+    await io.advance(ROOM_RECONNECT_MIN_MS);
+    expect(await ended).toContain('404');
   });
 
   it('logs a frame that is not JSON and carries on', async () => {

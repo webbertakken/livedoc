@@ -11,6 +11,7 @@ import {
   textDocumentDigest,
   textDocumentLevelAsked,
 } from '@livedoc/text-documents';
+import { LivePast } from '@livedoc/live-updates';
 import { liveTabKind } from '../live-tabs/live-tab-kind';
 
 export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
@@ -18,12 +19,15 @@ export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
   frame: 'text-document',
   tag: '[text-document]',
   threads: { anchor: 'text', log: 'text-threads' },
+  // review.md "Share roles": as Google's, whose version history asks edit access.
+  versions: { seenFrom: 'edit' },
   tables: {
     updates: 'text_document_updates',
     chunks: 'text_document_chunks',
     digest: 'text_document_digest',
   },
   state: {
+    past: LivePast,
     merge: (updates) => TextDocumentState.merge(updates),
     decodes: (update) => TextDocumentState.decodes(update),
     insertedCharacters: (update) => TextDocumentState.insertedCharacters(update),

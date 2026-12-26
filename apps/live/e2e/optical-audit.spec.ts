@@ -126,20 +126,23 @@ test.describe('Optical alignment audit', () => {
 
   // Home as a returning owner meets it (the document they opened in Jump Back In), then My
   // documents, which lists it as a row.
-  test('the Explorer', async ({ page, pageErrors, baseURL }) => {
-    // Signed, so the identity holds across the two page loads.
-    const owner = await mintSignedGuest(page.request);
-    await seedOpenedDocument(page, owner, new URL(baseURL!).origin);
-    await darkVisitor(page, owner);
-    await page.goto('/explorer');
-    await jumpBackIn(page, 'Contrast').waitFor();
-    await expectCentred(page, 'Explorer Home');
+  for (const design of ['split', 'classic'] as const) {
+    test(`the Explorer in ${design}`, async ({ page, pageErrors, baseURL }) => {
+      // Signed, so the identity holds across the two page loads.
+      const owner = await mintSignedGuest(page.request);
+      await seedOpenedDocument(page, owner, new URL(baseURL!).origin);
+      await darkVisitor(page, owner);
+      await page.goto(`/explorer/home?design=${design}`);
+      const home = { split: documentRow, classic: jumpBackIn }[design];
+      await home(page, 'Contrast').first().waitFor();
+      await expectCentred(page, `Explorer Home, ${design}`);
 
-    await page.goto('/explorer/all');
-    await documentRow(page, 'Contrast').waitFor();
-    await expectCentred(page, 'Explorer, Documents');
-    expectNoPageErrors(pageErrors);
-  });
+      await page.goto('/explorer/all');
+      await documentRow(page, 'Contrast').first().waitFor();
+      await expectCentred(page, `Explorer, Documents, ${design}`);
+      expectNoPageErrors(pageErrors);
+    });
+  }
 });
 
 // A capital with a tail (Q, J) drops below the baseline by design, like a descender: an all-caps disc

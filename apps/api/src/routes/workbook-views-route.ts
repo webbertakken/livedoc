@@ -11,7 +11,13 @@ import {
   type ViewRequest,
   type WorkbookOutlineSheet,
 } from '@livedoc/document-views';
-import { AGENT_LOCALE, SheetLimits, Workbook, type WorkbookRecord } from '@livedoc/sheets';
+import {
+  AGENT_LOCALE,
+  SERVER_READS_MAX,
+  SheetLimits,
+  Workbook,
+  type WorkbookRecord,
+} from '@livedoc/sheets';
 import { listSheetHeads } from '../db';
 import { documentTabOrder, readWorkbook } from '../db/workbook';
 import { json, textPlain } from '../responses';
@@ -166,6 +172,7 @@ export async function answerWorkbookView(
   const sheet = sheets.find((s) => s.tabId === tab.id);
   if (!sheet) return refuseCells(CELLS_NOT_SPREADSHEET);
   const wb = new Workbook({
+    readsInAll: SERVER_READS_MAX,
     sheets,
     locale: AGENT_LOCALE,
     limits: SheetLimits.of(true),
