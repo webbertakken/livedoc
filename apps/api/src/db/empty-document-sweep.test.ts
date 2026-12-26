@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 import { EMPTY_DOCUMENT_STALE_MS } from '@livedoc/api-schema';
+import { appendLiveTabUpdate } from '../live-tabs/live-tab-store';
 import { sqliteD1 } from '../test-sqlite-d1';
+import { keptContentControl } from '../text-documents/test-kept-document';
+import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { trashEmptyDocuments } from './empty-document-sweep';
 import { DAY, liveDoc, insert, team } from './test-trash-fixtures';
 import { listTrash, restoreDocument, trashDocument } from './trash';
@@ -159,6 +162,80 @@ describe('trashEmptyDocuments', () => {
 
     expect(await trashEmptyDocuments(db.env, NOW)).toBe(0);
     expect(state(db.sql, 'binned')).toMatchObject({ trashed_at: STALE, trash_reason: null });
+  });
+
+  // The summary was counted by the code of the day the document was last saved: it nominates, the room decides.
+  describe('when a stored summary says empty and the document is not', () => {
+    const summaryOf = (sql: DatabaseSync, id: string) =>
+      (
+        sql.prepare('SELECT content_summary FROM documents WHERE id = ?').get(id) as {
+          content_summary: string;
+        }
+      ).content_summary;
+
+    async function misjudged() {
+      const db = sqliteD1();
+      liveDoc(db.sql, 'invitation', { savedAt: STALE - DAY });
+      tab(db.sql, 'ti', { kind: 'text-document', elements: [] }, 'invitation');
+      await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, 'ti', keptContentControl());
+      insert(db.sql, 'text_document_digest', {
+        tab_id: 'ti',
+        characters: 0,
+        words: 0,
+        pages: 1,
+        has_content: 0,
+        state_bytes: 1,
+        written_at: 0,
+      });
+      // Quiet since that save: the room owes D1 nothing, so nothing counts it anew before the sweep.
+      db.sql.exec('DELETE FROM outbox');
+      const old = JSON.stringify({ v: 1, tabs: 1, firstTabCount: 0, hasContent: false });
+      db.sql
+        .prepare('UPDATE documents SET content_summary = ?, saved_at = ? WHERE id = ?')
+        .run(old, STALE - DAY, 'invitation');
+      return { db, old };
+    }
+
+    it('keeps the document, corrects its summary and leaves its saved time', async () => {
+      const { db } = await misjudged();
+      expect(await trashEmptyDocuments(db.env, NOW)).toBe(0);
+      expect(state(db.sql, 'invitation')).toEqual({
+        trashed_at: null,
+        trash_reason: null,
+        saved_at: STALE - DAY,
+      });
+      expect(db.sql.prepare('SELECT has_content FROM text_document_digest').get()).toMatchObject({
+        has_content: 0,
+      });
+      expect(JSON.parse(summaryOf(db.sql, 'invitation'))).toMatchObject({ hasContent: true });
+    });
+
+    it('keeps it while its room does not answer, and still judges those after it', async () => {
+      const { db, old } = await misjudged();
+      liveDoc(db.sql, 'blank', { savedAt: STALE });
+      await db.flush();
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const ns = db.env.DOCUMENT_ROOM;
+      const silent = ns.idFromName('invitation');
+      const get: typeof ns.get = (id) => {
+        if (String(id) === String(silent)) throw new Error('no answer');
+        return ns.get(id);
+      };
+      const env = {
+        ...db.env,
+        DOCUMENT_ROOM: { idFromName: ns.idFromName.bind(ns), get } as typeof ns,
+      };
+
+      expect(await trashEmptyDocuments(env, NOW, { batch: 1 })).toBe(1);
+      expect(state(db.sql, 'invitation').trashed_at).toBeNull();
+      expect(summaryOf(db.sql, 'invitation')).toBe(old);
+      expect(state(db.sql, 'blank').trash_reason).toBe('empty');
+      expect(error).toHaveBeenCalledWith(
+        '[empty-sweep] unanswered document=invitation error=Error',
+        expect.any(Error),
+      );
+      error.mockRestore();
+    });
   });
 
   it('caps each run, oldest save first, and drains the rest on later runs', async () => {

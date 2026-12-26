@@ -114,6 +114,11 @@ export type LiveTabKind = {
     /** The digest of the state the updates make. */
     readonly digest: (updates: readonly Uint8Array[]) => LiveTabDigest;
     /**
+     * Whether anything was ever written in the state the updates make, taken out since or not: what its versions can
+     * bring back, so the empty document clean-up leaves it (docs/specs/013-workspace/empty-document-cleanup.md).
+     */
+    readonly everWritten: (updates: readonly Uint8Array[]) => boolean;
+    /**
      * The gallery images an update places, read from it alone: added to the tab's references as it is stored, before
      * it is relayed (docs/specs/009-elements/images.md "A live tab's references"). A kind placing no images has none.
      */

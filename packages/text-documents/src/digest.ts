@@ -2,14 +2,13 @@
 // (docs/specs/034-text-documents/live-editing-and-storage.md "The digest"): counts, whether it has content, the
 // text content search reads (every tab's body, then its headers', footers' and notes'), and the threads' rows the
 // Inbox reads. Pure; built from a loaded state when the outbox drains the tab.
-import * as Y from 'yjs';
+import type * as Y from 'yjs';
 import type { CollabIndexRows } from '@livedoc/document';
 import { TEXT_DOCUMENT_WORDS_PER_PAGE } from './limits';
+import { liveDocumentHoldsContent } from './live/live-content';
 import { liveStoryIds } from './live/live-stories';
-import { liveTabFragments } from './live/live-tabs';
 import { textDocumentCollabRows } from './live/live-thread-index';
 import { LiveThreads } from './live/live-threads';
-import { EQUATION, PICTURE } from './live/live-names';
 import { TextDocumentState } from './text-document-state';
 
 export type TextDocumentDigest = {
@@ -17,6 +16,7 @@ export type TextDocumentDigest = {
   readonly words: number;
   /** Estimated without layout; never fewer than one, as an empty text document is one page. */
   readonly pages: number;
+  /** Whether it holds anything but empty paragraphs (./live/live-content.ts). */
   readonly hasContent: boolean;
   /** The body's plain text, then each header's and footer's, then each note's, one line a paragraph. */
   readonly searchText: string;
@@ -28,14 +28,6 @@ export type TextDocumentDigest = {
 
 const WORD = /\S+/g;
 
-/** Whether the body holds a picture or an equation: an object is content (live-editing-and-storage.md "The digest"). */
-const holdsObject = (body: Y.XmlFragment): boolean =>
-  !body
-    .createTreeWalker(
-      (n) => n instanceof Y.XmlElement && (n.nodeName === PICTURE || n.nodeName === EQUATION),
-    )
-    .next().done;
-
 export function textDocumentDigest(doc: Y.Doc): TextDocumentDigest {
   const texts = TextDocumentState.paragraphs(doc).map((p) => p.text);
   const threads = LiveThreads.read(doc);
@@ -45,7 +37,7 @@ export function textDocumentDigest(doc: Y.Doc): TextDocumentDigest {
     characters,
     words,
     pages: Math.max(1, Math.ceil(words / TEXT_DOCUMENT_WORDS_PER_PAGE)),
-    hasContent: characters > 0 || liveTabFragments(doc).some(holdsObject),
+    hasContent: liveDocumentHoldsContent(doc),
     searchText: [
       ...texts,
       ...liveStoryIds(doc).flatMap((id) =>

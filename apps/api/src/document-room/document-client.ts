@@ -84,6 +84,8 @@ export type DocumentRoomClient = {
   sheetCellsDigests(sheetIds: readonly string[]): Promise<Record<string, string>>;
   // The room's content summary as it would push it now (summary-refresh-sweep.ts); reads only.
   contentSummary(): Promise<ContentSummary>;
+  // The summary counted anew from the content and its history (empty-document-sweep.ts); reads only.
+  recountContent(): Promise<ContentSummary>;
   // What the Pages migration would do (pages-migration-sweep.ts), as counts; reads only.
   pagesMigrationDry(): Promise<PagesRoomPlan>;
   // The Pages migration's run (pages-migration-run.ts): the seed first, then the landing with the text documents made.
@@ -189,6 +191,7 @@ export function documentRoom(
     sheetMigrationRestore: () => room.sheetMigrationRestore(documentId),
     sheetCellsDigests: (sheetIds) => room.sheetCellsDigests(documentId, sheetIds),
     contentSummary: () => room.contentSummary(documentId),
+    recountContent: () => room.recountContent(documentId),
     pagesMigrationDry: () => room.pagesMigrationDry(documentId),
     pagesMigrationRun: (documentName, landing) =>
       room.pagesMigrationRun(documentId, documentName, landing),

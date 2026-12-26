@@ -17,6 +17,7 @@ import {
   readLiveSection,
   readLiveStyles,
 } from './live/live-read';
+import { everWritten } from './live/live-content';
 import { BODY_FRAGMENT, tabFragment } from './live/live-root';
 import { liveTabFragments, liveTabIds } from './live/live-tabs';
 import { storyFragment, type LiveHeaders } from './live/live-stories';
@@ -148,6 +149,8 @@ export const TextDocumentState = {
           : n,
       0,
     ),
+  /** Whether anything was ever written in the updates' state, taken out since or not, read without a document. */
+  everWritten: (updates: readonly Uint8Array[]): boolean => everWritten(updates),
   /** The state vector of an update: what it holds, client by client (live-editing-and-storage.md "Reconnecting"). */
   stateVectorOf: (update: Uint8Array): Uint8Array => Y.encodeStateVectorFromUpdate(update),
   /** Whether the bytes decode as a state vector. */

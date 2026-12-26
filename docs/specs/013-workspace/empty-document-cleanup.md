@@ -13,28 +13,43 @@ the database clean without anyone having to tidy up.
 
 ## Which documents
 
-A document is **empty** when none of its tabs holds an element, an article, a form or a filled dashboard slot. A
-tab still holding an article stored by Pages mode, even a blank one, keeps its document, so the
-[Pages migration](../034-text-documents/migration.md#pages-mode-removed) still finds it. A Form tab's form is
-stored the same way ([Forms](../030-forms/forms.md)), so a tab holding a form keeps its
-document too, even a form with no questions yet. A Dashboard tab's slots are stored on its tab too
-([Plan tabs](../026-plan/plan-tabs.md#dashboard-tab)), so a dashboard with any slot holding something (a note, a
-title, a card, a view, a tab) keeps its document. A [spreadsheet](../029-sheets/spreadsheet.md)'s sheet tab holds
-its cells in its sheet, so a spreadsheet with any filled cell keeps its document. A
-[PDF document](../035-pdf-documents/pdf-document.md)'s tab names its stored file, so a PDF document is never empty,
-whether or not anyone has marked it. A document with
-no tabs at all is empty too. Nothing else counts as content: a name, extra
-blank tabs, a tab's settings (background, grid), a share link, a star or a
-folder never keep a document. Comments and actions live on elements, so an
-empty document has none. A tab shared with another document
-([Tab ↔ document many-to-many](../006-document/tab-document-many-to-many.md))
-counts in every document that holds it: if it has elements, an article, a form or a filled dashboard slot,
-none of those documents is empty.
+A document is **empty** when nobody has anything to lose with it: nothing on any of its tabs, nothing beside them, and
+nothing in its history that could be brought back.
 
-The test runs in each document's room, which pushes its answer with the listing's content summary
-([Document storage](../006-document/document-storage.md#the-content-summary)); the daily clean-up reads that answer
-and never a tab. A document whose room has not pushed a summary is kept.
-The editor asks the same of one tab with `tabHoldsContent` (`@livedoc/document`), to decide whether deleting a
+**On its tabs.** A tab holds content when it holds any of these:
+
+- An element, an article, a form, a stored file, an event-storming board's About, or a dashboard slot holding
+  something (a note, a title, a card, a view, a tab).
+- An article stored by Pages mode counts even when blank, so the
+  [Pages migration](../034-text-documents/migration.md#pages-mode-removed) still finds it.
+- A [form](../030-forms/forms.md) counts even with no questions yet.
+- A [PDF document](../035-pdf-documents/pdf-document.md)'s tab names its stored file, so a PDF document is never empty.
+- In a [text document](../034-text-documents/text-document.md), anything but empty paragraphs, in any document tab,
+  header, footer or footnote; a watermark; a comment.
+  Empty paragraphs are the one thing named as nothing, so whatever else a page holds is content: a picture, a table, a
+  page number, and what LiveDoc keeps of a file without drawing it (a text box, a chart, a content control).
+- In a [spreadsheet](../029-sheets/spreadsheet.md), a filled cell, a note or a comment; anything laid on a sheet but the
+  look of its grid (a chart, a picture, a table, a rule, a named range); a named function; a connected form; and what
+  LiveDoc keeps of a file without drawing it.
+
+**Beside its tabs.** A card counts though its board is gone, and so does a slide though what it showed is.
+
+**In its history.** A document that holds nothing now is kept when:
+
+- it has a named version, which is kept for good;
+- anything was ever written in its text document and taken out since, by anyone;
+- its spreadsheet's history can bring back a cell, an object, a named function or a deleted sheet.
+
+Nothing else counts: a name, extra blank tabs, a tab's settings (background, grid), a text document's styles and paper,
+a share link, a star or a folder never keep a document. A document with no tabs at all is empty too.
+
+A tab shared with another document
+([Tab ↔ document many-to-many](../006-document/tab-document-many-to-many.md)) counts in every document that holds it.
+
+Each document's room pushes whether its tabs hold content with the listing's content summary
+([Document storage](../006-document/document-storage.md#the-content-summary)). A document whose room has not pushed a
+summary is kept.
+The editor asks the same of one tab with `tabMayHoldContent` (`@livedoc/document`), to decide whether deleting a
 document's last tab asks first ([Deleting a tab](../006-document/document-structure.md#the-last-tab)).
 
 A document is **stale** when it was created at least 30 days ago and has not
@@ -51,10 +66,17 @@ browser, cost the server nothing, and are never touched.
 ## The sweep
 
 The api worker's daily `0 3 * * *` cron, the one that already purges the Trash,
-moves every live document that is both empty and stale to the Trash. The check
-and the move are one statement, so a document saved a moment before the sweep
-is not moved. The sweep is capped per run, oldest first, so a backlog drains
-over a few days. It logs how many it moved.
+moves every live document that is both empty and stale to the Trash.
+
+- **The summary nominates, the room decides.** A stored summary was counted by the code of the day the document was last
+  saved. The sweep takes the stale documents whose summary says they are empty and asks each one's room, which counts the
+  content anew from the content itself, and looks beside the tabs and in the history. It reads and writes nothing.
+- **Empty**: the document moves, unless it was saved or summarised after its room was asked.
+- **Not empty**: it stays, its summary takes the room's answer, and its last-saved time stands. It is logged as
+  `[empty-sweep] kept document=<id>`.
+- **No answer**: it stays and is asked again the next day, logged as `[empty-sweep] unanswered document=<id>`.
+- The sweep is capped per run, oldest first, so a backlog drains over a few days. It logs how many it asked, moved and
+  kept, and how many did not answer.
 
 The move stamps the document's Trash time with **the moment of the sweep**,
 never its creation or last save. The Trash's purge counts from that time, so an
@@ -64,7 +86,7 @@ removes at once. In all, an empty document is removed for good no sooner than
 60 days after its last save.
 
 Nothing announces the move: no email, no toast, no Timeline card. An empty
-document holds nothing to lose, the Trash lets anyone bring it back, and the
+document holds nothing to lose, now or in its history, the Trash lets anyone bring it back, and the
 Trash's help article explains the rule.
 
 ## In the Trash
@@ -99,6 +121,8 @@ Offline Mode's local Trash rows are always `deleted`.
 - **The Trash, not a hard delete.** Removing empty documents outright would be
   simpler, but a rule applied without anyone asking should always be
   reversible. The Trash already is.
+- **A history is content.** The clean-up is for the rows nobody ever made anything in. Keeping a document somebody
+  emptied on purpose costs one row; moving one that somebody else emptied costs its owner the work, unannounced.
 - **Last save, not creation, sets the clock.** Creation alone would move a
   document whose owner cleared it yesterday to start over. Since a document is
   saved when it is created, "saved over 30 days ago" also means "created over
@@ -120,4 +144,7 @@ The code cites each by its id.
 - **D142** How the wire spells "deleted by a person": `'deleted'`, mapped from NULL, so the wire never carries a null
   reason (default).
 - **D143** Whether an unreadable tab counts as content: Yes: invalid JSON keeps the document, failing safe (default).
-- **D144** How many documents one sweep statement moves: 500, at most 4 statements a run (default).
+- **D144** How many documents one sweep asks: 100 at a time, at most 300 a run, six rooms at once, since each is a call
+  the run makes beside the Trash's own (default).
+- **D853** Whether a text document emptied by its own owner is kept too: Yes; its history can still bring the words
+  back, and who took them out is not asked (default).

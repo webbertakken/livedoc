@@ -88,6 +88,19 @@ describe('tabDeletion: the last tab', () => {
     ).toEqual({ kind: 'document', confirm: LAST_TAB_CONFIRM });
   });
 
+  it('asks first for a last text document or sheet, whose content stands beside the tab', () => {
+    for (const kind of ['text-document', 'sheet'] as const) {
+      expect(
+        tabDeletion({
+          tabs: [{ id: 't', name: 'T', kind, elements: [] }],
+          tabId: 't',
+          canDeleteDocument: true,
+          isTabLoaded: () => true,
+        }),
+      ).toMatchObject({ kind: 'document', confirm: { confirmLabel: 'Delete Document' } });
+    }
+  });
+
   it('asks first when the last tab has not loaded, whatever it shows', () => {
     expect(
       tabDeletion({
@@ -142,8 +155,8 @@ describe('tabDeletion: drawing tabs', () => {
       tab('w', { kind: 'text-document' }),
       tab('d1', { drawingOf: 'w', elements: [box] }),
     ];
-    expect(tabDeletion({ tabs, tabId: 'w', canDeleteDocument: true, isTabLoaded: loaded })).toEqual(
-      { kind: 'document' },
-    );
+    expect(
+      tabDeletion({ tabs, tabId: 'w', canDeleteDocument: true, isTabLoaded: loaded }),
+    ).toMatchObject({ kind: 'document', confirm: { confirmLabel: 'Delete Document' } });
   });
 });
