@@ -45,8 +45,7 @@ describe('performance', () => {
 });
 
 // LN41: on a heap every pair is a finding, so a check has an end.
-// Judged by CPU time where time is judged, so the wall clock of a busy machine is left out of it.
-describe('a tab whose elements lie on one heap', { timeout: 30_000 }, () => {
+describe('a tab whose elements lie on one heap', () => {
   const N = 4000;
   const texts = Array.from({ length: N }, (_, i) => ({
     ...box(`t${i}`, 0, 0),
