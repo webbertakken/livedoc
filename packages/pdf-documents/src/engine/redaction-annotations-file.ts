@@ -2,9 +2,10 @@
 // "What applying does to the content"): every annotation whose box meets a `Redact`'s boxes, a mark, a link or a
 // field's widget, with the replies and pop-ups that answer it; a widget's field loses its value, and goes where no
 // widget of it is left. The `Redact`s themselves stay, for the reader to apply. Read and written with the writer.
-import { PdfArray, PdfDict, PdfNumber, PdfRef, type PDF, type PdfObject } from '@libpdf/core';
+import { PdfDict, PdfNumber, PdfRef, type PDF, type PdfObject } from '@libpdf/core';
 import { Mark, type Box, type Quad } from '../mark';
 import { nameOf } from './page-annotations';
+import { takeOutAnnotations } from './take-out-annotations';
 import { widgetLeaves } from './widget-leaves';
 
 /** A page holding a `Redact`: the boxes they cover, and how many there are. */
@@ -98,6 +99,7 @@ export function clearUnderRedactions(pdf: PDF): {
 } {
   const pages = new Map<number, RedactionPage>();
   const markIds: string[] = [];
+  const leavingFile: PdfDict[] = [];
   let count = 0;
   pdf.getPages().forEach((page, at) => {
     const list = page.dict.getArray('Annots', (ref) => pdf.getObject(ref));
@@ -123,13 +125,8 @@ export function clearUnderRedactions(pdf: PDF): {
       if (dict?.getName('Subtype')?.value === 'Widget')
         widgetLeaves(pdf, entry, dict, { clearValue: true });
     }
-    // A structure tree or a pop-up may still name one: nothing it said is to be found there.
-    for (const entry of gone) {
-      const dict = dictOf(pdf, entry);
-      for (const key of [...(dict?.keys() ?? [])])
-        if (key.value !== 'Type' && key.value !== 'Subtype') dict!.delete(key);
-    }
-    page.dict.set('Annots', new PdfArray(entries.filter((entry) => !gone.has(entry))));
+    for (const entry of gone) leavingFile.push(dictOf(pdf, entry)!);
   });
+  takeOutAnnotations(pdf, leavingFile);
   return { pages, count, markIds };
 }

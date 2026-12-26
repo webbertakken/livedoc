@@ -15,6 +15,8 @@ import {
   type PdfObject,
 } from '@libpdf/core';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
+import { forgetObjects } from './forget-objects';
+import { leaveStructure } from './structure-leaving';
 
 /** What a removal took, counted for its fingerprint, and the full names of the fields that left the form. */
 export type PagesRemoved = {
@@ -251,94 +253,6 @@ function leaveOutBookmarks(gone: Gone): number {
 }
 
 /**
- * The structure on the pages removed leaves the tree: an element all of whose content lies on them, the marked
- * content and objects of theirs in an element that also lies elsewhere, and their entries in the parent tree.
- */
-function removeStructure(gone: Gone, parents: ReadonlySet<number>): void {
-  const { pdf } = gone;
-  const root = dictOf(pdf, pdf.getCatalog().get('StructTreeRoot'));
-  if (!root) return;
-  const seen = new Set<PdfDict>();
-  // Whether a kid lies on a page removed; an element's kids are pruned first, and it lies there once none is left.
-  const lies = (kid: PdfObject, page: PdfObject | undefined, depth: number): boolean => {
-    if (kid instanceof PdfNumber) return isGone(gone, page);
-    const dict = dictOf(pdf, kid);
-    if (!dict) return false;
-    const own = dict.get('Pg') ?? page;
-    const type = dict.getName('Type')?.value;
-    if (type === 'MCR' || (type === undefined && dict.has('MCID'))) return isGone(gone, own);
-    if (type === 'OBJR') return isGone(gone, own) || isGone(gone, dict.get('Obj'));
-    if (seen.has(dict) || depth >= PDF_MAX_TREE_DEPTH) return false;
-    seen.add(dict);
-    return prune(dict, own, depth + 1);
-  };
-  // Prunes an element's kids; answers whether it held content and all of it lay on pages removed.
-  const prune = (element: PdfDict, page: PdfObject | undefined, depth: number): boolean => {
-    const kids = element.get('K');
-    const list = resolve(pdf, kids);
-    if (list instanceof PdfArray) {
-      if (list.length === 0) return false;
-      for (let at = list.length - 1; at >= 0; at -= 1)
-        if (lies(list.at(at)!, page, depth)) list.remove(at);
-      return list.length === 0;
-    }
-    if (kids === undefined) return false;
-    if (!lies(kids, page, depth)) return false;
-    element.delete('K');
-    return true;
-  };
-  prune(root, undefined, 0);
-  // The parent tree's entries of the pages and marks removed, by the keys they named.
-  const tree = new Set<PdfDict>();
-  const walk = (node: PdfDict | null, depth: number): void => {
-    if (!node || tree.has(node) || depth >= PDF_MAX_TREE_DEPTH) return;
-    tree.add(node);
-    const nums = resolve(pdf, node.get('Nums'));
-    if (nums instanceof PdfArray)
-      for (let at = nums.length - 2; at >= 0; at -= 2) {
-        const key = nums.at(at);
-        if (!(key instanceof PdfNumber) || !parents.has(key.value)) continue;
-        nums.remove(at + 1);
-        nums.remove(at);
-      }
-    const kids = resolve(pdf, node.get('Kids'));
-    if (kids instanceof PdfArray)
-      for (const kid of kids.toArray()) walk(dictOf(pdf, kid), depth + 1);
-  };
-  walk(dictOf(pdf, root.get('ParentTree')), 0);
-}
-
-/** Every other reference still reached to what left is taken out of its dictionary or array; answers how many. */
-function forgetReferences(gone: Gone): number {
-  const { pdf } = gone;
-  const seen = new Set<PdfObject>();
-  let forgotten = 0;
-  const visit = (value: PdfObject | undefined, depth: number): void => {
-    const read = resolve(pdf, value);
-    if (!read || seen.has(read) || depth >= PDF_MAX_TREE_DEPTH * 4) return;
-    seen.add(read);
-    if (read instanceof PdfArray) {
-      for (let at = read.length - 1; at >= 0; at -= 1) {
-        if (!isGone(gone, read.at(at))) continue;
-        read.remove(at);
-        forgotten += 1;
-      }
-      for (const item of read.toArray()) visit(item, depth + 1);
-    } else if (read instanceof PdfDict) {
-      for (const [key, item] of [...read]) {
-        if (!isGone(gone, item)) continue;
-        read.delete(key);
-        forgotten += 1;
-      }
-      for (const [, item] of read) visit(item, depth + 1);
-    }
-  };
-  visit(pdf.getCatalog(), 0);
-  visit(pdf.context.info.trailer, 0);
-  return forgotten;
-}
-
-/**
  * What becomes of a bookmark to a page removed: it goes nowhere (a delete), or is left out (an extract or a split,
  * organising-pages.md "Deleting, extracting and replacing").
  */
@@ -358,17 +272,18 @@ export function removePages(
     .filter((at) => at >= 0 && at < all.length)
     .sort((a, b) => b - a);
   const gone: Gone = { pdf, pages: new Set(), objects: new Set(), names: new Set() };
-  const parents = new Set<number>();
+  const pageKeys = new Set<number>();
+  const objectKeys = new Set<number>();
   for (const at of chosen) {
     const page = all[at]!;
     gone.pages.add(keyOf(page.ref));
     const parent = page.dict.getNumber('StructParents');
-    if (parent) parents.add(parent.value);
+    if (parent) pageKeys.add(parent.value);
     const list = resolve(pdf, page.dict.get('Annots'));
     for (const entry of list instanceof PdfArray ? list.toArray() : []) {
       if (entry instanceof PdfRef) gone.objects.add(keyOf(entry));
       const key = dictOf(pdf, entry)?.getNumber('StructParent');
-      if (key) parents.add(key.value);
+      if (key) objectKeys.add(key.value);
     }
   }
   for (const at of chosen) pdf.removePage(at);
@@ -378,10 +293,15 @@ export function removePages(
   const fields = removeFields(gone);
   const links = removeLinks(gone);
   const bookmarks = bookmarksTo === 'nowhere' ? emptyBookmarks(gone) : leaveOutBookmarks(gone);
-  removeStructure(gone, parents);
+  leaveStructure(pdf, {
+    isPageGone: (page) => isGone(gone, page),
+    isObjectGone: (object) => isGone(gone, object),
+    pageKeys,
+    objectKeys,
+  });
   const catalog = pdf.getCatalog();
   const opens = catalog.get('OpenAction');
   if (leadsAway(gone, opens) || goesAway(gone, opens)) catalog.delete('OpenAction');
-  const other = forgetReferences(gone);
+  const other = forgetObjects(pdf, (value) => isGone(gone, value));
   return { count: chosen.length, fields, links, bookmarks, places, other };
 }
