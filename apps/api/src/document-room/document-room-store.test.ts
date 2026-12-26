@@ -17,7 +17,7 @@ import { drainShares, receiveShares } from './tab-shares';
 // coverage, where the instrumentation slows the same work.
 
 const D = 'doc-1';
-const RUNS = 5;
+const RUNS = 12;
 
 let env: DocumentEnv;
 
