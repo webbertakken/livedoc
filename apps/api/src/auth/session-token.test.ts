@@ -80,6 +80,7 @@ describe('getAccountSession', () => {
       email: 'ada@example.com',
       emailVerified: true,
       authTime: NOW / 1000 - 30,
+      endsAt: NOW + 900_000,
     });
   });
 
@@ -90,7 +91,19 @@ describe('getAccountSession', () => {
       email: null,
       emailVerified: false,
       authTime: null,
+      endsAt: NOW + 900_000,
     });
+  });
+
+  it('is null for a token without an end', async () => {
+    const key = await addKey(sql, 'k1');
+    const endless = await new SignJWT(CLAIMS)
+      .setProtectedHeader({ alg: 'EdDSA', kid: key.kid })
+      .setSubject(ACCOUNT)
+      .setIssuer(ORIGIN)
+      .setAudience(ORIGIN)
+      .sign(key.privateKey);
+    expect(await getAccountSession(env, endless, NOW)).toBeNull();
   });
 
   it('is null when sign-in is off, without reading anything', async () => {

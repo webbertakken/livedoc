@@ -457,6 +457,7 @@ async function routeApiRequest(
     verifiedAccountId,
     accountEmail,
     sessionAuthTime: accountSession?.authTime ?? null,
+    credentialEndsAt: accountSession?.endsAt ?? workbench?.expiresAt ?? null,
     resolveOwner,
     token: tokenAuth ? { id: tokenAuth.tokenId, readOnly: tokenAuth.readOnly } : null,
     workbench,

@@ -64,7 +64,8 @@ async function room() {
       send: (frame: string) => void heard.push(JSON.parse(frame) as Frame),
       close: (code: number) => void closed.push(code),
       serializeAttachment: (value: unknown) => void (attachment = structuredClone(value)),
-      deserializeAttachment: () => attachment,
+      // Let in for good: these tests move the clock by hours, and are not about admissions.
+      deserializeAttachment: () => attachment && { ...attachment, until: Infinity },
     } as unknown as WebSocket;
     const none = null;
     awake.acceptSession(

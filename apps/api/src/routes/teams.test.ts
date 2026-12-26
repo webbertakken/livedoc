@@ -48,6 +48,7 @@ vi.mock('../db/team-invite-decline', () => decline);
 const { roomAccess } = vi.hoisted(() => ({
   roomAccess: {
     closeMemberTeamSessions: vi.fn(async () => ({ rooms: 0, unreached: 0, truncated: false })),
+    closeDeletedTeamSessions: vi.fn(async () => ({ rooms: 0, unreached: 0, truncated: false })),
   },
 }));
 vi.mock('../room-access-client', () => roomAccess);

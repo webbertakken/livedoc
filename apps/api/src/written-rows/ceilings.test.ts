@@ -225,7 +225,8 @@ describe('what one open document writes', () => {
       send: (frame: string) => void heard.push(JSON.parse(frame) as Record<string, unknown>),
       close: () => {},
       serializeAttachment: (value: unknown) => void (attachment = structuredClone(value)),
-      deserializeAttachment: () => attachment,
+      // Let in for good: these tests move the clock by a day, and are not about admissions.
+      deserializeAttachment: () => attachment && { ...attachment, until: Infinity },
     } as unknown as WebSocket;
     const none = null;
     room.acceptSession(

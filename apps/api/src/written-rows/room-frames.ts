@@ -41,7 +41,7 @@ export class RoomFrames {
 
   /** One more frame, whatever is in it. False from a socket the room closed: it takes nothing more from there. */
   came(ws: WebSocket): boolean {
-    if (ws.readyState >= CLOSING) {
+    if (ws.readyState >= CLOSING || readSessionAttachment(ws)?.ended) {
       this.cameAfterClose(ws);
       return false;
     }

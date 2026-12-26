@@ -71,7 +71,7 @@ import {
   recordTeamRenamed,
 } from '../timeline';
 import { markTimelineEventsDeletedBySource } from '../db/timeline';
-import { closeMemberTeamSessions } from '../room-access-client';
+import { closeDeletedTeamSessions, closeMemberTeamSessions } from '../room-access-client';
 import { handleTeamActionRoutes } from './team-action-routes';
 import { handleTeamMentionRoutes } from './team-mention-routes';
 import { handleTeamInviteDecline } from './team-invite-decline-route';
@@ -296,7 +296,9 @@ export async function handleTeams(ctx: RouteContext): Promise<Response> {
       // The audience has to be read BEFORE the delete: member rows go
       // with the team, so afterwards there is nobody left to tell.
       const audience = await audienceForTeam(env, teamId);
-      await deleteTeam(env, teamId);
+      const homed = await deleteTeam(env, teamId);
+      // Its members may still have these open; only their owners keep them (docs/specs/015-api/api.md).
+      ctx.waitUntil?.(closeDeletedTeamSessions(env, teamId, homed));
       // Cascade, then tombstone (docs/specs/013-workspace/timeline.md §3.5): the team's own history
       // (renames, joins, role changes) goes with it, and "Team Deleted"
       // is the one card every former member keeps.

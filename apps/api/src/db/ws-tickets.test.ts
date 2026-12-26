@@ -50,6 +50,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
       null,
       0,
       null,
+      null,
     ]);
   });
 
@@ -76,6 +77,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
       null,
       0,
       null,
+      null,
     ]);
   });
 
@@ -92,6 +94,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
       null,
       0,
       null,
+      null,
     ]);
   });
 
@@ -99,7 +102,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
   it('writes and returns the workbench pairing', async () => {
     const db = fakeD1();
     await createWsTicket(db.env, 'diag-1', { ...EDIT, account: true, workbenchPairing: 'pair-1' });
-    expect(db.one('INSERT INTO ws_tickets').bindings.at(-4)).toBe('pair-1');
+    expect(db.one('INSERT INTO ws_tickets').bindings.at(-5)).toBe('pair-1');
     const read = fakeD1(() => ({ first: { role: 'edit', workbench_pairing: 'pair-1' } }));
     expect((await consumeWsTicket(read.env, 't', 'diag-1', 5))?.workbenchPairing).toBe('pair-1');
   });
@@ -110,7 +113,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
     const db = fakeD1();
     await createWsTicket(db.env, 'diag-1', { ...EDIT, owner: true });
     expect(db.one('INSERT INTO ws_tickets').sql).toContain('owner');
-    expect(db.one('INSERT INTO ws_tickets').bindings.at(-2)).toBe(1);
+    expect(db.one('INSERT INTO ws_tickets').bindings.at(-3)).toBe(1);
     const read = fakeD1(() => ({ first: { role: 'edit', owner: 1 } }));
     expect((await consumeWsTicket(read.env, 't', 'diag-1', 5))?.owner).toBe(true);
     const other = fakeD1(() => ({ first: { role: 'edit', owner: 0 } }));
@@ -121,7 +124,7 @@ describe('createWsTicket (docs/specs/007-editor/live-app.md room auth)', () => {
   it('writes and returns who pays', async () => {
     const db = fakeD1();
     await createWsTicket(db.env, 'diag-1', { ...EDIT, payer: 'account:abc' });
-    expect(db.one('INSERT INTO ws_tickets').bindings.at(-1)).toBe('account:abc');
+    expect(db.one('INSERT INTO ws_tickets').bindings.at(-2)).toBe('account:abc');
     const read = fakeD1(() => ({ first: { role: 'edit', payer: 'account:abc' } }));
     expect((await consumeWsTicket(read.env, 't', 'diag-1', 5))?.payer).toBe('account:abc');
   });
@@ -163,6 +166,7 @@ describe('consumeWsTicket (docs/specs/007-editor/live-app.md room auth)', () => 
       adderKey: null,
       owner: false,
       payer: null,
+      endsAt: null,
     });
   });
 
@@ -178,6 +182,7 @@ describe('consumeWsTicket (docs/specs/007-editor/live-app.md room auth)', () => 
       adderKey: null,
       owner: false,
       payer: null,
+      endsAt: null,
     });
   });
 

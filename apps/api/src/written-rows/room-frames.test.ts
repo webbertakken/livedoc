@@ -12,8 +12,8 @@ const CLOSING = 2;
 
 type Socket = WebSocket & { readyState: number };
 
-function socket(payer: string | null = GUEST): Socket {
-  let attachment: unknown = { presenceId: 'p', presence: null, following: 'q', payer };
+function socket(payer: string | null = GUEST, more: object = {}): Socket {
+  let attachment: unknown = { presenceId: 'p', presence: null, following: 'q', payer, ...more };
   return {
     readyState: OPEN,
     serializeAttachment: (value: unknown) => void (attachment = structuredClone(value)),
@@ -88,6 +88,16 @@ describe('frames', () => {
     expect(come(frames, mine, 50)).toBe(0);
     expect(come(frames, theirs, 50)).toBe(50);
     expect(startAnew).not.toHaveBeenCalled();
+  });
+
+  it('are not taken from a session the room ended, whatever its socket says', () => {
+    const { frames, startAnew } = room();
+    const ws = socket(GUEST, { ended: true });
+
+    expect(come(frames, ws, FRAMES_PAID_AHEAD - 1)).toBe(0);
+    expect(startAnew).not.toHaveBeenCalled();
+    come(frames, ws, 1);
+    expect(startAnew).toHaveBeenCalledOnce();
   });
 
   it('have the room start anew, once, where a closed socket goes on sending', () => {

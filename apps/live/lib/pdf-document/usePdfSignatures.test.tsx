@@ -16,6 +16,9 @@ const CHANGES: LaterChanges = {
   fieldsFilled: 0,
   signatures: 0,
   pages: false,
+  drawn: [],
+  verification: false,
+  other: false,
 };
 
 const engineWith = (laterChanges: (at: number) => Promise<LaterChanges | 'unreadable' | null>) => ({

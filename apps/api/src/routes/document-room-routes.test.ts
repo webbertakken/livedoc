@@ -358,6 +358,7 @@ describe('POST room-ticket', () => {
       adderKey: null,
       owner: true,
       payer: null,
+      endsAt: null,
     });
   });
 
@@ -380,6 +381,7 @@ describe('POST room-ticket', () => {
       adderKey: adderKey,
       owner: true,
       payer: null,
+      endsAt: null,
     });
   });
 
@@ -400,6 +402,7 @@ describe('POST room-ticket', () => {
       adderKey: null,
       owner: false,
       payer: null,
+      endsAt: null,
     });
   });
 
@@ -519,6 +522,7 @@ describe('WebSocket upgrade: tab scope', () => {
       adderKey: await adderKeyFor('d1', 'visitor'),
       owner: false,
       payer: null,
+      endsAt: null,
     });
   });
 });
