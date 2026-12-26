@@ -269,7 +269,9 @@ rather than minutes later on CI.
 - **The tests that reach a change** (`scripts/git-hooks/reached-tests.mjs`) are the ones `vitest related` finds for:
   - the changed files: a test runs when its imports lead to one, through other workspaces too;
   - every file that reads files or starts a program: what such a test depends on is in no import. These are the guards
-    over a site's whole source and the tests of fixtures, and they run on every push of their workspace.
+    over a site's whole source and the tests of fixtures, and they run on every push of their workspace;
+  - save the helpers most of a suite imports that read one place alone (`READS_ONLY`: the test database reads the
+    migrations), which count when something in that place changed.
 - A workspace runs its whole suite when its own `package.json` or Vitest config changed.
 - The help app's tests run too whenever a changed file sits outside `apps/` and `packages/`, since its guards (repo
   paths and spec links in docs and code) read the whole repository and `--affected` assigns a root file to no workspace.
