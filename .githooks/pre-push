@@ -1,3 +1,4 @@
 #!/bin/sh
 # docs/specs/003-system-architecture/testing.md "Before a push"; installed by `pnpm install`.
-exec node scripts/git-hooks/pre-push.mjs
+# Where Spinner shares the machine, the whole hook takes one turn in its `gate` line instead of one a test run.
+exec $(command -v spinner >/dev/null 2>&1 && echo spinner slot run gate --label livedoc-pre-push --) node scripts/git-hooks/pre-push.mjs

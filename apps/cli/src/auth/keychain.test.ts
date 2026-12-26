@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ToolRun } from '../io';
+import { run } from '../main';
 import { fakeIo, TOKEN } from '../testing/fake-io';
 import {
   forgetCredential,
@@ -203,10 +204,8 @@ describe('stores across systems and logins', () => {
     Object.assign(routed, { platform: io.platform, runTool: io.runTool, readStdin: io.readStdin });
     await storeCredential(routed, 'default', details, TOKEN, () => {});
     kept.clear();
-    const { run } = await import('../main');
     expect(await run(['auth', 'login', '--with-token'], routed)).toBe(0);
     expect(routed.err()).toContain('the previous token could not be revoked');
     expect(kept.get('default')).toBe(NEW);
-    // It loads the whole CLI from cold (about 2.8 s alone), which overran the 5 s default under a parallel run.
-  }, 20_000);
+  });
 });

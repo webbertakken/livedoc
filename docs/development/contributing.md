@@ -99,7 +99,7 @@ The one exception is `ts-json-schema-generator` (the api's OpenAPI schema genera
 
 Tests live next to the code they cover, as `*.test.ts` / `*.test.tsx` files. The runner is [Vitest](https://vitest.dev) with the shared config in `@livedoc/vitest-config`. See [`docs/specs/003-system-architecture/testing.md`](../specs/003-system-architecture/testing.md) for the testing contract.
 
-`pnpm install` installs a pre-push hook (`.githooks/pre-push`) that runs format, lint, typecheck and tests for what your push changes, so a CI failure shows up on your machine first ([Before a push](../specs/003-system-architecture/testing.md#before-a-push)).
+`pnpm install` installs a pre-push hook (`.githooks/pre-push`) that runs format, lint, typecheck and the tests that reach what your push changes, so most CI failures show up on your machine first ([Before a push](../specs/003-system-architecture/testing.md#before-a-push)).
 
 When you add a feature, add tests for the critical paths. When you fix a bug, add a test that would have caught it.
 
