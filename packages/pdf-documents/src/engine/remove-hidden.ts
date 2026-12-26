@@ -13,6 +13,7 @@ import {
   type HiddenRemovalRefusal,
   type HiddenRemoved,
 } from '../hidden-information';
+import { noteDrawn, writtenAlike, type PagesDrawn } from './drawn-alike';
 import { flatten } from './flatten';
 import { holdingMore, openCut } from './cut-pictures';
 import { partlyShown } from './shown-pictures';
@@ -22,6 +23,7 @@ import { findFileHidden, onPages, removeFileHidden } from './hidden-information-
 import { flattenLayersOff, markLayersOff } from './hidden-layers-file';
 import {
   PAGE_HIDDEN_KINDS,
+  clipsTaken,
   findPageHidden,
   objectsToTake,
   takeObjects,
@@ -84,20 +86,31 @@ async function withoutPageHidden(
   log: PdfEngineLog,
 ): Promise<Uint8Array | null> {
   // Judged on the file as it is: what is white on it is hidden text, whatever colour stands in for its own after.
-  const gone = withReaderFile(pdfium, bytes, password, (file) => objectsToTake(file, kinds));
-  if (!gone) return null;
+  const taking = withReaderFile(pdfium, bytes, password, (file) => {
+    const gone = objectsToTake(file, kinds);
+    return gone && { gone, clips: clipsTaken(file, gone) };
+  });
+  if (!taking) return null;
+  const { gone, clips } = taking;
   if (gone.size === 0) return bytes;
   try {
     // saving.md "A page written anew": what the page still draws stays as it is.
     const kept = await keepDrawing(bytes as Uint8Array<ArrayBuffer>, {
       password,
       anew: (index) => gone.has(index),
+      clipsTaken: (index) => clips.has(index),
       log,
     });
-    const written = withReaderFile(pdfium, kept.bytes, password, (file) =>
-      takeObjects(file, gone) ? file.writtenWhole() : null,
+    const written = writtenAlike(pdfium, password, log, () =>
+      withReaderFile(pdfium, kept.bytes, password, (file) => {
+        const drawn: PagesDrawn = new Map();
+        const isTaken = takeObjects(file, gone, (index, page) =>
+          noteDrawn(drawn, file, index, page),
+        );
+        return isTaken ? { bytes: file.writtenWhole(), drawn } : null;
+      }),
     );
-    return written && (await kept.restored(written));
+    return written && written !== 'lost' ? await kept.restored(written) : null;
   } catch {
     return null;
   }

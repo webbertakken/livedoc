@@ -132,14 +132,22 @@ file, and put back after `(default)`:
   written, what the content said is put back in its own space, so a printer's spot colour stays one. A shape moved or a
   word typed in such a colour keeps it. No stand-in is a colour the page or the change names.
 - **A page's default colour spaces** are named again: the reader draws without them, other readers with them.
+- **A colour set before any space is** is said as the grey its first number names, as every reader draws it.
+- **Words outlined on a scaled part of the page** are set where the page's own matrix stands: the scale in their text
+  matrix, their line's width and dashes at the size they are drawn.
+- **A clip that words make** (text rendering modes 4 to 7) becomes a soft mask of what those words let through. The
+  words stay as they are, and a mask or a clip set beside them is seen through as well. Where a redaction is applied the
+  mask draws the words themselves, so a word under a mark is taken out of the mask too; their edges are then drawn as
+  type is. Where hidden words that clip are removed no mask holds them, so the page is refused if they hid anything.
 
 A page that holds none of these is written as it is. The file is prepared and written whole, or the change is refused:
 no file with a stand-in in it is ever kept.
 
-What the reader still loses, an edit's guard refuses ([Editing text](editing-text.md#guards)): text used as a clip,
-the outline of text on a scaled part of the page, and a colour set before any space is. Applying a redaction and
-removing hidden information compare no pictures, so they lose these three unsaid
-([#1584](https://github.com/webbertakken/livedoc/issues/1584)).
+What the reader would still lose is refused, never lost unsaid. An edit's guards hold each page against what the
+reader drew before it wrote it ([Editing text](editing-text.md#guards)). Applying a redaction and removing hidden
+information compare each page they write in the same way, once its redactions are applied or its objects are out, and
+write it once more before they refuse it: nothing is stored then `(default)`.
+Of the 1,210 pages of PDF.js's test files an edit was tried on, 2 are refused (2026-12-26).
 
 ## Conformance claims
 
@@ -269,6 +277,8 @@ where=<browser|api|cli>`, `[pdf] bake-refused reason=<reopen|timeout|cannot-appe
   `[pdf] stored-file-replaced reason=<reason> from=<key prefix> to=<key prefix>`,
   `[pdf] anchors-lost count=<n>`, `[pdf] fields-lost count=<n>`,
   `[pdf] drawing-kept pages=<n> colours=<n>` (the pages made ready to be written anew, those with colours to put back),
+  `[pdf] page-lost page=<n> share=<n>` (a page a redaction or a removal wrote that lost some of its drawing, and the
+  share of its pixels) and `[pdf] page-lost again` (written once more),
   `[pdf] claim-removed claim=<pdfa|pdfua|pdfx>`, one line a claim taken out of a file written;
   `[pdf] conformance-claimed tab=<id> claims=<n>` as a file opened is found to claim one.
 

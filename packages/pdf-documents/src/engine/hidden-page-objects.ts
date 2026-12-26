@@ -32,6 +32,8 @@ const OBJECT_IMAGE = 3;
 // FPDF_TEXTRENDERMODE_INVISIBLE; and the modes that stroke the glyphs without filling them.
 const TEXT_INVISIBLE = 3;
 const TEXT_STROKED_ONLY: ReadonlySet<number> = new Set([1, 5]);
+// FPDF_TEXTRENDERMODE_FILL_CLIP, the first of the four that clip what follows.
+const TEXT_CLIPS_FROM = 4;
 // FPDF_OBJECT_UNKNOWN: a mark's parameter that is not there.
 const PARAM_NONE = 0;
 
@@ -225,8 +227,32 @@ export function objectsToTake(
   return all;
 }
 
-/** Takes objects out of their pages and writes each page again; false where one could not be. */
-export function takeObjects(file: ReaderFile, objects: ObjectsToTake): boolean {
+/** The pages words are taken from that what follows them is clipped to. */
+export function clipsTaken(file: ReaderFile, objects: ObjectsToTake): ReadonlySet<number> {
+  const { p } = file;
+  const isClip = (page: number, object: number): boolean => {
+    const handle = p.FPDFPage_GetObject(page, object);
+    return (
+      p.FPDFPageObj_GetType(handle) === OBJECT_TEXT &&
+      p.FPDFTextObj_GetTextRenderMode(handle) >= TEXT_CLIPS_FROM
+    );
+  };
+  return new Set(
+    [...objects].flatMap(([index, gone]) =>
+      file.withPage(index, (page) => gone.some((object) => isClip(page, object))) ? [index] : [],
+    ),
+  );
+}
+
+/**
+ * Takes objects out of their pages and writes each page again; false where one could not be. `taken` is told of each
+ * page once its objects are out, before it is written.
+ */
+export function takeObjects(
+  file: ReaderFile,
+  objects: ObjectsToTake,
+  taken: (index: number, page: number) => void = () => {},
+): boolean {
   const { p } = file;
   return [...objects].every(
     ([index, gone]) =>
@@ -236,6 +262,7 @@ export function takeObjects(file: ReaderFile, objects: ObjectsToTake): boolean {
           if (!handle || !p.FPDFPage_RemoveObject(page, handle)) return false;
           p.FPDFPageObj_Destroy(handle);
         }
+        taken(index, page);
         return p.FPDFPage_GenerateContent(page);
       }) === true,
   );
