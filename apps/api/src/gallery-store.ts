@@ -3,7 +3,7 @@
 // (docs/specs/034-text-documents/objects.md "Where the bytes live"). Pure of HTTP: it answers what happened, and the
 // caller says it in its own words.
 import { sha256Hex, type ImageSummary } from '@livedoc/api-schema';
-import { findImageBySha, imageTotalsByOwner, insertImage } from './db';
+import { findImageBySha, imageTotalsByOwner, insertImage, renewImageGrace } from './db';
 import { sniffImageType } from './image-sniff';
 import { stripJpegMetadata } from './image-strip';
 import { MAX_IMAGE_BYTES } from './limits';
@@ -90,7 +90,11 @@ export async function storeGalleryImage(
   // predictably though the stored bytes may lose a JPEG's metadata.
   const sha = await sha256Hex(bytes);
   const existing = await findImageBySha(env, ownerId, sha);
-  if (existing) return { ok: true, image: existing, deduped: true };
+  if (existing) {
+    // Uploaded again to be placed: its grace starts anew, as a new upload's does.
+    await renewImageGrace(env, existing.id, Date.now());
+    return { ok: true, image: existing, deduped: true };
+  }
   // EXIF GPS, camera serial, JFIF / ICC / comment markers leave before the bytes are kept (image-strip.ts); a
   // malformed JPEG is refused rather than kept with what it would leak.
   let stored: ArrayBuffer = bytes;

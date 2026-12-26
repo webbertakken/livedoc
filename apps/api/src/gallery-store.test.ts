@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from './types';
 
 const { db } = vi.hoisted(() => ({
-  db: { findImageBySha: vi.fn(), imageTotalsByOwner: vi.fn(), insertImage: vi.fn() },
+  db: {
+    findImageBySha: vi.fn(),
+    imageTotalsByOwner: vi.fn(),
+    insertImage: vi.fn(),
+    renewImageGrace: vi.fn(),
+  },
 }));
 vi.mock('./db', () => db);
 
@@ -52,11 +57,12 @@ describe('storeGalleryImage', () => {
     });
   });
 
-  it('answers the image the owner holds of the same bytes, writing nothing', async () => {
+  it('answers the image the owner holds of the same bytes, storing nothing, its grace anew', async () => {
     db.findImageBySha.mockResolvedValue({ id: 'held' });
     const images = bucket();
     const stored = await storeGalleryImage(envOf(images), 'owner-1', input());
     expect(stored).toEqual({ ok: true, image: { id: 'held' }, deduped: true });
+    expect(db.renewImageGrace).toHaveBeenCalledWith(expect.anything(), 'held', expect.any(Number));
     expect(images.put).not.toHaveBeenCalled();
     expect(db.findImageBySha).toHaveBeenCalledWith(
       expect.anything(),

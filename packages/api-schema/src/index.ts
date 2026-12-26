@@ -580,6 +580,10 @@ export type ImageSummary = {
   createdAt: number;
 };
 
+// A document holding one of the caller's images (`GET /api/images/usage`). `inVersions`: it no longer shows the image,
+// and only a version or a history it can restore does (docs/specs/009-elements/images.md "What holds an image").
+export type ImageUse = { id: string; name: string; inVersions?: true };
+
 // Canonical hash function for the X-Image-Sha256 wire-format header.
 // Lives here so the client and server can't drift on the dedup key
 // (see ./sha256.ts for the rationale).

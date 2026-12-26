@@ -349,6 +349,8 @@ visitor's copy) and a branch start with none, as a text document's do; a spreads
   the writes since the version before it) and the workbook's **shape** then (its sheets in order, each its id, tab and
   title). A version reads as the workbook now with each thing changed since its mark put back as the log's earliest
   record after it.
+- **Pictures**: every image a record names, in a cell or over the cells, is held while the record is kept, so a restore
+  brings its pictures back ([What holds an image](../009-elements/images.md#what-holds-an-image)).
 - **What it costs**, measured in a Durable Object's SQLite (workerd, a 50,000-cell sheet, D545): a 1-cell write takes
   31 µs without the log and 78 µs with it, stamp included; a 5,000-cell write 45.5 ms and 64.7 ms; each cell a write
   changes adds 79 bytes with its index; a cell's edit history reads in 0.27 ms; a version 15,000 changed cells back

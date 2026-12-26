@@ -12,9 +12,10 @@ import {
   type Quad,
 } from '@livedoc/pdf-documents';
 import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
+import { sweepBlobs } from '../blob-store/blob-retention';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { tabBlobHolds } from '../blob-store/tab-blobs';
-import { getTab } from '../db';
+import { getTab, heldBlob } from '../db';
 import { storedUpdates } from '../live-tabs/live-tab-store';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { RoomLiveTabVersions } from '../live-versions/room-live-tab-versions';
@@ -380,7 +381,59 @@ describe('what a PDF tab stands on', () => {
     await r.versions.nameCurrent(PLACE, 'Kept', ADA);
     expect(await r.replace('budget')).toMatchObject({ ok: true });
     const long = Date.now() + 400 * 86_400_000;
-    expect(await documentBlobHold(db.env, 'D', first, null, long)).toMatchObject({ tabId: 't1' });
+    expect(
+      await documentBlobHold(db.env, 'D', first, { tabScope: null, versions: false }, long),
+    ).toMatchObject({ tabId: 't1' });
+  });
+});
+
+// blob-store.md "Holds and retention": a version holds every blob it names, in its term and in a later one.
+describe('a picture only a version names', () => {
+  const PICTURE = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  const DAY = 86_400_000;
+
+  it('is kept for its restore, read by who may read versions, and goes with the version', async () => {
+    const r = room();
+    const picture = await storeBlob(db.env, PICTURE);
+    await r.change(first, (doc) => {
+      PdfLiveChanges.setStored(doc, { blob: first, pages: 2 });
+      PdfLiveChanges.addMark(
+        doc,
+        Mark.stamp({
+          ...{
+            id: 'paid',
+            page: PageName.ofObject(4),
+            rect: [100, 300, 200, 350],
+            lines: ['Paid'],
+          },
+          stamp: 'custom-0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a',
+          picture: { key: picture, type: 'png', width: 4, height: 2 },
+          ...{ colour: '#000000', opacity: 1, author: 'Ada', createdAt: 1_795_000_000_000 },
+        })!,
+      );
+    });
+    await r.versions.nameCurrent(PLACE, 'Paid', ADA);
+    await r.change(first, (doc) => PdfLiveChanges.removeMark(doc, 'paid'));
+    const kept = async (days: number) => {
+      await db.flush();
+      await sweepBlobs(db.env, Date.now() + days * DAY);
+      return (await heldBlob(db.env, 'ada', picture)) !== null;
+    };
+    const readBy = (versions: boolean) =>
+      documentBlobHold(db.env, 'D', picture, { tabScope: null, versions });
+
+    expect(await kept(400)).toBe(true);
+    expect(await readBy(true)).toEqual({ tabId: 't1', size: PICTURE.byteLength });
+    expect(await readBy(false)).toBeNull();
+
+    // The sweep of a far day took the file nothing held yet.
+    await storeBlob(db.env, SECOND);
+    expect(await r.replace('budget')).toMatchObject({ ok: true });
+    expect(await kept(400)).toBe(true);
+
+    db.sql.exec('DELETE FROM pdf_versions');
+    expect(await kept(0)).toBe(true);
+    expect(await kept(2)).toBe(false);
   });
 });
 

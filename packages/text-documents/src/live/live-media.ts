@@ -1,13 +1,13 @@
 // The pictures a text document's live state holds (docs/specs/034-text-documents/objects.md "Where the bytes live",
-// "Referenced", "One drawing, one picture"): read from the body's and every story's pictures, never from media no
-// picture holds, so the room's reference index names exactly what the document places; and how many pictures name each
+// "Referenced", "One drawing, one picture"): read from the body's and every story's pictures and the watermark, never
+// from media nothing holds, so the room's reference index names exactly what the document places; and how many pictures name each
 // drawing tab.
 import * as Y from 'yjs';
 import { liveMediaOf } from './live-read';
 import { liveTabFragments, liveTabIds } from './live-tabs';
 import { tabFragment } from './live-root';
 import { liveStoryIds, storyFragment } from './live-stories';
-import { MEDIA_MAP, PICTURE } from './live-names';
+import { DOCUMENT_MAP, MEDIA_MAP, PICTURE } from './live-names';
 
 function* picturesIn(fragment: Y.XmlFragment): Generator<Y.XmlElement> {
   for (const node of fragment.createTreeWalker(
@@ -22,13 +22,21 @@ function* livePictures(doc: Y.Doc): Generator<Y.XmlElement> {
   for (const id of liveStoryIds(doc)) yield* picturesIn(storyFragment(doc, id));
 }
 
-/** The ids of the gallery images the state's pictures hold, each once, in the order they are first met. */
+/** The media an image watermark's value names (page-layout.md "Watermark"); null for words, or none. */
+export function watermarkMediaOf(value: unknown): string | null {
+  const { kind, media } = (value ?? {}) as { kind?: unknown; media?: unknown };
+  return kind === 'image' && typeof media === 'string' ? media : null;
+}
+
+/** The ids of the gallery images the state's pictures and its watermark hold, each once, in the order they are first met. */
 export function liveGalleryImages(doc: Y.Doc): string[] {
   const keys = new Set<string>();
   for (const picture of livePictures(doc)) {
     const key = picture.getAttribute('media');
     if (typeof key === 'string') keys.add(key);
   }
+  const watermark = watermarkMediaOf(doc.getMap<unknown>(DOCUMENT_MAP).get('watermark'));
+  if (watermark !== null) keys.add(watermark);
   const images = new Set<string>();
   for (const key of keys) {
     const media = liveMediaOf(doc, key);

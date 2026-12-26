@@ -300,6 +300,9 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
   keep the newest of each UTC day; then, while the tab holds more than `TEXT_DOCUMENT_AUTO_VERSIONS_MAX` automatic
   versions or its versions pass `TEXT_DOCUMENT_VERSIONS_MAX_BYTES`, the oldest automatic one goes. Named ones never go.
   A version that goes hands its deletions and editors to the next kept version, so every kept one still reads whole.
+- **Pictures**: a version holds the gallery images it shows, so a restore brings its pictures back whenever they were
+  taken out, and lets go of them when it is thinned
+  ([What holds an image](../009-elements/images.md#what-holds-an-image)).
 - A version whose deletions would pass the room's row (`TEXT_DOCUMENT_CHUNK_BYTES`) is not taken, and one that would
   pass it by taking a thinned version's is kept rather than thinned; each logs `[text-document] version-too-large`.
 

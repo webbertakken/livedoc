@@ -1,6 +1,7 @@
 // /api/images — per-owner gallery + dedup'd upload + auth-gated byte
 // read (docs/specs/009-elements/images.md).
 
+import { levelAtLeast, parseStoredLevel } from '@livedoc/api-schema';
 import { documentRoom } from '../document-room/document-client';
 import {
   deleteImage,
@@ -208,10 +209,16 @@ export async function handleImages(ctx: RouteContext): Promise<Response> {
           if (grant) {
             // Placed by the document AND servable by it (docs/specs/009-elements/images.md,
             // "Placement grants"): an id pasted into an unrelated document serves nothing.
-            // The place is the room's to say, the serving right D1's; both must hold.
+            // The place is the room's to say, the serving right D1's; both must hold. An Editor reads the versions
+            // too, so what one of them shows is served to them; to nobody below, a picture taken out is gone.
             allowed =
               (await documentMayServeImage(env, d, imageId)) &&
-              (await documentRoom(env, d).placesImage(imageId, grant.tabScope));
+              (
+                await documentRoom(env, d).readableImages([imageId], {
+                  onlyTabId: grant.tabScope,
+                  versions: levelAtLeast(parseStoredLevel(grant.role), 'edit'),
+                })
+              ).length > 0;
             if (!allowed) {
               console.warn('[images] not servable by document', { documentId: d, imageId });
             }

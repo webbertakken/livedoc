@@ -80,6 +80,7 @@ export async function makeVersionCopy(
           teamId: place.teamId,
           folderId: place.folderId,
           textDocuments: [{ tabId, state }],
+          imagesFrom: [request.documentId],
         }),
       await placementOf(api.loadDocument, request.ownerId, request.documentId),
     );

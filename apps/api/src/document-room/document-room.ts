@@ -76,6 +76,7 @@ import {
   type ViewerCopyState,
 } from '../text-documents/room-viewer-copies';
 import { viewerOpOf, type ViewerOps } from './room-viewer-ops';
+import type { ImageReader } from '../db/image-holds';
 import { getTab } from '../db/tabs';
 import { tabShowsEveryCard } from '@livedoc/items';
 import { RoomScopedStructure } from '../room-scoped-structure';
@@ -1739,12 +1740,18 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return (await this.content.rpc(documentId)).hasTab(documentId, tabId);
   }
 
-  async placesImage(
+  async readableImages(
     documentId: string,
-    imageId: string,
-    onlyTabId: string | null,
-  ): Promise<boolean> {
-    return (await this.content.rpc(documentId)).placesImage(documentId, imageId, onlyTabId);
+    imageIds: readonly string[],
+    reader: ImageReader,
+  ): Promise<string[]> {
+    return (await this.content.rpc(documentId)).readableImages(documentId, imageIds, reader);
+  }
+
+  async tellHolds(documentId: string): Promise<boolean> {
+    const told = await (await this.content.rpc(documentId)).tellHolds(documentId);
+    if (!told) this.content.drainSoon();
+    return told;
   }
 
   async image(documentId: string, request: Request, identity: RouteIdentity): Promise<Response> {

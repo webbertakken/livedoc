@@ -32,6 +32,11 @@ const GATE_KEEPERS = [
   // Which documents may serve an image they don't own ("Placement grants").
   'src/db/image-grants.ts',
   'src/db/image-retention.ts',
+  // What a document holds without showing it, and the rooms asked for it ("What holds an image").
+  'src/holds/**',
+  'src/db/image-holds.ts',
+  'src/live-versions/version-holds.ts',
+  'src/routes/carried-images.ts',
   'src/db/document-removal.ts',
   // The blob store and a PDF document's doors: who may read a file's bytes, and which bytes a tab may name
   // (docs/specs/006-document/blob-store.md).

@@ -24,7 +24,8 @@ import { testFilesBucket, type TestFilesBucket } from './test-files-bucket';
 
 const PDF = Uint8Array.from(new TextEncoder().encode('%PDF-1.7\na file to keep\n%%EOF\n'));
 const HOUR = 3_600_000;
-const NOW = 1_800_000_000_000;
+// Far past the clock of the database, which notes when a hold ends: what a test let go of has had its grace.
+const NOW = 4_000_000_000_000;
 const OLD = NOW - (FILE_UNHELD_GRACE_HOURS + 1) * HOUR;
 
 let db: SqliteD1;
@@ -168,7 +169,7 @@ describe('the sweep', () => {
     expect(bucket.objects.size).toBe(0);
   });
 
-  it('keeps a previous version until its day, and deletes it after', async () => {
+  it('keeps a previous version until its day, and deletes it after its grace', async () => {
     await stored('ada', key, OLD);
     await stored('ada', keyOf(2), OLD);
     await create();
@@ -178,7 +179,8 @@ describe('the sweep', () => {
     hold.run(keyOf(2), NOW + 1);
     expect((await sweep()).blobs).toBe(0);
     db.sql.prepare('UPDATE document_blobs SET until = ? WHERE key = ?').run(NOW, keyOf(2));
-    expect((await sweep()).blobs).toBe(1);
+    expect((await sweep()).blobs).toBe(0);
+    expect((await sweepBlobs(db.env, NOW + FILE_UNHELD_GRACE_HOURS * 3_600_000)).blobs).toBe(1);
     expect(await heldBlob(db.env, 'ada', keyOf(2))).toBeNull();
     expect(await heldBlob(db.env, 'ada', key)).not.toBeNull();
   });

@@ -128,6 +128,8 @@ export type DocumentCopy = {
   // Each copied live tab's whole state, by its source id (docs/specs/006-document/kinds-outside-the-canvas.md
   // "Live state").
   liveStates: { tabId: string; state: Uint8Array }[];
+  // Every gallery image the copied tabs place: in their bodies, their live states and their sheets.
+  images: string[];
 };
 
 const ITEM_COLUMNS =
@@ -245,8 +247,15 @@ export async function exportDocumentCopy(
         : [];
     }),
   );
+  const images = await db
+    .prepare(
+      'SELECT DISTINCT image_id FROM placed_images WHERE tab_id IN (SELECT value FROM json_each(?))',
+    )
+    .bind(tabIds)
+    .all<{ image_id: string }>();
   const copiedSheets = new Set(((sheets?.results ?? []) as Row[]).map((s) => String(s.id)));
   return {
+    images: images.results.map((r) => r.image_id),
     liveStates: (viewer
       ? liveStates.map((s) => asViewersState(s, tabs, documentId))
       : liveStates

@@ -56,7 +56,7 @@ export async function documentImageIds(env: DocumentEnv, documentId: string): Pr
 }
 
 // Whether the document places the image, on one tab when `onlyTabId` is given (a tab-scoped visitor): the image
-// byte endpoint's place check (the `placesImage` RPC). A one-tab link's tab places what its drawing tabs place
+// byte endpoint's place check (the `readableImages` RPC). A one-tab link's tab places what its drawing tabs place
 // (docs/specs/013-workspace/tab-scoped-share-links.md "Drawing tabs").
 export async function documentPlacesImage(
   env: DocumentEnv,

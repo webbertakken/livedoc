@@ -1,6 +1,6 @@
 // Image gallery calls (docs/specs/009-elements/images.md): list, upload, delete, usage index, and
 // the authenticated blob-URL fetch for rendering.
-import type { ImageSummary } from '@livedoc/api-schema';
+import type { ImageSummary, ImageUse } from '@livedoc/api-schema';
 import { dedupeInFlight } from '../dedupe';
 import {
   API_BASE,
@@ -95,18 +95,13 @@ export async function apiDeleteImage(ownerId: string, imageId: string): Promise<
 // The endpoint does a full join + JSON parse per call on the
 // server, so squashing concurrent identical fetches matters even
 // more than for the cheap list endpoint.
-async function _apiImageUsage(
-  ownerId: string,
-): Promise<Record<string, { id: string; name: string }[]>> {
+async function _apiImageUsage(ownerId: string): Promise<Record<string, ImageUse[]>> {
   const res = await apiFetch(`${API_BASE}/images/usage`, {
     headers: await apiHeaders(ownerId),
   });
   await reportServerError(res, 'image usage');
   if (res.status === 503) return {};
-  return expectOk<{ usage: Record<string, { id: string; name: string }[]> }>(
-    res,
-    'image usage',
-  ).then((b) => b.usage);
+  return expectOk<{ usage: Record<string, ImageUse[]> }>(res, 'image usage').then((b) => b.usage);
 }
 export const apiImageUsage = dedupeInFlight(_apiImageUsage, (ownerId) => ownerId);
 
