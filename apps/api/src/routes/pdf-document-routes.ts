@@ -44,7 +44,12 @@ const notPdf = () => json({ error: 'pdf_not_found' }, { status: 404 });
 
 const refusedUpdate = (
   where: string,
-  error: 'update_invalid' | 'update_too_large' | 'update_unreadable' | 'stored_file_changed' | 'tab_locked',
+  error:
+    | 'update_invalid'
+    | 'update_too_large'
+    | 'update_unreadable'
+    | 'stored_file_changed'
+    | 'tab_locked',
   status: number,
 ) => {
   console.warn(`[pdf] update-refused ${where} name=${error}`);

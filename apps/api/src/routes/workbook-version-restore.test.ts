@@ -185,7 +185,9 @@ describe('restoring a spreadsheet’s version', () => {
   it('is refused while the tab of one of its sheets is locked', async () => {
     const chosen = await nameNow('Start');
     await kit.write('book', set(0, 5));
-    kit.sql.sql.exec("UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1");
+    kit.sql.sql.exec(
+      "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1",
+    );
     const was = await workbook();
     const res = await restore(chosen.id);
     expect(res.status).toBe(422);
