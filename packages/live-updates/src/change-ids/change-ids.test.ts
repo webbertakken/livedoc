@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { changeEnds, changesMadeAgain, LivePast, overlapsHeld, readChanges } from '../index';
+import {
+  changeEnds,
+  changesMadeAgain,
+  LivePast,
+  overlapsHeld,
+  readChanges,
+  withoutDeletedContent,
+} from '../index';
 
 // docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under".
 
@@ -116,6 +123,25 @@ describe('readChanges', () => {
     };
     expect(read(typing(true), typing(false)).otherwise.has(EDITOR)).toBe(true);
     expect(read(typing(false), typing(true)).otherwise.size).toBe(0);
+  });
+
+  it('reads dropped content by its place where the holder thins', () => {
+    const held = shared();
+    const at = (index: number, text: string) => {
+      const doc = load([held], EDITOR);
+      return changeOf(doc, () => doc.getText('body').insert(index, text));
+    };
+    const thinned = Y.mergeUpdates([held, at(7, 'yes')]);
+    const doc = load([thinned], OTHER);
+    doc.getText('body').delete(7, 3);
+    const dropped = withoutDeletedContent(stateOf(doc));
+    const reads = (update: Uint8Array) =>
+      readChanges(changeEnds(dropped), update, dropped, 'same-in-place').otherwise.has(EDITOR);
+    expect([reads(at(7, 'yes')), reads(at(7, 'yea')), reads(at(0, 'yes'))]).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 });
 

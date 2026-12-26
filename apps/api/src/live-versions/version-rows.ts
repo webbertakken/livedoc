@@ -96,7 +96,7 @@ export function rowBytes(row: Omit<VersionRow, 'bytes'>): number {
 /** Every version of the tab, oldest first. */
 export async function versionRows(
   env: DocumentEnv,
-  tables: VersionTables,
+  tables: Pick<VersionTables, 'versions'>,
   tabId: string,
 ): Promise<VersionRow[]> {
   const { results } = await env.DOCUMENT_DB.prepare(
