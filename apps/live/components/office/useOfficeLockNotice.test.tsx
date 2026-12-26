@@ -27,7 +27,7 @@ describe('useOfficeLockNotice', () => {
     expect(screen.queryByRole('status')).toBeNull();
     rerender(<Surface lock={LOCK} />);
     expect(screen.getByRole('status').textContent).toBe(LOCK_ARRIVED_NOTICE);
-    act(() => vi.advanceTimersByTime(LOCK_ARRIVED_MS));
+    act(() => void vi.advanceTimersByTime(LOCK_ARRIVED_MS));
     expect(screen.queryByRole('status')).toBeNull();
     unmount();
     render(<Surface lock={LOCK} />);
@@ -38,11 +38,11 @@ describe('useOfficeLockNotice', () => {
     resend.mockClear();
     const { rerender } = render(<Surface lock={LOCK} />);
     act(() => refuse());
-    act(() => vi.advanceTimersByTime(LOCK_ARRIVED_MS * 2));
+    act(() => void vi.advanceTimersByTime(LOCK_ARRIVED_MS * 2));
     expect(screen.getByRole('status').textContent).toBe(LOCK_REFUSED_NOTICE);
     expect(resend).not.toHaveBeenCalled();
     rerender(<Surface lock={null} />);
-    act(() => vi.advanceTimersByTime(LOCK_RESEND_MS));
+    act(() => void vi.advanceTimersByTime(LOCK_RESEND_MS));
     expect(resend).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('status')).toBeNull();
   });

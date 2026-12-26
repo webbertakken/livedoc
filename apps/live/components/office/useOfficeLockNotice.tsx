@@ -3,7 +3,7 @@
 // What a locked tab says on an office surface (docs/specs/006-document/locked-tabs.md "Somebody who is typing"): that
 // it was locked, for a while, to whoever had it open; and that the last changes came too late, for as long as they wait
 // in this browser. Once the tab is unlocked, `resend` sends those.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   LOCK_ARRIVED_NOTICE,
   LOCK_REFUSED_NOTICE,
@@ -54,5 +54,5 @@ export function useOfficeLockNotice(lock: OfficeLock | null, resend: () => void)
         {said === 'refused' ? LOCK_REFUSED_NOTICE : LOCK_ARRIVED_NOTICE}
       </p>
     );
-  return useMemo(() => ({ notice, refused }), [notice, refused]);
+  return { notice, refused };
 }

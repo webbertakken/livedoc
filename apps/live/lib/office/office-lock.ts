@@ -14,8 +14,8 @@ export const LOCKED_MODE: OfficeModeInfo<LockedMode> = {
   description: 'Nothing here changes until the tab is unlocked. Comments still work.',
   icon: lucideLock,
   level: 'participate',
-  // Drawn as a Viewer's; the comments beside it stay a commenter's.
-  drawnAt: 'view',
+  // Comment is a Participant's item; everything else they or an Editor would change is not drawn.
+  drawnAt: 'participate',
   status: 'built',
 };
 

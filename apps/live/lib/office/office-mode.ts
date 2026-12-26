@@ -4,7 +4,7 @@
 import { levelAtLeast, lowerLevel, type AccessLevel } from '@livedoc/api-schema';
 import type { IconPrim } from '@livedoc/icons';
 import type { OfficeItemStatus } from './office-catalogue';
-import type { LockedMode } from './office-lock';
+import { LOCKED_MODE, type LockedMode } from './office-lock';
 
 export type OfficeModeInfo<M extends string = string> = {
   mode: M;
@@ -68,6 +68,7 @@ export function levelInMode<M extends string>(
   level: AccessLevel,
   mode: M | LockedMode,
 ): AccessLevel {
+  if (mode === LOCKED_MODE.mode) return lowerLevel(level, LOCKED_MODE.drawnAt);
   const proposing = proposingFor(modes, level, mode);
   if (proposing) return proposing.drawnAt;
   return lowerLevel(level, modes.find((m) => m.mode === mode)?.drawnAt ?? 'view');

@@ -17,7 +17,7 @@ describe('useTabLock', () => {
       },
     );
   };
-  const wait = () => act(() => vi.advanceTimersByTime(UNLOCK_SAVED_POLL_MS));
+  const wait = () => act(() => void vi.advanceTimersByTime(UNLOCK_SAVED_POLL_MS));
 
   it('holds at once as the tab is locked', () => {
     const { result, rerender } = open('t', false, { now: false });

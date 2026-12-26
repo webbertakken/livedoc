@@ -62,12 +62,14 @@ describe('OfficeModeSwitch', () => {
 
 // docs/specs/006-document/locked-tabs.md "In the editor".
 describe('a locked tab', () => {
-  const locked = (level: 'edit' | 'participate', unlock: (() => void) | null) =>
-    renderHook(
+  const locked = (level: 'edit' | 'participate', unlock: (() => void) | null) => {
+    const initialProps: { lock: OfficeLock | null } = { lock: { unlock } };
+    return renderHook(
       ({ lock }: { lock: OfficeLock | null }) =>
         useOfficeMode(level, TEXT_DOCUMENT_MODES, 'TextDocumentMode', undefined, lock),
-      { initialProps: { lock: { unlock } as OfficeLock | null } },
+      { initialProps },
     );
+  };
 
   it('holds the person in Locked, with Viewing beside it, and gives their mode back after', () => {
     const { result, rerender } = locked('edit', vi.fn());

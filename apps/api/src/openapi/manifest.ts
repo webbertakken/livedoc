@@ -1121,7 +1121,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Text documents',
     summary:
-      'Restores a version (posting to a version makes it current again): a version of now is kept first, then one change by the restorer makes the document read as it (comment threads untouched), and the version of the result is answered. 404 version_not_found; 503 room_unavailable. Edit access: Editors only (403 for a Participant or Viewer; 404 for a link confined to another tab); 404 text_document_not_found.',
+      'Restores a version (posting to a version makes it current again): a version of now is kept first, then one change by the restorer makes the document read as it (comment threads untouched), and the version of the result is answered. 404 version_not_found; 409 tab_locked; 503 room_unavailable. Edit access: Editors only (403 for a Participant or Viewer; 404 for a link confined to another tab); 404 text_document_not_found.',
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'TextDocumentVersionWriteDto',
@@ -1263,7 +1263,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "One Yjs update to a PDF document's live changes, its bytes as the body: for an update too large for a room frame. X-Stored-File names the stored file it was made on. Stored by the room, then sent live to everyone on it. An Editor's is stored as it is; a Participant's only when it changes what Reviewing changes, and of marks only their own. 400 update_invalid; 403 level_too_low or not_your_mark (a Participant's that changes a mark not their own); 409 update_unreadable (a Participant's that stands on changes the room lacks) or stored_file_changed (made on another stored file than the room holds); 413 update_too_large or live_changes_too_large; 404 pdf_not_found; 503 room_unavailable. A tab-scoped link on its own tab.",
+      "One Yjs update to a PDF document's live changes, its bytes as the body: for an update too large for a room frame. X-Stored-File names the stored file it was made on. Stored by the room, then sent live to everyone on it. An Editor's is stored as it is; a Participant's only when it changes what Reviewing changes, and of marks only their own. 400 update_invalid; 403 level_too_low or not_your_mark (a Participant's that changes a mark not their own); 409 update_unreadable (a Participant's that stands on changes the room lacks), stored_file_changed (made on another stored file than the room holds) or tab_locked (more than comments, on a locked tab); 413 update_too_large or live_changes_too_large; 404 pdf_not_found; 503 room_unavailable. A tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: { type: 'string', format: 'binary' },
@@ -1277,7 +1277,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget, flattened and reduced an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved or blob_missing; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
+      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget, flattened and reduced an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved, blob_missing or tab_locked; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: 'PdfStoredRequest',
@@ -1341,7 +1341,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "Restores a version: in the current term, one change by the restorer makes the live changes read as it (comment threads untouched); in an earlier term, the room replaces the stored file with the version's (reason restored). The version of the result is answered. 404 version_not_found; 409 blob_missing; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+      "Restores a version: in the current term, one change by the restorer makes the live changes read as it (comment threads untouched); in an earlier term, the room replaces the stored file with the version's (reason restored). The version of the result is answered. 404 version_not_found; 409 blob_missing or tab_locked; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'PdfVersionWriteDto',
