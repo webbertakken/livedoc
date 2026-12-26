@@ -21,6 +21,7 @@ const idsOf = (s: Selection) => selectionIds(s.selectedId, s.multiSelectedIds);
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  deckForAudience,
   EMPTY_DECK,
   firstDeck,
   parseStoredPresentation,
@@ -57,6 +58,7 @@ export function useSlideDeck({
   setSelectedId,
   setMultiSelectedIds,
   isReadOnly,
+  asAudience = false,
   saveDeck,
   loadAllTabs,
   prefs,
@@ -73,6 +75,8 @@ export function useSlideDeck({
   setSelectedId: (id: string | null) => void;
   setMultiSelectedIds: (ids: Set<string>) => void;
   isReadOnly: boolean;
+  /** Run the deck as somebody who may not edit receives it: an Editor previewing a lower role. */
+  asAudience?: boolean;
   /** Persists the serialised deck (null clears it). Absent before hydration. */
   saveDeck?: (serialised: string | null) => void;
   /** Pulls every not-yet-loaded tab, so a deck can reach a tab nobody visited. */
@@ -152,7 +156,10 @@ export function useSlideDeck({
 
   // Slides whose tab still exists and are not hidden, in deck order — what
   // Present will run.
-  const runnable = useMemo(() => presentableSlides(deck, tabs), [deck, tabs]);
+  const runnable = useMemo(
+    () => presentableSlides(asAudience ? deckForAudience(deck) : deck, tabs),
+    [asAudience, deck, tabs],
+  );
   const runnableRef = useLatest(runnable);
   // The index into the presentable list, while presenting.
   const presentingAt = presenting === null ? null : presentingIndex(presenting, runnable);

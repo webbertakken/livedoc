@@ -5,6 +5,7 @@
 // purged, the marks that left the file taking their threads. Either may also remove hidden information, the rows
 // Remove hidden information ticks first.
 import {
+  HIDDEN_LEFT,
   HiddenInformation,
   PICTURE_UNCUT,
   PdfLiveChanges,
@@ -45,6 +46,8 @@ export const REDACT_APPLY_COPY = {
   failed: "The redactions couldn't be applied. Nothing was changed.",
   pictureUncut:
     "A cropped picture couldn't be cut to what shows, so nothing was changed. Untick Also remove hidden information to apply the redactions alone.",
+  hiddenLeft:
+    'Not all hidden information could be found and removed, so nothing was changed. Untick Also remove hidden information to apply the redactions alone.',
   made: (name: string) => `“${name} (redacted)” made, beside this one.`,
 } as const;
 
@@ -116,6 +119,8 @@ export async function checkRedactions(deps: PdfRedactDeps): Promise<RedactionsCh
 async function withoutHidden(deps: PdfRedactDeps, bytes: Uint8Array) {
   const found = await deps.engine.findHidden(bytes);
   if (!found) return null;
+  // Nobody sees the list here: a page that hides more than was found is said, not passed over.
+  if (found.unread.count > 0) return HIDDEN_LEFT;
   return deps.engine.removeHidden(bytes, {
     kinds: HiddenInformation.ticked(found),
     marks: 'remove',
@@ -133,6 +138,7 @@ export async function applyRedactionsAs(
   if ('outcome' in applied) return applied;
   const hidden = alsoHidden ? await withoutHidden(deps, applied.bytes) : null;
   if (hidden === PICTURE_UNCUT) return refused(hidden, REDACT_APPLY_COPY.pictureUncut);
+  if (hidden === HIDDEN_LEFT) return refused(hidden, REDACT_APPLY_COPY.hiddenLeft);
   if (alsoHidden && !hidden) return refused('hidden', REDACT_APPLY_COPY.failed);
   const bytes = hidden?.bytes ?? applied.bytes;
   if (way === 'copy') {

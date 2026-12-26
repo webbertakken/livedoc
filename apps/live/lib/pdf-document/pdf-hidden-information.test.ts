@@ -9,16 +9,18 @@ import {
   PdfLiveChanges,
   PdfThreads,
   type BakeResult,
+  type HiddenFound,
   type HiddenRemoval,
+  type HiddenRemovalRefusal,
   type HiddenRemoved,
   type PdfStoredAsking,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import {
   findHiddenInformation,
-  foundText,
   pagesText,
   removeHiddenInformation,
+  rowText,
   type PdfHiddenDeps,
 } from './pdf-hidden-information';
 
@@ -49,7 +51,7 @@ function removing(over: Partial<PdfHiddenDeps> = {}) {
       boxFaces: [],
     })),
     findHidden: vi.fn(async () => HiddenInformation.none()),
-    removeHidden: vi.fn(async (): Promise<HiddenRemoved | 'picture-uncut' | null> => ({
+    removeHidden: vi.fn(async (): Promise<HiddenRemoved | HiddenRemovalRefusal | null> => ({
       bytes: CLEAN,
       kinds: ['metadata', 'earlierSaves'],
       flattened: ['m1'],
@@ -79,9 +81,25 @@ function removing(over: Partial<PdfHiddenDeps> = {}) {
 }
 
 describe('the dialog’s words', () => {
-  it('says how many were found, or none', () => {
-    expect(foundText(3)).toBe('3 found');
-    expect(foundText(0)).toBe('None found');
+  const found = (counts: Partial<HiddenFound>): HiddenFound => ({
+    ...HiddenInformation.none(),
+    ...counts,
+  });
+
+  it('says how many were found and where, or none', () => {
+    const some = found({ scripts: { count: 3, pages: [1] } });
+    expect(rowText(some, 'scripts')).toBe('3 found. On page 2. Removed.');
+    expect(rowText(some, 'embeddedFiles')).toBe('None found.');
+  });
+
+  it('never says none was found of pages that were not read', () => {
+    const partly = found({ unread: { count: 1, pages: [4] } });
+    expect(rowText(partly, 'hiddenText')).toBe('None found on the pages that could be read.');
+    expect(rowText(partly, 'unread')).toMatch(/^1 found\. On page 5\. .* stays\.$/);
+  });
+
+  it('says of what is always removed only that it is', () => {
+    expect(rowText(found({}), 'earlierSaves')).toMatch(/^Always removed/);
   });
 
   it('names the pages, and how many more', () => {
@@ -164,6 +182,9 @@ describe('removeHiddenInformation', () => {
     const uncut = removing();
     uncut.engine.removeHidden.mockResolvedValueOnce('picture-uncut');
     expect(await removeHiddenInformation(uncut.deps, removal())).toBe('picture-uncut');
+    const left = removing();
+    left.engine.removeHidden.mockResolvedValueOnce('hidden-left');
+    expect(await removeHiddenInformation(left.deps, removal())).toBe('hidden-left');
     let saves = 0;
     const unsaved = removing({ isSaved: () => (saves += 1) === 1 });
     expect(await removeHiddenInformation(unsaved.deps, removal())).toBe('failed');

@@ -64,7 +64,7 @@ An invite nobody answers **expires 28 days** after it was sent, a week after the
 
 A declined or expired invite stays on the member list, marked **Rejected**, with "Declined" or "Expired" after the email address, so an Admin can see the answer. It grants no access and isn't counted as invited. An Admin can clear it with the cross on its row (**Remove from list?**), or invite the same address again, which replaces it with a fresh invite and a fresh set of reminders.
 
-A pending invite grants no access until it is accepted. Admins can get an email when someone accepts or declines, controlled by **Someone Responds to a Team Invite** in their [email notifications](/help/account-and-data/email-notifications/).
+A pending invite grants no access until it is accepted: the invited person sees the team's name, its organisation and how many people joined, not who they are. Admins can get an email when someone accepts or declines, controlled by **Someone Responds to a Team Invite** in their [email notifications](/help/account-and-data/email-notifications/).
 
 <Figure caption="An Admin's view: a role dropdown on every row but the last Admin's, a pending invite marked Invited, and the invite-by-email row that adds someone new.">
   <RolesAndInvites />
@@ -85,6 +85,7 @@ As an alternative, an Admin can turn on a **shareable invite link**. Anyone sign
 - It is off by default; an Admin turns it on deliberately.
 - It **expires after one week**; the dialog shows how long it has left ("Expires in 6 days").
 - An Admin can **Turn off** the link at any time from the same dialog. Turning it on again makes a new link, so the old one never works again: do that if a link has spread further than you meant.
+- **Removing a member turns it off**, because they may still have its address. The dialog says so before you confirm. Make a new link with **Invite by Link** if you still need one. When somebody leaves by themselves, or you withdraw an invitation, the link stays on.
 
 Opening the link lands on a join page that shows what team you are joining. A signed-in visitor sees **Join** or **Decline**; a signed-out visitor is asked to **Sign in to join** or **Create an account** first, then returns to finish joining. A link that has been turned off or has expired says "This invite link isn't valid".
 

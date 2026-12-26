@@ -100,7 +100,7 @@ async function withoutHidden(resources: string, content: string, objects?: reado
     null,
   );
   if (!removed || typeof removed === 'string') throw new Error('not removed');
-  expect((await pageContentsOf(removed.bytes))[0]).not.toContain('3 Tr');
+  expect((await pageContentsOf(removed.bytes))[0]).not.toContain('hidden');
   return removed.bytes;
 }
 
@@ -230,27 +230,6 @@ describe('a page written anew', () => {
     });
     expect(written).toHaveProperty('bytes');
     expect(logged).toContain('[pdf] edit-guard again page=1');
-  });
-});
-
-describe('words removed as hidden that what follows is clipped to', () => {
-  const OFF_THE_PAGE = 'q BT /T 48 Tf 7 Tr 400 400 Td (Secret) Tj ET 1 0 0 rg 100 100 80 80 re f Q';
-  const stored = keptPdf(
-    '<< /Font << /T << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >> >> >>',
-    OFF_THE_PAGE,
-  );
-
-  it('are kept in no mask: the page would show what they hid, so it is not written', async () => {
-    const logged: string[] = [];
-    const removed = await removeHidden(
-      pdfium,
-      stored,
-      { kinds: new Set(['hiddenText']), marks: 'remove', keepTitle: true },
-      null,
-      { log: (line) => logged.push(line) },
-    );
-    expect(removed).toBeNull();
-    expect(logged).toContain('[pdf] page-lost again');
   });
 });
 

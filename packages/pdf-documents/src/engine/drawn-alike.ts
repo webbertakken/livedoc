@@ -1,4 +1,4 @@
-// Pages written anew by a redaction applied or hidden information removed, held against what the reader drew
+// Pages written anew by a redaction applied or a picture cut out of their content, held against what the reader drew
 // (docs/specs/035-pdf-documents/saving.md "A page written anew"): each page as the change left it, before the reader
 // writes it, and as it was written, look the same. What a page loses in the writing is never lost unsaid.
 import { PDF_EDIT_GUARD_SCALE, PdfEditGuard } from '../edit-guard';

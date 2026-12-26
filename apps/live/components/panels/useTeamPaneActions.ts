@@ -135,6 +135,7 @@ export function useTeamPaneActions({
       memberLabel: isSelf ? null : memberName(member, false, null),
       teamName: detail?.team.name,
       expired: member.status === 'expired',
+      inviteLinkOn: (detail?.inviteLink?.expiresAt ?? 0) > Date.now(),
     });
     const ok = await confirm({
       title: copy.title,

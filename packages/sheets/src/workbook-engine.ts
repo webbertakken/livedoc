@@ -6,9 +6,15 @@ import { SheetLimits } from './sheet-limits';
 import type { WorkbookRecord } from './workbook-record';
 
 /** The engine of the sheets, in tab order, under the workbook's record. */
-export function workbookEngine(sheets: readonly Sheet[], record: WorkbookRecord): Workbook {
+export function workbookEngine(
+  sheets: readonly Sheet[],
+  record: WorkbookRecord,
+  // The budget of a server's engine (SERVER_READS_MAX).
+  readsInAll?: number,
+): Workbook {
   const wb = new Workbook({
     sheets: [...sheets],
+    ...(readsInAll === undefined ? {} : { readsInAll }),
     locale: record.settings.locale,
     timeZone: record.settings.timeZone,
     ...(record.meaning ? { meaning: record.meaning } : {}),

@@ -7,6 +7,7 @@ import { spreadsheetSheetImage } from '@livedoc/plan-art';
 import {
   AGENT_LOCALE,
   CARDS_DENIED,
+  SERVER_READS_MAX,
   SheetLimits,
   unavailableCards,
   Workbook,
@@ -70,6 +71,7 @@ async function drawSpreadsheetTab(
   const sheet = sheets.find((s) => s.tabId === tabId);
   if (!sheet) return null;
   const wb = new Workbook({
+    readsInAll: SERVER_READS_MAX,
     sheets,
     locale: AGENT_LOCALE,
     limits: SheetLimits.of(true),

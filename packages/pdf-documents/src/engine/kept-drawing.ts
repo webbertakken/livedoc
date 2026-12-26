@@ -100,15 +100,10 @@ function sheetOf(page: PDFPage): Box {
 }
 
 /** A page's content with what the reader would not write said as it does; null where it writes all of it. */
-function madeWhole(
-  content: Uint8Array,
-  sheet: Box,
-  resources: KeptResources,
-  isClipKept: boolean,
-): Uint8Array | null {
+function madeWhole(content: Uint8Array, sheet: Box, resources: KeptResources): Uint8Array | null {
   const steps: readonly ((said: Uint8Array) => Uint8Array | null)[] = [
     saidColours,
-    (said) => (isClipKept ? clipsByWords(said, sheet, resources.masks) : null),
+    (said) => clipsByWords(said, sheet, resources.masks),
     outlinedWords,
     (said) => wholeStates(said, resources.states),
   ];
@@ -144,8 +139,6 @@ export type KeepOptions = {
   readonly anew: PagesWrittenAnew;
   /** What is drawn on the pages meanwhile, as plain data: no colour it names is taken for one of the file's. */
   readonly drawn?: unknown;
-  /** The pages, by index, words are taken from that others are clipped to: no mask keeps what is taken. */
-  readonly clipsTaken?: (index: number) => boolean;
   readonly log?: PdfEngineLog;
 };
 
@@ -155,7 +148,7 @@ export type KeepOptions = {
  */
 export async function keepDrawing(
   stored: Uint8Array<ArrayBuffer>,
-  { password, anew, drawn, clipsTaken = () => false, log = () => {} }: KeepOptions,
+  { password, anew, drawn, log = () => {} }: KeepOptions,
 ): Promise<KeptDrawing> {
   const avoided = StandInColours.named(drawn);
   const asIs: KeptDrawing = { bytes: stored, restored: async (written) => written };
@@ -174,7 +167,7 @@ export async function keepDrawing(
     const resources = all.get(own) ?? new KeptResources(pdf, named, own, lender);
     all.set(own, resources);
     const content = joinedContent(contentStreamsOf(pdf, page));
-    const said = content && madeWhole(content, sheetOf(held), resources, !clipsTaken(index));
+    const said = content && madeWhole(content, sheetOf(held), resources);
     const stood =
       content &&
       resources.unwritten.size > 0 &&

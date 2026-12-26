@@ -34,6 +34,7 @@ import {
   type ChangesetRoomOp,
   type LiveTabChangesetRoomOp,
   settleContentOp,
+  SYSTEM_SENDER,
   type ItemsRoomOp,
   type ItemTypesRoomOp,
   type WorkbookRoomOp,
@@ -186,7 +187,8 @@ export function useRoomConnection(opts: {
   // socket is sent this, so there is nothing to check it against.
   receiveSelectionReleased: (msg: { elementId: string; by: string }) => void;
   receivePoll: (poll: LivePoll) => void;
-  receivePollAnswer: (from: string, pollId: string, value: string | null, key?: string) => void;
+  receivePollAnswer: (pollId: string, value: string | null, name: string) => void;
+  receiveOwnAnswerName: (pollId: string, name: string) => void;
   receivePollEnd: (pollId: string) => void;
   // A Q&A board's authoritative state after a server write (docs/specs/012-collaboration/qa-board.md).
   // Stable, like the poll handlers, so it can't reopen the socket.
@@ -274,6 +276,7 @@ export function useRoomConnection(opts: {
     readFollowing,
     receivePoll,
     receivePollAnswer,
+    receiveOwnAnswerName,
     receivePollEnd,
     receiveQa,
     receiveDocumentTrashed,
@@ -538,6 +541,8 @@ export function useRoomConnection(opts: {
         // An edit of ours the room refused whole ("Refused edits"): that tab's surface says which limit. A refusal
         // for the level reaches no surface: a text document's sends nothing below an Editor.
         if ('limit' in op) TextDocumentBus.refused(op.tabId, op.limit);
+        // Refused for the client id it is under: made again under a fresh one, nothing to tell anybody.
+        else if ('client' in op) TextDocumentBus.idTaken(op.tabId, op.client);
         else debugLog('[text-document] edit-refused', { tabId: op.tabId, name: op.name });
       } else if (op.kind === 'pdf') {
         // A PDF document's live change (docs/specs/035-pdf-documents/live-editing-and-storage.md "Storage"): its
@@ -547,11 +552,12 @@ export function useRoomConnection(opts: {
         // A change of ours the room refused whole ("Limits"): that tab's surface drops it and says so. A refused
         // replacement of the stored file is its asker's to hear ("Replacing the stored file").
         if ('replacement' in op) PdfStoredFiles.refused(op.tabId, op.name);
+        else if ('client' in op) PdfDocumentBus.idTaken(op.tabId, op.client);
         else PdfDocumentBus.refused(op.tabId, 'limit' in op ? op.limit : op.name);
       } else if (op.kind === 'pdf-stored') {
         // The stored file was replaced, told by the room alone: that tab's surface opens the new file in place.
         // The tab's own row follows by the `tab-meta` the room tells just before.
-        if (from === 'system') PdfStoredFiles.replaced(op.tabId);
+        if (from === SYSTEM_SENDER) PdfStoredFiles.replaced(op.tabId);
       } else if (op.kind === 'pdf-presence') {
         // Where a collaborator is in a PDF document (docs/specs/035-pdf-documents/live-editing-and-storage.md
         // "Presence"), checked field by field; a malformed one is refused, drawing nothing.
@@ -636,9 +642,10 @@ export function useRoomConnection(opts: {
         // nothing here to persist or undo.
         receivePoll(op.poll);
       } else if (op.kind === 'poll-answer') {
-        // `from` keys the answer so a peer changing their mind replaces
-        // it. It is never rendered — results carry no identity.
-        receivePollAnswer(from, op.pollId, op.value, op.key);
+        // Under the name the room gave it, so a peer changing their mind replaces it; whose it is, nobody is told.
+        if (op.key !== undefined) receivePollAnswer(op.pollId, op.value, op.key);
+      } else if (op.kind === 'poll-answered') {
+        if (from === SYSTEM_SENDER) receiveOwnAnswerName(op.pollId, op.key);
       } else if (op.kind === 'poll-end') {
         receivePollEnd(op.pollId);
       } else if (op.kind === 'qa') {
@@ -646,7 +653,7 @@ export function useRoomConnection(opts: {
         // sends it through /broadcast after the write is already in D1, and
         // the room refuses it from a client socket, so the sender check is
         // defence in depth like share-revoked's below.
-        if (from === 'system') receiveQa(op.tabId, op.elementId, op.notes, op.rev);
+        if (from === SYSTEM_SENDER) receiveQa(op.tabId, op.elementId, op.notes, op.rev);
       } else if (op.kind === 'share-revoked' || op.kind === 'share-rescoped') {
         // The owner revoked or rescoped a share link (share-link-ops.ts).
         // A session hydrated with that exact code leaves the editor on a
@@ -661,38 +668,38 @@ export function useRoomConnection(opts: {
       } else if (op.kind === 'changeset') {
         // An agent's changeset, applied, outlined and toasted by useChangesetFeed. System-only, like
         // the share ops: the room refuses one from a client socket.
-        if (from === 'system') receiveChangeset(op);
+        if (from === SYSTEM_SENDER) receiveChangeset(op);
       } else if (op.kind === 'text-changeset' || op.kind === 'pdf-changeset') {
-        if (from === 'system') receiveLiveTabChangeset(op);
+        if (from === SYSTEM_SENDER) receiveLiveTabChangeset(op);
       } else if (op.kind === 'plan-presence') {
         receivePlanPresence(from, op);
       } else if (op.kind === 'sheet-presence') {
         receiveSheetPresence(from, op);
       } else if (op.kind === 'sheets') {
         // Sheet writes (docs/specs/029-sheets/sheet-store.md). System-only, as items.
-        if (from === 'system') receiveSheets(op);
+        if (from === SYSTEM_SENDER) receiveSheets(op);
       } else if (op.kind === 'sheet-thread') {
         // A spreadsheet's comment thread (docs/specs/029-sheets/review.md "The thread write"). System-only.
-        if (from === 'system') receiveSheetThread(op);
+        if (from === SYSTEM_SENDER) receiveSheetThread(op);
       } else if (op.kind === 'items') {
         // Item writes (docs/specs/026-plan/items.md). System-only: items change only through the api,
         // and the room refuses this op from a client socket.
-        if (from === 'system') receiveItems(op);
+        if (from === SYSTEM_SENDER) receiveItems(op);
       } else if (op.kind === 'item-types') {
         // The type catalogue (docs/specs/026-plan/item-types.md). System-only: it changes only through
         // the api.
-        if (from === 'system') receiveItemTypes(op);
+        if (from === SYSTEM_SENDER) receiveItemTypes(op);
       } else if (op.kind === 'sheet-versions') {
         // A spreadsheet's versions changed (docs/specs/029-sheets/sheet-store.md "The history's api"). System-only.
-        if (from === 'system') sheetVersionsSignal.emit();
+        if (from === SYSTEM_SENDER) sheetVersionsSignal.emit();
       } else if (op.kind === 'workbook') {
         // A spreadsheet's settings (docs/specs/029-sheets/sheet-store.md "Changing the workbook"). System-only:
         // they change only through the api.
-        if (from === 'system') receiveWorkbook(op);
+        if (from === SYSTEM_SENDER) receiveWorkbook(op);
       } else if (op.kind === 'document-trashed') {
         // The document went to the Trash. System-only, like the share ops:
         // the room refuses it from a client socket.
-        if (from === 'system') receiveDocumentTrashed();
+        if (from === SYSTEM_SENDER) receiveDocumentTrashed();
       }
     },
   );
