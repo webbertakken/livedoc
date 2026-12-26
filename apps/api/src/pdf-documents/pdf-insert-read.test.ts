@@ -2,7 +2,7 @@
 // own room: its first PDF tab baked, with its key and pages; each way it cannot be inserted refused by name.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { blobKeyOf } from '@livedoc/document';
-import { PDF_INSERT_FROM_MAX_BYTES } from '@livedoc/pdf-documents';
+import { PDF_INSERT_FROM_MAX_BYTES, PDF_SERVER_READ_MAX_BYTES } from '@livedoc/pdf-documents';
 import { protectedPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { handleDocuments } from '../routes/documents';
@@ -60,6 +60,25 @@ describe('readPdfForInsert', () => {
       refusal: 'not_a_pdf_document',
     });
     expect(logs).toContain('[pdf] insert-read-refused name=not_a_pdf_document found=no-pdf-tab');
+  });
+
+  it('refuses a tab that names no file, and a file past what the server reads', async () => {
+    await pdfDocument(await textPdf(1));
+    const rowBecomes = (data: string) =>
+      db.env.DOCUMENT_DB.prepare(
+        `UPDATE tabs SET data = ${data}, rev = rev + 1 WHERE id = 't1'`,
+      ).run();
+    await rowBecomes(`json_set(data, '$.size', ${PDF_SERVER_READ_MAX_BYTES + 1})`);
+    expect(await readPdfForInsert(db.env, 'D', ASKER)).toEqual({
+      ok: false,
+      refusal: 'pdf_too_large_for_server',
+    });
+    await rowBecomes(`json_remove(data, '$.blob')`);
+    expect(await readPdfForInsert(db.env, 'D', ASKER)).toEqual({
+      ok: false,
+      refusal: 'not_a_pdf_document',
+    });
+    expect(logs).toContain('[pdf] insert-read-refused name=not_a_pdf_document found=load');
   });
 
   it('refuses where the server keeps no files', async () => {

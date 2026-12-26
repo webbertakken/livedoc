@@ -87,6 +87,18 @@ describe('readPdfTabForAgent', () => {
     );
   });
 
+  it('refuses a tab whose file the document’s owner no longer holds', async () => {
+    await pdfDocument(onePage());
+    await db.env.DB.prepare('DELETE FROM blobs').run();
+    expect(await readPdfTabForAgent(db.env, 'D', 't1', 'network:test')).toEqual({
+      ok: false,
+      refusal: 'pdf_unreadable',
+    });
+    expect(console.warn).toHaveBeenCalledWith(
+      '[pdf] view-refused name=pdf_unreadable found=stored-file-missing',
+    );
+  });
+
   it('refuses a file the engine cannot open, and a host with no file storage', async () => {
     await pdfDocument(new Uint8Array(new TextEncoder().encode('%PDF-1.7\nnot really\n%%EOF\n')));
     expect(await readPdfTabForAgent(db.env, 'D', 't1', 'network:test')).toEqual({
