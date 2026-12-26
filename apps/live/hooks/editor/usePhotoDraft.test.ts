@@ -629,12 +629,9 @@ describe('the photo is on screen before the detector runs', () => {
     // Nothing found YET: the overlay knows it is still looking.
     expect(h.api().review?.detection).toBeNull();
 
-    await act(async () => {
-      finish(detection([sticky()]));
-      // Past the paint yield the hook takes before it starts detecting.
-      await new Promise((r) => setTimeout(r, 60));
-    });
-    expect(h.api().review?.detection?.stickies).toHaveLength(1);
+    finish(detection([sticky()]));
+    // The hook gives the browser two frames to paint before it starts detecting, however long those take.
+    await waitFor(() => expect(h.api().review?.detection?.stickies).toHaveLength(1));
   });
 
   it('hands the photograph back to the browser when the review closes', async () => {
