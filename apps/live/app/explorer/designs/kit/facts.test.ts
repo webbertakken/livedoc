@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { PaneDocument } from '../../views';
 import { changedLine, contentsLine, generatedBy } from './facts';
 
 const NOW = new Date(2026, 11, 24, 15, 30).getTime();
@@ -31,5 +32,13 @@ describe('facts', () => {
     );
     expect(contentsLine({ stats: null, empty: false })).toBeNull();
     expect(contentsLine({ stats: null, empty: true })).toBe('Nothing drawn yet');
+  });
+
+  it('count a PDF’s pages, and say so of one whose pages a password keeps', () => {
+    const pdf = { bytes: 1_000, pages: 3 } as NonNullable<PaneDocument['pdf']>;
+    expect(contentsLine({ stats: null, empty: false, pdf })).toBe('3 pages');
+    expect(
+      contentsLine({ stats: null, empty: false, pdf: { ...pdf, pages: 0, protected: true } }),
+    ).toBe('Protected by a password');
   });
 });

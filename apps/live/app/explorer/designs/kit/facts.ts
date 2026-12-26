@@ -32,6 +32,7 @@ export function generatedBy(doc: Pick<PaneDocument, 'source'>): string | null {
 /** "42 elements, 3 comments", or null for a document not counted yet. */
 export function contentsLine(doc: Pick<PaneDocument, 'stats' | 'empty' | 'pdf'>): string | null {
   if (doc.empty) return 'Nothing drawn yet';
+  if (doc.pdf?.protected) return 'Protected by a password';
   if (doc.pdf) return count(doc.pdf.pages, 'page');
   if (!doc.stats) return null;
   const { elements, comments } = doc.stats;
