@@ -159,9 +159,9 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 - **Chunked under the row cap**: the encoded state is split into rows of at most `TEXT_DOCUMENT_CHUNK_BYTES` in a table
   of its own (`text_document_chunks`: tab, revision, index, bytes), with an update log since the last compaction
   (`text_document_updates`: tab, sequence, bytes); both go with their tab. Compaction folds the log into the chunks,
-  as one transaction, when the log passes `TEXT_DOCUMENT_LOG_BYTES` or holds more than `TEXT_DOCUMENT_LOG_UPDATES`
-  updates (every read of the state and every digest merges the log, and merging many small updates costs more than
-  their count), or on the room's idle alarm.
+  as one transaction, when a write leaves the log past `TEXT_DOCUMENT_LOG_BYTES` or holding more than
+  `TEXT_DOCUMENT_LOG_UPDATES` updates (every read of the state and every digest merges the log, and merging many small
+  updates costs more than their count). Nothing compacts a log that is not written to.
 - <a id="thinning"></a>**Thinning**: a compaction of a state of `TEXT_DOCUMENT_THIN_FROM_BYTES` or more drops, for good,
   the deleted text nothing can show again, so a much rewritten document stops growing without end.
   It keeps the content of everything a kept version shows, of everything deleted since the compaction before, and of
@@ -506,5 +506,5 @@ A refused edit names its limit; nothing is half applied.
 
 Fingerprints, each with the document and tab ids and never text: `[text-document] persisted` (revision, bytes,
 chunks, ms), `[text-document] compacted`, `[text-document] digest` (characters, words, ms), `[text-document] merge-offline` (updates, bytes), `[text-document]
-edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window's version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
+edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-window` (a window begins), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window not counted or its version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
 (bytes sent), `[text-document] change-refused` (refusal, changes), `[text-document] change-dropped` (name, words, as a count), `[text-document] renewed` (whether shown), `[text-document] renewal waits` (ms), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap), `[text-document] parting-copy written|skipped|joined|unreadable|kept` (chars, reason, count, error).
