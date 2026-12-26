@@ -470,6 +470,8 @@ jobs:
 
       # The model key (docs/specs/007-editor/ai-assistance.md): with only the Google key set, the assistant, the
       # photo reader and the domain export all run on Gemini. Unset, the step skips and leaves the worker as it is.
+      # Another provider's key changes the privacy policy too: "Verify hosted vars are live" fails until it says so
+      # (docs/operations/docs-nu.md "The AI key and the privacy policy").
       - name: Sync GOOGLE_AI_STUDIO_API_KEY secret
         if: ${{ env.GOOGLE_AI_STUDIO_API_KEY != '' }}
         working-directory: apps/api

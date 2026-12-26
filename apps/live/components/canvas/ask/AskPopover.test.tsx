@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { askActionSpies } from '@/hooks/canvas/lane-actions.fixture';
-import { ASK_UNREACHABLE } from '@/lib/ask';
+import { askUnreachable } from '@/lib/ask';
 import { askViewFor, openAsk, resetAskViewForTests, type AskAnchor } from '@/lib/ask-view';
 import { note, orderFlow } from '@/lib/change-board.fixture';
 import { AskPopover, type AskPopoverProps } from './AskPopover';
@@ -39,6 +39,7 @@ function show(over: Partial<AskPopoverProps> = {}) {
       asking={false}
       failure={null}
       aiEnabled
+      provider="Google"
       thisBrowser={false}
       board={{
         document: 'Shop',
@@ -141,6 +142,7 @@ describe('AskPopover', () => {
         asking
         failure={null}
         aiEnabled
+        provider="Google"
         thisBrowser={false}
         board={{ document: 'Shop', documentId: 'doc-1', link: 'l' }}
         acts={acts}
@@ -157,10 +159,19 @@ describe('AskPopover', () => {
     expect(screen.getByRole('alert').textContent).toContain('The model did not answer.');
   });
 
+  it.each([
+    ['Google', 'Ask sends the whole board to Google.'],
+    [undefined, 'Ask sends the whole board to this server’s AI provider.'],
+  ])('says where Ask sends a board in This Browser (%s)', (provider, words) => {
+    show({ provider, thisBrowser: true });
+    fireEvent.click(screen.getByRole('radio', { name: /Built-in/ }));
+    expect(dialog().textContent).toContain(words);
+  });
+
   it('offers two hands on a deployment with no model, and no prompt for a board in This Browser', () => {
     show({ aiEnabled: false, thisBrowser: true });
     expect(screen.queryByRole('radio', { name: /Built-in/ })).toBeNull();
-    expect(dialog().textContent).toContain(ASK_UNREACHABLE);
+    expect(dialog().textContent).toContain(askUnreachable(false, undefined));
     expect(screen.queryByRole('button', { name: 'Copy Prompt' })).toBeNull();
   });
 
