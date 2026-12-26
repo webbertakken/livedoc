@@ -301,29 +301,36 @@ describe('the rooms of a person’s documents', () => {
   });
 });
 
+// A hundred of the longest tabs are indexed for real, about two seconds of work. Its wall-clock limit is a backstop for a crowded machine, never a budget.
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('a person of today with the largest documents', () => {
-  it('notices nothing: every word of 200 long tabs is found, and nothing is refused', async () => {
-    // Four times the most words anybody keeps, on an account.
-    db.sql
-      .prepare(
-        `INSERT INTO documents (id, owner_id, name, saved_at, created_at) VALUES ('big', ?, 'Big', 1, 1)`,
-      )
-      .run(ADA);
-    const { contentSearchStatements } = await import('./db/content-search');
-    const { tell } = await import('./kept-bytes/kept-units');
-    for (let t = 0; t < 100; t++) {
-      const told = contentSearchStatements(
-        db.env,
-        'big',
-        `t${t}`,
-        `Tab ${t}`,
-        text(t * 9_000, 26_000),
-      );
-      expect(await tell(db.env, told)).toEqual([]);
-    }
-    expect(scalar('SELECT COUNT(*) FROM content_search')).toBe(100);
-    expect(kept(ADA)).toBeLessThan(20 * MB);
-  });
+  it(
+    'notices nothing: every word of 200 long tabs is found, and nothing is refused',
+    { timeout: HEAVY_TEST_TIMEOUT_MS },
+    async () => {
+      // Four times the most words anybody keeps, on an account.
+      db.sql
+        .prepare(
+          `INSERT INTO documents (id, owner_id, name, saved_at, created_at) VALUES ('big', ?, 'Big', 1, 1)`,
+        )
+        .run(ADA);
+      const { contentSearchStatements } = await import('./db/content-search');
+      const { tell } = await import('./kept-bytes/kept-units');
+      for (let t = 0; t < 100; t++) {
+        const told = contentSearchStatements(
+          db.env,
+          'big',
+          `t${t}`,
+          `Tab ${t}`,
+          text(t * 9_000, 26_000),
+        );
+        expect(await tell(db.env, told)).toEqual([]);
+      }
+      expect(scalar('SELECT COUNT(*) FROM content_search')).toBe(100);
+      expect(kept(ADA)).toBeLessThan(20 * MB);
+    },
+  );
 });
 
 describe('a guest who becomes an account', () => {

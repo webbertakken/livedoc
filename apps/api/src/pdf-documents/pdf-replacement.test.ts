@@ -142,53 +142,60 @@ describe('a replacement, as asked', () => {
   });
 });
 
-describe('replacing the stored file', () => {
-  it('swaps the tab’s file and its live changes in one step, keeping the old file as a previous version', async () => {
-    const { tabs, told, everyone } = room();
-    expect(await tabs.accept(editor, frame(highlightUpdate('m1', first), first))).toBe(true);
-    const before = await getTab(db.env, 'D', 't1');
-    vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ['Date'] });
-    expect(await tabs.replace(editor, await asking(), 9)).toBe(true);
+// The first test to bake a PDF loads the engine too, about two seconds of work. Its wall-clock limit is a backstop for a crowded machine, never a budget.
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
 
-    const tab = await getTab(db.env, 'D', 't1');
-    expect(tab).toMatchObject({
-      kind: 'pdf',
-      name: 'Contract',
-      blob: second,
-      size: SECOND.byteLength,
-    });
-    expect(tab!.rev).toBe(before!.rev + 1);
-    // The live changes are emptied but for the new file's name and pages.
-    const state = PdfLiveChanges.load([await readLiveTabState(db.env, PDF_LIVE_TAB, 't1')]);
-    expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2 });
-    expect(PdfLiveChanges.isEmpty(state)).toBe(true);
-    expect(await previousStoredFiles(db.env, 't1')).toEqual([
-      { blob: first, size: FIRST.byteLength, replacedAt: 1_800_000_000_000, kept: false },
-    ]);
-    // Everyone hears the row's change, then the replacement; the sender its own op's place.
-    expect(everyone.slice(1)).toEqual([
-      {
-        from: 'system',
-        op: { kind: 'tab-meta', tabId: 't1', patch: { blob: second, size: SECOND.byteLength } },
-      },
-      {
-        from: 'system',
-        op: {
-          kind: 'pdf-stored',
-          tabId: 't1',
-          from: first,
-          blob: second,
-          size: SECOND.byteLength,
-          pages: 2,
-          reason: 'budget',
+describe('replacing the stored file', () => {
+  it(
+    'swaps the tab’s file and its live changes in one step, keeping the old file as a previous version',
+    { timeout: HEAVY_TEST_TIMEOUT_MS },
+    async () => {
+      const { tabs, told, everyone } = room();
+      expect(await tabs.accept(editor, frame(highlightUpdate('m1', first), first))).toBe(true);
+      const before = await getTab(db.env, 'D', 't1');
+      vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ['Date'] });
+      expect(await tabs.replace(editor, await asking(), 9)).toBe(true);
+
+      const tab = await getTab(db.env, 'D', 't1');
+      expect(tab).toMatchObject({
+        kind: 'pdf',
+        name: 'Contract',
+        blob: second,
+        size: SECOND.byteLength,
+      });
+      expect(tab!.rev).toBe(before!.rev + 1);
+      // The live changes are emptied but for the new file's name and pages.
+      const state = PdfLiveChanges.load([await readLiveTabState(db.env, PDF_LIVE_TAB, 't1')]);
+      expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2 });
+      expect(PdfLiveChanges.isEmpty(state)).toBe(true);
+      expect(await previousStoredFiles(db.env, 't1')).toEqual([
+        { blob: first, size: FIRST.byteLength, replacedAt: 1_800_000_000_000, kept: false },
+      ]);
+      // Everyone hears the row's change, then the replacement; the sender its own op's place.
+      expect(everyone.slice(1)).toEqual([
+        {
+          from: 'system',
+          op: { kind: 'tab-meta', tabId: 't1', patch: { blob: second, size: SECOND.byteLength } },
         },
-      },
-    ]);
-    expect(told.at(-1)).toEqual({ kind: 'cursor', epoch: 'e', seq: 3, ref: 9 });
-    expect(console.info).toHaveBeenCalledWith(
-      `[pdf] stored-file-replaced reason=budget from=${first.slice(0, 8)} to=${second.slice(0, 8)} document=D tab=t1`,
-    );
-  });
+        {
+          from: 'system',
+          op: {
+            kind: 'pdf-stored',
+            tabId: 't1',
+            from: first,
+            blob: second,
+            size: SECOND.byteLength,
+            pages: 2,
+            reason: 'budget',
+          },
+        },
+      ]);
+      expect(told.at(-1)).toEqual({ kind: 'cursor', epoch: 'e', seq: 3, ref: 9 });
+      expect(console.info).toHaveBeenCalledWith(
+        `[pdf] stored-file-replaced reason=budget from=${first.slice(0, 8)} to=${second.slice(0, 8)} document=D tab=t1`,
+      );
+    },
+  );
 
   // live-editing-and-storage.md "Replacing the stored file", saving.md "When the stored file is replaced": the comment
   // threads stay, whole, by their marks' ids, which the new file names its marks by.
