@@ -212,3 +212,111 @@ describe('the visit', () => {
     expect(binding.closed).toBe(1);
   });
 });
+
+// "Refused edits": a state whose change the room refused is opened again within the same hold.
+describe('a held state the room refuses a change of', () => {
+  type Refusable = FakeBinding & { refuse: () => void };
+  const refusable = (): Refusable => {
+    const listeners = new Set<() => void>();
+    return Object.assign(fakeBinding(), {
+      onRefused: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      refuse: () => {
+        for (const listener of listeners) listener();
+      },
+    });
+  };
+  const holdRefusable = () => {
+    const made: Refusable[] = [];
+    const renewed = vi.fn();
+    const open = vi.fn(async (_link: { readonly current: Link }, _refused: Refusable | null) => {
+      made.push(refusable());
+      return made.at(-1)!;
+    });
+    const again = () =>
+      holdTextDocument<Refusable, Link>({ ...where('t1'), link: { name: 'one' }, open, renewed });
+    return { held: again(), again, made, open, renewed };
+  };
+  const landed = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('is opened again from the refused one, and the surface shown it at once, its undo gone', async () => {
+    const { held, again, made, open, renewed } = holdRefusable();
+    const first = await held.binding;
+    const undo = { destroy: vi.fn() };
+    held.undoFor({}, () => undo);
+    first.refuse();
+    await landed();
+    expect(open).toHaveBeenLastCalledWith({ current: { name: 'one' } }, first);
+    expect(renewed).toHaveBeenCalledExactlyOnceWith({ name: 'one' });
+    expect(undo.destroy).toHaveBeenCalled();
+    expect(first.doc.destroy).toHaveBeenCalled();
+    expect(await again().binding).toBe(made[1]);
+    // The new one may be refused in its turn.
+    made[1]!.refuse();
+    await landed();
+    expect(await again().binding).toBe(made[2]);
+  });
+
+  it('is opened again while hidden, and shown when its tab is', async () => {
+    const { held, again, made, renewed } = holdRefusable();
+    (await held.binding).refuse();
+    held.release();
+    await landed();
+    expect(renewed).not.toHaveBeenCalled();
+    expect(await again().binding).toBe(made[1]);
+  });
+
+  it('is read again after a while when the state could not be', async () => {
+    vi.useFakeTimers();
+    try {
+      const { held, made, open, renewed } = holdRefusable();
+      const first = await held.binding;
+      open.mockRejectedValueOnce(new Error('offline'));
+      first.refuse();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(renewed).not.toHaveBeenCalled();
+      expect(first.doc.destroy).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(renewed).toHaveBeenCalledTimes(1);
+      expect(made).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits longer each time once every new state is refused in its turn', async () => {
+    vi.useFakeTimers();
+    try {
+      const { held, made } = holdRefusable();
+      await held.binding;
+      for (let at = 0; at < 3; at += 1) {
+        made.at(-1)!.refuse();
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(made).toHaveLength(4);
+      made.at(-1)!.refuse();
+      await vi.advanceTimersByTimeAsync(900);
+      expect(made).toHaveLength(4);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(made).toHaveLength(5);
+      made.at(-1)!.refuse();
+      await vi.advanceTimersByTimeAsync(1_900);
+      expect(made).toHaveLength(5);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(made).toHaveLength(6);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is let go, the new one closed, when the visit ends meanwhile', async () => {
+    const { held, made, renewed } = holdRefusable();
+    (await held.binding).refuse();
+    endTextDocumentVisit('doc-1');
+    await landed();
+    expect(made.map(({ closed }) => closed)).toEqual([1, 1]);
+    expect(renewed).not.toHaveBeenCalled();
+  });
+});

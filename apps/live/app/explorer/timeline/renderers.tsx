@@ -102,6 +102,9 @@ const documentRenderer: TimelineRenderer = (event, ctx) => {
         meta: owner ? `Now owned by ${owner}` : (str(event.snapshot, 'teamName') ?? undefined),
       };
     }
+    case 'shared_tab_parted':
+      // The stored line says which tab, and what became of it: the whole of the news.
+      return { ...base, description: undefined };
     case 'comment_added':
     case 'comment_resolved':
       // The stored description holds the comment's words (for a

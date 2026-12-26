@@ -99,6 +99,7 @@ const props = {
   chrome: null,
   present: true,
   sequence: async () => true,
+  offer: async () => 'taken' as const,
 };
 
 /** Everything under way answered, up to what still waits: a render's effects may ask for more. */

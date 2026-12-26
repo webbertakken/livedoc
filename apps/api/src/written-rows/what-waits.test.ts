@@ -20,6 +20,7 @@ const KNOWN: Record<string, readonly [times: number, who: string]> = {
   'public-fetch.ts': [1, BY_A_REQUEST],
   'safe-read-retry.ts': [1, BY_A_REQUEST],
   'room-client.ts': [1, BY_A_REQUEST],
+  'room-share-client.ts': [1, BY_A_REQUEST],
   'routes/item-route-kit.ts': [1, BY_A_REQUEST],
   'email/transport.ts': [1, 'after-work, some seconds at most, once for each email'],
   'pdf-documents/pdf-search-text.ts': [1, 'no time at all: lets what waits go first'],

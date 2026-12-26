@@ -28,6 +28,24 @@ describe('TextDocumentCopies', () => {
     expect((await TextDocumentCopies.read({ documentId: 'D', tabId: 't2' }))?.savedAt).toBe(7);
   });
 
+  // "Refused edits": both outlive the visit, the changes one by one and what was refused of them.
+  it('keeps the changes one by one and what the room refused, and reads neither in another shape', async () => {
+    const copy = { ...key, update: Uint8Array.of(1), savedAt: 8 };
+    const kept = {
+      ...copy,
+      steps: [Uint8Array.of(1), Uint8Array.of(2)],
+      dropped: { refusal: 'level_too_low' as const, words: ['Rent rose.'] },
+    };
+    await TextDocumentCopies.write(kept);
+    expect(await TextDocumentCopies.read(key)).toEqual(kept);
+    await TextDocumentCopies.write({
+      ...copy,
+      steps: ['one'] as never,
+      dropped: { refusal: 'whim' as never, words: [] },
+    });
+    expect(await TextDocumentCopies.read(key)).toEqual(copy);
+  });
+
   it('reads a record in another shape as no copy', async () => {
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.open(TEXT_DOCUMENT_COPIES_DB, 1);

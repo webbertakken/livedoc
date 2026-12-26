@@ -521,3 +521,43 @@ describe('the timeline of a save that brings an idea', () => {
     expect(await told(before, [box('n1'), ideas(['a'], { label: 'New question' })])).toBe(1);
   });
 });
+
+// docs/specs/012-collaboration/estimate-card.md "Who holds a pick"
+describe('the picks of an estimate card not revealed', () => {
+  const card = (values: Record<string, string>, over: Partial<Element> = {}) =>
+    ({
+      ...box('est'),
+      shape: 'estimate',
+      responses: Object.entries(values).map(([participantId, value]) => ({
+        participantId,
+        value,
+        at: 1,
+      })),
+      ...over,
+    }) as Element;
+  const picks = (el: Element | undefined) =>
+    (el as { responses: { value: string }[] }).responses.map((r) => r.value);
+  const read = async (db: SqliteD1) => {
+    const res = await call(db, 'GET', '/api/documents/D/tabs/t1');
+    return (await res.json<{ tab: Tab }>()).tab.elements[0];
+  };
+  const save = (db: SqliteD1, el: Element) =>
+    call(db, 'PUT', '/api/documents/D/tabs/t1', {
+      body: { id: 't1', name: 'Board', elements: [el] },
+    });
+
+  it('are read by nobody, the owner neither, and come through a save of what was read', async () => {
+    const db = await documentWith([card({ ann: '13', ben: '5' })]);
+    const seen = await read(db);
+    expect(picks(seen)).toEqual(['', '']);
+    expect((await save(db, seen!)).status).toBe(200);
+    expect(picks(stored(db)[0])).toEqual(['13', '5']);
+  });
+
+  it('are there for everyone once somebody who never had them reveals the card', async () => {
+    const db = await documentWith([card({ ann: '13', ben: '5' })]);
+    const seen = (await read(db))!;
+    await save(db, { ...seen, responsesRevealed: true } as Element);
+    expect(picks(await read(db))).toEqual(['13', '5']);
+  });
+});

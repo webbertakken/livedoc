@@ -9,4 +9,4 @@ export type TextDocumentLimit = 'characters' | 'state';
 /** What a `text-document` op from the room carries: an update, or that the tab's state must be read again. */
 export type TextDocumentDelivery = LiveTabDelivery;
 
-export const TextDocumentBus = liveTabBus<TextDocumentLimit>('[text-document]');
+export const TextDocumentBus = liveTabBus('[text-document]');

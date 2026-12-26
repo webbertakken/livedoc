@@ -80,6 +80,31 @@ export async function recordDocumentDuplicated(
   );
 }
 
+// A shared tab this document parted from a document of somebody else
+// (docs/specs/006-document/tab-document-many-to-many.md "One owner"). The owner's alone to read: the team never
+// linked the tab. It says nothing of the other document, which the reader may not open.
+export async function recordSharedTabParted(
+  env: Env,
+  liveDoc: Pick<DocumentDTO, 'id' | 'name' | 'ownerId'>,
+  tab: { id: string; name: string },
+): Promise<void> {
+  await record(
+    env,
+    {
+      actorId: null,
+      sourceType: 'document',
+      sourceId: liveDoc.id,
+      eventType: 'shared_tab_parted',
+      // Every document a tab parts from in a day is one line about the tab.
+      dedupeKey: dedupeKeyForDay(tab.id, Date.now()),
+      title: 'Tab No Longer in Step',
+      description: `"${tab.name}" is no longer kept in step with a document that somebody else owns. This document keeps the tab as it is.`,
+      snapshot: { documentId: liveDoc.id, documentName: liveDoc.name, tabName: tab.name },
+    },
+    [userScope(liveDoc.ownerId)],
+  );
+}
+
 // There is deliberately no recordDocumentDeleted. A deleted document is
 // swept from the feed (docs/specs/013-workspace/timeline.md §3.5) and nothing is written in its
 // place: from the Timeline's point of view it never existed.

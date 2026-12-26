@@ -10,6 +10,8 @@ import { useState, type ReactNode } from 'react';
 import { ChevronRightIcon, lucideGlyph, SOLID_BRAND_DARK_CONTROL } from '@livedoc/ui';
 import { lucideLink, lucideLock, lucideUsers } from '@livedoc/icons/lucide';
 import { ThisBrowserIcon } from '@/components/primitives/explorer-icons';
+import type { SharedTabReach } from '@livedoc/api-schema';
+import { reachException, reachLines } from '@/lib/shared-tabs-reach';
 import { useDeletingBrowser } from '@/hooks/ui/useDeletingBrowser';
 import type { LegendPlace } from './legend-place';
 import { SHARE_STATE_META, useShareStateDescription, type ShareState } from './share-states';
@@ -109,7 +111,15 @@ function ReachRings({ state }: { state: ShareState }) {
   );
 }
 
-function Hero({ state, current }: { state: ShareState; current: boolean }) {
+function Hero({
+  state,
+  current,
+  exception,
+}: {
+  state: ShareState;
+  current: ShareState;
+  exception: string;
+}) {
   const look = LOOK[state];
   return (
     <div
@@ -122,7 +132,13 @@ function Hero({ state, current }: { state: ShareState; current: boolean }) {
           one sits level with the rings rather than at the top. */}
       <div className="grid min-w-0 flex-1">
         {HERO_STATES.map((s) => (
-          <HeroText key={s} state={s} current={current} shown={s === state} />
+          <HeroText
+            key={s}
+            state={s}
+            current={s === current}
+            shown={s === state}
+            exception={s === current && s === 'private' ? exception : ''}
+          />
         ))}
       </div>
     </div>
@@ -135,10 +151,12 @@ function HeroText({
   state,
   current,
   shown,
+  exception,
 }: {
   state: ShareState;
   current: boolean;
   shown: boolean;
+  exception: string;
 }) {
   const m = SHARE_STATE_META[state];
   const description = useShareStateDescription(state);
@@ -155,7 +173,9 @@ function HeroText({
         <span className={look.ink}>{look.icon}</span>
         {m.label}
       </p>
-      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">{description}</p>
+      <p className="mt-1 text-supporting text-slate-600 dark:text-slate-300">
+        {exception ? description.replace(/\.$/, `${exception}.`) : description}
+      </p>
     </div>
   );
 }
@@ -267,12 +287,16 @@ export function VisibilityLegend({
   current,
   onManage,
   floating,
+  reach = [],
 }: {
   current: ShareState;
   // Where the host placed it in the window, above or below the pill; centred under the pill when absent.
   floating?: LegendPlace;
   // Opens Share; absent where the reader may not change who can see the document.
   onManage?: () => void;
+  // Where somebody else can open one of its tabs (docs/specs/006-document/tab-document-many-to-many.md "Who else can
+  // open a tab").
+  reach?: readonly SharedTabReach[];
 }) {
   // A hovered stop shows its audience in the hero; leaving puts the current state back.
   const [peek, setPeek] = useState<ShareState | null>(null);
@@ -294,7 +318,16 @@ export function VisibilityLegend({
       }`}
     >
       <div className="animate-dialog-in overflow-hidden rounded-surface border border-slate-200 bg-white pb-3 shadow-2xl shadow-slate-900/15 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/50">
-        <Hero state={shown} current={shown === current} />
+        <Hero state={shown} current={current} exception={reachException(reach)} />
+        {reach.length > 0 ? (
+          <div className="mx-3 mt-1 flex flex-col gap-1 rounded-menu bg-slate-50 px-3 py-2 text-supporting text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
+            {reachLines(reach).map((line) => (
+              <p key={line} className="break-words">
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : null}
         <ReachScale current={current} peek={peek} onPeek={setPeek} />
         <ThisBrowserRow current={current === 'offline'} onPeek={setPeek} />
         {onManage ? (

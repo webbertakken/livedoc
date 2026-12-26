@@ -12,6 +12,8 @@ import {
   useShareStateDescription,
   type ShareState,
 } from './share-states';
+import { useSharedTabsReach, type ReachOf } from '@/hooks/editor/useSharedTabsReach';
+import { reachLines } from '@/lib/shared-tabs-reach';
 import { legendPlace, type LegendPlace } from './legend-place';
 import { VisibilityLegend } from './VisibilityLegend';
 
@@ -68,6 +70,7 @@ export function SharedBadge({
   onManage,
   portal = false,
   look = 'chip',
+  reachOf = null,
 }: {
   // The labelled chip, or the bottom line's round icon before the document's name (toolbar-layout.md "The bottom line"),
   // whose legend always opens over everything.
@@ -81,12 +84,16 @@ export function SharedBadge({
   shareable: boolean;
   team?: boolean;
   offline?: boolean;
+  // The document whose tabs the legend asks about: where somebody else can open one of them
+  // (docs/specs/006-document/tab-document-many-to-many.md "Who else can open a tab"). Absent asks nothing.
+  reachOf?: ReachOf | null;
 }) {
   const state: ShareState = offline ? 'offline' : shareable ? 'shared' : team ? 'team' : 'private';
   const meta = SHARE_STATE_META[state];
   const description = useShareStateDescription(state);
   const [open, setOpen] = useState(false);
   const descriptionId = useId();
+  const reach = useSharedTabsReach(reachOf, open);
   // Leaving closes after a short grace, so a pointer slipping off the legend's edge does not snap it shut.
   const closeTimer = useRef<number | undefined>(undefined);
   const show = () => {
@@ -153,12 +160,18 @@ export function SharedBadge({
       <span id={descriptionId} className="sr-only">
         {description}
       </span>
+      {/* The legend is for the eye; what it read on opening is said here, beside the description already read out. */}
+      <span role="status" className="sr-only">
+        {open ? reachLines(reach).join(' ') : ''}
+      </span>
       {/* The badge legend (docs/specs/006-document/offline-mode.md follow-up): every visibility state with its
           meaning, current row highlighted. Anchored below the pill; the header
           creates its own stacking context and doesn't clip overflow (the
           AuthControls menu relies on the same), so no portal is needed. */}
       {/* Every visibility state with its meaning, the current one marked (VisibilityLegend). */}
-      {open && !floating ? <VisibilityLegend current={state} onManage={manage} /> : null}
+      {open && !floating ? (
+        <VisibilityLegend current={state} onManage={manage} reach={reach} />
+      ) : null}
       {open && floating && at
         ? createPortal(
             <div
@@ -167,7 +180,7 @@ export function SharedBadge({
               onMouseEnter={show}
               onMouseLeave={hide}
             >
-              <VisibilityLegend current={state} onManage={manage} floating={at} />
+              <VisibilityLegend current={state} onManage={manage} floating={at} reach={reach} />
             </div>,
             document.body,
           )

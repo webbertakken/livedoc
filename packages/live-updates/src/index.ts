@@ -17,5 +17,19 @@ export { deletionsOfUpdate, withoutDeletedContent } from './without-deleted-cont
 export { STACK_ITEM_FIELDS, UndoSteps, type UndoStep } from './versions/undo-step';
 export { LivePast } from './live-past';
 export { CopiedThreads, WHOLE_REVIEW, type CopiedReviewChoice } from './copied-threads';
-export { changeEnds, overlapsHeld, readChanges, type ChangesRead } from './change-ids/held-changes';
-export { changesMadeAgain } from './change-ids/changes-made-again';
+export {
+  CarriedUpdates,
+  type Carried,
+  type CarriedPlace,
+  type CarriedValue,
+  type ClockRange,
+} from './carried-updates';
+export { lostItems, lostWriting } from './lost-writing';
+export {
+  changeEnds,
+  heldJustSo,
+  isHeldOtherwise,
+  overlapsHeld,
+  readChanges,
+  type ChangesRead,
+} from './change-ids/held-changes';

@@ -145,7 +145,6 @@ import {
   type PdfVersionChangesDrawing,
 } from '@/lib/pdf-document/usePdfVersionChangeSteps';
 import { PdfSignatureChip } from './PdfSignatureChip';
-import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { isSingleKey, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { editingKeyItem, editTextActions } from '@/lib/pdf-document/pdf-edit-text';
 import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
@@ -170,7 +169,7 @@ import { usePdfRecognition } from '@/lib/pdf-document/usePdfRecognition';
 import { withRecognisedText } from '@/lib/pdf-document/pdf-recognised-text';
 import { usePdfThumbnail } from '@/lib/pdf-document/usePdfThumbnail';
 import { usePdfDocument } from '@/lib/pdf-document/usePdfDocument';
-import { usePdfSurfaceBinding } from '@/lib/pdf-document/usePdfSurfaceBinding';
+import { usePdfSurfaceBinding, type PdfOffer } from '@/lib/pdf-document/usePdfSurfaceBinding';
 import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
@@ -256,6 +255,7 @@ const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
 // A version shown read-only sends nothing to a room.
 const NO_ROOM = () => Promise.resolve(false);
+const NO_ANSWER = () => Promise.resolve('unanswered' as const);
 const NO_DOCUMENTS: readonly LinkDocument[] = [];
 
 const typesText = (target: EventTarget | null): boolean =>
@@ -277,6 +277,7 @@ export function PdfDocumentSurface({
   chrome,
   present,
   sequence,
+  offer,
   home = 'room',
   version = null,
   early = null,
@@ -309,7 +310,8 @@ export function PdfDocumentSurface({
   // Whether this is the tab the person is on: the other pane of a split says nothing of where they are.
   present: boolean;
   // One frame, or one replacement of the stored file, to the document's room; true once the room has stored it.
-  sequence: (op: PdfFrame | PdfStoredAsking) => Promise<boolean>;
+  sequence: (op: PdfStoredAsking) => Promise<boolean>;
+  offer: PdfOffer;
   // Where the PDF is: its document's room, or This Browser ("Offline and This Browser"). A surface is keyed by it.
   home?: PdfHome;
   // A version read in place of the tab's state and stored file, shown read-only (signing.md "View signed version").
@@ -331,7 +333,7 @@ export function PdfDocumentSurface({
   // Where its live changes and stored file come from, and what reads them.
   const { bind, deps, live } = usePdfSurfaceBinding({
     ...{ scope, home, version, early },
-    ...{ canReview, sequence, level },
+    ...{ canReview, sequence, offer, level },
   });
   useZoomablePage('pdf');
   const open = usePdfDocument(scope, bind, attempt, deps);
@@ -689,6 +691,7 @@ export function PdfDocumentSurface({
         chrome={null}
         present={false}
         sequence={NO_ROOM}
+        offer={NO_ANSWER}
         home={home}
         version={shown}
         titleRow={false}
@@ -1812,6 +1815,7 @@ export function PdfDocumentSurface({
             chrome={null}
             present={false}
             sequence={NO_ROOM}
+            offer={NO_ANSWER}
             home={home}
             version={shown}
           />

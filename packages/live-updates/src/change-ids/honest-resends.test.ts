@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { changeEnds, changesMadeAgain, readChanges } from '../index';
+import { CarriedUpdates, changeEnds, heldJustSo, readChanges } from '../index';
 
 // docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under": what honest pages send again, in
 // any stretch, reads as held just so, however the changes were split, joined, deleted, undone or folded on the way.
@@ -83,17 +83,19 @@ describe('what honest pages send again', () => {
       const begun = new Y.Doc({ gc: false });
       Y.applyUpdate(begun, before);
       const client = begun.clientID;
+      const steps: Uint8Array[] = [];
+      begun.on('update', (update: Uint8Array) => steps.push(update));
       const body = begun.getText('body');
       for (let i = 0; i < 20; i += 1) {
         body.insert(pick(body.length + 1), WORDS[pick(WORDS.length)]!);
         body.delete(pick(body.length), 1);
         begun.getMap('threads').set(`t${pick(3)}`, new Y.Map([['n', i]]));
       }
-      const own = new Map([[client, Y.getState(begun.store, client)]]);
-      const again = changesMadeAgain(before, Y.encodeStateAsUpdate(begun), own);
-      expect(changeEnds(again).has(client)).toBe(false);
       const after = new Y.Doc({ gc: false });
       Y.applyUpdate(after, before);
+      const carried = new CarriedUpdates(undefined, heldJustSo(before, steps));
+      const again = carried.carry(steps, after, 7).update!;
+      expect(changeEnds(again).has(client)).toBe(false);
       Y.applyUpdate(after, again);
       expect(after.getText('body').toDelta()).toEqual(body.toDelta());
       expect(after.getMap('threads').toJSON()).toEqual(begun.getMap('threads').toJSON());

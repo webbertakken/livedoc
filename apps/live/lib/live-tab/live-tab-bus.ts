@@ -60,7 +60,7 @@ export const LiveTabRoom = {
   },
 } as const;
 
-export type LiveTabBus<Limit extends string> = {
+export type LiveTabBus = {
   /** Listen for a tab's updates from the room; answers the unsubscribe. */
   onUpdate: (tabId: string, listener: UpdateListener) => () => void;
   /** One op of the kind from the room. */
@@ -68,20 +68,12 @@ export type LiveTabBus<Limit extends string> = {
   /** Listen for a catch-up: the room could not replay what this editor missed, or a tab's state went stale. */
   onResync: (listener: ResyncListener) => () => void;
   resync: (tabId: string | null) => void;
-  /** Listen for the room refusing one of this editor's changes to a tab. */
-  onRefused: (tabId: string, listener: (limit: Limit) => void) => () => void;
-  refused: (tabId: string, limit: Limit) => void;
-  /** Listen for the room refusing one of them for the client id it is under: it is made again under a fresh one. */
-  onIdTaken: (tabId: string, listener: (client: number) => void) => () => void;
-  idTaken: (tabId: string, client: number) => void;
 } & Pick<typeof LiveTabRoom, 'isConnected' | 'onConnection' | 'connected' | 'disconnected'>;
 
-/** A kind's bus, logging under the kind's tag. `Limit`: the limits its room names when it refuses a change. */
-export function liveTabBus<Limit extends string>(tag: string): LiveTabBus<Limit> {
+/** A kind's bus, logging under the kind's tag. */
+export function liveTabBus(tag: string): LiveTabBus {
   const updates = new Map<string, Set<UpdateListener>>();
   const resyncs = new Set<ResyncListener>();
-  const refusals = new Map<string, Set<(limit: Limit) => void>>();
-  const idsTaken = new Map<string, Set<(client: number) => void>>();
   const resync = (tabId: string | null) => {
     for (const listener of resyncs) listener(tabId);
   };
@@ -118,31 +110,5 @@ export function liveTabBus<Limit extends string>(tag: string): LiveTabBus<Limit>
       return () => resyncs.delete(listener);
     },
     resync,
-    onRefused(tabId, listener) {
-      const set = refusals.get(tabId) ?? new Set();
-      set.add(listener);
-      refusals.set(tabId, set);
-      return () => {
-        set.delete(listener);
-        if (set.size === 0) refusals.delete(tabId);
-      };
-    },
-    refused(tabId, limit) {
-      debugLog(`${tag} edit-refused`, { tabId, limit });
-      for (const listener of refusals.get(tabId) ?? []) listener(limit);
-    },
-    onIdTaken(tabId, listener) {
-      const set = idsTaken.get(tabId) ?? new Set();
-      set.add(listener);
-      idsTaken.set(tabId, set);
-      return () => {
-        set.delete(listener);
-        if (set.size === 0) idsTaken.delete(tabId);
-      };
-    },
-    idTaken(tabId, client) {
-      debugLog(`${tag} change-id-taken`, { tabId, client });
-      for (const listener of [...(idsTaken.get(tabId) ?? [])]) listener(client);
-    },
   };
 }
