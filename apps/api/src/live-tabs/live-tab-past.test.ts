@@ -216,7 +216,9 @@ describe('a cleared state', () => {
   it('gives way to the next once the room keeps too many bytes of them, and is not kept when too large', async () => {
     await writtenText();
     const size = (bytes: number) =>
-      vi.spyOn(TEXT_DOCUMENT_LIVE_TAB.state.past, 'cleared').mockImplementationOnce(() => new Uint8Array(bytes));
+      vi
+        .spyOn(TEXT_DOCUMENT_LIVE_TAB.state.past, 'cleared')
+        .mockImplementationOnce(() => new Uint8Array(bytes));
     const clear = size(CLEARED_STATES_MAX_BYTES);
     await read('a');
     await read('a');

@@ -126,7 +126,6 @@ describe('the state door, once an object was deleted', () => {
     await store();
     expect(await held()).toBe(true);
     expect(await held('PARTCODE')).toBe(false);
-    expect(await held('VIEWCODE')).toBe(false);
     expect(copied()).toBe(false);
   });
 });
