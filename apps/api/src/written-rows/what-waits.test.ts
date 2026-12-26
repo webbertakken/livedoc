@@ -22,7 +22,7 @@ const KNOWN: Record<string, readonly [times: number, who: string]> = {
   'room-client.ts': [1, BY_A_REQUEST],
   'routes/item-route-kit.ts': [1, BY_A_REQUEST],
   'email/transport.ts': [1, 'after-work, some seconds at most, once for each email'],
-  'pdf-documents/pdf-search-text.ts': [1, 'no time at all: lets what waits go first'],
+  'pdf-reader/read-here.ts': [1, 'no time at all: lets what waits go first'],
   'drive/google-account.ts': [1, IN_THE_WORKER],
   'drive/google-oauth.ts': [1, IN_THE_WORKER],
   'document-room/content-move-sweep.ts': [1, IN_THE_WORKER],
