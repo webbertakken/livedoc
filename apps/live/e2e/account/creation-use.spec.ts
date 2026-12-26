@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, expectNoPageErrors, test } from '../fixtures';
+import { expect, expectNoPageErrors, test, openImport } from '../fixtures';
 import { syntheticExportZip } from '../ms-whiteboard-board';
 import { signIn } from './sign-in';
 
@@ -35,11 +35,7 @@ async function apiCreate(
 }
 
 async function importBoards(page: Page, boards: 1 | 2): Promise<void> {
-  await page.goto('/explorer/recent');
-  await page
-    .getByRole('toolbar', { name: 'Import from' })
-    .getByRole('button', { name: 'Import from Microsoft Whiteboard' })
-    .click();
+  await openImport(page, 'Microsoft Whiteboard');
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose a .zip' }).click();
   await (
@@ -67,7 +63,7 @@ test('an API client’s document is in Jump Back In unless it says markUsed: fal
   await apiCreate(page, headers, 'Made by a script');
   await apiCreate(page, headers, 'One of a batch', { markUsed: false });
 
-  await page.goto('/explorer/home');
+  await page.goto('/explorer/home?design=classic');
   await expect(jumpBackIn(page).getByRole('link', { name: 'Made by a script' })).toBeVisible({
     timeout: 30_000,
   });
@@ -82,14 +78,14 @@ test('signed in, a single imported board is in Jump Back In; a two-board import 
 }) => {
   await signedIn(page, baseURL!);
   await importBoards(page, 2);
-  await page.goto('/explorer/home');
+  await page.goto('/explorer/home?design=classic');
   await expect(page.getByRole('region', { name: 'Jump Back In' })).toContainText(
     'The documents you use most and last will gather here.',
     { timeout: 30_000 },
   );
 
   await importBoards(page, 1);
-  await page.goto('/explorer/home');
+  await page.goto('/explorer/home?design=classic');
   await expect(jumpBackIn(page).getByRole('link')).toHaveCount(1);
   await expect(jumpBackIn(page).getByRole('link', { name: 'Sprint board' })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('signed-in-import-home.png') });

@@ -158,6 +158,7 @@ export function EditorCanvasHost() {
     insertLibraryShape,
     addText,
     aiCapable,
+    aiProviders,
     aiPanelPosition,
     aiPanelVisible,
     anyWelcomeOpen,
@@ -672,6 +673,7 @@ export function EditorCanvasHost() {
               documentId={documentId}
               documentName={documentName}
               aiEnabled={aiCapable}
+              provider={aiProviders.storm}
               acts={suggestionActions}
             />
           ) : null}
@@ -1338,6 +1340,7 @@ export function EditorCanvasHost() {
                       onApplyElements: applyAiElements,
                       ownerId: selfParticipant.id,
                       tabId: activeTab.id,
+                      provider: aiProviders.assistant,
                     }
                   : undefined
               }

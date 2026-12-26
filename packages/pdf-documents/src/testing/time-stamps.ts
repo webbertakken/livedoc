@@ -1,4 +1,4 @@
-// A time stamp authority for tests (docs/specs/035-pdf-documents/signing.md "A trusted time stamp"): made at run time,
+// A time stamp authority for tests (docs/specs/035-pdf-documents/signing.md "A time stamp"): made at run time,
 // its key and its self-signed certificate ("Test Time Stamps", its key usage time stamping alone) never written to a
 // file, trusted by nothing. It answers an RFC 3161 query with a granted reply: a token over the query's imprint, at the
 // time given, signed as an authority signs.
@@ -38,7 +38,20 @@ const named = (name: string) =>
     ],
   });
 
-async function makeAuthority(): Promise<TestTimeStampAuthority> {
+/** What an authority's certificate says of it: anybody may write any of it. */
+export type TestAuthorityCertificate = {
+  readonly name?: string;
+  /** What its key is for; null for a certificate that does not say. */
+  readonly purposes?: readonly string[] | null;
+  readonly validTo?: Date;
+};
+
+/** An authority whose certificate, made here and issued by itself, says of it what is given. */
+export async function makeTimeStampAuthority({
+  name = TEST_TIME_STAMP_AUTHORITY,
+  purposes = [TIME_STAMPING],
+  validTo = new Date(Date.UTC(2076, 0, 1)),
+}: TestAuthorityCertificate = {}): Promise<TestTimeStampAuthority> {
   const keys = await crypto.subtle.generateKey(
     { ...ALGORITHM, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
     true,
@@ -49,19 +62,21 @@ async function makeAuthority(): Promise<TestTimeStampAuthority> {
   const certificate = new pkijs.Certificate();
   certificate.version = 2;
   certificate.serialNumber = new asn1js.Integer({ value: 4242 });
-  certificate.issuer = named(TEST_TIME_STAMP_AUTHORITY);
-  certificate.subject = named(TEST_TIME_STAMP_AUTHORITY);
+  certificate.issuer = named(name);
+  certificate.subject = named(name);
   certificate.notBefore.value = new Date(Date.UTC(2026, 0, 1));
-  certificate.notAfter = new pkijs.Time({ type: 1, value: new Date(Date.UTC(2076, 0, 1)) });
-  const usage = new pkijs.ExtKeyUsage({ keyPurposes: [TIME_STAMPING] });
-  certificate.extensions = [
-    new pkijs.Extension({
-      extnID: EXTENDED_KEY_USAGE,
-      critical: true,
-      extnValue: usage.toSchema().toBER(false),
-      parsedValue: usage,
-    }),
-  ];
+  certificate.notAfter = new pkijs.Time({ type: 1, value: validTo });
+  if (purposes) {
+    const usage = new pkijs.ExtKeyUsage({ keyPurposes: [...purposes] });
+    certificate.extensions = [
+      new pkijs.Extension({
+        extnID: EXTENDED_KEY_USAGE,
+        critical: true,
+        extnValue: usage.toSchema().toBER(false),
+        parsedValue: usage,
+      }),
+    ];
+  }
   await certificate.subjectPublicKeyInfo.importKey(keys.publicKey);
   await certificate.sign(keys.privateKey, 'SHA-256');
   return answeringAuthority(certificate, keys.privateKey);
@@ -152,7 +167,7 @@ let made: Promise<TestTimeStampAuthority> | null = null;
 
 /** The test authority, made once a process. */
 export const testTimeStampAuthority = (): Promise<TestTimeStampAuthority> =>
-  (made ??= makeAuthority());
+  (made ??= makeTimeStampAuthority());
 
 /** A well-formed time stamp query over a SHA-256 digest of `fill` bytes, as the engine's relay client sends one. */
 export function testTimeStampQuery(fill = 7): Uint8Array<ArrayBuffer> {

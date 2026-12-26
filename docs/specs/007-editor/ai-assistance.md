@@ -10,7 +10,7 @@ OpenAI key get zero AI surface with no extra code paths to reason about.
 
 ## Capability detection
 
-`GET /api/capabilities` returns `{ "aiEnabled": boolean }`. No auth required. The live
+`GET /api/capabilities` returns `aiEnabled`, and `aiProviders` where it is true. No auth required. The live
 app fetches this once at editor mount; if `aiEnabled: false` the AI toggle in Settings and
 the AI panel are never rendered.
 
@@ -125,8 +125,14 @@ one against two allowances for the current UTC day, and is refused once either i
 No auth required. Response:
 
 ```json
-{ "aiEnabled": true }
+{
+  "aiEnabled": true,
+  "aiProviders": { "assistant": "Google", "reader": "Google", "storm": "Google" }
+}
 ```
+
+`aiProviders` names the company behind each feature ("Said where it goes"): `Google` or `OpenAI`.
+A feature on the generic key is left out, its address never told; without a model the field is absent.
 
 `aiEnabled` is `true` iff a model key resolves to a provider (see below). Both AI features
 resolve from the same set of keys and fall back to each other's provider, so they are available
@@ -247,9 +253,8 @@ keys that are set, taking the first present key in its own preference order:
   that provider; a self-hoster sets one key and changes nothing.
 - **Two named keys split the features.** With `OPENAI_API_KEY` and
   `GOOGLE_AI_STUDIO_API_KEY` both set, the assistant runs on OpenAI and the
-  reader and an ask on Google. This is the hosted site's configuration: the assistant
-  stays on the OpenAI model it has always used, and the reader uses Gemini,
-  which reads handwriting better for less.
+  reader and an ask on Google, whose small model reads handwriting better for less.
+- **docs.nu holds one key**, `GOOGLE_AI_STUDIO_API_KEY`: every feature runs on Google.
 - **The generic key is the last resort.** `AI_API_KEY` serves a feature only
   when neither named key is set. Set beside a named key it serves nothing, so
   it is logged as an error on every resolution (`[ai] AI_API_KEY is set but
@@ -257,6 +262,28 @@ unused`) rather than left as a dead secret nobody notices.
 - **A half-configured generic key resolves to no provider.** `AI_API_KEY`
   without `AI_BASE_URL` or `AI_MODEL` logs one loud line and the AI surface
   hides, exactly as with no key.
+
+### Said where it goes
+
+A person can tell which company is sent their work, before it is sent.
+
+| Use                              | Feature     | What is sent                                                    | Said by                  |
+| -------------------------------- | ----------- | --------------------------------------------------------------- | ------------------------ |
+| Ask / Clean                      | `assistant` | the prompt, the tab's name and elements, the last messages      | the panel's context line |
+| Ask, Built-in, on an event storm | `storm`     | the reading of the whole board, its About and what was declined | the Ask popover          |
+| Export, Domain Model             | `assistant` | the reading of the whole board, and the earlier export          | the export's panel       |
+| Convert to Text                  | `reader`    | a picture of the selected strokes                               | the toast while it reads |
+| Add from Photo                   | `reader`    | crops of the notes, never the photo                             | the help and the policy  |
+
+- The editor names the company `aiProviders` gives, or "this server's AI provider" where it gives none (default).
+- It is one line beside the act, never a question to answer first.
+- The [privacy policy](../../../apps/help/app/policies/privacy-policy/page.mdx) names every use, what is sent and the
+  company, and every use that takes work out of a document in This Browser.
+- A new use of a model joins `AI_USES` in `apps/api/scripts/policy-ai-providers.mjs`;
+  `apps/help/lib/policy-ai-features.guard.test.ts` fails while the policy or that list leaves one out.
+- The company follows from the deployed keys, which the code cannot know: docs.nu's deploy reads the names of the live
+  worker's secrets, and fails when the policy names another company
+  ([docs.nu deployment](../../operations/docs-nu.md#the-ai-key-and-the-privacy-policy)).
 
 ### Which model
 
@@ -367,8 +394,8 @@ Missing / `false` = panel hidden. Only shown in Settings when `capabilities.aiEn
 
 ### `useCapabilities` hook
 
-Fetches `GET /api/capabilities` once at editor mount. Returns `{ aiEnabled: boolean }`.
-On network failure defaults to `{ aiEnabled: false }` (fail-closed). The hook takes an
+Fetches `GET /api/capabilities` once at editor mount. Returns `aiEnabled` and `aiProviders`.
+On network failure defaults to `aiEnabled: false` and no provider (fail-closed). The hook takes an
 `enabled` flag so the call is deferred while a visitor is behind a share-link password
 gate ([Share password](../013-workspace/share-password.md)): on a password-protected document, capabilities (and the server-side
 preferences sync) don't fire until the correct password is entered, so wrong attempts

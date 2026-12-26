@@ -58,8 +58,9 @@ What **Copy Prompt** copies, in this order (default):
 
 - The prompt is plain text, built by one pure function from the topic, the scope and the hand, so every surface that
   shows it shows the same words.
-- A board saved only in This Browser has nothing an agent can reach: `cli` and `mcp` say so instead of a prompt, and
-  point at the built-in hand (default).
+- A board saved only in This Browser has nothing an agent can reach: `cli` and `mcp` say so instead of a prompt.
+  They offer saving it to the account first, then the built-in hand, saying which company that sends the board to; a
+  deployment with no model offers the account alone (default).
 
 ## What a model is told
 
@@ -118,7 +119,8 @@ Dismissing a suggestion is a decision, and the board remembers it so the next as
 - **The route**: `POST /api/storm-ask`, behind the AI routes' gates (rate limiter, origin allow-list,
   `AI_REQUIRE_ACCOUNT`), as [AI assistance](../007-editor/ai-assistance.md) specifies them.
 - **The board travels in the request** (`{ topic, tab, scope, lanes? }`, `tab` the tab's name, elements, About and
-  declined list), so a board saved only in This Browser can ask too.
+  declined list), so a board saved only in This Browser can ask too: the ask takes it out of the browser, to the api
+  and on to the provider.
 - **The api reads, the model words, the engine checks.** The api makes the reading, hands the model the topic's brief,
   the reading and the ask, and takes back suggest lines: the same lines `livedoc storm suggest` takes.
   Each line runs through the edit-operation engine alone, against the board the lines before it left, so a refused
@@ -168,6 +170,8 @@ Dismissing a suggestion is a decision, and the board remembers it so the next as
   built-in hand; **About This Domain**; the declined count with **Forget Declined**.
 - **With `lanes` chosen it also offers Fold the Lanes**, the board's own [fold](lane-plans.md#the-fold) into that
   many lanes, whichever hand is chosen: it needs no model (default).
+- **With the built-in hand it says where the board goes**, by the company's name: "Ask sends the whole board to Google."
+  ([AI assistance](../007-editor/ai-assistance.md#said-where-it-goes)).
 - **Copy Prompt** flashes "Copied" and says "Paste it into your agent. Its suggestions appear here as it works."
   When the clipboard refuses: "Could not copy. Select the prompt and copy it by hand." (default).
 - **Ask** shows progress and can be cancelled; it ends on "N suggestions added", which closes the popover, or on

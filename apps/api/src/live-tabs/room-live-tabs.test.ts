@@ -78,7 +78,7 @@ describe('RoomLiveTabs, for a text document', () => {
       ),
     ).toBe(true);
     expect(await storedUpdates(db.env, 't1')).toHaveLength(1);
-    expect(sequence).toHaveBeenCalledWith('p1', op, ws, undefined);
+    expect(sequence).toHaveBeenCalledWith('p1', op, ws, expect.anything());
     expect(sendTo).toHaveBeenCalledWith(ws, { kind: 'cursor', epoch: 'e', seq: 7, ref: 4 });
   });
 
@@ -171,7 +171,7 @@ describe('RoomLiveTabs, for a text document', () => {
         update: base64OfBytes(update),
       },
       undefined,
-      undefined,
+      expect.anything(),
     );
   });
 
@@ -198,7 +198,7 @@ describe('RoomLiveTabs, for a text document', () => {
         stale: true,
       },
       undefined,
-      undefined,
+      expect.anything(),
     );
   });
 
@@ -220,7 +220,7 @@ describe('RoomLiveTabs, for a text document', () => {
         stale: true,
       },
       undefined,
-      undefined,
+      expect.anything(),
     );
   });
 
@@ -591,16 +591,8 @@ describe('a text document update, once stored', () => {
     const update = TextDocumentState.fromBody(Body.of('Restored'));
     await room.storeAndRelay('D', 't1', update);
     expect(await storedUpdates(db.env, 't1')).toHaveLength(1);
-    expect(sequence).toHaveBeenCalledWith(
-      'system',
-      {
-        kind: 'text-document',
-        tabId: 't1',
-        update: base64OfBytes(update),
-      },
-      undefined,
-      undefined,
-    );
+    const op = { kind: 'text-document', tabId: 't1', update: base64OfBytes(update) };
+    expect(sequence).toHaveBeenCalledWith('system', op, undefined, expect.anything());
     expect(stored).not.toHaveBeenCalled();
   });
 });
@@ -650,7 +642,7 @@ describe("a text document update, for a Viewer's copy", () => {
       { documentId: 'D', tabId: 't1' },
       expect.any(Uint8Array),
     );
-    expect(sequence).toHaveBeenCalledWith('p1', op, ws, answer);
+    expect(sequence).toHaveBeenCalledWith('p1', op, ws, expect.objectContaining({ view: answer }));
   });
 
   it('sequences null for Viewers when the copy gains nothing, for the door and the room alike', async () => {
@@ -658,7 +650,9 @@ describe("a text document update, for a Viewer's copy", () => {
     await room.acceptPosted('D', 't1', TextDocumentState.fromBody(Body.of('Pasted')));
     await room.storeAndRelay('D', 't1', TextDocumentState.fromBody(Body.of('Restored')));
     expect(calls).toEqual(['ready stored=0', 'relay stored=1', 'ready stored=1', 'relay stored=2']);
-    expect(sequence.mock.calls.map((c) => (c as unknown[])[3])).toEqual([null, null]);
+    expect(
+      sequence.mock.calls.map((c) => (c as unknown as [string, unknown, unknown, object])[3]),
+    ).toEqual([expect.objectContaining({ view: null }), expect.objectContaining({ view: null })]);
   });
 
   it('readies nothing for an update it refuses', async () => {

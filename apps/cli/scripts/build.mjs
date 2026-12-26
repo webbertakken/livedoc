@@ -53,6 +53,15 @@ const result = await build({
         }));
       },
     },
+    // Nor does it redact a PDF or remove what one hides: a person's acts, which no agent runs (CLI54).
+    {
+      name: 'person-only',
+      setup(builder) {
+        builder.onResolve({ filter: /^\.\/(apply-redactions|remove-hidden)$/ }, () => ({
+          path: join(app, 'scripts/person-only-stub.mjs'),
+        }));
+      },
+    },
   ],
 });
 await chmod(outfile, 0o755);

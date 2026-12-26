@@ -14,6 +14,7 @@ import { roomUnavailable } from '../document-room/document-route';
 import { capStoredName } from '../names';
 import {} from '../comments';
 import { refusedBlob } from './blob-door';
+import { mayNameCardsDocument } from './cards-document-gate';
 import {
   copyDocument,
   CopyUsageExceeded,
@@ -149,6 +150,7 @@ export async function handleDocumentCopy(ctx: RouteContext): Promise<Response> {
             review: chosen.review,
             keepsClosed: levelAtLeast(parseStoredLevel(scope.role), 'edit'),
           },
+          (cardsDocument) => mayNameCardsDocument(ctx, cardsDocument),
         );
       } catch (error) {
         // The files the copy would hold do not fit what is left of the copier's file storage

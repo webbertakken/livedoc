@@ -1,33 +1,39 @@
 'use client';
 
 // The Explorer as one of its drawn designs (docs/specs/013-workspace/explorer-designs.md): the design's own frame and
-// lists, over the state every design shares. Each design's code loads for the person who uses it (design-code.ts).
+// lists, over the state every design shares. Split, the default, comes with the page; every other design's code loads for
+// the person who uses it (design-code.ts).
 import './kit/kit.css';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef } from 'react';
 import { LensAnnouncer } from '../lens/LensStates';
 import { TitleHighlightProvider } from '../lens/TitleHighlight';
+import { prefetchWhenIdle } from '@/lib/idle-prefetch';
 import { useExplorer } from '../ExplorerContext';
+import { afterExplorerSettled } from '../explorer-settled';
 import { SectionsDrawer } from '../SectionsDrawer';
 import { UploadListSlot } from '../file-drop/UploadListSlot';
 import { ExplorerSidebar } from '../sidebar/ExplorerSidebar';
 import { DESIGN_CODE } from './design-code';
 import type { DrawnDesign } from './explorer-design';
 import { DesignDataProvider } from './kit/DesignData';
+import { loadSectionPage } from './kit/LazySectionPage';
 import { useOrigin } from './kit/origin';
 import { OverviewRows } from './kit/OverviewRows';
 import { Peek } from './kit/Peek';
 import { useStage } from './kit/useStage';
+import { Split } from './split/Split';
 
 const DESIGNS = {
+  split: Split,
   daybook: dynamic(DESIGN_CODE.daybook, { ssr: false }),
-  split: dynamic(DESIGN_CODE.split, { ssr: false }),
   index: dynamic(DESIGN_CODE.index, { ssr: false }),
   lightbox: dynamic(DESIGN_CODE.lightbox, { ssr: false }),
 } as const;
 
 export function DesignSurface({ design }: { design: DrawnDesign }) {
   useStage(design);
+  useEffect(() => afterExplorerSettled(() => prefetchWhenIdle([loadSectionPage])), []);
   const { lens, lensResult, selected, mobileNavOpen, setMobileNavOpen } = useExplorer();
   const Design = DESIGNS[design];
   // Another origin is another list: it starts at its top.

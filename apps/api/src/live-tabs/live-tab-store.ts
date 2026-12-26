@@ -183,7 +183,8 @@ export function replaceStateStatements(
   ];
 }
 
-/** Store a whole state for a tab that holds none yet: one update in the log when a row holds it, else chunks. */
+/** Store the state a new tab starts from (live-tab-past.ts `startingState`): one update in the log when a row holds it,
+ *  else chunks. */
 export async function storeLiveTabState(
   env: DocumentEnv,
   kind: LiveTabKind,

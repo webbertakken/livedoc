@@ -120,6 +120,17 @@ describe('the page order in the engine', () => {
     expect(await engine.pointingAt([linked[0]!])).toEqual({ bookmarks: 0, links: [] });
   });
 
+  // organising-pages.md "Deleting, extracting and replacing": a link that pointed at a page deleted goes nowhere, and an
+  // undo brings its page back.
+  it('keeps a link to a page deleted, however late the links are read', async () => {
+    const names = pagesOf(await engine.open(linksPdf())).map(({ name }) => name);
+    const before = await engine.links(0);
+    await engine.arrangePages([names[0]!]);
+    expect(await engine.links(0)).toEqual(before);
+    await engine.arrangePages(names);
+    expect(await engine.links(0)).toEqual(before);
+  });
+
   it('writes no deleted page, nor what was made on it, and counts nothing lost', async () => {
     const logged: string[] = [];
     const logging = await createPdfEngine({ wasm: readerWasm(), log: (line) => logged.push(line) });

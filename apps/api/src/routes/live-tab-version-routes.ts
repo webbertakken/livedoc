@@ -9,8 +9,6 @@
 // Google's version history asks edit access, and a PDF's are a Participant's (version-history.md "Share roles"). The
 // writes run on the room's queue.
 import {
-  levelAtLeast,
-  parseStoredLevel,
   parseVersionAuthorLabel,
   parseVersionName,
   type AccessLevel,
@@ -33,12 +31,16 @@ import {
   type VersionRow,
   type VersionTables,
 } from '../live-versions/version-rows';
+import type { LiveTabKind } from '../live-tabs/live-tab-kind';
+import { seesPast, versionStateForLevel } from '../live-tabs/live-tab-past';
 import type { LiveTabVersionWriteRequest, VersionedFrame } from '../live-versions/version-write';
 import { pdfVersionDto } from '../live-versions/version-wire';
+import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { storedPdfTab } from '../pdf-documents/pdf-document-store';
 import { currentPdfTerm, keptPdfChanges, PDF_VERSION_TABLES } from '../pdf-documents/pdf-terms';
 import { json } from '../responses';
 import { writeLiveTabVersion } from '../room-client';
+import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { TEXT_DOCUMENT_VERSIONED } from '../text-documents/text-document-versions';
 import { storedTextDocumentTab } from '../text-documents/text-document-store';
 import type { DocumentEnv } from '../types';
@@ -53,13 +55,14 @@ import {
 
 type Place = { documentId: string; tabId: string };
 
-/** What a kind's routes are: its tables, the tab it must be, its names' cap, the level its reads ask, and its wire. */
+/** What a kind's routes are: its tables, the tab it must be, its names' cap, its kind, and its wire. */
 type VersionedRoutes = {
   readonly frame: VersionedFrame;
   readonly tag: string;
   readonly tables: VersionTables;
   readonly nameMax: number;
-  readonly readLevel: AccessLevel;
+  /** The live tab kind, which says who may see its versions (`versions`). */
+  readonly kind: LiveTabKind;
   readonly notFound: string;
   readonly isTab: (env: DocumentEnv, place: Place) => Promise<boolean>;
   readonly dto: (row: VersionRow) => TextDocumentVersionDto | PdfVersionDto;
@@ -73,6 +76,7 @@ type VersionedRoutes = {
     place: Place,
     read: TextDocumentVersionReadDto,
     row: VersionRow,
+    level: AccessLevel,
   ) => Promise<TextDocumentVersionReadDto | PdfVersionReadDto>;
 };
 
@@ -82,7 +86,7 @@ const ROUTES: Readonly<Record<string, VersionedRoutes>> = {
     tag: '[text-document]',
     tables: TEXT_DOCUMENT_VERSIONED.tables,
     nameMax: TEXT_DOCUMENT_VERSION_NAME_MAX_CHARS,
-    readLevel: 'edit',
+    kind: TEXT_DOCUMENT_LIVE_TAB,
     notFound: 'text_document_not_found',
     isTab: async (env, { documentId, tabId }) =>
       (await storedTextDocumentTab(env, documentId, tabId)) !== null,
@@ -95,7 +99,7 @@ const ROUTES: Readonly<Record<string, VersionedRoutes>> = {
     tag: '[pdf]',
     tables: PDF_VERSION_TABLES,
     nameMax: PDF_VERSION_NAME_MAX_CHARS,
-    readLevel: 'participate',
+    kind: PDF_LIVE_TAB,
     notFound: 'pdf_not_found',
     isTab: async (env, { documentId, tabId }) =>
       (await storedPdfTab(env, documentId, tabId)) !== null,
@@ -105,14 +109,14 @@ const ROUTES: Readonly<Record<string, VersionedRoutes>> = {
       versions: listed.versions as PdfVersionDto[],
       term: await currentPdfTerm(env, tabId),
     }),
-    // An earlier term's version reads from that term's kept live changes.
-    read: async (env, { tabId }, read, row) => {
+    // An earlier term's version reads from that term's kept live changes, its threads an Editor's alone.
+    read: async (env, { tabId }, read, row, level) => {
       const term = await currentPdfTerm(env, tabId);
       const kept = row.term < term ? await keptPdfChanges(env, tabId, row.term) : null;
       return {
         ...read,
         version: pdfVersionDto(row),
-        changes: kept ? base64OfBytes(kept) : null,
+        changes: kept ? base64OfBytes(versionStateForLevel(PDF_LIVE_TAB, kept, level)) : null,
       };
     },
   },
@@ -126,18 +130,16 @@ async function bodyOf(request: Request): Promise<unknown> {
   }
 }
 
-/** Whether the caller may read the kind's versions: an Editor always, else at the kind's read level on the tab. */
-async function mayRead(
+/** The caller's level on the tab, or null when it may not read the kind's versions. */
+async function versionReaderLevel(
   ctx: DocumentRouteContext,
   meta: { ownerId: string; teamId: string | null },
   place: Place,
   routes: VersionedRoutes,
-): Promise<boolean> {
-  if (await gateEdit(ctx, place.documentId, meta.ownerId, meta.teamId, place.tabId)) return true;
-  if (routes.readLevel === 'edit') return false;
+): Promise<AccessLevel | null> {
   const grant = await gateGrant(ctx, place.documentId, meta.ownerId, meta.teamId);
-  if (!grant || (grant.tabScope !== null && grant.tabScope !== place.tabId)) return false;
-  return levelAtLeast(parseStoredLevel(grant.role), routes.readLevel);
+  if (!grant || (grant.tabScope !== null && grant.tabScope !== place.tabId)) return null;
+  return seesPast(routes.kind, grant.role) ? grant.role : null;
 }
 
 export async function handleLiveTabVersionRoutes(
@@ -156,10 +158,12 @@ export async function handleLiveTabVersionRoutes(
   const meta = await getDocumentMeta(env, documentId);
   if (!meta) return missingDocument(ctx, documentId);
   const reading = request.method === 'GET';
-  const allowed = reading
-    ? await mayRead(ctx, meta, place, routes)
-    : await gateEdit(ctx, documentId, meta.ownerId, meta.teamId, tabId);
-  if (!allowed) return deniedEdit(ctx, meta, tabId);
+  const level = reading
+    ? await versionReaderLevel(ctx, meta, place, routes)
+    : (await gateEdit(ctx, documentId, meta.ownerId, meta.teamId, tabId))
+      ? 'edit'
+      : null;
+  if (!level) return deniedEdit(ctx, meta, tabId);
   if (!(await routes.isTab(env, place))) return json({ error: routes.notFound }, { status: 404 });
 
   const authors = new LiveTabAuthors(env, routes.tables, routes.tag, Date.now);
@@ -176,7 +180,7 @@ export async function handleLiveTabVersionRoutes(
     const parts = versionReadParts(rows, versionId!, await authors.clients(tabId));
     if (!parts) return json({ error: 'version_not_found' }, { status: 404 });
     const { row, ...read } = parts;
-    return json(await routes.read(env, place, { ...read, version: versionDto(row) }, row));
+    return json(await routes.read(env, place, { ...read, version: versionDto(row) }, row, level));
   }
 
   const body = await bodyOf(request);

@@ -81,6 +81,7 @@ function newRoom() {
       presence: { id, key: `key-${id}`, name: id, color: '#abc', role },
       adderKey,
       documentId: 'd1',
+      until: Infinity,
     });
     sockets.push(s);
     return s;

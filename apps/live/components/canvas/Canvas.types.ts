@@ -820,6 +820,8 @@ export type CanvasProps = {
     // two same-named tabs wouldn't reset on switch (cross-tab history
     // contamination).
     tabId: string;
+    // The company the assistant sends the tab to, where the api names one.
+    provider: string | undefined;
   };
   // Recent-images list for the Current Tab "Images" accordion (docs/specs/009-elements/images.md).
   // Forwarded through to TabSection unchanged.

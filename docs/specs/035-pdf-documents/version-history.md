@@ -158,7 +158,7 @@ so a version taken before a replacement still reads, and restoring it brings tha
 - `POST …/versions` names the current version; `PUT …/versions/<versionId>` names, renames or unnames one.
 - `GET …/versions/<versionId>`: the version, its `blob`, its snapshot and the one before it in the same term
   (encoded, base64; none before a term's first), the writers of each Yjs client, and, for a version in an earlier
-  term, that term's kept live changes (a Yjs update, base64).
+  term, that term's kept live changes (a Yjs update, base64), without its comment threads for a Participant.
 - `POST …/versions/<versionId>` restores it.
 - Refusals: `404 pdf_not_found` (no PDF tab), `404 version_not_found`, `400 version_name_invalid`,
   `409 named_versions_full`, `409 version_signed` (removing a signed version's name), `409 blob_missing`,
@@ -183,6 +183,9 @@ so a version taken before a replacement still reads, and restoring it brings tha
 | **Editor**      | See, name, restore                        |
 | **Participant** | See, and View signed version              |
 | **Viewer**      | None; File > Version history is not shown |
+
+A Viewer's page holds nothing that was deleted, and a Participant's no deleted comment, since no version shows one
+([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
 
 ## Telemetry and observability
 

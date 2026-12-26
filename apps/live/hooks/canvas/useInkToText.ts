@@ -6,6 +6,7 @@
 import { useRef } from 'react';
 import type { Element, Tab } from '@livedoc/document';
 import { inkSelection } from '@/lib/ink-to-text/ink-selection';
+import { aiProviderName } from '@/lib/ai-provider-name';
 import { track } from '@/lib/telemetry';
 import { debugLog } from '@/lib/debug-log';
 import { useLatest } from '@/hooks/ui/useLatest';
@@ -22,13 +23,19 @@ export type InkToTextDeps = {
   createBlocked: boolean;
   // A model is configured: the hosted reader first, the device's when the budget is spent.
   aiEnabled: boolean;
+  // The company the hosted reader belongs to, where the api names one.
+  provider: string | undefined;
   ownerId: string;
   toast: { info: (message: string) => void; error: (message: string) => void };
   // Selects the new text element alone.
   selectOnly: (id: string) => void;
 };
 
-const READING = 'Reading your handwriting…';
+// Said as the picture leaves (docs/specs/007-editor/ai-assistance.md "Said where it goes"); without a model it never does.
+const readingWords = (aiEnabled: boolean, provider: string | undefined) =>
+  aiEnabled
+    ? `Reading your handwriting with ${aiProviderName(provider)}…`
+    : 'Reading your handwriting…';
 const NO_WORDS = 'No words could be read in that handwriting.';
 const FAILED = 'The handwriting could not be read just now. Try again in a moment.';
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -66,7 +73,7 @@ export function useInkToText(deps: InkToTextDeps) {
       }
       const image = lazy.inkImage(lazy.inkPolylines(ink));
       if (!image) return fail(FAILED, 'no 2D canvas to draw the ink on');
-      live.current.toast.info(READING);
+      live.current.toast.info(readingWords(live.current.aiEnabled, live.current.provider));
       let words = '';
       try {
         const { read } = lazy.selectReader({

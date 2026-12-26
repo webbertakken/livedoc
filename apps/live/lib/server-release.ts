@@ -13,7 +13,11 @@ let latestBuild: string | null = null;
 // Another tab of this browser upgraded the offline store past this build (docs/specs/006-document/offline-mode.md
 // "Other browser tabs during an upgrade"): a newer build is live, whatever the api has said.
 let offlineStoreSuperseded = false;
-// How many reasons to reload have arrived: a format above this editor's, each higher one, the store upgraded.
+// The open document holds something this build cannot draw (text-document-undrawn.ts): once another build is live, a
+// reload may show it.
+let undrawnWriting = false;
+// How many reasons to reload have arrived: a format above this editor's, each higher one, the store upgraded, writing
+// that a newer build can draw.
 let reasons = 0;
 const listeners = createListeners();
 
@@ -35,6 +39,7 @@ export function noteServerBuild(value: unknown): void {
   const build = parseBuildId(value);
   if (build === null || build === latestBuild) return;
   latestBuild = build;
+  if (undrawnByStaleBuild()) reasons++;
   notify();
 }
 
@@ -54,9 +59,27 @@ export function noteOfflineStoreSuperseded(): void {
   notify();
 }
 
-/** The server serves a document format newer than this editor was built for, or a newer build upgraded the offline store. */
+/** Records that the open document holds something this build cannot draw; only the first time notifies. */
+export function noteUndrawnWriting(): void {
+  if (undrawnWriting) return;
+  undrawnWriting = true;
+  if (undrawnByStaleBuild()) reasons++;
+  notify();
+}
+
+const undrawnByStaleBuild = (): boolean =>
+  undrawnWriting && isStaleBuild(EDITOR_BUILD_ID, latestBuild);
+
+/**
+ * The server serves a document format newer than this editor was built for, a newer build upgraded the offline store,
+ * or this build cannot draw what the open document holds while another build is live.
+ */
 export function newVersionAvailable(): boolean {
-  return offlineStoreSuperseded || (highestFormat !== null && highestFormat > DOCUMENT_FORMAT);
+  return (
+    offlineStoreSuperseded ||
+    (highestFormat !== null && highestFormat > DOCUMENT_FORMAT) ||
+    undrawnByStaleBuild()
+  );
 }
 
 /** How many reasons to reload have arrived on this page, so a dismissal can be outlived by a newer one. */
@@ -80,6 +103,7 @@ export function resetServerReleaseForTests(): void {
   highestFormat = null;
   latestBuild = null;
   offlineStoreSuperseded = false;
+  undrawnWriting = false;
   reasons = 0;
   listeners.clear();
 }

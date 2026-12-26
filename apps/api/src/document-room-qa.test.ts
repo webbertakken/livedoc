@@ -84,6 +84,7 @@ function newRoom() {
       presenceId: 'p',
       verifiedRole: 'view',
       presence: { id: 'p', name: '', color: '' },
+      until: Infinity,
     }),
   };
   sockets.push(peer as unknown as WebSocket);

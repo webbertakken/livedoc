@@ -1,9 +1,12 @@
 import { apiBase } from './audit-screens';
-import { expect, guestSigFor, mintSignedGuest, ownerHeaders, test } from './fixtures';
+import { expect, guestSigFor, mintSignedGuest, ownerHeaders, test, inClassic } from './fixtures';
 
 // A document card dragged by its picture (docs/specs/013-workspace/folders.md "Drag-and-drop",
 // explorer-file-drop.md "Vocabulary"): the card is the drag, carrying the document and no picture file, and the
 // folder it lands on files it.
+
+// Classic's cards.
+test.beforeEach(({ page }) => inClassic(page));
 
 test('a card dragged by its picture moves the document into the folder', async ({
   page,

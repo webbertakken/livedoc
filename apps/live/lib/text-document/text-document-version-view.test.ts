@@ -105,9 +105,9 @@ describe('openVersionView', () => {
     expect(version.view.dom.getAttribute('aria-label')).toBe('Version');
   });
 
-  // The hazard the version schema guards against: the editor's own schema has no `ychange` mark, so y-prosemirror
-  // takes the text it cannot draw out of the document.
-  it('would lose writing drawn with the editor’s own schema', async () => {
+  // live-editing-and-storage.md "What a page cannot draw": the editor's own schema has no `ychange`, so it draws the
+  // writing without who changed what, and the document keeps all of it.
+  it('keeps the writing drawn with the editor’s own schema', async () => {
     const { doc, before, after } = await changedDocument('libreoffice/features.odt');
     const snapshot = Y.snapshot(doc);
     const view = new EditorView(document.createElement('div'), {
@@ -126,7 +126,7 @@ describe('openVersionView', () => {
       }),
     );
     await tick();
-    expect(Y.equalSnapshots(Y.snapshot(doc), snapshot)).toBe(false);
+    expect(Y.equalSnapshots(Y.snapshot(doc), snapshot)).toBe(true);
     view.destroy();
   });
 });

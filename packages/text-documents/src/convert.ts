@@ -1,6 +1,7 @@
 // Conversion (standard-mapping.md "Conversion"): a person's choice to move a text document to the other format. The
 // losses are listed first; converting drops what was kept from the old format and maps the built-in styles' ids.
 import type { Block, Inline, Paragraph } from './model/blocks';
+import { withStandingSource } from './standing/standing-source';
 import { Pictures } from './model/pictures';
 import type { ListDefinition } from './model/lists';
 import { Notes } from './model/notes';
@@ -72,7 +73,12 @@ const storiesOf = (headers: SectionHeaders | undefined): (readonly Block[])[] =>
   );
 
 /** What converting to `to` loses, by name and count; nothing when the document is already in that format. */
-export function conversionLosses(document: TextDocument, to: TextDocumentFormat): ConversionLoss[] {
+export function conversionLosses(
+  converted: TextDocument,
+  to: TextDocumentFormat,
+): ConversionLoss[] {
+  // What was deleted from the document is no loss of the conversion's.
+  const document = withStandingSource(converted);
   if (document.format === to) return [];
   const kept = new Map<string, number>();
   const other = new Map<string, number>();
