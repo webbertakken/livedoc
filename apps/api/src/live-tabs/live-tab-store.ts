@@ -130,7 +130,7 @@ export async function appendLiveTabUpdate(
   return { bytes: size?.bytes ?? 0, updates: size?.updates ?? 0 };
 }
 
-function concat(parts: readonly Uint8Array[]): Uint8Array {
+export function concat(parts: readonly Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.byteLength, 0));
   let at = 0;
   for (const part of parts) {

@@ -9,6 +9,12 @@ export const TEXT_DOCUMENT_CHUNK_BYTES = 1_900_000;
 export const TEXT_DOCUMENT_LOG_BYTES = 4_000_000;
 /** (default) Kept XML per text document, blocks and inlines (standard-mapping.md "Limits"). */
 export const KEPT_CONTENT_MAX_BYTES = 1_048_576;
+/**
+ * (default) A file's parts LiveDoc does not draw, all together (standard-mapping.md "Limits"): above the 4.4 MB of
+ * fonts Google Docs puts in a `.odt`. Measured, a room holds about five times this while it makes a Viewer's copy,
+ * 30 MB of its 128. Safe range 5 to 8 MB.
+ */
+export const KEPT_PARTS_MAX_BYTES = 6 * 1024 * 1024;
 /** (default) Words a page holds when pages are counted without layout: 11 pt Arial at single spacing. */
 export const TEXT_DOCUMENT_WORDS_PER_PAGE = 500;
 /** The most base64 one `text-document` op carries: inside the room's 256 KB message cap with room for the envelope. */
@@ -61,11 +67,12 @@ export const VIEWER_COPY_BUILD_BUDGET_MS = 1000;
 /** CPU to copy one update over: thirty times the slowest measured. Safe range 5 to 100. */
 export const VIEWER_COPY_APPLY_BUDGET_MS = 25;
 /**
- * A copy whose own state passes this is let go (a Viewer sees the error state): about 60 MB of heap at the measure,
- * half a Durable Object's 128 MB, and the copy compacts into one row under the room's row cap. Safe range 1 MB to
- * the chunk's bytes.
+ * A copy whose own state, its undrawn bytes aside, passes this is let go (a Viewer sees the error state): about 60 MB
+ * of heap at the measure, half a Durable Object's 128 MB. Safe range 1 to 2 MB.
  */
 export const VIEWER_COPY_STATE_MAX_BYTES = TEXT_DOCUMENT_CHUNK_BYTES;
+/** The undrawn bytes a copy holds beside it (kept parts, pictures not yet in the gallery): bytes cost what they weigh. */
+export const VIEWER_COPY_UNDRAWN_MAX_BYTES = KEPT_PARTS_MAX_BYTES;
 /** (default) The copy's kept log is compacted into one row past this many updates, as the state's log is. */
 export const VIEWER_COPY_LOG_UPDATES = 500;
 /** A stored state past this (history included) is not copied at all, before any is decoded. Safe range 8 to 32 MB. */

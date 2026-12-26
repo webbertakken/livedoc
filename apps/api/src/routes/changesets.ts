@@ -182,7 +182,7 @@ async function handleList(
   const [records, sheetRecords, textRecords] = await Promise.all([
     listChangesets(ctx.env, document.id, scope),
     listSheetChangesets(ctx.env, document.id, scope),
-    listTextChangesets(ctx.env, document.id, scope),
+    listTextChangesets(ctx.env, document.id, { ...scope, viewer: grant.role === 'view' }),
   ]);
   // Tab and sheet changesets together, newest first, cut to the limit.
   const changesets = [

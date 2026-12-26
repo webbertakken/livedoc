@@ -350,6 +350,15 @@ describe('submitting a PDF changeset', () => {
     expect(allowed.status).toBe(200);
   });
 
+  // A PDF document's Viewer reads its comments (docs/specs/035-pdf-documents/comments.md "Roles"), so its changes too.
+  it('is listed for a Viewer, and read by its id', async () => {
+    const { changeset } = await (await submit({ ops: 'highlight "Page 2"' })).json<Answer>();
+    const list = await call('GET', '/api/documents/D/changesets', { code: 'VIEWCODE' });
+    expect(await list.json()).toMatchObject({ changesets: [{ id: changeset!.id }] });
+    const one = `/api/documents/D/changesets/${changeset!.id}`;
+    expect((await call('GET', one, { code: 'VIEWCODE' })).status).toBe(200);
+  });
+
   it('refuses a Viewer', async () => {
     expect((await submit({ ops: 'highlight "Page 2"' }, { code: 'VIEWCODE' })).status).toBe(403);
   });

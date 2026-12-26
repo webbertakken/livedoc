@@ -215,6 +215,49 @@ describe('RoomViewerCopies', () => {
     expect((await woken.state(PLACE, { vector: read.vector, copy: 'copy-1' })).ok).toBe(true);
   });
 
+  // A file's kept parts run past what one row of the room's store holds.
+  it('keeps a copy longer than a row over several, and takes it up again whole', async () => {
+    const r = await room({ rowBytes: 1000 });
+    const bytes = new Uint8Array(4500).map((_, i) => (i * 7) % 251);
+    await r.store(() =>
+      r.browser.getMap('media').set('m1', { mediaType: 'image/png', bytes, part: 'p' }),
+    );
+    const read = await r.make().state(PLACE);
+    if (!read.ok) throw new Error('no copy');
+    expect(await r.rows()).toBeGreaterThan(4);
+
+    const woken = r.make();
+    const again = await woken.state(PLACE);
+    expect(again.ok && again.id).toBe(read.id);
+    expect(again.ok && TextDocumentState.load([again.state]).getMap('media').get('m1')).toEqual({
+      mediaType: 'image/png',
+      bytes,
+      part: 'p',
+    });
+    // An update longer than a row is kept so too.
+    const update = await writeSecrets(r, 'x'.repeat(3000));
+    expect(await woken.relay(PLACE, update)).not.toBeNull();
+    const last = await r.make().state(PLACE);
+    expect(last.ok && viewerText(last.state)).toEqual(['x'.repeat(3000)]);
+    expect(r.closeViewers).not.toHaveBeenCalled();
+  });
+
+  it('weighs what is not drawn by a limit of its own', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const withPicture = async (limits: Partial<ViewerCopyLimits>) => {
+      const r = await room(limits);
+      await r.store(() =>
+        r.browser
+          .getMap('media')
+          .set('m1', { mediaType: 'image/png', bytes: new Uint8Array(9000) }),
+      );
+      return (await r.make().state(PLACE)).ok;
+    };
+    expect(await withPicture({ stateMaxBytes: 2000, undrawnMaxBytes: 9000 })).toBe(true);
+    expect(await withPicture({ stateMaxBytes: 2000, undrawnMaxBytes: 8999 })).toBe(false);
+    expect(warn.mock.calls.flat().join('\n')).toMatch(/reason=too-large state=\d+ undrawn=9000/);
+  });
+
   it('makes nothing before a stored update when no Viewer is connected', async () => {
     const r = await room();
     await writeSecrets(r);

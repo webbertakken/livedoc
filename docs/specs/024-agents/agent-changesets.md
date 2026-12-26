@@ -305,8 +305,9 @@ threadsRemoved, repliesRemoved: [{ author, words }], conflicts: [{ paragraph, ki
   element changeset's body, `operations` or `replace`, sent to a text document, or `ops` sent to another tab),
   `422 text_not_found`, `422 text_ambiguous`, `422 ref_not_found`, `412 stale_tab`, `413 document_too_large`, each
   with `line`, `operation` and `message`.
-- **History**: listed with the document's other changesets; its counts are paragraphs added (`added`) and other
-  operations (`changed`). Reverting it twice answers `changeset: null`.
+- **History**: listed with the document's other changesets, for an Editor and a Participant alone
+  ([What a Viewer receives](../034-text-documents/review.md#what-a-viewer-receives)); its counts are paragraphs added
+  (`added`) and other operations (`changed`). Reverting it twice answers `changeset: null`.
 
 ## A PDF document's changesets
 

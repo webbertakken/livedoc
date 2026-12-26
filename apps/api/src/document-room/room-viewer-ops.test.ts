@@ -35,6 +35,14 @@ describe('viewerOpOf', () => {
     expect(viewerOpOf(caret, new WeakMap(), 'stale')).toBeNull();
   });
 
+  // docs/specs/034-text-documents/review.md "What a Viewer receives": it names its author beside what they said of it.
+  it('withholds the notice of an agent’s change to a text document, not of one to a PDF', () => {
+    const notice = (kind: string) => ({ kind, tabId: 't1', id: 'tc_1', author: { name: 'Ada' } });
+    expect(viewerOpOf(notice('text-changeset'), new WeakMap(), 'drop')).toBeNull();
+    const pdf = notice('pdf-changeset');
+    expect(viewerOpOf(pdf, new WeakMap(), 'drop')).toBe(pdf);
+  });
+
   // docs/specs/029-sheets/review.md "Who may do what" (D655): a spreadsheet's comment threads never reach a Viewer.
   it('withholds every spreadsheet comment thread, live and replayed', () => {
     const thread = { kind: 'sheet-thread', sheetId: 's1', tabId: 't1', id: 'th1', thread: null };

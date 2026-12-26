@@ -36,12 +36,12 @@ import {
   elementsOf,
   emptiedContainer,
   isEmpty,
-  isObject,
   isSuggestionMark,
   type FormatChangeMark,
   type ParagraphFormatChangeMark,
   type SuggestionMark,
 } from './live-suggestion-marks';
+import { isObject } from './live-values';
 import { ownBy, ownMarksWellFormed, ownRejected } from './live-suggestions-own';
 
 export {

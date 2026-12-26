@@ -4,6 +4,7 @@ export { Body, type Paragraph as BodyParagraph } from './body';
 export { odfSectionRegion } from './odf/odf-region';
 export {
   KEPT_CONTENT_MAX_BYTES,
+  KEPT_PARTS_MAX_BYTES,
   TEXT_DOCUMENT_CHUNK_BYTES,
   TEXT_DOCUMENT_FRAME_CHARS,
   TEXT_DOCUMENT_LOCAL_SAVE_MS,
@@ -34,6 +35,7 @@ export {
   VIEWER_COPY_SOURCE_MAX_BYTES,
   VIEWER_COPY_LOG_UPDATES,
   VIEWER_COPY_STATE_MAX_BYTES,
+  VIEWER_COPY_UNDRAWN_MAX_BYTES,
 } from './limits';
 export { textDocumentDigest, type TextDocumentDigest } from './digest';
 export {

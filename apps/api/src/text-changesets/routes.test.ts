@@ -247,6 +247,24 @@ describe('a text document changeset', () => {
     expect(LiveSuggestions.read(doc).map((s) => s.author.key)).toEqual([key]);
   });
 
+  // docs/specs/034-text-documents/review.md "What a Viewer receives", "Nothing else carries them".
+  it('tells a Viewer of none, in the list and by its id, and a Participant of each', async () => {
+    const res = await submit({ ops: 'suggest edit "Hello" "Hi"', summary: 'as the boss said' });
+    const { changeset } = await res.json<{ changeset: { id: string } }>();
+    const listed = async (code: string, query = '') =>
+      (
+        await (
+          await call('GET', `/api/documents/D/changesets${query}`, { code })
+        ).json<{ changesets: { id: string }[] }>()
+      ).changesets.map((c) => c.id);
+    expect(await listed('VIEWCODE')).toEqual([]);
+    expect(await listed('VIEWCODE', '?tab=t1')).toEqual([]);
+    expect(await listed('PARTCODE')).toEqual([changeset.id]);
+    const one = `/api/documents/D/changesets/${changeset.id}`;
+    expect((await call('GET', one, { code: 'VIEWCODE' })).status).toBe(404);
+    expect((await call('GET', one, { code: 'PARTCODE' })).status).toBe(200);
+  });
+
   it('refuses a Viewer', async () => {
     expect((await submit({ ops: 'comment "Hello" "Hm"' }, { code: 'VIEWCODE' })).status).toBe(403);
   });

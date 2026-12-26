@@ -151,8 +151,8 @@ What a file held that the text document does not, kept in the document itself so
 (director, 2026-11-28):
 
 - **Opened**: what reading the file dropped (macros, signatures, scripts, frames and objects, fields that run things,
-  unsafe links, external links and remote pictures not followed, pictures of formats LiveDoc does not draw, parts of
-  tables, headers, footers, comments and suggestions it could not place) and what it kept untouched (content LiveDoc
+  unsafe links, external links and remote pictures not followed, pictures of formats LiveDoc does not draw, parts of the
+  file past their [size limit](standard-mapping.md#limits), parts of tables, headers, footers, comments and suggestions it could not place) and what it kept untouched (content LiveDoc
   does not edit, written back as it came), a line a kind, counted, naming up to three of what it was. The room writes
   it when it reads the file, so every copy and every person sees the same report.
 - **Converted**: each conversion between ODF and OOXML that the other format could not hold everything of, with the
@@ -232,8 +232,9 @@ dialog, for every level. The copy is the person's own and keeps the format.
 - **Folder**: where the copy goes, **Change** opening the folder picker Move uses, the person's own folders alone (a
   copy is theirs, never a team's): the source's folder for its owner, else Documents. A document in This Browser
   is copied in This Browser, and has no folder row.
-- **Copy comments and suggestions**, off (Google's): off, the copy holds no comment thread and every pending
-  suggestion rejected; on, both as they are. Not offered to a Viewer, who receives neither
+- **Copy comments and suggestions**, off (Google's): off, the copy holds no comment thread, every pending
+  suggestion rejected, and no comment or writer's name in what it keeps undrawn
+  ([Undrawn content](review.md#undrawn-content)); on, all as they are. Not offered to a Viewer, who receives neither
   ([What a Viewer receives](review.md#what-a-viewer-receives)).
 - **Include resolved comments and suggestions**, off, shown only while the one above is on: off, resolved threads are
   left out. A settled suggestion is not kept, so only threads are resolved.
