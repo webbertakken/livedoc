@@ -242,6 +242,13 @@ describe('contentSummaryOf', () => {
       expect(await contentSummaryOf(env, D)).toMatchObject({ firstTabCount: 0, hasContent: false });
     });
 
+    it('counts one while it holds only what no character counts, so its preview is asked for', async () => {
+      tab('a', 0, textDocument, 0);
+      digest('a', 0, 40);
+      room.exec('UPDATE text_document_digest SET has_content = 1');
+      expect(await contentSummaryOf(env, D)).toMatchObject({ firstTabCount: 1, hasContent: true });
+    });
+
     it("adds its characters to the elements and its state's bytes to the tabs'", async () => {
       tab('a', 0, textDocument, 0);
       tab('c', 1, '{"elements":[{}]}', 1);
@@ -267,6 +274,43 @@ describe('contentSummaryOf', () => {
       const summary = await contentSummaryOf(env, D);
       expect(summary).toMatchObject({ tabs: 2, firstTabCount: 12, tabCounts: { a: 12, b: 0 } });
       expect(summary.hasContent).toBe(true);
+    });
+
+    // docs/specs/013-workspace/empty-document-cleanup.md "Which documents".
+    it('holds content in a chart, a comment, a named function or a file’s kept part, without a cell', async () => {
+      spreadsheet();
+      tab('a', 0, '{}', 0);
+      sheet('s', 'a', 0, 0);
+      const now = async () => {
+        const { hasContent, firstTabCount } = await contentSummaryOf(env, D);
+        return { hasContent, firstTabCount };
+      };
+      const layout = (value: object) =>
+        room.prepare('UPDATE sheets SET layout = ?').run(JSON.stringify(value));
+
+      layout({ rows: ['r'], cols: ['c'], frozenRows: 1, hidden: true, objects: [], rules: [] });
+      expect(await now()).toEqual({ hasContent: false, firstTabCount: 0 });
+      layout({ objects: [{ id: 'o', kind: 'chart' }] });
+      expect(await now()).toEqual({ hasContent: true, firstTabCount: 1 });
+      layout({ inventedLater: { a: 1 } });
+      expect(await now()).toEqual({ hasContent: true, firstTabCount: 1 });
+      layout({});
+
+      room
+        .prepare(
+          `INSERT INTO sheet_threads (document_id, sheet_id, id, r1, c1, r2, c2, comments, v, updated_at)
+           VALUES (?, 's', 'th', 'r', 'c', 'r', 'c', '[]', 1, 1)`,
+        )
+        .run(D);
+      expect(await now()).toEqual({ hasContent: true, firstTabCount: 1 });
+      room.exec('DELETE FROM sheet_threads');
+
+      room.exec(`UPDATE workbook SET functions = '[{"name":"VAT"}]'`);
+      expect((await now()).hasContent).toBe(true);
+      room.exec('UPDATE workbook SET functions = NULL, kept_bytes = 12');
+      expect((await now()).hasContent).toBe(true);
+      room.exec('UPDATE workbook SET kept_bytes = 0');
+      expect((await now()).hasContent).toBe(false);
     });
 
     it('holds no content while every sheet is empty', async () => {

@@ -1958,6 +1958,12 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return this.content.summaryWithoutWriting(documentId);
   }
 
+  // The empty document clean-up's question (docs/specs/013-workspace/empty-document-cleanup.md "The sweep"): read as the
+  // summaries' refresh reads, never through `rpc`.
+  async recountContent(documentId: string): Promise<ContentSummary> {
+    return this.content.recountWithoutWriting(documentId);
+  }
+
   // The Pages migration's dry run (docs/specs/034-text-documents/migration.md "Running it"): counts, read as the
   // summaries' refresh reads, never through `rpc`.
   async pagesMigrationDry(documentId: string): Promise<PagesRoomPlan> {

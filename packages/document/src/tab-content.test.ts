@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Element, Tab } from './index';
-import { tabHoldsContent } from './tab-content';
+import { tabHoldsContent, tabMayHoldContent } from './tab-content';
 
 // A tab holds content by the empty document clean-up's test (docs/specs/013-workspace/empty-document-cleanup.md
 // "Which documents"): an element, an article, a form or a filled dashboard slot. Deleting a document's last tab asks
@@ -17,7 +17,24 @@ const box = {
   h: 10,
 } as unknown as Element;
 
+describe('tabMayHoldContent', () => {
+  it('is true for a kind whose content stands beside the tab, which looks empty', () => {
+    expect(tabMayHoldContent(blank({ kind: 'text-document' }))).toBe(true);
+    expect(tabMayHoldContent(blank({ kind: 'sheet' }))).toBe(true);
+  });
+
+  it('is what the tab holds for every other kind', () => {
+    expect(tabMayHoldContent(blank())).toBe(false);
+    expect(tabMayHoldContent(blank({ kind: 'dashboard' }))).toBe(false);
+    expect(tabMayHoldContent(blank({ elements: [box] }))).toBe(true);
+  });
+});
+
 describe('tabHoldsContent', () => {
+  it('reads what a person says a board is about as content', () => {
+    expect(tabHoldsContent(blank({ kind: 'event-storming', esAbout: 'Bakeries' }))).toBe(true);
+  });
+
   it('reads a tab with nothing in it as empty, whatever its settings', () => {
     expect(tabHoldsContent(blank())).toBe(false);
     expect(tabHoldsContent(blank({ name: 'Notes', locked: false, templateChosen: true }))).toBe(

@@ -198,7 +198,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   can say how old it is.
 - <a id="the-digest"></a>**The digest** is what the room knows of a text document without reading its state: its
   characters, words, pages (estimated without layout: `TEXT_DOCUMENT_WORDS_PER_PAGE` words a page), whether it has
-  content (any character or object in a body), its search text (the body's paragraphs, then each header and footer a
+  content (anything but empty paragraphs, as the
+  [empty document clean-up](../013-workspace/empty-document-cleanup.md#which-documents) says), its search text (the body's paragraphs, then each header and footer a
   section names, each once, in section order; the counts stay the body's, as Google's word count), and the stored
   state's bytes. It is kept beside the
   tab (`text_document_digest`), rebuilt from the state when the outbox drains the tab, which every stored update

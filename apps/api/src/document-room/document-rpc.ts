@@ -10,6 +10,7 @@ import { answerRangeRead, type RangeReadQuery } from '../routes/sheet-range-read
 import { nestedFrom } from '../routes/sheet-range-import';
 import type { Item } from '@livedoc/items';
 import type { ContentSummary } from '../db/content-summary';
+import { recountContent } from './content-recount';
 import { contentSummaryOf } from './content-summary';
 import { readItem } from '../db';
 import { documentPlacesImage } from '../db/image-refs';
@@ -100,6 +101,8 @@ export type DocumentRoomRpc = {
   receiveShares(documentId: string, from: string, messages: ShareMessage[]): Promise<ShareAnswer[]>;
   // The content summary as the room would push it now (document-storage.md "Refreshing the summaries"): reads only.
   contentSummary(documentId: string): Promise<ContentSummary>;
+  // The empty clean-up's question before it moves the document (content-recount.ts).
+  recountContent(documentId: string): Promise<ContentSummary>;
 };
 
 export function documentRpc(
@@ -139,5 +142,6 @@ export function documentRpc(
       recordShareJoin(env, documentId, tabId, member, seenUpdatedAt),
     receiveShares: (documentId, from, messages) => receiveShares(env, documentId, from, messages),
     contentSummary: (documentId) => contentSummaryOf(env, documentId),
+    recountContent: (documentId) => recountContent(env, documentId),
   };
 }

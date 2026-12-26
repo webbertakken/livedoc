@@ -45,6 +45,7 @@ const NOTES = liveTabKind({
         searchText: all,
       };
     },
+    everWritten: (updates) => updates.some((update) => update.length > 0),
   },
   sizes: { chunkBytes: 4, logBytes: 10, logUpdates: 3, frameChars: 8 },
   versions: { seenFrom: 'edit' },

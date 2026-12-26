@@ -31,6 +31,8 @@ export const PDF_LIVE_TAB = liveTabKind({
     // A PDF's size is its stored file's; its live changes are bounded by their bytes alone.
     insertedCharacters: () => 0,
     digest: (updates) => pdfDigest(PdfLiveChanges.load(updates)),
+    // It has a stored file, so it is never empty.
+    everWritten: () => true,
     // "The room's op kinds": a Participant's update is judged by the roots it touches, and its marks by whose they are.
     asks: (stored, update, tab, sender) =>
       pdfLevelAsked(stored, update, pdfTabOf(tab)?.blob ?? null, sender.adderKey),

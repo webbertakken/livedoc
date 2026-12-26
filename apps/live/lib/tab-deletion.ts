@@ -5,7 +5,7 @@
 // cannot take back (deleteTabWarning). A document's last tab deletes the document ("The last tab"): only for a session
 // that may delete the document, at once when the tab is empty, and asking first when it holds content or has not
 // loaded, so its content is never guessed at.
-import { listedTabs, tabHoldsContent, type Tab } from '@livedoc/document';
+import { listedTabs, tabMayHoldContent, type Tab } from '@livedoc/document';
 import { deleteTabWarning } from '@/hooks/forms/forms-feeding';
 
 // The question Delete asks first, in the anchored confirmation on its button.
@@ -47,7 +47,7 @@ export function tabDeletion(input: {
       : { kind: 'tab' };
   }
   if (!input.canDeleteDocument) return { kind: 'blocked', reason: LAST_TAB_BLOCKED_REASON };
-  const mayHoldContent = !input.isTabLoaded(tabId) || tabHoldsContent(tab);
+  const mayHoldContent = !input.isTabLoaded(tabId) || tabMayHoldContent(tab);
   return mayHoldContent ? { kind: 'document', confirm: LAST_TAB_CONFIRM } : { kind: 'document' };
 }
 
