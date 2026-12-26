@@ -21,7 +21,9 @@ import {
   ROOM_PING,
   ROOM_PONG,
   roomIsFull,
+  senderShownFor,
   settleContentOp,
+  SYSTEM_SENDER,
   VIEWER_COPY_CHANGED_CLOSE,
   type AccessLevel,
 } from '@livedoc/api-schema';
@@ -215,6 +217,10 @@ const storesNothing = (gate: AdmittedOp, op: unknown): boolean =>
   gate.kind === 'relay' &&
   gate.presence &&
   (op as { kind?: unknown } | null)?.kind !== 'poll-answer';
+
+// Every frame passes here on its way out: an op carries its sender only where the one rule lets it (room-sender.ts).
+const signedAsShown = (message: ServerMessage): ServerMessage =>
+  message.kind === 'op' ? { ...message, from: senderShownFor(message.op, message.from) } : message;
 
 export class DocumentRoom extends DurableObject<Env | undefined> {
   state: DurableObjectState;
@@ -876,7 +882,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Used by the addressed presence ops (the Avatar-mode shove, docs/specs/008-canvas/avatar-mode.md):
   // everyone else has no use for the packet, and fanning it out would leak who
   // is being pushed to the whole room.
-  sendToPresence(presenceId: string, payload: ServerMessage, except?: WebSocket): void {
+  sendToPresence(presenceId: string, message: ServerMessage, except?: WebSocket): void {
+    const payload = signedAsShown(message);
     const serialized = JSON.stringify(payload);
     for (const ws of this.sockets()) {
       if (ws === except) continue;
@@ -888,7 +895,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     }
   }
 
-  broadcast(payload: ServerMessage, except?: WebSocket): void {
+  broadcast(message: ServerMessage, except?: WebSocket): void {
+    const payload = signedAsShown(message);
     const serialized = JSON.stringify(payload);
     // One reader for the frame: a tab's drawing_of is read once however many scoped sockets ask.
     const drawingOf = this.drawingReader();
@@ -1105,7 +1113,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (forReaders && typeof op === 'object' && op !== null) this.readerOps.set(op, forReaders);
     const seq = ++this.seq;
     this.persistOrder();
-    this.opLog.push({ seq, from, op });
+    // Kept as it was sent, so a replay names nobody the live relay did not.
+    this.opLog.push({ seq, from: senderShownFor(op, from), op });
     if (this.opLog.length > OP_LOG_LIMIT) this.opLog.shift();
     this.broadcast({ kind: 'op', from, op, seq, epoch: this.epoch }, except);
     this.ledger.record(op, seq);
@@ -1320,7 +1329,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       const build = parseBuildId(this.env?.BUILD_ID);
       this.sendTo(ws, { kind: 'format', format: DOCUMENT_FORMAT, ...(build ? { build } : {}) });
       // The running poll, and every answer so far (docs/specs/012-collaboration/collab-race-hardening.md).
-      for (const op of this.poll.replayOps()) this.sendTo(ws, { kind: 'op', from: 'system', op });
+      for (const op of this.poll.replayOps(session.personTag ?? null))
+        this.sendTo(ws, { kind: 'op', from: SYSTEM_SENDER, op });
       this.broadcastPresence();
       this.noteMultiplayer();
       const token = msg.facilitatorToken;
@@ -1426,7 +1436,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       : { op: content };
     if (!admitted) return;
     const clientOp = admitted.op;
-    if (gate.participantAnswers) {
+    if (gate.roomWrites) {
       this.participantWrites.scheduleAnswers(
         session.documentId ?? null,
         (clientOp as { tabId?: unknown }).tabId,
@@ -1563,7 +1573,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   /** Deliver one frame to one socket. */
   private sendTo(ws: WebSocket, payload: ServerMessage): void {
-    this.deliver(ws, JSON.stringify(payload));
+    this.deliver(ws, JSON.stringify(signedAsShown(payload)));
   }
 
   // One live poll answer (docs/specs/012-collaboration/vote-integrity.md). The poll decides the key from what the
@@ -1590,6 +1600,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       return;
     }
     this.broadcast({ kind: 'op', from: sender.id, op: outcome.op }, ws);
+    // Which of the poll's answers is theirs is theirs alone to know (docs/specs/012-collaboration/live-poll.md).
+    this.sendTo(ws, { kind: 'op', from: SYSTEM_SENDER, op: outcome.told });
   }
 
   // Who this session follows (docs/specs/012-collaboration/follow-me-viewport.md "Who follows whom"): kept on the

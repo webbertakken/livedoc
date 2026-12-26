@@ -79,3 +79,13 @@ export function setLayers(pdf: PDF, hidden: ReadonlySet<string>): boolean {
   settings.delete('AS');
   return true;
 }
+
+/**
+ * `pdf` written whole: a header, every object the file leads to, and where they are, and nothing else. The writer
+ * hands back the bytes it was given where nothing changed, with all that was left behind in them, so it is always told
+ * that something did.
+ */
+export async function savedWhole(pdf: PDF): Promise<Uint8Array<ArrayBuffer>> {
+  pdf.getCatalog().set('Type', PdfName.of('Catalog'));
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
