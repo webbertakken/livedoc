@@ -167,6 +167,13 @@ describe('the key of an approved connection', () => {
     expect({ status, error, state: documentState(id) }).toEqual({ ...REFUSED, state: before });
   });
 
+  it('looks into the Trash and takes a document out of it', async () => {
+    const key = await connectionKey();
+    expect((await ask(key, 'GET', '/trash')).status).toBe(200);
+    expect((await ask(key, 'POST', '/trash/binned/restore')).status).toBe(200);
+    expect(documentState('binned')).toBe('live');
+  });
+
   it('stays one whatever the client called itself, and when nobody said who made it', async () => {
     const unsaid = await mintApiToken(db.env, { ownerId: 'acct_ann', name: 'Mine' } as never);
     for (const key of [await connectionKey(), unsaid!.secret])
