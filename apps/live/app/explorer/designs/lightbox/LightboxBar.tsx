@@ -3,7 +3,6 @@
 // The Lightbox's one toolbar: where you are (which opens every place), whose documents, the search, the size.
 import { useRef, useState } from 'react';
 import { Brand, ChevronDownIcon, useClickOutside } from '@livedoc/ui';
-import { useExplorer } from '../../ExplorerContext';
 import { ExplorerSidebar } from '../../sidebar/ExplorerSidebar';
 import type { PaneModel } from '../../usePaneModel';
 import { BarAccount } from '../kit/BarAccount';
