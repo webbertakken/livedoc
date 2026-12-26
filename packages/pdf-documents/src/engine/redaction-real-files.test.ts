@@ -113,13 +113,13 @@ function compared(before: Uint8Array, after: Uint8Array, boxes: readonly Box[]) 
 
 describe('redactions over files other programs made', () => {
   it.each<[string, string, Box[]]>([
-    ['a chart’s line and grid', 'libreoffice-chart.pdf', [[150, 560, 300, 660]]],
+    ['a chart’s line and grid', 'libreoffice-chart.pdf', [[150, 442, 330, 592]]],
     [
-      'a heading and a chart’s title',
+      'a heading and the numbers of a chart',
       'libreoffice-chart.pdf',
       [
-        [50, 750, 210, 775],
-        [220, 700, 290, 725],
+        [55, 748, 140, 768],
+        [160, 684, 190, 740],
       ],
     ],
     ['a page’s background, a gradient and a shadow', 'chrome-page.pdf', [[20, 675, 300, 770]]],
@@ -165,7 +165,7 @@ describe('redactions over files other programs made', () => {
   });
 
   it('takes the same of a page that is turned', async () => {
-    const boxes: Box[] = [[150, 560, 300, 660]];
+    const boxes: Box[] = [[150, 442, 330, 592]];
     const stored = made('libreoffice-chart.pdf');
     const applied = await applyRedactions(pdfium, await marked(stored, boxes, 90), null);
     if (!applied.ok) throw new Error(applied.why);

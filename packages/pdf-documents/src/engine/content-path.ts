@@ -27,18 +27,30 @@ export const PATH_OPERANDS: Readonly<Record<string, number>> = {
   re: 4,
   h: 0,
 };
-/** Straight runs a curve is followed in. */
+/** Straight runs a curve is followed in, at the least and the most, and how long one is, in points. */
 const CURVE_STEPS = 12;
+const CURVE_STEPS_MOST = 256;
+const CURVE_RUN = 2;
 
-/** A cubic Bézier from `a` through `b` and `c` to `d`, as `CURVE_STEPS` points after `a`. */
-const curve = (a: CutPoint, b: CutPoint, c: CutPoint, d: CutPoint): CutPoint[] =>
-  Array.from({ length: CURVE_STEPS }, (_, step) => {
-    const t = (step + 1) / CURVE_STEPS;
+const apart = (a: CutPoint, b: CutPoint): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** How many runs follow a curve: no longer than the way round by its control points. */
+const stepsOf = (a: CutPoint, b: CutPoint, c: CutPoint, d: CutPoint): number => {
+  const steps = Math.ceil((apart(a, b) + apart(b, c) + apart(c, d)) / CURVE_RUN);
+  return Math.min(Math.max(steps, CURVE_STEPS), CURVE_STEPS_MOST) || CURVE_STEPS;
+};
+
+/** A cubic Bézier from `a` through `b` and `c` to `d`, as points after `a`. */
+const curve = (a: CutPoint, b: CutPoint, c: CutPoint, d: CutPoint): CutPoint[] => {
+  const steps = stepsOf(a, b, c, d);
+  return Array.from({ length: steps }, (_, step) => {
+    const t = (step + 1) / steps;
     const u = 1 - t;
     const at = (p: (point: CutPoint) => number) =>
       u * u * u * p(a) + 3 * u * u * t * p(b) + 3 * u * t * t * p(c) + t * t * t * p(d);
     return { x: at((point) => point.x), y: at((point) => point.y) };
   });
+};
 
 /** Builds a path operator by operator. */
 export class PathBuilder {
