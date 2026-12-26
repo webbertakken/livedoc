@@ -300,6 +300,8 @@ threadsRemoved, repliesRemoved: [{ author, words }], conflicts: [{ paragraph, ki
 - **Roles**, as the token's owner holds them on the document: an Editor runs every operation; a Participant only
   `comment` and `suggest …`, any other refused `403 forbidden_operation` naming its line; a Viewer is refused `403`.
   Comments and suggestions carry the owner's key on the document, so the room reads them as theirs.
+- **On a [locked tab](../006-document/locked-tabs.md)**: refused `422 element_locked`, a dry run and a revert too, unless
+  it only comments; a PDF document's the same.
 - **Answers**: `200` with `changeset` (`id` `tc_` and 10 characters, null when nothing changed or on a dry run),
   `results` (one line an operation) and `text`; refusals `400 invalid_operation`, `400 not_a_text_document` (an
   element changeset's body, `operations` or `replace`, sent to a text document, or `ops` sent to another tab),

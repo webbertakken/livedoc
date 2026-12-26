@@ -203,7 +203,8 @@ Element IDs are document-scoped so cross-tab links are stable even if elements m
 **Delete** in the tab menu removes the tab in one commit, so Undo brings it back.
 It asks first only when deleting does what an undo cannot take back (`deleteTabWarning`,
 [Destructive actions](../007-editor/live-app.md#destructive-actions)).
-A locked tab is never deleted: its Delete is greyed out until the tab is unlocked.
+A locked tab is never deleted, by the menu or the api ([Locked tabs](locked-tabs.md#deleting)): its Delete is greyed out
+until the tab is unlocked.
 
 ### The last tab
 

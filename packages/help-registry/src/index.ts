@@ -2140,8 +2140,9 @@ export const articles: Article[] = [
   {
     slug: 'locking-tabs',
     title: 'Locking a Tab',
-    description: "Make a tab's whole canvas read-only so it cannot be changed by accident.",
-    keywords: 'read only protect freeze prevent editing lock board unlock padlock',
+    description: 'Make any tab read-only for everyone, so it cannot be changed by accident.',
+    keywords:
+      'read only protect freeze prevent editing lock board unlock padlock text document pdf sheet form dashboard signed off agreement',
     category: 'Tabs',
     categorySlug: 'tabs',
   },

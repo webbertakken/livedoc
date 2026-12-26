@@ -376,6 +376,8 @@ of modes is the kind's own; the shell draws it, keeps the person's choice and bi
   ([Review](../034-text-documents/review.md#editing-modes)); a PDF's are its own.
 - The switch lists the modes the session's level reaches; one not yet built is listed dimmed, "Coming soon" in place
   of its line. A person starts in the first built mode their level reaches, else the kind's last mode.
+- On a [locked tab](../006-document/locked-tabs.md#in-the-editor) whoever could otherwise change it is in **Locked**, in
+  place of their own mode, with Viewing beside it and Unlock Tab at the menu's end for whoever may.
 - A mode is one person's, never shared, kept while the surface is open and never stored; a level that changes under
   the person leaves a mode it no longer reaches for the starting one.
 - What a mode lets the person change is the kind's: the shell gives the kind the mode and the level to draw at.
