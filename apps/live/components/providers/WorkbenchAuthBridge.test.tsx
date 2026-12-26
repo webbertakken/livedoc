@@ -100,7 +100,7 @@ describe('WorkbenchAuthBridge', () => {
       deleteAccount: null,
     });
     expect(await seen!.getToken()).toBe(SECRET);
-    await expect(seen!.signOut()).resolves.toBeUndefined();
+    await expect(seen!.signOut()).resolves.toBe('signed-out');
     core.setTokenProvider(null);
   });
 

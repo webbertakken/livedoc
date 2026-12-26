@@ -44,7 +44,8 @@ import {
 import { debugLog } from '@/lib/debug-log';
 import { openRoomYjs, type RoomYjsDeps } from '@/lib/text-document/room-yjs-provider';
 import { holdTextDocument } from '@/lib/text-document/held-text-documents';
-import { TextDocumentCopies } from '@/lib/text-document/text-document-copies';
+import { browserAccount } from '@/lib/browser-account';
+import { textDocumentCopies } from '@/lib/text-document/text-document-copies';
 import { openingFailure, resettingOnCopyChange } from '@/lib/text-document/viewer-copy-reading';
 import { paintFormatPlugin } from '@/lib/text-document/text-document-paint-format';
 import { clipboardPlugin } from '@/lib/text-document/text-document-clipboard';
@@ -528,7 +529,7 @@ export function TextDocumentSurface({
                 (vector) => apiLoadTextDocumentStateSince(where, vector),
                 () => to.current.copyChanged(),
               ),
-              copies: TextDocumentCopies,
+              copies: textDocumentCopies(browserAccount()),
             }),
     });
     teardown = () => held.release();

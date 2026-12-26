@@ -23,6 +23,9 @@ export type DeferredAuthUser = {
   pictureUrl: string | null;
 };
 
+export type SignOutOptions = { redirectUrl?: string; dropUnsentSettings?: boolean };
+export type SignOutOutcome = 'signed-out' | 'settings-unsent';
+
 export type DeferredAuthState = {
   // True once auth has SETTLED: the session was read (signed in or not), or could not be read (offline, a guest).
   authLoaded: boolean;
@@ -32,8 +35,10 @@ export type DeferredAuthState = {
   // The session token getter; resolves null when signed out. Identity is stable once published. `skipCache` fetches
   // a fresh token instead of returning the held one.
   getToken: (opts?: { skipCache?: boolean }) => Promise<string | null>;
-  // Ends the session here and in every tab, then goes to `redirectUrl` when given.
-  signOut: (opts?: { redirectUrl?: string }) => Promise<void>;
+  // Ends the session here and in every tab, then goes to `redirectUrl` when given. `settings-unsent`: nothing was ended,
+  // for the last settings changes could not be sent; `dropUnsentSettings` signs out without them. Ask through
+  // hooks/persistence/useSignOut, which puts that to the person.
+  signOut: (opts?: SignOutOptions) => Promise<SignOutOutcome>;
   // Reads the session again (after the account's name changed) and tells the other tabs. Absent when signed out.
   refreshSession?: () => Promise<void>;
   // Deletes the account, its data first (`DELETE /api/account`). Null when signed out.
@@ -41,6 +46,8 @@ export type DeferredAuthState = {
   // True once a session this page held ended somewhere else (signed out in another browser or tab, expired, revoked),
   // so the page can say so rather than turn into a guest silently. False after this page's own sign-out.
   sessionEnded?: boolean;
+  // True when settings the server had not confirmed went with a session that ended somewhere else.
+  settingsLost?: boolean;
 };
 
 // Not settled yet: what every page sees before the bridge has read the session.
@@ -50,7 +57,7 @@ export const DEFERRED_AUTH_DEFAULT: DeferredAuthState = {
   accountId: null,
   user: null,
   getToken: async () => null,
-  signOut: async () => {},
+  signOut: async () => 'signed-out',
   deleteAccount: null,
 };
 

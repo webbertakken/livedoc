@@ -107,7 +107,8 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
     fields is, in Settings > PDF Documents: **Remember PDF Form Entries**, off, and beneath it, while it is on,
     **Remember Numbers**, off, and **Forget All Entries**, dimmed while nothing is kept `(default)`.
   - What is kept stays in this browser, under the person's own key (their account, or this browser's guest), so
-    another person here, or the same person in another browser, is offered nothing `(default)`.
+    another person here, or the same person in another browser, is offered nothing `(default)`. An account's go when it
+    leaves this browser ([What a browser keeps](../014-identity/what-a-browser-keeps.md)).
   - Kept is a value the person typed into a single-line text field and left it with, taken by the field: neither a
     value sent while typing rests, nor an empty one, nor one longer than `PDF_REMEMBERED_VALUE_MAX_CHARS`
     `(default)`. A number is a value with a digit and no letter `(default)`.

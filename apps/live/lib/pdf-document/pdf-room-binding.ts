@@ -16,7 +16,12 @@ import {
 import { apiLoadPdfState, apiPostPdfUpdate, type PdfDocumentScope } from '@/lib/api/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { LiveTabRoom } from '@/lib/live-tab/live-tab-bus';
-import { liveTabCopies, type LiveTabCopyStore } from '@/lib/live-tab/live-tab-copies';
+import { browserAccount } from '@/lib/browser-account';
+import {
+  LIVE_TAB_COPY_DATABASES,
+  liveTabCopies,
+  type LiveTabCopyStore,
+} from '@/lib/live-tab/live-tab-copies';
 import {
   openLiveTabRoom,
   type LiveTabClientKind,
@@ -30,9 +35,6 @@ import type { BindPdfLiveChanges } from './pdf-live-binding';
 export type PdfFrame = LiveTabFrame<'pdf'>;
 
 const TAG = '[pdf]';
-
-/** This browser's copies of PDF changes the room has not confirmed: a database of their own. */
-export const PDF_DOCUMENT_COPIES_DB = 'livedoc-pdf-documents';
 
 const PDF_LIVE_TAB: LiveTabClientKind<'pdf'> = {
   frame: 'pdf',
@@ -97,7 +99,7 @@ export const pdfRoomBinding =
         return since;
       },
       beyond: (room, live) => PdfUnconfirmed.read(room, live),
-      copies: deps.copies ?? liveTabCopies(PDF_DOCUMENT_COPIES_DB),
+      copies: deps.copies ?? liveTabCopies(LIVE_TAB_COPY_DATABASES.pdf, browserAccount()),
       ...(deps.saveDelayMs === undefined ? {} : { saveDelayMs: deps.saveDelayMs }),
     });
     const { doc, saveFacts } = binding;

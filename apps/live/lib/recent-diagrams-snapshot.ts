@@ -14,6 +14,7 @@ import {
   type RecentDiagram,
 } from '@livedoc/api-schema';
 import { USER_PREFERENCES_STORAGE_KEY } from '@livedoc/telemetry-client';
+import { keptForThisBrowser } from './browser-account';
 import {
   readLocalStorageSafe,
   removeLocalStorageSafe,
@@ -24,24 +25,27 @@ import {
 // the request itself failed, which is worth trying again on the next list.
 type FetchSnapshotSvg = (id: string, savedAt: number) => Promise<string | null>;
 
-// Set once the note is forgotten (sign-out): a document list still in flight from the signed-in
-// session must not write it back before the page leaves.
-let forgotten = false;
-// The latest list and its fetcher, so hiding a diagram from Recent takes it off the note at once
+// The latest list, whose it is and its fetcher, so hiding a diagram from Recent takes it off the note at once
 // rather than at the next list.
-let latest: { documents: readonly DocumentSummary[]; fetchSnapshotSvg: FetchSnapshotSvg } | null =
-  null;
+let latest: {
+  ownerId: string;
+  documents: readonly DocumentSummary[];
+  fetchSnapshotSvg: FetchSnapshotSvg;
+} | null = null;
 let listening = false;
 // One thumbnail sync at a time; a list that lands mid-sync asks for one more pass after it.
 let syncing = false;
 let syncAgain = false;
 
+// `ownerId`'s documents. A list asked for by an account that has left this browser since, on this page or in another
+// tab, is not noted: the note is the browser's person's (lib/browser-account.ts).
 export function rememberRecentDiagrams(
+  ownerId: string,
   documents: readonly DocumentSummary[],
   fetchSnapshotSvg: FetchSnapshotSvg,
 ): void {
-  if (forgotten || typeof window === 'undefined') return;
-  latest = { documents, fetchSnapshotSvg };
+  if (typeof window === 'undefined' || !keptForThisBrowser(ownerId)) return;
+  latest = { ownerId, documents, fetchSnapshotSvg };
   listenForHiddenChanges();
   const diagrams = pickRecentDiagrams(documents, hiddenFromRecent());
   const next = diagrams.length > 0 ? serializeRecentDiagrams(diagrams) : null;
@@ -53,7 +57,7 @@ export function rememberRecentDiagrams(
   // note is unchanged, so a thumbnail an earlier pass could not fetch (or the browser evicted) is
   // filled in; a pass with nothing missing is a handful of cache reads.
   const later = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1));
-  later(() => void syncThumbnails(diagrams, fetchSnapshotSvg));
+  later(() => void syncThumbnails(ownerId, diagrams, fetchSnapshotSvg));
 }
 
 // The ids hidden from Recent (docs/specs/013-workspace/hide-from-recent.md), read straight from the
@@ -79,7 +83,7 @@ function listenForHiddenChanges(): void {
   if (listening) return;
   listening = true;
   const repick = () => {
-    if (latest) rememberRecentDiagrams(latest.documents, latest.fetchSnapshotSvg);
+    if (latest) rememberRecentDiagrams(latest.ownerId, latest.documents, latest.fetchSnapshotSvg);
   };
   window.addEventListener(PREFERENCES_CHANGED_EVENT, repick);
   window.addEventListener('storage', (e) => {
@@ -99,10 +103,11 @@ async function dropLegacyCache(): Promise<void> {
 // Fetch the snapshot of each noted diagram the cache lacks (at its current save), and drop every entry
 // that is no longer noted, so the cache never holds more than the note's six.
 async function syncThumbnails(
+  ownerId: string,
   diagrams: readonly RecentDiagram[],
   fetchSnapshotSvg: FetchSnapshotSvg,
 ): Promise<void> {
-  if (!('caches' in window)) return;
+  if (!('caches' in window) || !keptForThisBrowser(ownerId)) return;
   if (syncing) {
     syncAgain = true;
     return;
@@ -120,7 +125,7 @@ async function syncThumbnails(
       if (!wanted.has(request.url)) await cache.delete(request);
     }
     for (const [url, d] of wanted) {
-      if (forgotten) return;
+      if (!keptForThisBrowser(ownerId)) return;
       if (await cache.match(url)) continue;
       let svg: string | null;
       try {
@@ -129,7 +134,7 @@ async function syncThumbnails(
         // The request failed (offline, a blip): leave it out, to be asked for on the next list.
         continue;
       }
-      if (forgotten) return;
+      if (!keptForThisBrowser(ownerId)) return;
       // A diagram the server has no snapshot for (offline, or not drawable) is remembered as such,
       // so it is not asked for again on every list; the landing page shows its placeholder.
       await cache.put(
@@ -143,17 +148,16 @@ async function syncThumbnails(
     // Cache Storage refused (quota, a private window): the tiles show their placeholders.
   } finally {
     syncing = false;
-    if (syncAgain && latest && !forgotten) {
+    if (syncAgain && latest) {
       syncAgain = false;
-      rememberRecentDiagrams(latest.documents, latest.fetchSnapshotSvg);
+      rememberRecentDiagrams(latest.ownerId, latest.documents, latest.fetchSnapshotSvg);
     }
   }
 }
 
-// Sign-out (and account deletion): the landing page it returns to, and the next person on this
-// computer, must not see the account's diagrams.
+// The account left this browser (lib/forget-account.ts): the landing page, and the next person on this computer, must
+// not see its diagrams.
 export async function forgetRecentDiagrams(): Promise<void> {
-  forgotten = true;
   latest = null;
   removeLocalStorageSafe(RECENT_DIAGRAMS_KEY);
   if (typeof window !== 'undefined' && 'caches' in window) {

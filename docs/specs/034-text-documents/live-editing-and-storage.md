@@ -243,7 +243,9 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 - <a id="the-local-copy"></a>**The local copy**: a cloud text document edited while the room cannot confirm it (the
   network gone, the room closed, a confirmation late) keeps going, and this browser keeps what the room has not
   confirmed, so closing the tab or a crash loses nothing (default):
-  - It lives in IndexedDB, in the `livedoc-text-documents` database's `copies` store, one record per document and tab:
+  - It is the person's who made the edits: no other account in this browser reads or sends it
+    ([What a browser keeps](../014-identity/what-a-browser-keeps.md#unsent-work)).
+  - It lives in IndexedDB, in the `livedoc-text-documents` database's `copies` store, one record per person, document and tab:
     the update since the state the room last confirmed, and when it was saved.
   - It is written `TEXT_DOCUMENT_LOCAL_SAVE_MS` after an edit the room has not confirmed by then, and at once when the
     page is hidden or left with one unconfirmed; an edit confirmed in time writes nothing.

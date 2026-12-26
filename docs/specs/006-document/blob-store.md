@@ -156,7 +156,8 @@ a cloud document's once they were read whole.
   `FILE_LOCAL_CACHE_MAX_BYTES`; a browser that refuses them changes nothing, and logs it.
   - A document is still opened by asking LiveDoc, which says what the person may read; the kept bytes answer the
     read of the file alone, so a key in this browser opens nothing by itself.
-  - **Signing out forgets them** `(default)`, so a shared browser keeps no file of an account that left it.
+  - **Signing out forgets them** `(default)`, so a shared browser keeps no file of an account that left it,
+    however it left ([What a browser keeps](../014-identity/what-a-browser-keeps.md)).
 - **Bytes of This Browser documents are never forgotten**: a key any offline record names, in the local Trash too, is
   kept whatever the store weighs. Nor is a key kept within `FILE_LOCAL_FRESH_MS`, so bytes kept a moment before
   their document is written are still there for it.

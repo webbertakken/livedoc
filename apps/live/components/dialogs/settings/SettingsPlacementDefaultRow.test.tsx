@@ -15,7 +15,7 @@ const { api } = vi.hoisted(() => ({
 vi.mock('@/lib/api/placement-defaults', () => api);
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
-import { DEFAULT_FOLDER_NAMES_PREFIX } from '@/lib/placement-defaults/default-folder-names';
+import { DEFAULT_FOLDER_NAMES_PREFIX } from '@/lib/account-keepings';
 import {
   loadPlacementDefaults,
   resetPlacementDefaultsForTests,

@@ -20,11 +20,8 @@ import { DialogFooter } from '@/components/dialogs/DialogFooter';
 import { useDeferredAuth } from '@/components/providers/deferred-auth';
 import { apiFetch, apiHeaders, getWorkbenchConfinement } from '@/lib/api/core';
 import { browserBugReportInputs, collectBugReportContext } from '@/lib/bug-report/collect-context';
-import {
-  clearBugReportDraft,
-  readBugReportDraft,
-  saveBugReportDraftText,
-} from '@/lib/bug-report/draft';
+import { bugReportDrafts } from '@/lib/bug-report/draft';
+import { browserAccount } from '@/lib/browser-account';
 import { sendBugReport, type BugReportSendResult } from '@/lib/bug-report/send';
 import { getGuestSelfId } from '@/lib/local-identity';
 import { track } from '@/lib/telemetry';
@@ -54,11 +51,13 @@ async function identity(): Promise<Record<string, string>> {
 }
 
 export function BugReportDialog({ onClose }: { onClose: () => void }) {
-  const [draft] = useState(readBugReportDraft);
+  // The drafts of who opened the form, for as long as it is open.
+  const [drafts] = useState(() => bugReportDrafts(browserAccount()));
+  const [draft] = useState(drafts.read);
   const [title, setTitle] = useState(draft.title);
   const [details, setDetails] = useState(draft.details);
   const [phase, setPhase] = useState<Phase>({ kind: 'editing', error: null });
-  const shot = useBugReportScreenshot(draft.screenshot);
+  const shot = useBugReportScreenshot(drafts.saveScreenshot, draft.screenshot);
   const { isSignedIn } = useDeferredAuth();
   const doneRef = useRef<HTMLButtonElement>(null);
   const context = useMemo(() => collectBugReportContext(browserBugReportInputs()), []);
@@ -69,8 +68,8 @@ export function BugReportDialog({ onClose }: { onClose: () => void }) {
 
   // Until it is sent: the confirmation must not write back what the send just cleared.
   useEffect(() => {
-    if (!sent) saveBugReportDraftText({ title, details });
-  }, [title, details, sent]);
+    if (!sent) drafts.saveText({ title, details });
+  }, [drafts, title, details, sent]);
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -88,7 +87,7 @@ export function BugReportDialog({ onClose }: { onClose: () => void }) {
       setPhase({ kind: 'editing', error: FAILURE_COPY[result.reason] });
       return;
     }
-    clearBugReportDraft();
+    drafts.clear();
     track('Feedback', 'Completed', 'Bug');
     setPhase({ kind: 'sent', result });
     requestAnimationFrame(() => doneRef.current?.focus());

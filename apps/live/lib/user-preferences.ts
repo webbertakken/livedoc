@@ -28,7 +28,15 @@ import type { WhiteboardShapeKey } from './whiteboard-shape-catalogue';
 import type { ShapePicks } from './whiteboard-shape-slots';
 import { USER_PREFERENCES_STORAGE_KEY } from '@livedoc/telemetry-client';
 import { apiGetPreferences } from './api/preferences';
-import { fitPreferences, preferencesUnsynced, savePreferences } from './preferences-sync';
+import {
+  dropPreferencesUnsynced,
+  fitPreferences,
+  markPreferencesUnsynced,
+  PREFERENCES_UNSYNCED_KEY,
+  preferencesUnsynced,
+  savePreferences,
+} from './preferences-sync';
+import { accountHasLeft, browserAccount, keptForThisBrowser } from './browser-account';
 import { getWorkbenchConfinement } from './api/workbench-confinement';
 import { readLocalStorageSafe, writeLocalStorageSafe } from './local-storage-safe';
 import { debugLog } from './debug-log';
@@ -394,7 +402,15 @@ export function readUserPreferences(): UserPreferences {
 // `livedoc:preferences-changed` event fires so in-process
 // listeners refresh without polling. The browser handles cross-tab
 // via its native `storage` event.
+//
+// The cache is the browser's person's (lib/browser-account.ts). A page still open from before its account left the
+// browser writes nothing back. A page that could not ask who is here acts as a guest over an account's cache: the
+// choice stays with that account, marked unsent, and is never sent as the guest's.
 export function writeUserPreferences(prefs: UserPreferences, ownerId?: string | null): void {
+  if (ownerId && accountHasLeft(ownerId)) {
+    console.warn('[preferences] write-refused reason=account-left');
+    return;
+  }
   const fitted = fitPreferences(prefs);
   writeLocalStorageSafe(STORAGE_KEY, JSON.stringify(fitted));
   if (typeof window !== 'undefined') {
@@ -405,8 +421,65 @@ export function writeUserPreferences(prefs: UserPreferences, ownerId?: string | 
   // 'self'
   // placeholder a document in This Browser opens with before the reader is known
   // (docs/specs/006-document/offline-mode.md "Instant open"): that row would be everybody's.
-  if (ownerId && ownerId !== 'self' && !getWorkbenchConfinement()) savePreferences(ownerId, fitted);
+  if (!ownerId || ownerId === 'self' || getWorkbenchConfinement()) return;
+  const account = browserAccount();
+  if (account !== null && account !== ownerId) {
+    markPreferencesUnsynced(account);
+    debugLog('[preferences] kept for the account, not sent as the guest');
+    return;
+  }
+  savePreferences(ownerId, fitted);
 }
+
+// What concerns the machine rather than who sits at it, so it stays when an account leaves (docs/specs/014-identity/
+// what-a-browser-keeps.md). Telemetry stays only when it was off: it is never turned on, nor off, by leaving.
+const MACHINE_PREFERENCES = [
+  'reduceMotion',
+  'uiScale',
+  'uiScalePanels',
+  'uiScaleToolbar',
+  'uiScaleCornerButtons',
+] as const satisfies readonly (keyof UserPreferences)[];
+
+function machinePreferences(prefs: UserPreferences): UserPreferences {
+  const kept = MACHINE_PREFERENCES.filter((key) => prefs[key] !== undefined);
+  return {
+    ...Object.fromEntries(kept.map((key) => [key, prefs[key]])),
+    ...(prefs.telemetryEnabled === false ? { telemetryEnabled: false } : {}),
+  };
+}
+
+function replaceCache(prefs: UserPreferences): void {
+  writeLocalStorageSafe(STORAGE_KEY, JSON.stringify(prefs));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(PREFERENCES_CHANGED_EVENT));
+}
+
+// The account left this browser (lib/forget-account.ts): its copy goes, all but the machine's own. True when changes
+// went with it that the server had not confirmed.
+export function forgetUserPreferences(): boolean {
+  const unsent = dropPreferencesUnsynced();
+  if (readLocalStorageSafe(STORAGE_KEY) !== null)
+    replaceCache(machinePreferences(readUserPreferences()));
+  return unsent;
+}
+
+// A copy from before the browser noted whose it is may be an account's that signed out, so what says who somebody is
+// goes. A guest's own comes back from the server with their next load; one it has not confirmed is a guest's for sure.
+export function dropUnclaimedIdentity(): void {
+  if (readLocalStorageSafe(STORAGE_KEY) === null || readLocalStorageSafe(PREFERENCES_UNSYNCED_KEY))
+    return;
+  const cached = readUserPreferences();
+  const kept = Object.entries(cached).filter(
+    ([key]) => !IDENTITY_PREFERENCES.has(key) && !key.startsWith('notify'),
+  );
+  if (kept.length < Object.keys(cached).length) replaceCache(Object.fromEntries(kept));
+}
+
+const IDENTITY_PREFERENCES: ReadonlySet<string> = new Set<keyof UserPreferences>([
+  'pdfStampIdentity',
+  'personalDictionary',
+  'recentExcludedIds',
+]);
 
 // A change a caller built on its render's snapshot, moved onto the
 // freshest preferences (the device cache, which every tab writes):
@@ -454,10 +527,12 @@ export function commitUserPreferences(
 // are preserved by the spread order below. The exception is a device
 // whose last save was never confirmed (lib/preferences-sync): the
 // server's blob is older than the cache there, so the cache wins and
-// is sent again.
+// is sent again. The cache is the browser's person's, so an answer for anybody else, or for
+// somebody who left while it was on its way, is never merged into it.
 export async function fetchUserPreferences(ownerId: string): Promise<UserPreferences | null> {
+  if (!keptForThisBrowser(ownerId)) return null;
   const remote = await apiGetPreferences(ownerId);
-  if (remote === null) return null;
+  if (remote === null || !keptForThisBrowser(ownerId)) return null;
   const local = readUserPreferences();
   const server = upgradeLegacyPreferences(remote) as UserPreferences;
   const unsynced = preferencesUnsynced(ownerId);

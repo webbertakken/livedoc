@@ -50,7 +50,8 @@ on the same origin (the router serves `/` and `/explorer` from one host).
   network, and shows them as `<img>` (an SVG image runs no script).
 - **Forgotten on sign-out:** signing out ends the session, then clears the note and the thumbnails
   before the page moves on, so the landing page it returns to (and the next person on a shared computer) never shows the account's
-  diagrams. Deleting the account does the same.
+  diagrams. Deleting the account does the same, and so does the app when it finds the session ended elsewhere
+  ([What a browser keeps](../014-identity/what-a-browser-keeps.md)).
 
 ## Their documents on the fan
 
