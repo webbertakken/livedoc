@@ -16,6 +16,8 @@
 //   "Whose id a change is under", live-tab-settling.ts);
 // - changes a locked tab keeps out wait here for the unlock, for a kind that says so, and are no refusal: they go out
 //   with the next catch-up the room takes (locked-tabs.md "Somebody who is typing");
+// - a change handed over stays its maker's: once that account has left the browser it waits in their copy, and is never
+//   sent for whoever is here next (docs/specs/014-identity/what-a-browser-keeps.md "Unsent work");
 // - for a kind that reads what lies beyond the room, what the room is known to hold is kept, that reading is kept
 //   with the local copy, and a copy made on something else than the state stands on is handed over, never merged.
 import * as Y from 'yjs';
@@ -23,6 +25,7 @@ import { isHeldOtherwise } from '@livedoc/live-updates';
 import { LIVE_TAB_ID_TAKEN } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/office-packages';
 import type { RoomAnswer } from '@/lib/api/room';
+import { browserAccount } from '@/lib/browser-account';
 import { debugLog } from '@/lib/debug-log';
 import { noteWritesTaken } from '@/lib/writes-paused';
 import { CopyLedger } from './copy-ledger';
@@ -84,13 +87,17 @@ export async function openLiveTabRoom<Frame extends string>(
   const { documentId, tabId } = deps;
   const { tag, bus } = kind;
   const key = { documentId, tabId };
+  const { past } = deps;
+  const maker = past ? past.maker : browserAccount();
+  const copies = past?.copies ?? deps.copies;
+  // The surface these changes were made on may be gone by now, and the room connection somebody else's.
+  const hasMakerLeft = () => past !== undefined && maker !== null && browserAccount() !== maker;
   const saveDelay = deps.saveDelayMs ?? kind.localSaveMs;
   const on = deps.on === undefined ? {} : { on: deps.on };
   let doc: Y.Doc | null = null;
   const early: Uint8Array[] = [];
   // Whether the room may have relayed something this surface never heard: it read the state with the room closed,
   // or the room closed since. The next open catches up.
-  const { past } = deps;
   let missed = !bus.isConnected() || deps.stateReadEarlier === true;
   let resyncAsked = false;
   // What the room is known to hold, for a kind that reads what lies beyond it: its updates as they are learnt, and
@@ -202,9 +209,7 @@ export async function openLiveTabRoom<Frame extends string>(
       ...(dropped ? { dropped } : {}),
     };
     chain = chain
-      .then(() =>
-        deps.copies.write({ ...key, update, savedAt: Date.now(), ...on, ...beyond, ...apart }),
-      )
+      .then(() => copies.write({ ...key, update, savedAt: Date.now(), ...on, ...beyond, ...apart }))
       .then(() => {
         copyStored = true;
         copyFailed = false;
@@ -223,14 +228,14 @@ export async function openLiveTabRoom<Frame extends string>(
   // The room holds everything made here: only what its author has not put away stays in the copy.
   const letCopyGo = async () => {
     if (dropped)
-      await deps.copies.write({
+      await copies.write({
         ...key,
         update: NOTHING_CHANGED,
         savedAt: Date.now(),
         ...on,
         dropped,
       });
-    else await deps.copies.remove(key);
+    else await copies.remove(key);
     copyStored = dropped !== null;
     debugLog(`${tag} local-copy cleared`, { tabId, dropped: dropped !== null });
   };
@@ -259,6 +264,10 @@ export async function openLiveTabRoom<Frame extends string>(
   const fitsFrame = (update: Uint8Array) =>
     Math.ceil(update.byteLength / 3) * BASE64_GROUP_CHARS <= kind.frameChars;
   const offer = async (update: Uint8Array): Promise<RoomAnswer> => {
+    if (hasMakerLeft()) {
+      debugLog(`${tag} change-kept why=account-left`, { tabId });
+      return 'unanswered';
+    }
     let answer: RoomAnswer;
     if (fitsFrame(update))
       answer = await deps.offer({
@@ -423,7 +432,7 @@ export async function openLiveTabRoom<Frame extends string>(
     debugLog(`${tag} local-copy on-another`, { tabId });
     chain = chain
       .then(async () => {
-        await deps.copies.remove(key);
+        await copies.remove(key);
         copyStored = false;
       })
       .catch((error: unknown) =>
@@ -483,7 +492,7 @@ export async function openLiveTabRoom<Frame extends string>(
       timer = null;
       chain = chain
         .then(async () => {
-          await deps.copies.remove(key);
+          await copies.remove(key);
           copyStored = false;
           debugLog(`${tag} local-copy discarded`, { tabId });
         })
@@ -506,6 +515,8 @@ export async function openLiveTabRoom<Frame extends string>(
       return () => waitListeners.delete(listener);
     },
     past: () => ({
+      maker,
+      copies,
       doc: live,
       answered: Promise.all(
         [...unanswered].filter(([at]) => over !== null && at < over.at).map(([, asked]) => asked),

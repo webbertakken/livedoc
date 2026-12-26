@@ -8,6 +8,10 @@
 //   any ──another tab announces an account change──▶ read again
 //   guest-offline ──the browser comes back online──▶ read again
 //
+// Every way an account leaves this browser runs through here, and each forgets what the browser kept of it
+// (lib/forget-account.ts; docs/specs/014-identity/what-a-browser-keeps.md): signing out, deleting the account, and a
+// session found to have ended. A session that could not be read is no ending, and forgets nothing.
+//
 // The read also settles whether this host offers sign-in at all (auth-config.ts): `/api/auth/*` answers 404 on a
 // guest-only host. Plain `fetch` through `@livedoc/account-session`: no sign-in library on any page's first
 // load. The guest migration that follows a sign-in is the api bootstrap's (useAccountApiBootstrap).
@@ -32,8 +36,9 @@ import { publishSignInAvailability } from '@/lib/auth-config';
 import { sessionReadFetch, WORKBENCH_ROUTE } from '@/lib/boot-session-read';
 import { publishFirstSession } from '@/lib/first-session';
 import { debugLog } from '@/lib/debug-log';
-import { forgetCloudBlobs } from '@/lib/blob-store/forget-cloud-blobs';
-import { forgetRecentDiagrams } from '@/lib/recent-diagrams-snapshot';
+import { forgetAccount, settleBrowserAccount } from '@/lib/forget-account';
+import { sendUnsentPreferences } from '@/lib/preferences-sync';
+import { readUserPreferences } from '@/lib/user-preferences';
 import {
   DEFERRED_AUTH_DEFAULT,
   DEFERRED_AUTH_GUEST,
@@ -52,21 +57,27 @@ type Settled = SessionState;
 export function AuthBridge({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const workbenchRoute = pathname?.startsWith(WORKBENCH_ROUTE) === true;
-  // The settled session, and whether a signed-in one ended without this page signing out.
-  const [{ session, ended: sessionEnded }, setBridge] = useState<BridgeState>(UNSETTLED);
+  const [bridge, setBridge] = useState<BridgeState>(UNSETTLED);
+  const { session } = bridge;
   const sessionRef = useLatest(session);
 
   const settle = useCallback((next: Settled) => {
+    // Whose browser this is settles first, while the hint still says who was here: from then on its settings are the
+    // account's own.
+    const { settingsLost } =
+      next.status === 'unreachable'
+        ? { settingsLost: false }
+        : settleBrowserAccount(next.status === 'signed-in' ? next.user.id : null);
     if (next.status === 'off') publishSignInAvailability(false);
     else if (next.status !== 'unreachable') publishSignInAvailability(true);
     if (next.status === 'signed-in') writeSignedInHint(true);
     else if (next.status !== 'unreachable') writeSignedInHint(false);
-    setBridge((prev) => advance(prev, next));
+    setBridge((prev) => advance(prev, next, settingsLost));
   }, []);
 
   // This page's own sign-out or deletion: not an ending to announce.
   const endHere = useCallback(() => {
-    setBridge({ session: { status: 'signed-out' }, ended: false });
+    setBridge({ session: { status: 'signed-out' }, ended: false, settingsLost: false });
     writeSignedInHint(false);
   }, []);
 
@@ -89,12 +100,12 @@ export function AuthBridge({ children }: { children: ReactNode }) {
       readSession({ apiBase: API_BASE, fetch: sessionReadFetch }).then((next) => {
         if (next.status !== 'signed-in') tokens.clear();
         debugLog(`[auth] session_read status=${next.status}`);
+        settle(next);
         // Told outside React too: at a document's address this render waits for the editor to hydrate.
         publishFirstSession({
           accountId: next.status === 'signed-in' ? next.user.id : null,
           getToken: tokens.getToken,
         });
-        settle(next);
       }),
     [settle, tokens],
   );
@@ -124,20 +135,20 @@ export function AuthBridge({ children }: { children: ReactNode }) {
   const state = useMemo<DeferredAuthState>(() => {
     if (!session) return DEFERRED_AUTH_DEFAULT;
     if (session.status !== 'signed-in') {
-      return sessionEnded ? { ...DEFERRED_AUTH_GUEST, sessionEnded: true } : DEFERRED_AUTH_GUEST;
+      const { ended: sessionEnded, settingsLost } = bridge;
+      return sessionEnded || settingsLost
+        ? { ...DEFERRED_AUTH_GUEST, sessionEnded, settingsLost }
+        : DEFERRED_AUTH_GUEST;
     }
     const { user } = session;
-    // Everything a session leaves behind in this browser, and every other tab told.
-    const forget = async () => {
+    // The account leaves this browser from this page, and every other tab is told.
+    const leave = async (how: { deleted: boolean }) => {
       tokens.clear();
+      const { done } = forgetAccount(user.id, how);
       writeSignedInHint(false);
       announceAccountChange(false);
-      // The landing page sign-out returns to must not show the account's recent diagrams
-      // (docs/specs/019-marketing/returning-visitor.md); nor may it after the account is deleted.
-      await forgetRecentDiagrams();
-      // Nor does this browser keep a file of an account that left it (docs/specs/006-document/blob-store.md "This
-      // Browser").
-      await forgetCloudBlobs();
+      await done;
+      endHere();
     };
     return {
       authLoaded: true,
@@ -156,23 +167,26 @@ export function AuthBridge({ children }: { children: ReactNode }) {
         announceAccountChange(true);
       },
       signOut: async (opts) => {
+        // While the session still stands: nobody can send them after it.
+        const saved = await sendUnsentPreferences(user.id, readUserPreferences());
+        if (!saved) {
+          console.warn(`[auth] settings_unsent dropped=${opts?.dropUnsentSettings === true}`);
+          if (!opts?.dropUnsentSettings) return 'settings-unsent';
+        }
         if (!(await endSession({ apiBase: API_BASE }))) console.warn('[auth] sign_out_failed');
-        await forget();
-        endHere();
+        await leave({ deleted: false });
         if (opts?.redirectUrl) window.location.assign(opts.redirectUrl);
+        return 'signed-out';
       },
       deleteAccount: async () => {
         // A fresh token first: after verifying again, the held one still carries the old sign-in time.
         await tokens.getToken({ skipCache: true });
         const outcome = await apiDeleteAccount();
-        if (outcome === 'deleted') {
-          await forget();
-          endHere();
-        }
+        if (outcome === 'deleted') await leave({ deleted: true });
         return outcome;
       },
     };
-  }, [session, sessionEnded, endHere, tokens, read]);
+  }, [session, bridge, endHere, tokens, read]);
 
   return (
     <DeferredAuthContext.Provider value={workbenchRoute ? DEFERRED_AUTH_PENDING : state}>
@@ -181,17 +195,27 @@ export function AuthBridge({ children }: { children: ReactNode }) {
   );
 }
 
-type BridgeState = { session: Settled | null; ended: boolean };
-const UNSETTLED: BridgeState = { session: null, ended: false };
+type BridgeState = {
+  session: Settled | null;
+  // A signed-in session ended without this page signing out.
+  ended: boolean;
+  // Settings the server had not confirmed went with an account whose session had ended.
+  settingsLost: boolean;
+};
+const UNSETTLED: BridgeState = { session: null, ended: false, settingsLost: false };
 
 // The next bridge state for a settled read: a signed-in session followed by a signed-out (or sign-in-off) answer has
 // ended elsewhere; a signed-in answer clears that. The same answer keeps the state object.
-function advance(prev: BridgeState, next: Settled): BridgeState {
+function advance(prev: BridgeState, next: Settled, lostNow: boolean): BridgeState {
   const endedNow =
     prev.session?.status === 'signed-in' && (next.status === 'signed-out' || next.status === 'off');
-  const ended = next.status === 'signed-in' ? false : prev.ended || endedNow;
+  const signedIn = next.status === 'signed-in';
+  const ended = !signedIn && (prev.ended || endedNow);
+  const settingsLost = !signedIn && (prev.settingsLost || lostNow);
   const session = sameSession(prev.session, next) ? prev.session : next;
-  return session === prev.session && ended === prev.ended ? prev : { session, ended };
+  const same =
+    session === prev.session && ended === prev.ended && settingsLost === prev.settingsLost;
+  return same ? prev : { session, ended, settingsLost };
 }
 
 // The same answer as before, so consumers keep the state they hold (a re-read on every tab focus or nudge must

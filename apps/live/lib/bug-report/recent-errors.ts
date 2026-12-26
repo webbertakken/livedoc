@@ -8,8 +8,7 @@ import {
   type BugReportErrorSource,
   type BugReportRecentError,
 } from '@livedoc/api-schema';
-
-export const RECENT_ERRORS_STORAGE_KEY = 'livedoc:bug-report:recent-errors';
+import { RECENT_ERRORS_STORAGE_KEY } from '../account-keepings';
 
 type Options = { storage: Storage | undefined; now?: () => Date };
 

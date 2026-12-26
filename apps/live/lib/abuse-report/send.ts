@@ -1,10 +1,11 @@
 // Sending an abuse report (docs/specs/016-platform/abuse-reports.md "Filing"): the report with the browser's identity
 // and the share code the document was opened by, as every api call carries them, else without them. Every answer
 // comes back as a value the form can say. Never logs what the report says.
-import type {
-  AbuseReportFiledResponse,
-  AbuseReportStoredResponse,
-  AbuseReportSubmission,
+import {
+  isUnnamedAbuseReport,
+  type AbuseReportFiledResponse,
+  type AbuseReportStoredResponse,
+  type AbuseReportSubmission,
 } from '@livedoc/api-schema';
 import { API_BASE } from '@/lib/api/base';
 import { debugLog } from '@/lib/debug-log';
@@ -18,18 +19,26 @@ export type AbuseReportSendResult =
 type Deps = {
   fetcher: (input: string, init?: RequestInit) => Promise<Response>;
   // The request's identity headers (a session token, else the guest id, and the share code); a throw sends none.
+  // Never asked for a report without a name.
   identity: () => Promise<Record<string, string>>;
+  // The code the document was opened by: it leads to the document, not to who reports it.
+  shareCode?: string | null;
 };
 
 const LOG = '[abuse-reports]';
 
 export async function sendAbuseReport(
   submission: AbuseReportSubmission,
-  { fetcher, identity }: Deps,
+  { fetcher, identity, shareCode }: Deps,
 ): Promise<AbuseReportSendResult> {
+  const unnamed = isUnnamedAbuseReport(submission);
   const headers = {
     'Content-Type': 'application/json',
-    ...(await reportIdentityOrNone(identity, LOG)),
+    ...(unnamed
+      ? shareCode
+        ? { 'X-Share-Code': shareCode }
+        : {}
+      : await reportIdentityOrNone(identity, LOG)),
   };
   let res: Response;
   try {
@@ -37,6 +46,8 @@ export async function sendAbuseReport(
       method: 'POST',
       headers,
       body: JSON.stringify(submission),
+      // No cookie of a session either, nor the page it was sent from.
+      ...(unnamed ? { credentials: 'omit', referrerPolicy: 'no-referrer' } : {}),
     });
   } catch (error) {
     console.warn(`${LOG} send.failed`, { status: 0, error: String(error) });

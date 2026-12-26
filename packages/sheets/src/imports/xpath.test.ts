@@ -15,10 +15,10 @@ const PAGE = parseMarkup(
   'html',
 );
 
-function run(q: string, root = PAGE): XValue | { error: string } {
+function run(q: string, root = PAGE, workMax?: number): XValue | { error: string } {
   const e = parseXPath(q);
   if ('error' in e) return e;
-  return evaluateXPath(e, root);
+  return evaluateXPath(e, root, workMax);
 }
 
 // Node-sets as their texts; other values as they are.
@@ -201,19 +201,31 @@ describe('queries refused', () => {
     expect(run('count(//p)', large)).toBe(130_000);
   });
 
-  it('gives up on a query past its work', () => {
-    const many = parseMarkup('<p></p>'.repeat(3000), 'html');
-    expect(XPATH_WORK_MAX).toBeLessThan(3000 ** 2);
-    expect(run('//p/following::p/preceding::p', many)).toEqual({
-      error: 'The query is too costly for this page',
-    });
+  // What a query costs is counted alike on a small page: the limit itself takes seconds to reach on a busy machine.
+  const tooCostly = { error: 'The query is too costly for this page' };
+  const boxes = (deep: number, texts: number) =>
+    parseMarkup(`${'<div>'.repeat(deep)}${'<b>a</b>'.repeat(texts)}`, 'html');
+
+  it.each(['following', 'preceding'])('counts every node the %s axis goes past', (axis) => {
+    const many = parseMarkup('<p></p>'.repeat(100), 'html');
+    const goesPast = (100 * 99) / 2;
+    expect(run(`//p/${axis}::img`, many, goesPast)).toEqual(tooCostly);
+    expect(run(`//p/${axis}::img`, many, goesPast + 1000)).toEqual([]);
   });
 
   it.each(['//div[contains(., "x")]', '//div[. = "x"]', '//div[string-length() = 0]'])(
     'counts the text %s reads of each box within another',
     (q) => {
-      const nested = parseMarkup(`${'<div>'.repeat(400)}${'<b>a</b>'.repeat(8000)}`, 'html');
-      expect(run(q, nested)).toEqual({ error: 'The query is too costly for this page' });
+      const reads = 20 * 200 * 2;
+      expect(run('//div[@x]', boxes(20, 200), reads)).toEqual([]);
+      expect(run(q, boxes(20, 200), reads)).toEqual(tooCostly);
+      expect(run(q, boxes(20, 200), reads + 2000)).toEqual([]);
     },
   );
+
+  it('gives up past XPATH_WORK_MAX where no other limit is given', () => {
+    const [deep, texts] = [400, 8000];
+    expect(deep * texts * 2).toBeGreaterThan(XPATH_WORK_MAX);
+    expect(run('//div[string-length() = 0]', boxes(deep, texts))).toEqual(tooCostly);
+  });
 });

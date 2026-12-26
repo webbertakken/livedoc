@@ -4,6 +4,7 @@
 // batch; remembering the row is what lets the next pass finish the Drive side.
 
 import type { DriveItem, DriveItemKind } from '@livedoc/api-schema';
+import { DRIVE_SEEN_PREFIX } from '../account-keepings';
 
 export type SeenRow = { kind: DriveItemKind; ldId: string; driveFileId: string };
 
@@ -13,7 +14,7 @@ export interface SeenStore {
   clear(ownerId: string): void;
 }
 
-const keyFor = (ownerId: string) => `livedoc:v2:drive-seen:${ownerId}`;
+const keyFor = (ownerId: string) => `${DRIVE_SEEN_PREFIX}${ownerId}`;
 
 export function seenRowsOf(items: Iterable<DriveItem>): SeenRow[] {
   return [...items].map((i) => ({ kind: i.kind, ldId: i.ldId, driveFileId: i.driveFileId }));

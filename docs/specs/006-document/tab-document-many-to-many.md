@@ -54,6 +54,32 @@ A **holder** is a document holding a shared tab; a **shared tab** is a tab with 
 - **Not realtime across documents.** A document open in another window shows another holder's write on reload, as it
   always did.
 
+### One owner
+
+**A shared tab stays in step only between documents of one owner.**
+Adding a tab asks that both documents are the caller's, and a document can change hands while it holds one.
+From then on its holders of another owner are no holders of it: the documents part.
+
+- **Parting** is as after removing the tab from one document: each keeps the tab as it stands, neither lists the other,
+  and what was still owed goes unsent.
+  It is for good: one person owning both again does not take it up.
+- **Asked at both doors.** A room reads the owners before it sends anything and before it takes anything in
+  (`tab-share-owners.ts`), so no body passes between two owners however the change came about.
+  Owners that cannot be read send and take nothing; the send is tried again a minute later.
+- **Asked at once.** Every write that changes `documents.owner_id` has the rooms of those documents part
+  (`partSharedTabs`, `room-share-client.ts`), so the pair is gone before anybody writes.
+  A room it misses parts at its door.
+- **The ways a document changes hands**: its owner leaves a team, is removed from it or deletes the account, and a member
+  takes it out of the team or into one its owner is not in ([Team shared documents](../013-workspace/team-shared-documents.md)).
+  A rename or a re-commit never writes the owner.
+- **Together they stay.** Documents that go to the same new owner in one write stay in step: a guest who signs in, and the
+  team documents a leaving member hands on.
+- **A joining document** hears only of holders of its own owner.
+- **The owner is told** (default): each document's owner gets one Timeline line per tab and day, **Tab No Longer in Step**
+  (`shared_tab_parted`), about their own document.
+  It names the tab and says that somebody else owns the other document, never which document that is.
+  Removing the tab oneself says nothing.
+
 A tab with Plan content or a Sheet is never added to another document
 ([Working in Plan](../026-plan/plan-mode.md), [Sheet](../029-sheets/sheet.md)), so items and sheets are never shared.
 
@@ -68,13 +94,31 @@ A tab with Plan content or a Sheet is never added to another document
 
 ### Shared-tab notice
 
-A **shared tab** is a tab linked into more than one document. Removing a document is safe for its shared tabs, but the user cannot see that from the document alone, so the Take Offline confirmation says it first. (A delete asks nothing: it goes to the Trash with an Undo, and a restore brings back the document's links to its tabs.) `GET /api/documents/:id/shared-tabs` answers `{ sharedTabs: { tabs, documents } }`: how many of the document's tabs other documents also hold, and how many distinct other documents, read from its room's tab shares. It answers exactly the callers who may delete the document (owner, or a joined member of its team; `mayDeleteDocument`), in the DELETE's order: 400 with no caller, 404 when missing, 403 otherwise.
+A **shared tab** is a tab linked into more than one document. Removing a document is safe for its shared tabs, but the user cannot see that from the document alone, so the Take Offline confirmation says it first. (A delete asks nothing: it goes to the Trash with an Undo, and a restore brings back the document's links to its tabs.) `GET /api/documents/:id/shared-tabs` answers `{ sharedTabs: { tabs, documents } }`: how many of the document's tabs other documents of its owner also hold, and how many distinct other documents, read from its room's tab shares. It answers exactly the callers who may delete the document (owner, or a joined member of its team; `mayDeleteDocument`), in the DELETE's order: 400 with no caller, 404 when missing, 403 otherwise.
 
 The confirmation reads the counts before it opens (`fetchSharedTabsNotice`, `apps/live/lib/shared-tabs-notice.ts`) and, when `tabs` is above zero, adds one sentence:
 
 - **Take Offline** ([Offline Mode](offline-mode.md)): _"2 of its tabs are also used in 1 other document; they stay there, and the copies in this browser no longer share edits with them."_
 
 Singular forms read _"1 of its tabs is ... it stays there"_ and _"1 other document"_. An offline document has no shared tabs and makes no request. The read waits at most `SHARED_TABS_NOTICE_TIMEOUT_MS` (1500 ms); when it fails or runs out of time the confirmation opens without the sentence (the api client reports the failure), since the server keeps shared tabs either way and the notice is information, not the safeguard. The counts are read before the dialog renders so its content never changes under the pointer.
+
+### Who else can open a tab
+
+A private document's tab can be in one that a team or a link opens, so "only you" would be said of what others read.
+For the document's owner the same route adds `open`: each place where somebody else can open one of its tabs, by tab,
+document, team and whether a link opens it.
+
+- A document in a team's library is open to the team; one with a share link that has not expired, for all its tabs or for
+  this one, is open to anyone with the link.
+- A private document and one in the Trash are open to nobody else and are not listed.
+- A teammate gets the counts alone: the places are the owner's own documents, whose names the teammate may not know.
+
+The Share dialog's status line and the visibility legend read it each time they open (`useSharedTabsReach`) and say, for
+each place, which tab, in which document, and who can open that one:
+_"Planning" is also in "Roadmap", which every member of Design can open._
+The first three are named and the rest counted (default).
+A private document's own sentence then ends "except for the tab below".
+A read that fails adds nothing.
 
 ## API impact
 

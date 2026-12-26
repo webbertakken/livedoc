@@ -138,8 +138,9 @@ grant**, never the password: the resolve (`GET /api/share/:code`) answers a prot
 - **Written** after every successful resolve, and the session switches to the grant, so the typed password does
   not stay in the page's memory either.
 - **Cleared** when the server refuses it (a `401` or `403` from the resolve, which the owner rotating or removing
-  the password causes): the entry is removed, the session password dropped, and the gate shown afresh.
-- **Lifetime** is otherwise unbounded: the entry stays until it is refused or the visitor clears their site data.
+  the password causes): the entry is removed, the session password dropped, and the gate shown afresh. Every entry goes
+  when an account leaves the browser ([What a browser keeps](../014-identity/what-a-browser-keeps.md)).
+- **Lifetime** is otherwise unbounded: the entry stays until then or until the visitor clears their site data.
   A revoked link never reaches the cache read (the resolve answers `404` first), so its entry is inert.
 - **No password at rest.** Browsers that kept the password itself, under `livedoc:share-password:<code>`
   before grants, have that entry removed the first time the code is read.

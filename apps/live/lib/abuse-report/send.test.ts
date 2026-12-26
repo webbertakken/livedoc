@@ -34,6 +34,22 @@ describe('sendAbuseReport', () => {
     expect(JSON.parse(init.body as string)).toEqual(submission);
   });
 
+  // docs/specs/016-platform/abuse-reports.md "A report without a name"
+  it('sends an unnamed child abuse report with the share code alone, and asks for no session', async () => {
+    const fetcher = respond(201, { reference: 'AR-3', emailed: false });
+    const identity = vi.fn(async () => ({ Authorization: 'Bearer t', 'X-Owner-Id': 'g' }));
+    const { name: _name, email: _email, ...unnamed } = submission;
+    await sendAbuseReport(
+      { ...unnamed, reason: 'child-abuse' },
+      { fetcher, identity, shareCode: 'S' },
+    );
+    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Share-Code': 'S' });
+    expect(init.credentials).toBe('omit');
+    expect(init.referrerPolicy).toBe('no-referrer');
+    expect(identity).not.toHaveBeenCalled();
+  });
+
   it('says a stored report as stored', async () => {
     expect(
       await sendAbuseReport(submission, {

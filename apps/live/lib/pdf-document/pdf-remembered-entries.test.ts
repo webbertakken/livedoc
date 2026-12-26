@@ -7,11 +7,11 @@ import {
   PDF_REMEMBERED_VALUES_PER_NAME,
   type PageField,
 } from '@livedoc/pdf-documents';
+import { PDF_REMEMBERED_ENTRIES_PREFIX } from '@/lib/account-keepings';
 import {
   isNumberEntry,
   keepEntry,
   offeredEntries,
-  PDF_REMEMBERED_ENTRIES_PREFIX,
   rememberedEntriesStore,
   remembersEntries,
   type RememberedEntriesStorage,

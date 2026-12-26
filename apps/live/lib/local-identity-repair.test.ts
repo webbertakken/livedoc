@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GUEST_IDENTITY_KEYS, isRepairClearable } from '@livedoc/ui';
+import { BROWSER_ACCOUNT_KEY } from './browser-account';
 import { LOCAL_IDENTITY_KEYS } from './local-identity';
 
 // docs/specs/007-editor/load-recovery.md "Repairing a browser": a repair keeps the guest identity. A
@@ -13,6 +14,10 @@ const CLEARABLE: ReadonlySet<string> = new Set([
 describe('browser repair keeps the guest identity', () => {
   it.each(Object.entries(LOCAL_IDENTITY_KEYS))('%s', (_name, key) => {
     expect(isRepairClearable(key)).toBe(CLEARABLE.has(key));
+  });
+
+  it('keeps the note of whose browser it is, which a page still open checks before it saves a setting', () => {
+    expect(isRepairClearable(BROWSER_ACCOUNT_KEY)).toBe(false);
   });
 
   it('reads the guest identity under the names the editor writes', () => {

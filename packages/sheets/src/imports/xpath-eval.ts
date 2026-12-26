@@ -95,14 +95,16 @@ class Evaluator {
   private all: XNode[] | null = null;
   private readonly ends = new Map<MarkupElement, number>();
   private readonly root: MarkupElement;
+  private readonly workMax: number;
 
-  constructor(root: MarkupElement) {
+  constructor(root: MarkupElement, workMax: number) {
     this.root = root;
+    this.workMax = workMax;
   }
 
   private spend(n: number): void {
     this.work += n;
-    if (this.work > XPATH_WORK_MAX) throw new TooCostly();
+    if (this.work > this.workMax) throw new TooCostly();
   }
 
   // Every element and text in document order (attributes are reached by their axis).
@@ -390,9 +392,13 @@ function compareAtoms(op: string, a: XAtom, b: XAtom): boolean {
   return x >= y;
 }
 
-/** What a query answers over a page, or why it gives none. */
-export function evaluateXPath(expr: XExpr, root: MarkupElement): XValue | { error: string } {
-  const ev = new Evaluator(root);
+/** What a query answers over a page, or why it gives none: none past `workMax` nodes visited. */
+export function evaluateXPath(
+  expr: XExpr,
+  root: MarkupElement,
+  workMax = XPATH_WORK_MAX,
+): XValue | { error: string } {
+  const ev = new Evaluator(root, workMax);
   try {
     return ev.eval(expr, { node: root, pos: 1, size: 1 });
   } catch (e) {

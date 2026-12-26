@@ -198,7 +198,8 @@ no ordering that tracks the presence list.
 - The collab key and the proof stay in the room, which alone decides whose answer is whose
   ([Vote integrity](vote-integrity.md)).
 - The answerer alone is told the name of their own answer (`poll-answered`). Their page keeps it for its own session and
-  drops it when the poll ends, so a refresh finds the answer again.
+  drops it when the poll ends, so a refresh finds the answer again. It goes too when the account that answered leaves the
+  browser ([What a browser keeps](../014-identity/what-a-browser-keeps.md)).
 - A verified account is told it on joining, from any device. A collab key in a hello is only a claim, so a guest who
   joins from another tab is asked again, and their answer replaces the earlier one.
 

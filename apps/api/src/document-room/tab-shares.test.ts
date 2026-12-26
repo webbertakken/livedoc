@@ -7,7 +7,7 @@ import {
   tabSeed,
   type RoomNetwork,
 } from '../test-room-network';
-import { nodeDocumentSql, nodeTransaction } from '../test-document-sql';
+import { nodeDocumentSql, nodeTransaction, ONE_OWNER_DB } from '../test-document-sql';
 import type { DocumentEnv } from '../types';
 import { DocumentDb } from './document-db';
 import { PUSH_CONCURRENCY } from './document-outbox';
@@ -292,7 +292,7 @@ describe('the share drain', () => {
     sql.exec(
       `INSERT INTO document_tabs (document_id, tab_id, order_index, added_at) VALUES ('A', 't', 0, 1)`,
     );
-    return { env: { DOCUMENT_DB: db.asD1() } as unknown as DocumentEnv, sql };
+    return { env: { DB: ONE_OWNER_DB, DOCUMENT_DB: db.asD1() } as unknown as DocumentEnv, sql };
   }
 
   it(`sends at most ${SHARE_DRAIN_MAX} a drain, ${PUSH_CONCURRENCY} at once, the body read once`, async () => {

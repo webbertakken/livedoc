@@ -69,6 +69,12 @@ PRIMARY KEY`, `prefs TEXT NOT NULL` (serialised JSON blob),
 status=<n>` or `save-not-confirmed`) leaves the mark, and the
     next load lets the cache win over the server's blob and sends it
     again, instead of the server reverting settings it never received.
+- **The cache is one person's.** It holds the settings of whoever this
+  browser is ([What a browser keeps](../014-identity/what-a-browser-keeps.md)):
+  an answer for anybody else is never merged into it, a page still open
+  from an account that left writes nothing to it, and when an account
+  leaves only the machine's own settings stay. Saves that wait are sent
+  before signing out.
 - **Cross-tab updates**: the browser's native `storage` event on
   the preferences key still fires across tabs in the same
   browser, so toggling in one tab updates every open editor and
@@ -107,7 +113,8 @@ blob. Don't fold panel placement into `UserPreferences`.
 along with the documents + folders + shared-with rows, so a guest
 who signs up keeps the settings they'd already chosen. Idempotent
 in the same shape as the existing migrations: a second call with
-the same `guestOwnerId` moves zero rows.
+the same `guestOwnerId` moves zero rows. The browser's copy is merged with the account's as
+well, the account's winning; one account's copy is never merged into another's.
 
 <!-- legacy-names -->
 
