@@ -93,12 +93,14 @@ export function pushedShas(stdin) {
 /**
  * An environment without what git tells a hook about the repository: with `GIT_DIR` set, a test that runs git in a folder
  * of its own would read this repository, or write to it.
- * @param {NodeJS.ProcessEnv} env
+ * @template {Record<string, string | undefined>} T
+ * @param {T} env
  * @param {string[]} gitsOwn the variables `git rev-parse --local-env-vars` names
- * @returns {NodeJS.ProcessEnv}
+ * @returns {T}
  */
 export function withoutGitsOwn(env, gitsOwn) {
-  return Object.fromEntries(Object.entries(env).filter(([name]) => !gitsOwn.includes(name)));
+  const kept = Object.entries(env).filter(([name]) => !gitsOwn.includes(name));
+  return /** @type {T} */ (Object.fromEntries(kept));
 }
 
 /** @param {string[]} args */
