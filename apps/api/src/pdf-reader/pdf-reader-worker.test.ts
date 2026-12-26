@@ -1,5 +1,6 @@
 // docs/specs/035-pdf-documents/performance.md "Where the engine runs": the reader's own Worker, as its config and the
 // api's say it: bound by name, holding object storage and nothing else, with an end to its processor time.
+import '../test-pdf-engine';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
