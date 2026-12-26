@@ -1,4 +1,4 @@
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue, StatementSync } from 'node:sqlite';
 import type { DocumentSql, DocumentSqlCursor } from './document-room/document-db';
 import { assertD1Compound } from './test-d1-compound';
 
@@ -12,14 +12,31 @@ function toNode(value: unknown): SQLInputValue {
   return value as SQLInputValue;
 }
 
+// A statement that changes the tables themselves.
+const CHANGES_TABLES = /^\s*(?:create|alter|drop)\b/i;
+
 // More than one statement: a `;` with anything but whitespace after it.
 function isScript(query: string): boolean {
   return query.trimEnd().replace(/;$/, '').includes(';');
 }
 
+const statements = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
+
+/** The statement compiled once for its database: compiling took most of a test's time in SQLite. */
+export function compiled(db: DatabaseSync, query: string): StatementSync {
+  const held = statements.get(db) ?? new Map<string, StatementSync>();
+  statements.set(db, held);
+  const statement = held.get(query) ?? db.prepare(query);
+  held.set(query, statement);
+  return statement;
+}
+
+/** After a script that may change the tables: a `SELECT *` compiled before it answers the columns of before. */
+export const forgetCompiled = (db: DatabaseSync): void => void statements.delete(db);
+
 // Every row this connection has written, triggers included.
 export const totalChanges = (db: DatabaseSync): number =>
-  Number((db.prepare('SELECT total_changes() AS n').get() as { n: number }).n);
+  Number((compiled(db, 'SELECT total_changes() AS n').get() as { n: number }).n);
 
 export function nodeDocumentSql(db: DatabaseSync): DocumentSql {
   return {
@@ -28,15 +45,17 @@ export function nodeDocumentSql(db: DatabaseSync): DocumentSql {
       assertD1Compound(query);
       if (bindings.length === 0 && isScript(query)) {
         db.exec(query);
+        forgetCompiled(db);
         return { toArray: () => [], columnNames: [], rowsWritten: 0 };
       }
-      const statement = db.prepare(query);
+      const statement = compiled(db, query);
       const columnNames = statement.columns().map((c) => c.name);
       const args = bindings.map(toNode);
       // The rows a statement and its triggers wrote; Cloudflare counts the index entries too, so its count is higher.
       const before = totalChanges(db);
       if (columnNames.length === 0) {
         statement.run(...args);
+        if (CHANGES_TABLES.test(query)) forgetCompiled(db);
         return { toArray: () => [], columnNames, rowsWritten: totalChanges(db) - before };
       }
       const rows = statement.all(...args).map((row) => ({ ...row }));

@@ -117,6 +117,9 @@ export default defineProject({ test: { environment: 'jsdom' } });
   with `applyMigration`, and compare every row. A rebuilt **parent** table
   cascades into its children on `DROP TABLE`, so this is the only test that
   can see that loss.
+- **A test database compiles each statement once.** `compiled` (`src/test-document-sql.ts`) keeps it for that database,
+  and `forgetCompiled` lets them all go after a script that may change the tables. A test that changes them with
+  `sql.exec` of its own, then reads `SELECT *` through the double, calls it too.
 - **Every test database refuses what D1 refuses.** D1 caps a compound SELECT
   at **five terms** at one level (`too many terms in compound SELECT`), where
   `node:sqlite` allows 500, and a Durable Object's SQLite holds the same limit;
