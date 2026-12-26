@@ -150,7 +150,7 @@ describe('what is made of a document’s own content', () => {
 
 describe('makeDocument', () => {
   it('sends a document only when told LiveDoc, filed as asked', async () => {
-    await makeDocument(ACCOUNT, { id: 'd1', name: 'Doc', folderId: 'f1' }, 'livedoc');
+    await makeDocument(GUEST, { id: 'd1', name: 'Doc', folderId: 'f1' }, 'livedoc');
     expect(sent).toEqual([expect.stringMatching(/^POST .*\/documents$/)]);
     expect(await offlineGetRecord('d1')).toBeNull();
   });
