@@ -4,7 +4,7 @@
 import * as Y from 'yjs';
 import { LiveThreads } from '../live/live-threads';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps } from '@livedoc/live-updates';
+import { deletionsOfUpdate, UndoSteps, VersionSnapshots } from '@livedoc/live-updates';
 import { THREADS_MAP } from '../live/live-names';
 import { AGENT_TEXT_ORIGIN } from './apply';
 
@@ -16,7 +16,12 @@ export function revertTextChangeset(
 ): Uint8Array | null {
   const step = UndoSteps.decode(encodedStep);
   if (!step) return null;
-  const doc = TextDocumentState.load(state);
+  const whole = TextDocumentState.merge(state);
+  // What the step deleted is written again, so its content stays.
+  const doc = TextDocumentState.loadStanding(
+    [whole],
+    VersionSnapshots.minus(deletionsOfUpdate(whole), step.deletions),
+  );
   const updates: Uint8Array[] = [];
   doc.on('update', (update: Uint8Array) => updates.push(update));
   UndoSteps.undoUpdate(doc, step, [THREADS_MAP]);

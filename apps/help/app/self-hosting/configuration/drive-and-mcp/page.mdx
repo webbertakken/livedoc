@@ -96,11 +96,11 @@ If telemetry is on, also set the same `INTERNAL_EVENTS_KEY` secret on both the a
 
 The bundled deploy workflow builds every app, then deploys the Workers. Two things in it matter here:
 
-- **It always deploys the mcp Worker.** If you are not running the MCP server, remove that job from `.github/workflows/deploy-reusable.yml`, or create the KV namespace first so the deploy succeeds.
-- **It does not read most `NEXT_PUBLIC_*` values from repository secrets.** These are baked into the live build, so they must be in the build step's environment:
-  - `NEXT_PUBLIC_MCP_ORIGIN` comes from the `mcp_origin` input in `.github/workflows/deploy.yml`. Left empty, the live app falls back to `https://mcp.docs.nu`, which is not yours, so set it to your MCP origin.
+- **It always deploys the mcp Worker.** If you are not running the MCP server, remove that job from `.github/workflows/deploy.yml`, or create the KV namespace first so the deploy succeeds.
+- **It does not read most `NEXT_PUBLIC_*` values from secrets.** These are baked into the live build, so they must be in the build step's environment:
+  - `NEXT_PUBLIC_MCP_ORIGIN` comes from `MCP_ORIGIN` at the top of `.github/workflows/deploy.yml`. It names `https://mcp.docs.nu`, which is not yours, so set it to your MCP origin.
   - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is only added for docs.nu's own repository. Add it to the **Build all apps** step yourself.
-  - `NEXT_PUBLIC_GOOGLE_API_KEY` is the exception: the workflow passes a repository secret of that name through to the build.
+  - `NEXT_PUBLIC_GOOGLE_API_KEY` is the exception: the workflow passes a secret of that name through to the build.
 
 The `wrangler.toml` values and Worker secrets are read at runtime, so they do not need the workflow at all: edit the file, or run `wrangler secret put`.
 
