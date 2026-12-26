@@ -40,7 +40,8 @@ The landing page asks the server nothing, so it learns of an ending elsewhere on
 - **PDF form entries it remembered** ([Fields](../035-pdf-documents/fields.md#remembered-entries)) `(default)`.
 - **The names of default folders** ([Default folders](../013-workspace/default-folders.md)) `(default)`.
 - **Pages cut or copied from a PDF document**, which carry its name and share code `(default)`.
-- **This browser tab's own memory** of the Explorer place it came from, a document just deleted and recent errors.
+- **Each browser tab's own memory** of the Explorer place it came from, a document just deleted and recent errors: every
+  tab forgets its own as it learns that the account has left.
 
 ## What stays
 
@@ -80,6 +81,8 @@ A browser that never noted whose it is may hold the settings of somebody who sig
 - Without it, the stamp identity, the personal dictionary, the documents hidden from Recent and the choice of emails go;
   a guest's own come back from the server.
 - Settings a guest has not had confirmed stay whole.
+- Unsent changes to a document from before the note name nobody, so they are treated as a guest's: the next account to
+  open that document here takes them over, rather than anybody's work being thrown away.
 
 ## Observability
 

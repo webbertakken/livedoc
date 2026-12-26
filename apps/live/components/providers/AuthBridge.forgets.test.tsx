@@ -16,6 +16,7 @@ vi.mock('@/lib/offline/offline-blobs', () => ({ thisBrowserBlobs: () => ({ forge
 import { RECENT_DIAGRAMS_KEY } from '@livedoc/api-schema';
 import { resetAuthConfigForTests } from '@/lib/auth-config';
 import { registerTokenProvider } from '@/lib/api/core';
+import { markBrowserAccount } from '@/lib/browser-account';
 import { resetFirstSessionForTests } from '@/lib/first-session';
 import { __resetPreferencesSync, PREFERENCES_UNSYNCED_KEY } from '@/lib/preferences-sync';
 import {
@@ -130,6 +131,7 @@ const expectForgotten = async () => {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   Object.assign(server, { here: null, reachable: true, savesPreferences: true, sent: [] });
   vi.stubGlobal('fetch', vi.fn(api));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -259,6 +261,27 @@ describe('the next account in this browser', () => {
 });
 
 describe('another tab left open by the account that signed out', () => {
+  it('forgets its own memory too, though the browser was forgotten before it heard', async () => {
+    await signInAs(ADA);
+    sessionStorage.setItem('livedoc:explorer-return', '/explorer/folder?id=divorce');
+    // The tab that signed out: it forgot what the tabs share, and its own memory only.
+    markBrowserAccount(null);
+    server.here = null;
+
+    await act(async () => void (await auth.getToken({ skipCache: true })));
+
+    expect(sessionStorage.getItem('livedoc:explorer-return')).toBeNull();
+  });
+
+  it('keeps a guest’s memory from page to page', async () => {
+    const close = await openPage();
+    sessionStorage.setItem('livedoc:explorer-return', '/explorer/offline');
+    close();
+    await openPage();
+
+    expect(sessionStorage.getItem('livedoc:explorer-return')).toBe('/explorer/offline');
+  });
+
   it('writes nothing back', async () => {
     await signInAs(ADA);
     const held = readUserPreferences();

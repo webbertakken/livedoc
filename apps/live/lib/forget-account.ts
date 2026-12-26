@@ -6,6 +6,7 @@ import {
   FORGOTTEN_PER_PERSON_PREFIXES,
   FORGOTTEN_PREFIXES,
   FORGOTTEN_TAB_KEYS,
+  TAB_ACCOUNT_KEY,
   keptForReturn,
 } from './account-keepings';
 import { forgetCloudBlobs } from './blob-store/forget-cloud-blobs';
@@ -48,6 +49,7 @@ export function forgetAccount(account: string | null, how: { deleted: boolean })
  * could not be read.
  */
 export function settleBrowserAccount(account: string | null): Forgotten {
+  settleThisTab(account);
   const before = browserAccount();
   if (before === account && (browserIsMarked() || account !== null)) return NOTHING;
   // A browser from before the mark: the hint says an account was signed in here, not which.
@@ -66,6 +68,18 @@ function removeKeysUnder(prefixes: readonly string[], but: ReadonlySet<string>):
       .forEach(removeLocalStorageSafe);
   } catch {
     // The browser refuses storage, so it kept nothing.
+  }
+}
+
+// A tab's own memory is out of the other tabs' reach, so each tab notes whose it is and forgets it for itself, also when
+// the tab that signed out had forgotten the browser's before this one heard.
+function settleThisTab(account: string | null): void {
+  try {
+    const before = window.sessionStorage.getItem(TAB_ACCOUNT_KEY);
+    if (before !== null && before !== account) forgetInThisTab();
+    if (account !== null) window.sessionStorage.setItem(TAB_ACCOUNT_KEY, account);
+  } catch {
+    // As above.
   }
 }
 

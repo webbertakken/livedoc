@@ -32,8 +32,12 @@ export const FORGOTTEN_PER_PERSON_PREFIXES: readonly string[] = [
   DEFAULT_FOLDER_NAMES_PREFIX,
 ];
 
-/** Kept by the browser tab itself (sessionStorage): gone as the others are, in the tab that learns of it. */
+/** The account whose memory a browser tab holds (sessionStorage); none for a guest's. */
+export const TAB_ACCOUNT_KEY = 'livedoc:v2:tab-account';
+
+/** Kept by the browser tab itself (sessionStorage): gone as the others are, in every tab as it learns of it. */
 export const FORGOTTEN_TAB_KEYS: readonly string[] = [
+  TAB_ACCOUNT_KEY,
   EXPLORER_RETURN_KEY,
   DELETE_UNDO_HANDOFF_KEY,
   RECENT_ERRORS_STORAGE_KEY,
