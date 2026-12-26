@@ -3,7 +3,8 @@
 // Tools > Protect > Remove hidden information's dialog (docs/specs/035-pdf-documents/redaction-and-protection.md "Its
 // dialog"): "Looking for hidden information…" while the engine searches; then a row a kind, its tick, how many were
 // found and where, and what removing does; Marks and comments' Remove or Flatten, Metadata's Keep the title; the
-// consequences before the buttons; Remove dimmed while nothing is ticked, focus on Cancel.
+// consequences before the buttons; focus on Cancel. What cannot be taken away stands first, where there is any. Remove
+// is there whatever is ticked: it writes the file anew, without what nothing leads to.
 import { useId, useState } from 'react';
 import {
   HIDDEN_KINDS,
@@ -14,10 +15,9 @@ import {
 } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import {
-  foundText,
   HIDDEN_COPY as COPY,
   HIDDEN_ROWS,
-  pagesText,
+  rowText,
 } from '@/lib/pdf-document/pdf-hidden-information';
 import type { PdfHiddenRemoving } from '@/lib/pdf-document/usePdfHiddenInformation';
 import { PdfEditAnywayDialog } from './PdfEditAnywayDialog';
@@ -62,14 +62,11 @@ function HiddenRows({
       primary={{
         label: busy ? COPY.removing : COPY.remove,
         onPress: () => onRemove({ kinds: new Set(chosen), marks, keepTitle }),
-        disabled: busy || chosen.filter((kind) => !HiddenInformation.always(kind)).length === 0,
+        disabled: busy,
       }}
     >
       <div className="grid max-h-[60vh] min-h-0 gap-3 overflow-y-auto pe-1" data-pdf-hidden="">
-        {HIDDEN_KINDS.map((kind) => {
-          const finding = found[kind];
-          const named = HiddenInformation.pagesNamed(finding);
-          const where = pagesText(named.pages, named.more);
+        {HiddenInformation.rows(found).map((kind) => {
           const listedOnly = HiddenInformation.listedOnly(kind);
           return (
             <fieldset key={kind} className="grid gap-1" disabled={busy} data-pdf-hidden-row={kind}>
@@ -95,8 +92,7 @@ function HiddenRows({
                     <label htmlFor={`${rowId}-${kind}`}>{HIDDEN_ROWS[kind].name}</label>
                   )}
                   <span id={`${rowId}-${kind}-note`} className={NOTE}>
-                    {foundText(finding.count)}
-                    {where ? `. ${where}` : ''}. {HIDDEN_ROWS[kind].does}
+                    {rowText(found, kind)}
                   </span>
                 </div>
               </div>

@@ -50,7 +50,7 @@ import { protectFile, readProtection } from './protect-file';
 import { mergeLayersAsShown } from './merge-layers';
 import { findHidden, removeHidden } from './remove-hidden';
 import { applyRedactions } from './apply-redactions';
-import { HiddenInformation, PICTURE_UNCUT } from '../hidden-information';
+import { HiddenInformation } from '../hidden-information';
 import { compareTexts } from '../compare-texts';
 import { compareWholeTexts } from '../compare-whole';
 import { pictureDigest, type ComparedPicture } from '../compare-objects';
@@ -1150,7 +1150,7 @@ export function pdfEngineOver(
       return written;
     },
     findHidden: async (bytes) => {
-      const found = await findHidden(pdfium, bytes, password);
+      const found = await findHidden(pdfium, bytes, password, log);
       log(
         found
           ? `[pdf] hidden-found kinds=${HiddenInformation.kindsFound(found)}`
@@ -1174,7 +1174,7 @@ export function pdfEngineOver(
       log(
         file
           ? `[pdf] hidden-removed kinds=${file.kinds.length}`
-          : `[pdf] hidden-failed why=${removed === PICTURE_UNCUT ? removed : 'unwritten'}`,
+          : `[pdf] hidden-failed why=${typeof removed === 'string' ? removed : 'unwritten'}`,
       );
       return removed;
     },

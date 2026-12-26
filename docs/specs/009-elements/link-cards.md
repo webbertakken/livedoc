@@ -37,6 +37,12 @@ on a link card, the editor that set it calls `apiUnfurl(url)` **once** and
 commits the result into `meta`; peers receive it via the tab op. It fails
 soft (null → the card shows the bare URL).
 
+**In a document in This Browser nothing is fetched unasked.** An address can be a secret by itself (a share link, a
+reset link), and [This Browser](../006-document/offline-mode.md) sends nothing until the person chooses to. The card
+keeps the bare URL. Its menu's Link category offers **Fetch Preview** wherever a card has no preview of its URL, in
+This Browser as after a failed fetch: choosing it sends the address. Whoever may change the card's link may choose it:
+an Editor and a Participant who may edit it, never a Viewer.
+
 The endpoint is **SSRF-safe** (public, self-hostable repo):
 
 - Accepts only `http:` / `https:`; rejects everything else.
