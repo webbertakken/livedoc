@@ -272,9 +272,9 @@ What a workbench does to fit this contract (its own documentation holds the deta
   revoking the token ends every session it opened.
 - **A workspace session is the Explorer's powers, intersected with the token's.** A route the minting token could
   not call, the session cannot call either; the account routes stay closed to both. One thing is the frame's own: the
-  deletes its approval names, a folder's among them, which a connection's token may not make by itself. So the workspace scope
-  widens what one frame reaches, never what the token reaches, and it is only ever reached through its own approval
-  ([Pairing](#pairing)).
+  deletes its approval names, a folder's among them, which a connection's token may not make by itself.
+  So the workspace scope widens what one frame reaches, never what the token reaches, and it is only ever reached through
+  its own approval ([Pairing](#pairing)).
 - Sessions are stored hashed; the api logs their id prefix, never the secret.
 
 ## Observability and telemetry
