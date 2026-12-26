@@ -15,12 +15,14 @@ import {
   type PdfObject,
 } from '@libpdf/core';
 import type { PageMatrix } from '../engine-contract';
+import type { Box } from '../mark';
 import { PageView } from '../page-view';
-import { copyOf, type ResourceLender } from './borrowed-resources';
+import { copyOf, namesOf, type ResourceLender } from './borrowed-resources';
+import type { MasksHeld } from './clips-by-words';
 import { written } from './content-operations';
 import { IDENTITY } from './object-matrix';
 import { resolved } from './page-content';
-import { numbersOf } from './scale-annotations';
+import { arrayOf, numbersOf } from './scale-annotations';
 import type { StatesHeld } from './whole-states';
 
 /** The resources a direct entry of which the reader writes no reference to. */
@@ -58,12 +60,16 @@ const LINE_KEYS = ['LW', 'LC', 'LJ', 'D'] as const;
 /** What a graphics state's own dictionary says of itself, never of what is drawn. */
 const STATE_TYPE = 'Type';
 
+/** Content as bytes, each character one: a string in it may hold any byte. */
+const latin = (text: string): Uint8Array => Uint8Array.from(text, (char) => char.charCodeAt(0));
+
 /** A page's resources made ready for the reader, for every page that shares them. */
 export class KeptResources {
   readonly #pdf: PDF;
   readonly #dict: PdfDict;
   readonly #states = new Map<string, string>();
   readonly #masks = new Map<string, PdfDict>();
+  readonly #clips = new Map<string, string>();
   readonly #direct = new Map<PdfObject, number>();
   #ref: PdfRef | null = null;
   #changed: boolean;
@@ -179,6 +185,53 @@ export class KeptResources {
       return name;
     },
   };
+
+  /** The soft masks among its states, and one more for each clip that words make (clips-by-words.ts). */
+  readonly masks: MasksHeld = {
+    maskOf: (name) => {
+      const mask = this.#state(name)?.get('SMask');
+      if (mask === undefined) return null;
+      return this.#groupOf(mask) ? 'set' : 'none';
+    },
+    seenWhere: (content, bounds) => {
+      const key = `${bounds.join(' ')}\n${content}`;
+      const known = this.#clips.get(key);
+      if (known) return known;
+      const mask = PdfDict.of({
+        Type: PdfName.of('Mask'),
+        S: PdfName.of('Alpha'),
+        G: this.#pdf.register(this.#group(content, bounds)),
+      });
+      const name = this.states.named(new Map([['SMask', mask]]));
+      this.#clips.set(key, name);
+      return name;
+    },
+  };
+
+  /** A transparency group that draws `content`, with what it names of these resources. */
+  #group(content: string, bounds: Box): PdfStream {
+    const drawn = latin(content);
+    const resources = new PdfDict();
+    for (const category of ['Font', 'ExtGState']) {
+      const entries = this.entries(category);
+      const own = new PdfDict();
+      for (const name of namesOf(drawn)) {
+        const value = entries?.get(name);
+        if (value !== undefined) own.set(name, value);
+      }
+      if (own.size > 0) resources.set(category, own);
+    }
+    return new PdfStream(
+      PdfDict.of({
+        Type: PdfName.of('XObject'),
+        Subtype: PdfName.of('Form'),
+        BBox: arrayOf(bounds),
+        Group: PdfDict.of({ S: PdfName.of('Transparency') }),
+        Resources: resources,
+      }),
+      drawn,
+    );
+  }
 
   #state(name: string): PdfDict | null {
     const state = resolved(this.#pdf, this.entries('ExtGState')?.get(name));

@@ -368,7 +368,8 @@ counts, and removes what is ticked:
   list is shown there.
 - Each object is counted under the first row of the table it is, so no object is counted twice.
 - An object is taken out by the operators that draw it, in the page's own content or in a form's; all else of the
-  content stays byte for byte. A page that would then no longer look as it did is not written.
+  content stays byte for byte. A page that would then no longer look as it did is not written: hidden words that clip
+  what follows them, say, where they hide some of it.
 
 ### What shows
 
@@ -558,7 +559,7 @@ Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and it
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
 - Fingerprints: `[pdf] redactions applied=<n> widened=<n> names=<n> pages=<n>`,
-  `[pdf] redactions-failed why=<none|unreadable|unwritten|content-left|too-much>`, `[pdf] redactions-refused why=<name>`,
+  `[pdf] redactions-failed why=<none|unreadable|unwritten|content-left|too-much|drawing-lost>`, `[pdf] redactions-refused why=<name>`,
   `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count
   fails the apply and nothing is stored), `[pdf] redactions-cut <kind>=<n>`, `[pdf] redaction-left <kind>=<n>` (fails it too), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
   `[pdf] pictures-cut count=<n>`, `[pdf] picture-cut-failed why=<unread|undecoded|too-large|see-through|unwritten>`,
@@ -574,6 +575,7 @@ Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and it
 | When                                                                                                                   | A person sees                                                                                                                                                                                                                                          |
 | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Verification finds removed text still in the file                                                                      | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored                                                                                                                                                                    |
+| A page would lose something that stands beside what is taken                                                           | "The redactions couldn't be applied. Nothing was changed." Nothing is stored                                                                                                                                                                           |
 | A cropped picture cannot be cut to what shows                                                                          | "A cropped picture couldn't be cut to what shows, so nothing was removed. Untick cropped-off content to remove the rest."; as redactions are applied, "… so nothing was changed. Untick Also remove hidden information to apply the redactions alone." |
 | The file written still holds something ticked                                                                          | "Some hidden information couldn't be removed, so nothing was changed. Untick hidden text and other data to remove the rest."                                                                                                                           |
 | Redactions are applied with hidden information removed too, and a page cannot be read to the end, or something is left | "Not all hidden information could be found and removed, so nothing was changed. Untick Also remove hidden information to apply the redactions alone."                                                                                                  |

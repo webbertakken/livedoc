@@ -11,6 +11,8 @@ import { isSheetTemplateId } from '@livedoc/sheets';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { useLatest } from '@/hooks/ui/useLatest';
+import { saveLocationBeside } from '@/lib/new-document/new-document-location';
+import type { SaveLocationId } from '@/lib/save-locations';
 import type { SpreadsheetPlace } from '@/lib/spreadsheet/create-spreadsheet';
 import type { makeSpreadsheet, SpreadsheetStart } from '@/lib/spreadsheet/make-spreadsheet';
 import { trackSpreadsheetMade, type MadeSpreadsheet } from '@/lib/spreadsheet/spreadsheet-made';
@@ -64,6 +66,7 @@ export function usePlanSpreadsheetStarts({
   tabs,
   commitTabs,
   ownerId,
+  documentId,
   place,
   toast,
   openTab,
@@ -76,6 +79,9 @@ export function usePlanSpreadsheetStarts({
   tabs: readonly Tab[];
   commitTabs: (map: (ts: Tab[]) => Tab[]) => void;
   ownerId: string;
+  // The Plan document: its spreadsheet is stored with it, in This Browser too (docs/specs/006-document/offline-mode.md
+  // "What is made from a document").
+  documentId: string | null;
   place: SpreadsheetPlace;
   toast: (message: string) => void;
   openTab: (tabId: string) => void;
@@ -89,6 +95,7 @@ export function usePlanSpreadsheetStarts({
     blocked,
     tabs,
     ownerId,
+    documentId,
     place,
     toast,
     openTab,
@@ -133,7 +140,8 @@ export function usePlanSpreadsheetStarts({
         activeId: tabId,
         tabs: now,
         ownerId: owner,
-        place: where,
+        documentId: beside,
+        place: filed,
         make: run,
       } = latest.current;
       const start = startOf(from);
@@ -143,7 +151,9 @@ export function usePlanSpreadsheetStarts({
         startSpreadsheetName(tab, start.kind === 'template' ? start.template : undefined);
       const keepTab = 'keepTab' in from && !!from.keepTab;
       making.current = true;
-      void run(owner, { start, name, place: where })
+      // A document with no id yet is on no server: what it makes stays here with it.
+      void (beside ? saveLocationBeside(beside) : Promise.resolve<SaveLocationId>('browser'))
+        .then((where) => run(owner, { start, name, place: filed, where }))
         .then((made) => {
           if (!made.ok) {
             latest.current.toast(made.message);

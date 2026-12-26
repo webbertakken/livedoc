@@ -5,10 +5,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  THIS_BROWSER_DESCRIPTION,
-  THIS_BROWSER_LABEL,
-} from '@/components/primitives/ThisBrowserPill';
+import { THIS_BROWSER_LABEL, thisBrowserDescription } from '@/lib/this-browser-words';
 const { apiSharedTabs } = vi.hoisted(() => ({ apiSharedTabs: vi.fn() }));
 vi.mock('@/lib/api-client', () => ({ apiSharedTabs }));
 
@@ -35,14 +32,14 @@ describe('SharedBadge', () => {
     const badge = screen.getByText(THIS_BROWSER_LABEL).closest('[tabindex]') as HTMLElement;
     expect(badge.getAttribute('aria-label')).toBe(THIS_BROWSER_LABEL);
     const id = badge.getAttribute('aria-describedby');
-    expect(document.getElementById(id!)?.textContent).toBe(THIS_BROWSER_DESCRIPTION);
+    expect(document.getElementById(id!)?.textContent).toBe(thisBrowserDescription(null));
   });
 
   it('explains it in the legend on focus', () => {
     render(<SharedBadge shareable={false} offline />);
     const badge = screen.getByText(THIS_BROWSER_LABEL).closest('[tabindex]') as HTMLElement;
     fireEvent.focus(badge);
-    expect(screen.getAllByText(THIS_BROWSER_DESCRIPTION).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(thisBrowserDescription(null)).length).toBeGreaterThan(1);
   });
 
   it('keeps the other states named and described the same way', () => {
@@ -102,27 +99,6 @@ describe('a private document with a tab that others can open elsewhere', () => {
 // docs/specs/006-document/offline-mode.md "The visibility legend": the reach scale, the hover preview and
 // Change Who Can See This.
 describe('SharedBadge legend', () => {
-  it('opens towards the middle of the window: over an icon on the bottom line, under one at the top', () => {
-    const at = (top: number) =>
-      vi
-        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-        .mockReturnValue(new DOMRect(0, top, 28, 28));
-    const side = () => {
-      render(<SharedBadge look="icon" shareable={false} />);
-      fireEvent.focus(screen.getByLabelText('Private'));
-      const legend = document.querySelector('[data-visibility-legend]')!;
-      const opens = legend.className.includes('bottom-full') ? 'over' : 'under';
-      cleanup();
-      return opens;
-    };
-    const low = at(window.innerHeight - 40);
-    expect(side()).toBe('over');
-    low.mockRestore();
-    const high = at(10);
-    expect(side()).toBe('under');
-    high.mockRestore();
-  });
-
   it('marks the current audience on the scale', () => {
     render(<SharedBadge shareable />);
     fireEvent.focus(screen.getByText('Shared').closest('[tabindex]')!);

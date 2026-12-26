@@ -1,6 +1,7 @@
 // What applying redactions answers (docs/specs/035-pdf-documents/redaction-and-protection.md "Applying"): the file
 // rewritten with every redaction applied and how many, on how many pages, and how many removed more than was marked;
-// or why it was not, nothing stored. `text-left` is the test of a redaction failing: text still under a mark.
+// or why it was not, nothing stored. `text-left` is the test of a redaction failing: text still under a mark;
+// `drawing-lost` is a page that would no longer draw what stands beside its marks.
 
 /** Why applying wrote no file. */
 export const REDACTION_REFUSALS = [
@@ -10,6 +11,7 @@ export const REDACTION_REFUSALS = [
   'text-left',
   'content-left',
   'too-much',
+  'drawing-lost',
 ] as const;
 export type RedactionRefusal = (typeof REDACTION_REFUSALS)[number];
 

@@ -154,6 +154,16 @@ export type LiveTabKind = {
   };
   /** Who may see its versions: its version doors ask it, and every reader's state and updates. */
   readonly versions: LiveTabVersionsSeen;
+  /**
+   * For a kind whose state is thinned as it is compacted ("Thinning"): the bytes from which it is, its versions'
+   * table, and the table of the deletions each open notification window began with. A kind keeping its whole history
+   * declares none.
+   */
+  readonly thinning?: {
+    readonly fromBytes: number;
+    readonly versions: string;
+    readonly windows: string;
+  };
   /** An update past these is refused whole. */
   readonly caps: LiveTabCaps;
   /**

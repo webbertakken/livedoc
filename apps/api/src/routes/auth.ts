@@ -42,7 +42,7 @@ async function afterCodeSignIn(env: Env, request: Request, response: Response): 
     console.warn(`[auth] code_rejected status=${response.status} reason=${code ?? 'unknown'}`);
     return response;
   }
-  const cookie = await knownBrowserCookie(env, body.email.toLowerCase(), Date.now());
+  const cookie = await knownBrowserCookie(request, env, body.email.toLowerCase(), Date.now());
   const answer = new Response(response.body, response);
   if (cookie) answer.headers.append('Set-Cookie', cookie);
   return answer;

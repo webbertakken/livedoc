@@ -32,7 +32,8 @@ The formula language around them is [Formulas](formulas.md); the security cases 
   child, else its text; a query answering a number, text or boolean is that one value (default, D62).
 - Text is joined as the page shows it: blocks apart, runs of white space one space, trimmed; each text at most 10,000
   characters, and a span at most 1,000 cells.
-- A query that would visit more than 5,000,000 nodes of a page is `#N/A` "The query is too costly for this page".
+- A query that would visit more than 5,000,000 nodes of a page is `#N/A` "The query is too costly for this page": a node
+  is counted each time it is gone past, compared or read for its text.
 - Each value arriving is read as a typed input is, in the locale (`IMPORTXML`'s `locale`, else the spreadsheet's):
   a number or a boolean becomes one, anything else stays text (a date stays text; default, D63).
 

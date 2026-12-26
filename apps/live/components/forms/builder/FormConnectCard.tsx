@@ -8,6 +8,7 @@
 import { lucideGlyph } from '@livedoc/ui';
 import { lucideSquareKanban, lucideTable } from '@livedoc/icons/lucide';
 import { DESTINATION_PROBLEM_TEXT, type DestinationProblem } from '@livedoc/forms';
+import { CONNECT_NEEDS_SYNC } from '@/hooks/forms/useFormSpreadsheet';
 import { track } from '@/lib/telemetry';
 import { useFormBuilder } from './form-builder-context';
 
@@ -30,6 +31,7 @@ export function FormConnectCard({
   const b = useFormBuilder();
   const nowhere = !b.form.destination && !b.form.sheet;
   const making = !!b.spreadsheet?.busy;
+  const connects = b.spreadsheet?.connects !== false;
   const failure = b.spreadsheet?.failure ?? null;
   if (!b.canEdit || (!nowhere && !problem)) return null;
   return (
@@ -70,7 +72,7 @@ export function FormConnectCard({
         </button>
         <button
           type="button"
-          disabled={making}
+          disabled={making || !connects}
           onClick={() => {
             track('Form', 'Linked', 'ConnectNewSpreadsheet');
             void b.spreadsheet?.makeNew();
@@ -87,7 +89,9 @@ export function FormConnectCard({
             <span className="mt-0.5 block text-supporting text-slate-500 dark:text-slate-400">
               {making
                 ? 'Making the spreadsheet…'
-                : 'A row for each response, to count and compare. Makes a new spreadsheet.'}
+                : connects
+                  ? 'A row for each response, to count and compare. Makes a new spreadsheet.'
+                  : CONNECT_NEEDS_SYNC}
             </span>
           </span>
         </button>

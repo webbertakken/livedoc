@@ -9,10 +9,12 @@ import {
   STATE_ICON_TONE,
   StateDot,
   StateIcon,
+  useShareStateDescription,
   type ShareState,
 } from './share-states';
 import { useSharedTabsReach, type ReachOf } from '@/hooks/editor/useSharedTabsReach';
 import { reachLines } from '@/lib/shared-tabs-reach';
+import { legendPlace, type LegendPlace } from './legend-place';
 import { VisibilityLegend } from './VisibilityLegend';
 
 // The visibility pill rendered beside the document title, split out of
@@ -70,10 +72,11 @@ export function SharedBadge({
   look = 'chip',
   reachOf = null,
 }: {
-  // The labelled chip, or the top bar's round icon before the document's name (live-app.md "The top bar's middle").
+  // The labelled chip, or the bottom line's round icon before the document's name (toolbar-layout.md "The bottom line"),
+  // whose legend always opens over everything.
   look?: 'chip' | 'icon';
-  // Its legend opens over everything, right-aligned under the pill (the Explorer's card: the panel's scroll would
-  // clip a legend drawn inside it).
+  // Its legend opens over everything, beside the pill where the window has room (the Explorer's card: the panel's
+  // scroll would clip a legend drawn inside it).
   portal?: boolean;
   // Opens Share: the pill becomes a button and its legend offers Change Who Can See This. Absent where the
   // reader may not change who can see the document.
@@ -87,18 +90,14 @@ export function SharedBadge({
 }) {
   const state: ShareState = offline ? 'offline' : shareable ? 'shared' : team ? 'team' : 'private';
   const meta = SHARE_STATE_META[state];
+  const description = useShareStateDescription(state);
   const [open, setOpen] = useState(false);
-  const anchorRef = useRef<HTMLSpanElement>(null);
   const descriptionId = useId();
   const reach = useSharedTabsReach(reachOf, open);
   // Leaving closes after a short grace, so a pointer slipping off the legend's edge does not snap it shut.
   const closeTimer = useRef<number | undefined>(undefined);
-  // Towards the middle of the window: the icon stands on the bottom line, where a legend under it would be off screen.
-  const [above, setAbove] = useState(false);
   const show = () => {
     window.clearTimeout(closeTimer.current);
-    const r = anchorRef.current?.getBoundingClientRect();
-    if (r) setAbove(r.top + r.height / 2 > window.innerHeight / 2);
     setOpen(true);
   };
   const hide = () => {
@@ -106,12 +105,14 @@ export function SharedBadge({
     closeTimer.current = window.setTimeout(() => setOpen(false), LEGEND_CLOSE_GRACE_MS);
   };
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const floating = portal || look === 'icon';
+  const [at, setAt] = useState<LegendPlace | null>(null);
   useEffect(() => {
-    if (!portal || !open) return;
+    if (!floating || !open) return;
     const r = anchorRef.current?.getBoundingClientRect();
-    if (r) setAt({ top: r.bottom, right: window.innerWidth - r.right });
-  }, [portal, open]);
+    if (r) setAt(legendPlace(r, { width: window.innerWidth, height: window.innerHeight }));
+  }, [floating, open]);
   const manage = onManage
     ? () => {
         setOpen(false);
@@ -157,35 +158,29 @@ export function SharedBadge({
         />
       )}
       <span id={descriptionId} className="sr-only">
-        {meta.description}
+        {description}
       </span>
       {/* The legend is for the eye; what it read on opening is said here, beside the description already read out. */}
       <span role="status" className="sr-only">
         {open ? reachLines(reach).join(' ') : ''}
       </span>
       {/* The badge legend (docs/specs/006-document/offline-mode.md follow-up): every visibility state with its
-          meaning, current row highlighted. Anchored to the pill; the header
+          meaning, current row highlighted. Anchored below the pill; the header
           creates its own stacking context and doesn't clip overflow (the
           AuthControls menu relies on the same), so no portal is needed. */}
       {/* Every visibility state with its meaning, the current one marked (VisibilityLegend). */}
-      {open && !portal ? (
-        <VisibilityLegend
-          current={state}
-          onManage={manage}
-          align={look === 'icon' ? 'title' : 'center'}
-          above={above}
-          reach={reach}
-        />
+      {open && !floating ? (
+        <VisibilityLegend current={state} onManage={manage} reach={reach} />
       ) : null}
-      {open && portal && at
+      {open && floating && at
         ? createPortal(
             <div
               className="fixed z-[var(--z-popover)]"
-              style={{ top: at.top, right: at.right }}
+              style={at}
               onMouseEnter={show}
               onMouseLeave={hide}
             >
-              <VisibilityLegend current={state} onManage={manage} align="floating" reach={reach} />
+              <VisibilityLegend current={state} onManage={manage} floating={at} reach={reach} />
             </div>,
             document.body,
           )

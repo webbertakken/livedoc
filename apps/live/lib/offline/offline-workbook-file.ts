@@ -74,7 +74,7 @@ export async function offlineWorkbookFile(
 
 // Gives `engine` its cards when any formula reads them: #REF! with none named or none the downloader may open; an ask
 // that fails leaves them unread (Loading…), logged.
-async function fillOfflineCards(
+export async function fillOfflineCards(
   engine: Workbook,
   workbook: WorkbookRecord,
   ownerId: string | undefined,

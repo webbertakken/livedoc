@@ -59,7 +59,9 @@ Cost controls, all in `e2e.yml` and `playwright.config.ts`:
 - **Chromium only** (`--project=chromium`); no Firefox / WebKit. A `webkit` project exists
   only when `E2E_WEBKIT=1` is set (after `playwright install webkit`) and runs just
   `import-images.spec.ts`, the image import pipeline's Safari path
-  ([Import image pipeline](../020-import-export/import-image-pipeline.md)); CI never sets it.
+  ([Import image pipeline](../020-import-export/import-image-pipeline.md)), `quick-style-swatch-rows.spec.ts` and
+  `this-browser-unvisited.spec.ts`, the words for what Safari deletes
+  ([Offline Mode](../006-document/offline-mode.md#what-webkit-deletes)); CI never sets it.
   `E2E_ENGINES=1` adds `office-firefox`, `office-webkit`, `office-phone` and `office-tablet`, a text document's journey,
   audit and offline specs ([Browsers and devices](../034-text-documents/text-document.md#browsers-and-devices)), run
   on the reference workstation before each quality gate; CI never sets it either.

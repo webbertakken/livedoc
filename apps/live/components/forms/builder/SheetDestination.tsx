@@ -12,6 +12,7 @@ import { Select } from '@livedoc/ui';
 import { sheetsOf } from '@livedoc/templates';
 import { SettingsField } from '@/components/plan/settings-panel-parts';
 import { SpreadsheetSheetSource } from '@/components/plan/dashboard/SpreadsheetSheetSource';
+import { CONNECT_NEEDS_SYNC } from '@/hooks/forms/useFormSpreadsheet';
 import { track } from '@/lib/telemetry';
 import { useFormBuilder } from './form-builder-context';
 
@@ -71,8 +72,12 @@ export function SheetDestination({ tabs }: { tabs: readonly Tab[] }) {
           ) : null}
           {b.canEdit && spreadsheet ? (
             <>
-              <option value={CHOOSE}>From a spreadsheet…</option>
-              <option value={NEW}>+ New Spreadsheet</option>
+              <option value={CHOOSE} disabled={!spreadsheet.connects}>
+                From a spreadsheet…
+              </option>
+              <option value={NEW} disabled={!spreadsheet.connects}>
+                + New Spreadsheet
+              </option>
             </>
           ) : null}
         </Select>
@@ -101,6 +106,7 @@ export function SheetDestination({ tabs }: { tabs: readonly Tab[] }) {
           Connecting the form to the spreadsheet…
         </p>
       );
+    if (spreadsheet && !spreadsheet.connects) return <p className={NOTE}>{CONNECT_NEEDS_SYNC}</p>;
     if (spreadsheet?.failure)
       return (
         <p role="alert" className={WARN}>

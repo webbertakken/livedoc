@@ -374,6 +374,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         ? new RoomLiveTabVersions({
             env: roomEnv,
             versioned: frame === 'pdf' ? PDF_VERSIONED : TEXT_DOCUMENT_VERSIONED,
+            kv: () => this.state.storage.kv,
             storedUpdates: (tabId) =>
               storedUpdates(
                 roomEnv,

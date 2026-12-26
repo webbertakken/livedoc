@@ -8,6 +8,8 @@ import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { Spinner } from '@/components/palette/template-picker-icons';
 import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstrap';
 import { useLocalMovePrompt } from '@/hooks/persistence/useLocalMovePrompt';
+import { useDeletingBrowser } from '@/hooks/ui/useDeletingBrowser';
+import { unvisitedDeletionWords } from '@/lib/this-browser-words';
 
 // The move prompt after signing in (docs/specs/014-identity/auth-and-guest-access.md "Moving documents in This Browser
 // after signing in"), mounted by the Explorer and the editor. Renders nothing until there is
@@ -15,6 +17,7 @@ import { useLocalMovePrompt } from '@/hooks/persistence/useLocalMovePrompt';
 export function LocalMovePrompt({ enabled = true }: { enabled?: boolean }) {
   const { authLoaded, accountId } = useAccountApiBootstrap();
   const prompt = useLocalMovePrompt({ enabled, authLoaded, accountId });
+  const deletingFrom = useDeletingBrowser();
   const { phase } = prompt;
   if (phase.kind === 'idle') return null;
 
@@ -70,7 +73,12 @@ export function LocalMovePrompt({ enabled = true }: { enabled?: boolean }) {
     <Dialog open onClose={prompt.notNow} ariaLabel={title} size="md">
       <DialogHeader
         title={title}
-        subtitle="You made these before signing in. They live only in this browser until you move them."
+        subtitle={[
+          'You made these before signing in. They live only in this browser until you move them.',
+          unvisitedDeletionWords(deletingFrom, 'them'),
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <HelpArticleLink article="offlineMode" size="md" />
         <DialogCloseButton onClick={prompt.notNow} />
