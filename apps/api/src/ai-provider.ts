@@ -1,3 +1,4 @@
+import type { AiFeature, AiProviderNames } from '@livedoc/api-schema';
 import type { Env } from './types';
 
 // WHOSE model is this, and where does it live (docs/specs/007-editor/ai-assistance.md)?
@@ -17,7 +18,7 @@ export type AiProviderName = 'google' | 'openai' | 'generic';
 // The assistant is Ask / Clean (`/api/ai`); the reader reads the handwriting on
 // event-storming sticky crops (`/api/ai/read-notes`); storm answers an ask on an
 // Event Storming board (`/api/storm-ask`, docs/specs/021-event-storming/asks.md).
-export type AiFeature = 'assistant' | 'reader' | 'storm';
+export type { AiFeature };
 
 export type ResolvedAiProvider = {
   provider: AiProviderName;
@@ -61,6 +62,8 @@ export const GOOGLE_DEFAULT_VISION_MODEL = 'gemini-3.5-flash-lite';
 
 type Preset = {
   provider: AiProviderName;
+  // The company, as a person reads it; none for an endpoint this file cannot know.
+  company?: string;
   keyVar: keyof Env;
   baseUrl?: string;
   defaultModel?: string;
@@ -73,6 +76,7 @@ type Preset = {
 const PRESETS: Preset[] = [
   {
     provider: 'google',
+    company: 'Google',
     keyVar: 'GOOGLE_AI_STUDIO_API_KEY',
     baseUrl: GOOGLE_BASE_URL,
     defaultModel: GOOGLE_DEFAULT_MODEL,
@@ -81,6 +85,7 @@ const PRESETS: Preset[] = [
   },
   {
     provider: 'openai',
+    company: 'OpenAI',
     keyVar: 'OPENAI_API_KEY',
     baseUrl: OPENAI_BASE_URL,
     defaultModel: OPENAI_DEFAULT_MODEL,
@@ -190,4 +195,15 @@ function modelFor(env: Env, feature: AiFeature, preset: Preset): string {
 // not at all; asking the assistant answers for all.
 export function aiConfigured(env: Env): boolean {
   return resolveAiProvider(env, 'assistant') !== null;
+}
+
+// Which company answers each feature, for the words beside it (docs/specs/007-editor/ai-assistance.md "Said where it
+// goes"). A feature on the generic key is left out: its endpoint may be anybody's, and its address is the operator's.
+export function aiProviderNames(env: Env): AiProviderNames {
+  const names: AiProviderNames = {};
+  for (const feature of Object.keys(PREFERENCE) as AiFeature[]) {
+    const company = firstPresent(env, feature)?.company;
+    if (company) names[feature] = company;
+  }
+  return names;
 }

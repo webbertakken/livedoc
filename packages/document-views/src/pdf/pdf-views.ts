@@ -224,6 +224,10 @@ const CERTIFIES = {
   'fields-and-marks': 'filling fields and marking',
 };
 
+/** An intact signature over an earlier state holds for that state, never for the file read here. */
+const holdsEarlierOnly = ({ check, covers }: PdfAgentReading['signatures'][number]): boolean =>
+  check === 'intact' && covers === 'earlier-state';
+
 function signatureLines({ reading }: PdfViewInput): ViewLine[] {
   if (reading.signatures.length === 0) return [{ text: 'no signatures' }];
   return reading.signatures.map((signature, at) => ({
@@ -231,7 +235,9 @@ function signatureLines({ reading }: PdfViewInput): ViewLine[] {
       `${at + 1}. ${jsonString(signature.signer)}`,
       signature.time || 'no time given',
       `covers ${COVERS[signature.covers]}`,
-      signature.check,
+      holdsEarlierOnly(signature)
+        ? 'changed since it was signed, the signed version intact'
+        : signature.check,
       ...(signature.certifies ? [`certifies, allowing ${CERTIFIES[signature.certifies]}`] : []),
     ].join(' · '),
     noun: SIGNATURE,

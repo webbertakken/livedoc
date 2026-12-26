@@ -3,6 +3,7 @@
 import { PDF, PdfArray, PdfName } from '@libpdf/core';
 import type { PdfLayer } from '../engine-contract';
 import { PDF_MAX_LAYERS, PDF_NAME_MAX_CHARS } from '../limits';
+import type { Unprotect } from './signature-coverage';
 
 /**
  * A copy of the stored file opened by the writer, with the password the file was opened with; null where the writer
@@ -20,6 +21,22 @@ export async function openWriter(stored: Uint8Array, password: string | null): P
   } catch {
     return null;
   }
+}
+
+/**
+ * How a string of the file is read out of its protection: as it is where the file has none; none can be read where
+ * the writer could not open the file, or not with its password.
+ */
+export function unprotecting(pdf: PDF | null): Unprotect | null {
+  if (pdf && !pdf.context.info.isEncrypted) return null;
+  const handler = pdf?.context.info.securityHandler;
+  return (bytes, number, generation) => {
+    try {
+      return handler?.decryptString(bytes, number, generation) ?? null;
+    } catch {
+      return null;
+    }
+  };
 }
 
 /**

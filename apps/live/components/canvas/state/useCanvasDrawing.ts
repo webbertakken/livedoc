@@ -23,6 +23,7 @@ export function useCanvasDrawing(core: SelectionEditor) {
     addBoxed,
     addBoxedAt,
     aiCapable,
+    aiProviders,
     armConnect,
     canvasTool,
     commitElements: commit,
@@ -64,6 +65,7 @@ export function useCanvasDrawing(core: SelectionEditor) {
     readOnly: isReadOnly,
     createBlocked,
     aiEnabled: aiCapable,
+    provider: aiProviders.reader,
     ownerId: selfParticipant.id,
     toast,
     selectOnly: (id) => {

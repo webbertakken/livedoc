@@ -33,6 +33,7 @@ import {
 } from './certificate-appearance';
 import { embedPicture } from './embed-picture';
 import { embeddedFaces } from './embedded-faces';
+import { listApart } from './page-annotations';
 import { loadTypesetter, type HarfBuzzLoad, type MarkFaceSource } from './typesetter';
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
@@ -112,7 +113,7 @@ export type SigningDetails = {
   /** Where it shows; not visible where absent. */
   readonly visible?: VisibleSignature;
   /**
-   * A trusted time stamp (signing.md "A trusted time stamp"): the address its query goes to, the relay, with the
+   * A trusted time stamp (signing.md "A time stamp"): the address its query goes to, the relay, with the
    * headers that say who asks; a `fetch` of its own in tests.
    */
   readonly timeStamp?: TimeStampRelay;
@@ -316,7 +317,8 @@ async function fieldPlan(
       ownWidget(dict, page, rect, page.rotation);
       if (rect) {
         dict.set('AP', appearance(rect, page.rotation));
-        const list = page.dict.getArray('Annots');
+        // Added to the page's list where it stands: a new one would leave out what the page has.
+        const list = listApart(pdf, page) ?? page.dict.getArray('Annots');
         if (list) list.push(ref);
         else page.dict.set('Annots', PdfArray.of(ref));
       }

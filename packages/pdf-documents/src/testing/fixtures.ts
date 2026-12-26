@@ -33,6 +33,7 @@ import { subsetFace } from '../engine/subset-face';
 import { woffTables } from '../engine/woff';
 import { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
+import { CHANGED_WORDS, drawing, numberOf, objectIn, revised } from './signed-and-changed';
 
 const require = createRequire(import.meta.url);
 
@@ -935,6 +936,12 @@ export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayB
   return signedWith(await textPdf(1), key, certificate, reason, 0);
 }
 
+/** `bytes` signed with a certificate made here, as the signed fixture is. */
+export async function signedCopy(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  const { key, certificate } = await selfSigned();
+  return signedWith(bytes, key, certificate, 'I approve', 0);
+}
+
 /** The bytes signed by the key and certificate given, for the reason given, `hours` after 14:02:03 UTC on 21 Nov 2026. */
 async function signedWith(
   bytes: Uint8Array<ArrayBuffer>,
@@ -966,6 +973,22 @@ export async function signedThenMarkedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const pdf = await PDF.load(await signedPdf());
   pdf.getPages()[0]!.addSquareAnnotation({ rect: { x: 72, y: 600, width: 120, height: 60 } });
   return (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
+}
+/** The signed fixture as another program saved it: other words on its page, and a harmless mark beside them. */
+export async function signedThenRewordedPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const signed = await signedPdf();
+  const page = numberOf(signed, /\/Type \/Page\s/);
+  const mark = 40;
+  return revised(signed, {
+    objects: [
+      [numberOf(signed, /54686520/), drawing(CHANGED_WORDS)],
+      [page, objectIn(signed, page).replace(/>>\s*$/, `/Annots [${mark} 0 R] >>`)],
+      [
+        mark,
+        '<< /Type /Annot /Subtype /Square /Rect [500 740 520 760] /NM (m1) /C [1 0 0] /F 4 >>',
+      ],
+    ],
+  });
 }
 /**
  * The signed page written again whole with a long note added (signing.md "Changes after a signature": a rewrite): its

@@ -1121,9 +1121,9 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|CertificateSignature.BB':
     'Someone signed a PDF with their own certificate, the time from their computer, and the signed file became the stored file.',
   'Pdf|Added|CertificateSignature.BT':
-    'Someone signed a PDF with their own certificate and a trusted time stamp from the host’s authority, and the signed file became the stored file.',
+    'Someone signed a PDF with their own certificate and a time stamp from the host’s authority, and the signed file became the stored file.',
   'Pdf|Added|CertificateSignature.BLT':
-    'Someone signed a PDF with their own certificate, a trusted time stamp and the verification information its issuers publish, and the signed file became the stored file.',
+    'Someone signed a PDF with their own certificate, a time stamp and the verification information its issuers publish, and the signed file became the stored file.',
   'Pdf|Selected|InvalidateSignatures.Edit':
     'Someone chose Edit anyway before a change that rewrites a signed PDF, knowing it invalidates its signatures.',
   'Pdf|Selected|InvalidateSignatures.Cancel':
