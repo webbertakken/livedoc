@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import type { Env } from '../types';
 import { askRoom, DOCUMENT_ID_HEADER, documentRoom } from './document-client';
+import { NO_ONE_IDENTITY } from './document-route';
 
 // The worker's one way into a document's room (docs/specs/006-document/document-storage.md "Interfaces
 // and contracts").
@@ -49,35 +50,52 @@ describe('documentRoom', () => {
         return null;
       };
     const names = [
-      'route',
       'create',
       'outline',
       'hasTab',
       'placesImage',
-      'image',
       'exportCopy',
       'importCopy',
       'item',
-      'respondToForm',
     ];
     const { env, named } = envWith(Object.fromEntries(names.map((n) => [n, record(n)])));
     const room = documentRoom(env, 'doc-3');
-    const request = new Request('https://api/x');
-    const identity = { ownerId: 'o' } as never;
-    await room.route(request, identity);
     await room.create({} as never);
     await room.outline();
     await room.hasTab('t1');
     await room.placesImage('img', null);
-    await room.image(request, identity);
     await room.exportCopy('t1', 'me');
     await room.importCopy({} as never);
     await room.item('i1');
-    await room.respondToForm(request, identity);
     expect(named).toEqual(['doc-3']);
     expect(calls.map((c) => c[0])).toEqual(names);
     expect(calls.every((c) => c[1] === 'doc-3')).toBe(true);
   });
+
+  it.each(['route', 'respondToForm', 'fetch'] as const)(
+    'asks the room (%s) once a body that is sent slowly is whole',
+    async (way) => {
+      const asked = vi.fn(async (...args: unknown[]) => args.find((a) => a instanceof Request));
+      const { env } = envWith({ fetch: asked });
+      let sender!: ReadableStreamDefaultController<Uint8Array>;
+      const body = new ReadableStream<Uint8Array>({ start: (c) => void (sender = c) });
+      const slow = new Request('https://api/x', {
+        method: 'POST',
+        body,
+        duplex: 'half',
+      } as RequestInit);
+      const send = (text: string) => sender.enqueue(new TextEncoder().encode(text));
+
+      const answered = documentRoom(env, 'd')[way](slow, NO_ONE_IDENTITY);
+      send('{"a":');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(asked).not.toHaveBeenCalled();
+      send('1}');
+      sender.close();
+
+      expect(await (await answered).json()).toEqual({ a: 1 });
+    },
+  );
 
   it('is the only place the worker stubs a room', () => {
     const root = fileURLToPath(new URL('..', import.meta.url).href);

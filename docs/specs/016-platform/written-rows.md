@@ -3,6 +3,7 @@
 Cloudflare asks one dollar for every million rows written, in D1 and in a room's SQLite alike.
 An index, a key-value `put` and a `setAlarm` each count as a row.
 Every row docs.nu writes is charged to somebody, and everybody has a ceiling for the day.
+What a room costs beside its rows, its time awake and the frames sent to it, is counted in rows as well.
 The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 ## Vocabulary
@@ -12,6 +13,9 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - **Group**: which ceilings a payer falls under: `guest`, `new-account`, `account`, `operator` or `house`.
 - **Ceiling**: the most rows a payer or a group may write in one UTC day.
 - **Mark**: a number of rows of all of docs.nu in a day, past which a group writes no more.
+- **Time awake**: how long a room stays in memory because something in it waits.
+- **Frame**: one message a page sends over its connection to a room.
+- **Growth**: the bytes a room holds more than it did, as its own database says it.
 - **Paused**: what a payer is once a ceiling or mark refused it, until the next UTC midnight.
 
 ## Who pays
@@ -22,6 +26,8 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - An account younger than 7 days is a `new-account`.
 - The owner of the Bug Tracker (`BUG_REPORT_DOCUMENT_ID`) is the `operator`, whom no ceiling stops.
 - The scheduled jobs and the webhooks are the `house`, whom no ceiling stops.
+- The end of a room ticket is the house's too, used or not. Whoever asked for it paid as it was made, and the network he
+  joins from may be past its grace.
 - Whoever sends the change pays, never the document's owner.
 - A room's after-work (its outbox, its notices) is charged to whoever wrote in it last.
 - A payer is named by a salted hash, so no address or account id is stored for counting.
@@ -48,17 +54,19 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - The marks are of everything docs.nu writes in a day, the operator's and the house's rows included.
 - The most a day costs is 40 dollars, and beside it what the operator writes himself, the house's own work, the grace
   below and the changes already under way as a mark is met.
-- Rows are what this bounds; requests, reads and stored bytes are priced apart.
+- What this bounds is rows, [time awake](#time-awake), [frames](#frames) and [what a room keeps](#what-a-room-keeps).
+  Requests and reads are priced apart, and the bytes of D1 and of files have [ceilings of their own](./kept-bytes.md).
 
 ### Why these numbers
 
 - A normal day of all of docs.nu writes some 50,000 rows, its busiest of a month 513,000 in one room.
-- A person who types for an hour writes some 20,000 rows ([What a room gathers](#what-a-room-gathers)): a network's
-  ceiling is 50 such hours.
-- A team of ten who type four hours each on one network writes 800,000.
+- A person who types for an hour costs some 27,000 rows ([What a room gathers](#what-a-room-gathers)), time awake
+  included: a network's ceiling is 37 such hours.
+- One who moves a pointer for an hour without a stop costs some 1,100.
+- A team of ten who type four hours each in one document on one network costs 820,000.
 - The largest sheet of a Plan document (`SHEET_CELLS_MAX`) writes 100,000 rows as it is imported.
 - A document at its limit of cells (`DOCUMENT_CELLS_MAX`) writes 400,000.
-- A spreadsheet of more than 500,000 cells (a guest's) or 1 million (an account's) is imported over several days; what
+- A spreadsheet of more than 450,000 cells (a guest's) or 900,000 (an account's) is imported over several days; what
   is left goes in the next day.
 
 ## Counting
@@ -76,7 +84,7 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 - A change is weighed before it runs and holds that many rows of its payer's.
 - It gets all of them or is refused whole, so two changes never share the last rows.
-- Its weight is 50 rows and 5 for each object in its JSON; a short body is weighed by its length.
+- Its weight is 50 rows, 5 for each object in its JSON and one for each 400 bytes; a short body is weighed by its length.
 - A brace inside a text is no object, and a tab is one row whatever is drawn on it.
 - A change that weighs more than its payer's whole day is refused with `413`, and nothing is held for it.
 - A payer's changes hold 250,000 rows at once at most, five of the largest writes of a sheet; a heavier one holds that.
@@ -91,7 +99,7 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 
 - A room holds 1,000 rows in advance for each payer who changes something, so a frame is judged without waiting.
 - The first change of a payer since the room woke waits for the counter's answer; those behind it wait with it, in order.
-- It asks for more once they run out, and tells the counter the difference after 5 quiet seconds.
+- It asks for more once they run out, and tells the counter the difference after 2 quiet seconds.
 - 200 rows or more beyond what it holds are told at once.
 - With 10,000 rows not yet counted, the next change in that room waits until they are.
 - A paused session's changes are not stored or relayed; the room answers each with `writes-paused` and the moment.
@@ -113,7 +121,7 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 - An update that changes nothing is confirmed and neither stored nor relayed.
 - Gathered updates of 256 KiB together are stored at once.
 - A selection is stored the same way: the last one within 400 ms.
-- The order of ops is stored 64 ahead while they flow, and exactly after 5 quiet seconds.
+- The order of ops is stored 64 ahead while they flow, and exactly after 2 quiet seconds.
 - An alarm is set only when it has to come sooner; one that comes early finds nothing due and sets the next.
 
 | A minute of ordinary typing (200 characters, 40 words) | Rows  | Confirmed after |
@@ -122,12 +130,60 @@ The numbers live in `apps/api/src/written-rows/ceilings.ts`.
 | Gathered                                               | 600   | 229 ms          |
 | Gathered, and the outbox queued once                   | 330   | 226 ms          |
 
+### Time awake
+
+- A room in which nothing waits costs nothing, also in the seconds before Cloudflare puts it to sleep.
+- A timer, a request that is not answered yet, and a socket the room took to itself each keep it awake: 1.6 rows a second.
+- It is counted as 2 rows a second, the room's calls to the counter included, for whoever is worked for.
+- All timers of a room go through `RoomRows.after`, which charges the time nobody pays for yet.
+- A room has one quiet moment, 2 seconds after the last thing that happened; what it left for later is done then.
+- A request is charged for the time it takes (`RoomRows.serve`), so a slow answer of the AI or the web is paid for.
+- A paused payer's spreadsheet fetches no page of the web: it is one of his own choice, and may be slow on purpose.
+- What the room answers with a Response is asked by `fetch` (`apps/api/src/document-room/room-door.ts`). Asked by RPC,
+  the call lasts until the visitor has read the answer to its end.
+- The worker takes a body in whole before it asks a room, since a worker is not charged for waiting.
+- A full room never takes the socket it turns away; the worker does, and closes it.
+- Whatever waits by the clock in the api is named in `apps/api/src/written-rows/what-waits.test.ts`, with who pays.
+
+Two designs for what a room leaves for later were weighed:
+
+| Design    | It costs                                                     | Verdict                      |
+| --------- | ------------------------------------------------------------ | ---------------------------- |
+| An alarm  | A row each time it is set, and what is held has to be stored | Fits what is due hours ahead |
+| One timer | 4 rows for the 2 seconds after the last change               | Taken                        |
+
+### Frames
+
+- Cloudflare asks for a request for every 20 frames, whatever the room makes of them. 100 frames are counted as a row.
+- `hello`, `identity` and `sync` count for 100 each: the room answers them with all it holds.
+- A connection pays for its first 1,000 frames as it opens, and for each next 1,000 as they are used up.
+- The count stands in the socket's attachment, which is free to write and outlives the room's sleep.
+- Frames that change nothing go on past a ceiling, within the grace.
+- Past the grace the room closes that payer's connections (`1013`), and he opens none until the day ends.
+- A socket the room closed lives on until its other side closes it too, and what it sends is dropped.
+- After 1,000 such frames the room stores all that waits and starts anew, which ends every connection it has. The pages
+  join again and catch up.
+- A page's keepalive is answered by Cloudflare itself, which does not charge for it.
+
+### What a room keeps
+
+- A room's bytes cost money every month, 0.20 dollars for a GB. 400 of them cost in a year what a written row costs
+  once, so a room's growth is counted as rows, 400 bytes each (`KEPT_BYTES_PER_ROW`).
+- So the rooms of one guest network grow by 400 MB a day at most, those of all guests together by 4 GB.
+- A room asks its database for its size after it wrote, once for all that is written in one go (`RoomRows`).
+- What goes makes room again: only what takes a room past the most it held since it woke is counted.
+- An update of a text document or a PDF is a row or two, whatever its size. Its bytes are reserved before the room takes
+  it, so one that does not fit in the day is refused whole.
+- A room's own empty tables are 0.7 MB and nobody's. How many documents a person makes has a ceiling of its own
+  ([kept-bytes.md](./kept-bytes.md)).
+- A cell holds some 70 bytes with its place in the index, so it counts for a fifth of a row beside those it writes.
+
 ### The counter
 
 - `WrittenRowsLedger` is a Durable Object for each payer, and one more, `everyone`, for the groups and the marks.
 - One writer each, so two requests at the same moment are answered one after the other.
 - A payer's counter borrows rows from everyone's, up to 2,000 ahead of need. It gives back all beyond that at once, and
-  the rest after 10 quiet seconds.
+  the rest after 2 quiet seconds.
 - It tells everyone's what was written at once when that is over 2,000 rows, else as it rests.
 - It keeps its count of written rows in memory and stores a number 5,000 ahead of it, so 5,000 rows are counted for one
   written.
@@ -164,6 +220,7 @@ Two designs were weighed:
 - Every `DELETE`.
 - Signing in, room tickets, reports, declining an invite and signing a PDF, all named in
   `apps/api/src/written-rows/going-on.ts`.
+- Opening a connection to a room, and the frames over it that change nothing.
 - These have a grace of 200,000 rows a payer and 1 million a group beyond the ceilings, and stop at its end.
 - A read past the grace is still answered; its own bookkeeping (an open, a visit) is left out.
 - The visit counter is left out from the ceiling on, and never answered with an error.

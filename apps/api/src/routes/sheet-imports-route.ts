@@ -22,6 +22,7 @@ import {
   IMPORT_FETCH_MS,
   IMPORT_REDIRECTS_MAX,
   IMPORT_USER_AGENT,
+  reserveTheWait,
 } from './sheet-import-bounds';
 import { forbidden, json, rateLimited } from '../responses';
 import { relayWorkbook } from '../room-client';
@@ -53,6 +54,7 @@ function hostOf(url: string): string {
 async function fetchAndRead(
   request: WebImportRequest,
 ): Promise<{ answer: WebImportAnswer; reason: string | null }> {
+  await reserveTheWait();
   const page = await fetchPublicPage(request.url, {
     timeoutMs: IMPORT_FETCH_MS,
     maxBytes: IMPORT_BYTES_MAX,

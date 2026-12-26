@@ -3,6 +3,7 @@ import { handleDocuments } from '../routes/documents';
 import { makeTestRouteContext } from '../routes/test-route-context';
 import type { DocumentEnv, Env } from '../types';
 import { documentRouteContext, identityOf, type RouteIdentity } from './document-route';
+import { askedAtDoor } from './room-door';
 
 // Routing (docs/specs/006-document/document-storage.md): every path under /api/documents/:id/
 // that is not the room's admission or the copy is handed to the document's room with the caller the worker
@@ -16,10 +17,11 @@ function worker(answer: () => Promise<Response> = async () => new Response('room
     DOCUMENT_ROOM: {
       idFromName: (name: string) => name,
       get: (documentId: string) => ({
-        route: async (id: string, request: Request, identity: RouteIdentity) => {
-          expect(id).toBe(documentId);
+        fetch: async (request: Request) => {
+          const { door, identity } = askedAtDoor(request)!;
+          expect(door).toBe('route');
           asked.push({
-            documentId: id,
+            documentId,
             path: new URL(request.url).pathname,
             method: request.method,
             identity,

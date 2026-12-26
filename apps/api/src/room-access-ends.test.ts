@@ -160,6 +160,7 @@ describe('an admission has an end', () => {
     const ann = await site.open('ann', { account: 'ann' });
     const guest = await site.open('guest', { code: 'SOMECODE' });
     ann.say({ kind: 'op', op: { kind: 'document-meta', name: 'For all' } });
+    await site.settle();
     vi.advanceTimersByTime(60_000);
 
     const heard = guest.heard('op').length;

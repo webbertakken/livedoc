@@ -10,17 +10,20 @@ import { HouseRows, RequestRows } from './request-rows';
 import { ChangeTooLargeError, pausedUntilOf, underTally } from './tally';
 import { weighRequest } from './weigh-request';
 
-type Background = Pick<ExecutionContext, 'waitUntil'>;
+type Background = { readonly waitUntil?: (work: Promise<unknown>) => void };
 
 // The context as handlers see it, which remembers what was started so the count is told after the last of it. Work
 // may start more work, so it looks again until nothing new came.
-function watched(ctx: Background | undefined): { ctx: Background; ended: () => Promise<void> } {
+function watched(ctx: Background | undefined): {
+  ctx: Pick<ExecutionContext, 'waitUntil'>;
+  ended: () => Promise<void>;
+} {
   const started: Promise<unknown>[] = [];
   return {
     ctx: {
       waitUntil: (work) => {
         started.push(work);
-        ctx?.waitUntil(work);
+        ctx?.waitUntil?.(work);
       },
     },
     ended: async () => {
@@ -74,19 +77,24 @@ export async function answerCounted(
   }
 }
 
-/** Runs a scheduled job with its rows counted to the house. */
-export async function runCounted(
+/**
+ * Runs work with its rows counted to the house, whom no ceiling stops: a scheduled job, or a step of somebody's request
+ * that was paid for before.
+ */
+export async function onTheHouse<T>(
   env: Env,
-  executionCtx: ExecutionContext,
-  job: (ctx: ExecutionContext) => Promise<void>,
-): Promise<void> {
+  background: Background,
+  job: (ctx: ExecutionContext) => Promise<T>,
+): Promise<T> {
   const ledger = rowLedger(env);
-  if (!ledger) return job(executionCtx);
+  if (!ledger) return job(background as ExecutionContext);
   const rows = new HouseRows(ledger);
-  const work = watched(executionCtx);
+  const work = watched(background);
   try {
-    await underTally(rows, () => job(work.ctx as ExecutionContext));
+    return await underTally(rows, () => job(work.ctx as ExecutionContext));
   } finally {
-    executionCtx.waitUntil(work.ended().then(() => rows.settle()));
+    const settled = work.ended().then(() => rows.settle());
+    if (background.waitUntil) background.waitUntil(settled);
+    else await settled;
   }
 }

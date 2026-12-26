@@ -19,6 +19,7 @@ import { imageRefAddStatements } from '../db/image-refs';
 import type { DocumentEnv } from '../types';
 import type { ForReaders } from '../document-room/room-reader-ops';
 import { frameForReaders } from './live-tab-past';
+import type { RoomTimer } from '../written-rows/room-rows';
 import type { LiveTabCaps, LiveTabKind, LiveTabLimit, LiveTabOpening } from './live-tab-kind';
 import {
   changesNothing,
@@ -42,9 +43,9 @@ export type RoomLiveTabHooks = {
   env: DocumentEnv | undefined;
   enqueue: <T>(step: () => Promise<T>) => Promise<T>;
   // The same queue for a step that only gathers, or stores what was: any other step first has the gathered stored, so
-  // it reads the tab whole.
+  // it reads the tab whole. And the room's timer, for what is stored a moment later.
   // None: every update is stored as it comes.
-  enqueueGathering?: <T>(step: () => Promise<T>) => Promise<T>;
+  gathering?: { enqueue: <T>(step: () => Promise<T>) => Promise<T>; after: RoomTimer };
   // `forReaders`: what everybody but an Editor receives in place of the op (room-reader-ops.ts).
   sequence: (from: string, op: unknown, except?: WebSocket, forReaders?: ForReaders) => number;
   sendTo: (ws: WebSocket, payload: ServerMessage) => void;
@@ -365,8 +366,8 @@ export class RoomLiveTabs {
     }
     // An Editor's is stored as it is, so it may be gathered. Anyone else's is judged against the state, which has to be
     // whole for that.
-    const gathering = sender.level === 'edit' ? this.hooks.enqueueGathering : undefined;
-    return (gathering ?? this.hooks.enqueue)(async () => {
+    const gathering = sender.level === 'edit' ? this.hooks.gathering : undefined;
+    return (gathering?.enqueue ?? this.hooks.enqueue)(async () => {
       const tab = await storedLiveTab(env, kind, documentId, frame.tabId);
       if (!tab) {
         this.refused(documentId, frame.tabId, 'wrong-kind');
@@ -436,11 +437,11 @@ export class RoomLiveTabs {
     });
   }
 
-  private storing: ReturnType<typeof setTimeout> | null = null;
+  private callOff: (() => void) | null = null;
 
   // Counted from the first gathered, not the last, so steady typing is stored as it goes.
-  private storeSoon(enqueue: NonNullable<RoomLiveTabHooks['enqueueGathering']>): void {
-    this.storing ??= setTimeout(() => void enqueue(() => this.storeGathered()), ROOM_GATHERS_MS);
+  private storeSoon({ enqueue, after }: NonNullable<RoomLiveTabHooks['gathering']>): void {
+    this.callOff ??= after(ROOM_GATHERS_MS, () => void enqueue(() => this.storeGathered()));
   }
 
   /** Whether updates were relayed that are not stored yet. */
@@ -450,8 +451,8 @@ export class RoomLiveTabs {
 
   /** The room holds no document any more: nothing gathered is stored. */
   letGathered(): void {
-    if (this.storing !== null) clearTimeout(this.storing);
-    this.storing = null;
+    this.callOff?.();
+    this.callOff = null;
     this.gathered.clear();
   }
 

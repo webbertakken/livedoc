@@ -27,6 +27,7 @@ import { roomUnavailable, type RouteIdentity } from './document-route';
 import { isWriteMethod } from '../request-method';
 import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
 import type { DocumentRoomRpc } from './document-rpc';
+import { nameDoor, type RoomDoor } from './room-door';
 import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
 import type { SheetRoomRestore } from '../sheets-migration/sheet-migration-restore';
@@ -147,24 +148,32 @@ export function documentRoom(
     headers.set(DOCUMENT_ID_HEADER, documentId);
     if (payer) headers.set(PAYER_HEADER, Payer.write(payer));
     else headers.delete(PAYER_HEADER);
+    nameDoor(headers, null);
+  };
+  // As the worker's own fetch has it, a redirect is the visitor's to follow.
+  const at = (door: RoomDoor) => async (request: Request, identity: RouteIdentity) => {
+    const asking = new Request(await withWholeBody(request), { redirect: 'manual' });
+    name(asking.headers);
+    nameDoor(asking.headers, { door, identity });
+    return room.fetch(asking);
   };
   return {
     fetch: (input, init) => {
       if (typeof input !== 'string') {
         const request = new Request(input, init);
         name(request.headers);
-        return room.fetch(request);
+        return withWholeBody(request).then((whole) => room.fetch(whole));
       }
       const headers = new Headers(init?.headers);
       name(headers);
       return room.fetch(input, { ...init, headers });
     },
-    route: (request, identity) => room.route(documentId, request, identity),
+    route: at('route'),
     create: (seed) => room.create(documentId, seed),
     outline: () => room.outline(documentId),
     hasTab: (tabId) => room.hasTab(documentId, tabId),
     placesImage: (imageId, onlyTabId) => room.placesImage(documentId, imageId, onlyTabId),
-    image: (request, identity) => room.image(documentId, request, identity),
+    image: at('image'),
     exportCopy: (onlyTabId, redact, viewer, review) =>
       room.exportCopy(documentId, onlyTabId, redact, viewer, review),
     importCopy: async (copy) => {
@@ -173,7 +182,7 @@ export function documentRoom(
       return room.importCopy(documentId, copy);
     },
     item: (itemId) => room.item(documentId, itemId),
-    respondToForm: (request, identity) => room.respondToForm(documentId, request, identity),
+    respondToForm: at('respondToForm'),
     readRange: (query, identity) => room.readRange(documentId, query, identity),
     pdfInsertFile: () => room.pdfInsertFile(documentId),
     formSheetThere: (ask) => room.formSheetThere(documentId, ask),
@@ -195,6 +204,13 @@ export function documentRoom(
     pagesMigrationRestore: () => room.pagesMigrationRestore(documentId),
     textDocumentWriting: (tabId) => room.textDocumentWriting(documentId, tabId),
   };
+}
+
+// A body is taken in here, whole: it may be sent a byte at a time, and a room that waits for it stays awake and is
+// charged for, where the worker waits for nothing (docs/specs/016-platform/written-rows.md "Time awake"). Its length is
+// held to its cap before any route runs (request-body.ts).
+async function withWholeBody(request: Request): Promise<Request> {
+  return request.body ? new Request(request, { body: await request.arrayBuffer() }) : request;
 }
 
 // A worker request answered by a room: the room's answer, or 503 `room_unavailable` when the call throws (D16). A

@@ -32,6 +32,13 @@ export const SHARES: readonly { readonly from: number; readonly share: number }[
  */
 export const HELD_ROWS_MAX = 250_000;
 
+/**
+ * Bytes that cost in a year what a written row costs once: 0.20 dollars a GB each month (a room's database, December
+ * 2026) against a millionth of a dollar. A room's growth counts as rows by it, so a guest's network makes its rooms
+ * grow by 400 MB a day at most, all guests together by 4 GB. Safe range 200 to 4,000.
+ */
+export const KEPT_BYTES_PER_ROW = 400;
+
 /** How long to wait when rows others hold, and may yet give back, stand in the way. */
 export const HELD_PAUSE_MS = 60_000;
 
@@ -61,6 +68,18 @@ export const EARLY_WARNING_ROWS = 5 * MILLION;
  */
 export const PAYER_GRACE_ROWS = 200_000;
 export const GROUP_GRACE_ROWS = 1 * MILLION;
+
+/**
+ * A room that a timer keeps awake costs a row for each of these: 1.6 rows a second (128 MB at 12.50 dollars a million
+ * GB-s), and 0.4 for its calls to the counters. Safe range 250 to 625.
+ */
+export const MS_AWAKE_PER_ROW = 500;
+
+/**
+ * Frames that cost what a row does: 0.75 of it is Cloudflare's price (a request for every 20 frames, at 0.15 dollars a
+ * million), the rest the room's time. Safe range 50 to 130.
+ */
+export const FRAMES_PER_ROW = 100;
 
 /** Accounts younger than this share a ceiling (default: a week). */
 export const NEW_ACCOUNT_MS = 7 * 86_400_000;
