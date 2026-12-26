@@ -119,6 +119,9 @@ describe('starting a collaborators poll (docs/specs/012-collaboration/live-poll.
 });
 
 describe('surviving reconnects and refreshes (docs/specs/012-collaboration/collab-race-hardening.md)', () => {
+  // The name of our own answer is kept there, and every poll here has the same id.
+  beforeEach(() => sessionStorage.clear());
+
   function withKey(key: string) {
     const send = vi.fn<(msg: RoomOutgoing) => void>();
     const hook = renderHook(() =>
