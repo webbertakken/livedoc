@@ -17,6 +17,8 @@ import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
 import { isTabRevStale, tabWriteStatements } from '../db/tabs';
 import { imageRefAddStatements } from '../db/image-refs';
 import type { DocumentEnv } from '../types';
+import type { ForReaders } from '../document-room/room-reader-ops';
+import { frameForReaders } from './live-tab-past';
 import type { LiveTabCaps, LiveTabKind, LiveTabLimit, LiveTabOpening } from './live-tab-kind';
 import {
   changesNothing,
@@ -43,8 +45,8 @@ export type RoomLiveTabHooks = {
   // it reads the tab whole.
   // None: every update is stored as it comes.
   enqueueGathering?: <T>(step: () => Promise<T>) => Promise<T>;
-  // `forViewers`: what Viewers receive in place of the op, where the kind keeps a Viewer's copy (null for nothing).
-  sequence: (from: string, op: unknown, except?: WebSocket, forViewers?: unknown) => number;
+  // `forReaders`: what everybody but an Editor receives in place of the op (room-reader-ops.ts).
+  sequence: (from: string, op: unknown, except?: WebSocket, forReaders?: ForReaders) => number;
   sendTo: (ws: WebSocket, payload: ServerMessage) => void;
   position: () => { epoch: string; seq: number };
   // The limits checked; the kind's unless a test sizes them.
@@ -89,7 +91,10 @@ export type LiveTabSender = {
   author?: { name: string | null; color: string | null };
 };
 
-type LiveTabFrame = { kind: string; tabId: string; update: string; on?: string };
+export type LiveTabFrame = { kind: string; tabId: string; update: string; on?: string };
+
+/** A frame, or its tab's word that the reader has to read the state again. */
+export type LiveTabOp = LiveTabFrame | { kind: string; tabId: string; stale: true };
 
 /** Who asks a replacement: their document and level, and, where known, their key and their presence's label. */
 export type LiveTabAsker = Pick<LiveTabSender, 'documentId' | 'level'> &
@@ -206,13 +211,21 @@ export class RoomLiveTabs {
     return asks === 'not_your_mark' ? 'not-yours' : 'level';
   }
 
-  /** What Viewers receive for a stored update: the copy's answer, or undefined for a kind that keeps no copy. */
-  private async forViewers(
+  /**
+   * What everybody but an Editor receives for an update: the frame without what it deletes of its own writing, and a
+   * Viewer their copy's answer (null for nothing), where the kind keeps one.
+   */
+  private async forReaders(
     place: { documentId: string; tabId: string },
     update: Uint8Array,
-  ): Promise<unknown> {
+    frame: LiveTabOp,
+  ): Promise<ForReaders> {
+    const cleared = frameForReaders(this.kind, frame, update);
     const viewers = this.hooks.viewers;
-    return viewers ? ((await viewers.relay(place, update)) ?? null) : undefined;
+    return {
+      participate: cleared,
+      view: viewers ? ((await viewers.relay(place, update)) ?? null) : cleared,
+    };
   }
 
   /** One op from the room to one socket. */
@@ -408,8 +421,8 @@ export class RoomLiveTabs {
         await this.hooks.notices?.ready(place);
       }
       await indexPlacedImages(env, kind, frame.tabId, update);
-      const forViewers = await this.forViewers(place, update);
-      const seq = this.hooks.sequence(sender.presenceId, frame, sender.ws, forViewers);
+      const forReaders = await this.forReaders(place, update, frame);
+      const seq = this.hooks.sequence(sender.presenceId, frame, sender.ws, forReaders);
       const author = {
         key: sender.adderKey,
         name: sender.author?.name ?? null,
@@ -568,7 +581,7 @@ export class RoomLiveTabs {
       encoded.length <= kind.sizes.frameChars
         ? { kind: kind.frame, tabId, update: encoded }
         : { kind: kind.frame, tabId, stale: true as const };
-    this.hooks.sequence('system', op, undefined, await this.forViewers(place, update));
+    this.hooks.sequence('system', op, undefined, await this.forReaders(place, update, op));
     console.info(
       `${kind.tag} persisted document=${documentId} tab=${tabId} bytes=${update.byteLength} via=${via} ${log} relay=${'stale' in op ? 'stale' : 'op'} ms=${Date.now() - started}`,
     );

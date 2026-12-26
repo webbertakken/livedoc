@@ -1,6 +1,7 @@
 // Writing an ODF text document (standard-mapping.md): the model into `content.xml`, `styles.xml`, `meta.xml` and
 // `settings.xml` of a package, or one flat file, with kept content back where it stood. Deterministic: the same
 // document writes the same bytes.
+import { withStandingSource } from '../standing/standing-source';
 import { DocumentFonts } from '@livedoc/document';
 import {
   escapeXmlAttribute,
@@ -965,7 +966,8 @@ const WRITTEN_ENTRIES = new Set([
 ]);
 
 /** The text document as an ODF package (`.odt`) or flat file (`.fodt`). */
-export function writeOdf(document: TextDocument, { flat, generator }: OdfWriteOptions): Uint8Array {
+export function writeOdf(held: TextDocument, { flat, generator }: OdfWriteOptions): Uint8Array {
+  const document = withStandingSource(held);
   const parts = writeParts(document, generator, flat);
   const encode = (text: string) => new TextEncoder().encode(text);
   if (flat) return encode(parts.flat);

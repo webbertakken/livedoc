@@ -1,16 +1,20 @@
 // The level an update to a PDF document's live changes asks (docs/specs/035-pdf-documents/
 // live-editing-and-storage.md "The room's op kinds"): the room judges a Participant's update by what it touches,
 // never by what its sender says. Read by applying the update to the stored state and asking Yjs which roots it
-// landed in; `marks`, `removed` and `stored` are judged by what they hold, before against after. A Participant changes
+// landed in; each entry of `marks`, `removed`, `fieldValues` and `recognised` is judged by what it holds and as the map it
+// is, before against after, and must be one its reader reads. A Participant changes
 // only their own marks (marks.md "Share roles"): those carrying the adder key their session holds; and in `threads`
 // only their own comments, as a text document's (comments.md "How a thread is kept"); a redaction mark is Editing's
 // (redaction-and-protection.md "A redaction mark"), anyone's.
-import type * as Y from 'yjs';
-import { ownThreadChange, ownThreadStart, touchedRoots } from '@livedoc/live-updates';
+import * as Y from 'yjs';
+import { ownThreadChange, ownThreadStart, ThreadPlaces, touchedRoots } from '@livedoc/live-updates';
 import { canonical } from './canonical';
+import { FieldValue } from './field-value';
 import { PDF_MAX_MARKS } from './limits';
 import { PdfLiveChanges, type PdfRoot } from './live-changes';
 import { Mark } from './mark';
+import { PageName } from './page-name';
+import { RecognisedPage } from './recognised-page';
 import { PdfThreadStates } from './thread-states';
 import { PdfThreads, type PdfThread } from './threads';
 
@@ -29,20 +33,41 @@ export const PDF_REVIEWING_ROOTS = [
   'removed',
 ] as const satisfies readonly PdfRoot[];
 
-type Held = Record<string, unknown>;
+/** What a root of entries held: each entry itself, and what it reads as. */
+type Held = ReadonlyMap<string, { readonly entry: unknown; readonly reads: unknown }>;
+
+const heldOf = (root: Y.Map<unknown>): Held =>
+  new Map(
+    [...root.entries()].map(([id, entry]) => [
+      id,
+      { entry, reads: entry instanceof Y.Map ? entry.toJSON() : entry },
+    ]),
+  );
+
+/** An entry that an update added, changed, wrote again or deleted: what it read as before and what it holds after. */
+type Changed = {
+  readonly id: string;
+  /** Before and after; undefined where there was or is none. */
+  readonly reads: readonly unknown[];
+  readonly after: unknown;
+};
+
+/**
+ * The entries an update changed. One written again with the same values is another one, so it is among them: a change
+ * on its way to the old one is lost, and values that stand in no map are read by nobody.
+ */
+function changedEntries(before: Held, after: Held): readonly Changed[] {
+  return [...new Set([...before.keys(), ...after.keys()])].flatMap((id) => {
+    const was = before.get(id);
+    const is = after.get(id);
+    if (was && is && was.entry === is.entry && canonical(was.reads) === canonical(is.reads))
+      return [];
+    return [{ id, reads: [was?.reads, is?.reads], after: is?.entry }];
+  });
+}
 
 const kindOf = (entry: unknown): unknown =>
   typeof entry === 'object' && entry !== null && 'kind' in entry ? entry.kind : undefined;
-
-/** A Participant may add or take back only what was a mark of the stored file. */
-function removedAsksEdit(before: Held, after: Held): boolean {
-  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    if (canonical(before[id]) === canonical(after[id])) continue;
-    for (const entry of [before[id], after[id]])
-      if (entry !== undefined && kindOf(entry) !== 'mark') return true;
-  }
-  return false;
-}
 
 /** Whether an entry of `marks` carries `key`. */
 const carries = (entry: unknown, key: string | null): boolean =>
@@ -52,29 +77,23 @@ const carries = (entry: unknown, key: string | null): boolean =>
   'authorKey' in entry &&
   entry.authorKey === key;
 
-/** Whether every mark added, changed or deleted carried `key` where it was and carries it where it is. */
-function marksOwn(before: Held, after: Held, key: string | null): boolean {
-  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    if (canonical(before[id]) === canonical(after[id])) continue;
-    for (const entry of [before[id], after[id]])
-      if (entry !== undefined && !carries(entry, key)) return false;
-  }
-  return true;
-}
+/**
+ * Whether what an entry holds is read under its name, root by root of what Reviewing writes entry by entry: what no
+ * reader reads is invisible to everyone and in nobody's reach.
+ */
+const READ_AS = {
+  marks: (id, entry) => Mark.parse(entry)?.id === id,
+  fieldValues: (id, entry) => FieldValue.parse(entry)?.field === id,
+  recognised: (id, entry) => PageName.parse(id) !== null && RecognisedPage.read(entry) !== null,
+} as const satisfies Partial<Record<PdfRoot, (id: string, entry: unknown) => boolean>>;
 
-/** Whether a redaction mark was added, changed or deleted: Editing's, whoever's it is. */
-function redactionsChanged(before: Held, after: Held): boolean {
-  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    if (canonical(before[id]) === canonical(after[id])) continue;
-    if (kindOf(before[id]) === 'redaction' || kindOf(after[id]) === 'redaction') return true;
-  }
-  return false;
-}
+const isRead = (root: keyof typeof READ_AS, { id, after }: Changed): boolean =>
+  after === undefined || (after instanceof Y.Map && READ_AS[root](id, after.toJSON()));
 
 /**
  * Whether the threads changed only as `key`'s holder may change them: no more than one a mark, each on a mark's id,
  * every change to a thread their own (comment-thread-owners.ts), every state given their own (thread-states.ts), a
- * thread begun with none; none for a session with no key.
+ * thread begun with none; whether its mark was flattened as it was; none for a session with no key.
  */
 export function threadsOwn(
   before: readonly PdfThread[],
@@ -88,6 +107,7 @@ export function threadsOwn(
     if (!now.has(thread.mark) && thread.comments[0]!.author.key !== key) return false;
   for (const thread of after) {
     const held = was.get(thread.mark);
+    if (thread.flattened !== held?.flattened) return false;
     if (
       held
         ? !ownThreadChange(held, thread, key) ||
@@ -100,7 +120,12 @@ export function threadsOwn(
 }
 
 /** A Participant may name the stored file once, as the tab names it; after that it must read as it did. */
-function storedAsksEdit(doc: Y.Doc, before: Held, after: Held, tabBlob: string | null): boolean {
+function storedAsksEdit(
+  doc: Y.Doc,
+  before: object,
+  after: object,
+  tabBlob: string | null,
+): boolean {
   if (canonical(before) === canonical(after)) return false;
   if (Object.keys(before).length > 0 || Object.keys(after).length !== 2) return true;
   const stored = PdfLiveChanges.stored(doc);
@@ -119,32 +144,50 @@ export function pdfLevelAsked(
   adderKey: string | null,
 ): PdfLevelAsked {
   const doc = PdfLiveChanges.load(stored);
-  const storedRoot = doc.getMap<unknown>('stored');
-  const removedRoot = doc.getMap<unknown>('removed');
-  const marksRoot = doc.getMap<unknown>('marks');
-  const marksBefore: Held = marksRoot.toJSON();
-  const storedBefore: Held = storedRoot.toJSON();
-  const removedBefore: Held = removedRoot.toJSON();
-  const threadsRoot = doc.getMap<unknown>('threads');
+  const storedBefore = doc.getMap<unknown>('stored').toJSON();
+  const held = (root: PdfRoot): Held => heldOf(doc.getMap<unknown>(root));
+  const [removedBefore, marksBefore] = [held('removed'), held('marks')];
+  const [filledBefore, recognisedBefore] = [held('fieldValues'), held('recognised')];
   const threadsBefore = PdfThreads.read(doc);
-  // Entries holding no comment, which no thread begun here leaves: one more of them asks an Editor.
-  const hollowBefore = threadsRoot.size - threadsBefore.length;
+  const threadPlaces = ThreadPlaces.of(doc.getMap<Y.Map<unknown>>('threads'));
   const touched = touchedRoots(doc, update);
   if (touched === 'unreadable') return 'unreadable';
   const reviewing: readonly string[] = PDF_REVIEWING_ROOTS;
   for (const name of touched) {
     if (name !== 'stored' && !reviewing.includes(name)) return 'edit';
   }
-  if (removedAsksEdit(removedBefore, removedRoot.toJSON())) return 'edit';
-  if (storedAsksEdit(doc, storedBefore, storedRoot.toJSON(), tabBlob)) return 'edit';
-  // What is left of `removed` is a file's own mark changed or deleted: nobody's own.
-  if (canonical(removedBefore) !== canonical(removedRoot.toJSON())) return 'not_your_mark';
-  if (redactionsChanged(marksBefore, marksRoot.toJSON())) return 'edit';
-  if (!marksOwn(marksBefore, marksRoot.toJSON(), adderKey)) return 'not_your_mark';
+  // Of `removed` a Participant changes nothing: what was a mark of the stored file is nobody's own, the rest Editing's.
+  const removed = changedEntries(removedBefore, held('removed'));
+  if (
+    removed.some(({ reads }) =>
+      reads.some((entry) => entry !== undefined && kindOf(entry) !== 'mark'),
+    )
+  )
+    return 'edit';
+  if (storedAsksEdit(doc, storedBefore, doc.getMap<unknown>('stored').toJSON(), tabBlob))
+    return 'edit';
+  if (removed.length > 0) return 'not_your_mark';
+  const marks = changedEntries(marksBefore, held('marks'));
+  if (marks.some(({ reads }) => reads.some((entry) => kindOf(entry) === 'redaction')))
+    return 'edit';
+  if (
+    marks.some(({ reads }) =>
+      reads.some((entry) => entry !== undefined && !carries(entry, adderKey)),
+    )
+  )
+    return 'not_your_mark';
+  const filled = changedEntries(filledBefore, held('fieldValues'));
+  const recognised = changedEntries(recognisedBefore, held('recognised'));
+  if (
+    !marks.every((change) => isRead('marks', change)) ||
+    !filled.every((change) => isRead('fieldValues', change)) ||
+    !recognised.every((change) => isRead('recognised', change))
+  )
+    return 'edit';
   if (touched.has('threads')) {
-    const after = PdfThreads.read(doc);
-    if (threadsRoot.size - after.length > hollowBefore) return 'edit';
-    if (!threadsOwn(threadsBefore, after, adderKey)) return 'edit';
+    if (!threadsOwn(threadsBefore, PdfThreads.read(doc), adderKey)) return 'edit';
+    const threads = doc.getMap<Y.Map<unknown>>('threads');
+    if (adderKey === null || !ThreadPlaces.kept(threadPlaces, threads, adderKey)) return 'edit';
   }
   return 'participate';
 }

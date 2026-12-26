@@ -19,7 +19,10 @@ test("a blank spreadsheet shows its grid in the Explorer's list and cards", asyn
 
   await page.goto('/explorer/all');
   const entry = page.locator(`[data-explorer-document="${documentId}"]`).first();
-  await expect(entry).toBeVisible();
+  await expect(entry.locator(SHEET_GLYPH)).toBeVisible();
+
+  // Classic's list and cards.
+  await page.goto('/explorer/all?design=classic');
   await page.getByRole('button', { name: 'List view' }).click();
   await expect(entry.locator(SHEET_GLYPH)).toBeVisible();
   await expect(entry.locator('[data-thumbnail-glyph="diagram"]')).toHaveCount(0);

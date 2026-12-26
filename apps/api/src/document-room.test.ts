@@ -182,7 +182,13 @@ function seedSession(
   p: ParticipantPresence | null,
   isOwner = false,
 ): void {
-  ws.attachment = { presenceId: p?.id ?? 'pre-hello', verifiedRole: p?.role, presence: p, isOwner };
+  ws.attachment = {
+    presenceId: p?.id ?? 'pre-hello',
+    verifiedRole: p?.role,
+    presence: p,
+    isOwner,
+    until: Infinity,
+  };
   state.sockets.push(asWs(ws));
 }
 
@@ -2208,6 +2214,7 @@ describe('DocumentRoom tab-scoped sessions', () => {
       tabScope,
       tabShowsAll,
       shareCode,
+      until: Infinity,
     };
     (ws as unknown as { close: (code: number, reason: string) => void }).close = (code, reason) => {
       ws.closed = [code, reason];
@@ -2390,7 +2397,7 @@ describe('DocumentRoom tab-scoped sessions', () => {
       scopedSession(state, untagged, presence('p-u', 'view'), null, 'CODE2345');
       Object.assign(gone.attachment as object, { personTag: TAG });
       Object.assign(stays.attachment as object, { personTag: 'b'.repeat(64) });
-      await closeSessions(room, { match: 'person', personTag: TAG });
+      await closeSessions(room, { match: 'person', personTag: TAG, adderKey: 'a'.repeat(32) });
       expect(gone.closed).toEqual([4005, 'access-changed']);
       expect(stays.closed).toBeUndefined();
       expect(untagged.closed).toBeUndefined();

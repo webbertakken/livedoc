@@ -8,6 +8,17 @@ import path from 'node:path';
 /** A line that lets a file read others, or start a program that does. */
 export const READS_FILES = String.raw`from '(node:)?(fs|fs/promises|child_process)'|import\.meta\.glob`;
 
+/**
+ * Helpers most of a suite imports, each with the one place it reads: they count only when something there changed.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const READS_ONLY = {
+  // Every test database is made by the migrations.
+  'apps/api/src/test-sqlite-d1.ts': 'apps/api/migrations',
+  // The reader's binary, in the version the lockfile names.
+  'packages/pdf-documents/src/engine/node-reader.ts': 'pnpm-lock.yaml',
+};
+
 // Each Vitest config imports this package, so naming one of its files would run every suite whole.
 const RUNS_THE_TESTS = 'packages/vitest-config/';
 
@@ -45,7 +56,11 @@ export function relatedFiles(workspace, changedFiles, readers) {
   const changed = changedFiles.filter(
     (file) => !MANIFEST_OR_TEST_CONFIG.test(file) || path.posix.dirname(file) === workspace,
   );
-  return [...new Set([...changed, ...readers])].map((file) => path.posix.relative(workspace, file));
+  const reading = readers.filter((reader) => {
+    const place = READS_ONLY[reader];
+    return !place || changedFiles.some((file) => file === place || file.startsWith(`${place}/`));
+  });
+  return [...new Set([...changed, ...reading])].map((file) => path.posix.relative(workspace, file));
 }
 
 /**

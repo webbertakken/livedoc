@@ -66,6 +66,8 @@ export function useExplorerMoves({
   const [moveTarget, setMoveTarget] = useState<
     | { kind: 'document'; id: string }
     | { kind: 'folder'; id: string }
+    // A team's folder moves within its team.
+    | { kind: 'team-folder'; id: string; teamId: string }
     // A selection (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): one pick for them all.
     | { kind: 'documents'; ids: readonly string[] }
     | null

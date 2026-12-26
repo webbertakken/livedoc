@@ -11,7 +11,7 @@ import { FolderActionsMenu } from './folder-actions-menu';
 import { FolderSolidIcon } from '@/components/primitives/explorer-icons';
 import type { Folder } from '@/lib/api-client';
 import type { FolderActionBundle } from './explorer-view-props';
-import { menuHandlers } from './folder-row';
+import { menuHandlers } from './folder-menu-handlers';
 import { DefaultFolderMarker } from '@/components/placement/DefaultFolderMarker';
 import { FolderSyncMarker } from '@/components/placement/FolderSyncMarker';
 import { DROP_TARGET_RING } from '@/components/panels/useDocumentDropTarget';

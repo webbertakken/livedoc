@@ -122,6 +122,28 @@ describe('signing visibly in a box drawn on a page', () => {
     expect(await fieldsOf(signed, 0)).toEqual([]);
   });
 
+  // saving.md "What is kept untouched": most software writes a page's list of annotations as an object of its own.
+  it('keeps what the page has where its list of annotations is an object of its own', async () => {
+    const stored = rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots 4 0 R >>',
+      '[5 0 R]',
+      '<< /Type /Annot /Subtype /Square /Rect [72 400 172 420] /NM (kept) /C [1 0 0] >>',
+    ]);
+    const rect = [72, 600, 252, 654] as const;
+    const signed = await sign(stored, {
+      visible: { place: { kind: 'box', page: 0, rect }, lines: LINES },
+    });
+    await checked(stored, signed);
+    const reader = new PdfReader(await startReader(readerWasm()));
+    reader.open(signed);
+    const kept = reader.fileMarks(0).map(({ id }) => id);
+    reader.close();
+    expect(kept).toEqual(['kept']);
+    expect(await fieldsOf(signed, 0)).toHaveLength(1);
+  });
+
   it('sets words Helvetica lacks in the mark faces, and refuses where it has none to read', async () => {
     const stored = await textPdf(1);
     const lines = ['Signed by Łukasz 王小明'];
