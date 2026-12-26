@@ -1,0 +1,181 @@
+name: Preview deploy
+
+# Deploys what preview.yml built for a pull request, and deletes the preview once that is closed
+# (docs/specs/016-platform/preview-deployments.md "Built without a key"). GitHub takes this file from main, whatever
+# the pull request holds, so the Cloudflare key stays on main
+# (docs/specs/002-project-scope/secrets-policy.md "A key belongs to main").
+#
+# The build is a stranger's: only main is checked out here, nothing of the build is run, and
+# scripts/preview-config.mjs lets its configuration name the preview's own resources alone.
+on:
+  workflow_run:
+    workflows: [Preview]
+    types: [completed]
+  # The sweep: tears down every preview whose pull request is closed, the net under a teardown that failed or never
+  # ran (preview-deployments.md "Lifecycle").
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List the previews the sweep would tear down, and delete nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Deploy or delete preview
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One per branch at a time. A newer push, or the close, supersedes an unfinished deploy: the preview is redeployed
+    # or deleted either way.
+    concurrency:
+      group: preview-deploy-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
+    environment:
+      name: preview
+      deployment: false
+    permissions:
+      contents: read
+      # The build of the pull request's run.
+      actions: read
+      # The preview slot in the description, and the check on the commit.
+      pull-requests: write
+      statuses: write
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      # Through the environment, never inline: a branch name is text anyone with push access chooses.
+      RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # No `ref`: main, never the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the pull request
+        id: find
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/preview-run.mjs find
+
+      - name: Say on the pull request that it deploys
+        if: steps.find.outputs.action == 'deploy'
+        run: node scripts/preview-run.mjs status "$RUN_SHA" pending "$RUN_URL"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.find.outputs.action != 'none'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.find.outputs.action != 'none'
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.find.outputs.action != 'none'
+        run: pnpm install --frozen-lockfile
+
+      # Outside the checkout, so no file of the build can take the place of one of main's.
+      - name: Fetch the build
+        if: steps.find.outputs.action == 'deploy'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-build
+          path: ${{ runner.temp }}/preview
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Deploy the preview
+        if: steps.find.outputs.action == 'deploy'
+        env:
+          PR: ${{ steps.find.outputs.pr }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          NEXT_PUBLIC_BUILD_ID: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/preview.mjs deploy "$PR" "$RUN_BRANCH" "$RUNNER_TEMP/preview"
+
+      # Named in the description's preview slot (scripts/pr-description.mjs) once the host answers,
+      # so the line never links an address that does not work yet.
+      - name: Wait for the preview host
+        if: steps.find.outputs.action == 'deploy'
+        env:
+          PR: ${{ steps.find.outputs.pr }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node scripts/preview.mjs wait-host "$PR" "$RUN_BRANCH"
+
+      - name: Name the preview in the pull request
+        if: steps.find.outputs.action == 'deploy'
+        env:
+          PR: ${{ steps.find.outputs.pr }}
+        run: node scripts/preview.mjs link "$PR" "$RUN_SHA" "$RUN_BRANCH"
+
+      - name: Say on the pull request that it answers
+        if: steps.find.outputs.action == 'deploy'
+        run: node scripts/preview-run.mjs status "$RUN_SHA" success "$RUN_URL"
+
+      # A run of main shows no check on a pull request by itself, so a failure is said there too.
+      - name: Say on the pull request that it failed
+        if: failure() && steps.find.outputs.action == 'deploy'
+        run: node scripts/preview-run.mjs status "$RUN_SHA" failure "$RUN_URL"
+
+      - name: Delete the preview
+        if: steps.find.outputs.action == 'teardown'
+        env:
+          PR: ${{ steps.find.outputs.pr }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node scripts/preview.mjs teardown "$PR"
+
+      - name: Take the preview out of the pull request
+        if: steps.find.outputs.action == 'teardown'
+        env:
+          PR: ${{ steps.find.outputs.pr }}
+        run: node scripts/preview.mjs unlink "$PR"
+
+  sweep:
+    name: Sweep closed previews
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: preview-sweep
+      cancel-in-progress: true
+    environment:
+      name: preview
+      deployment: false
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tear down every closed pull request's preview
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: node scripts/preview.mjs sweep ${{ env.DRY_RUN == 'true' && '--dry-run' || '' }}
