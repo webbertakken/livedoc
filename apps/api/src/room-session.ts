@@ -1,7 +1,7 @@
 // One session's state in the room (docs/specs/015-api/api.md, Realtime model): what the room pins on each
 // socket's serialized attachment at the upgrade, read from the headers only the api worker can set.
 import { ADMISSION_UNTIL_HEADER, admissionUntil } from './room-admission';
-import { SESSION_PAYER_HEADER } from './written-rows/payer';
+import { Payer, SESSION_PAYER_HEADER } from './written-rows/payer';
 import { isAccessLevel, KEY_ID_MAX, type AccessLevel } from '@livedoc/api-schema';
 import { ADDER_KEY_LENGTH } from '@livedoc/document';
 import type { ParticipantPresence } from './types';
@@ -90,6 +90,10 @@ export type SessionAttachment = {
   //   - `ended`: the room closed this session. Its socket lives until the other side closes too, and may go on
   //     sending; nothing it sends is taken.
   ended?: boolean;
+  //   - `frames`: what it sent of the thousand frames its payer paid for last, and `lateFrames`: what came after the
+  //     room closed it (docs/specs/016-platform/written-rows.md "Frames").
+  frames?: number;
+  lateFrames?: number;
 };
 
 // A person tag is a SHA-256 hex digest; the clamp keeps a forged header from bloating the attachment.
@@ -174,6 +178,10 @@ export function newSessionAttachment(v: VerifiedSession, presenceId: string): Se
     until: admissionUntil(v.until, Date.now()),
   };
 }
+
+/** Who pays for what a session does; one that names nobody is charged to the shared guest. */
+export const payerOfSession = (session: Pick<SessionAttachment, 'payer'>): Payer =>
+  Payer.read(session.payer) ?? Payer.unnamed;
 
 /** A socket's session attachment. Null means "not a session we admitted" (or a corrupt attachment). */
 export function readSessionAttachment(ws: WebSocket): SessionAttachment | null {

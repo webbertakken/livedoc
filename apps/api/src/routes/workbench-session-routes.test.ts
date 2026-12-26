@@ -30,6 +30,7 @@ const SESSION_CONTEXT: WorkbenchContext = {
   origin: ORIGIN,
   level: 'edit',
   expiresAt: NOW,
+  connection: false,
 };
 
 async function mintTicket(

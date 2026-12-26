@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_SELECTION_IDS } from '@livedoc/api-schema';
 import { RoomSelectionStore, selectionFromOp, type LiveSession } from './room-selections';
+import { RoomRows } from './written-rows/room-rows';
+
+// A room on a host that counts nothing.
+const uncounted = new RoomRows(null, {} as never);
 
 // The room's record of who holds what (docs/specs/024-agents/agent-changesets.md "What the room
 // does", CS38): each session's whole selection in DO storage, answered to the api's held check.
@@ -65,7 +69,7 @@ describe('selectionFromOp', () => {
 describe('RoomSelectionStore', () => {
   it("answers each live session's selection on the tab, marking the agent owner's own", async () => {
     const storage = memoryStorage();
-    const store = new RoomSelectionStore(storage);
+    const store = new RoomSelectionStore(storage, uncounted.after);
     store.note('p-bea', { tabId: 't1', elementIds: ['a', 'b'] });
     store.note('p-webber', { tabId: 't1', elementIds: ['c'] });
     store.note('p-other-tab', { tabId: 't2', elementIds: ['a'] });
@@ -88,7 +92,7 @@ describe('RoomSelectionStore', () => {
   // (docs/specs/024-agents/agent-changesets.md "Held elements").
   it("answers no Viewer's selection, but still the agent owner's own from a Viewer's seat", async () => {
     const storage = memoryStorage();
-    const store = new RoomSelectionStore(storage);
+    const store = new RoomSelectionStore(storage, uncounted.after);
     store.note('p-viewer', { tabId: 't1', elementIds: ['a'] });
     store.note('p-bea', { tabId: 't1', elementIds: ['b'] });
     const viewer: LiveSession = { name: 'Vic', color: '#000', personTag: 'tag-vic', holds: false };
@@ -109,7 +113,7 @@ describe('RoomSelectionStore', () => {
   });
 
   it('never marks a session mine without both tags', async () => {
-    const store = new RoomSelectionStore(memoryStorage());
+    const store = new RoomSelectionStore(memoryStorage(), uncounted.after);
     store.note('p', { tabId: 't1', elementIds: ['a'] });
     const untagged = live([['p', { ...bea, personTag: null }]]);
     expect((await store.read('t1', untagged, ''))[0]!.mine).toBe(false);
@@ -118,7 +122,7 @@ describe('RoomSelectionStore', () => {
 
   it('forgets a cleared selection and a dropped session, and prunes entries with no socket', async () => {
     const storage = memoryStorage();
-    const store = new RoomSelectionStore(storage);
+    const store = new RoomSelectionStore(storage, uncounted.after);
     store.note('p-bea', { tabId: 't1', elementIds: ['a'] });
     store.note('p-gone', { tabId: 't1', elementIds: ['b'] });
     store.note('p-left', { tabId: 't1', elementIds: ['c'] });

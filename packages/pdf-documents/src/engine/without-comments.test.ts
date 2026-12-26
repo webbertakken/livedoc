@@ -3,9 +3,14 @@
 // no comment words; a mark whose words are its look keeps them; links, fields and every other mark stay.
 import { PdfDict, PdfRef } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
+import { madeWithout } from '../comments-taken';
 import { protectedPdf, rawPdf } from '../testing/fixtures';
-import { withoutComments } from './without-comments';
+import { hidingPage } from '../testing/hidden-ways';
+import { withoutComments as made } from './without-comments';
 import { openWriter } from './writer';
+
+const withoutComments = async (...asked: Parameters<typeof made>) =>
+  madeWithout(await made(...asked));
 
 /** One page of marks with comments, each kind once, and what is no comment beside them. */
 const commented = () =>
@@ -81,6 +86,62 @@ describe('withoutComments', () => {
     expect(marks.get('line')!.getString('Contents')?.asString()).toBe('12 cm');
     expect(marks.get('link')!.getString('Contents')?.asString()).toBe('A link');
     expect(marks.get('name')!.getString('V')?.asString()).toBe('Ada');
+  });
+
+  it('takes who made a mark, its subject and whatever else is no part of its look, a text box’s too', async () => {
+    const said =
+      '/T (Ann) /Subj (Price) /M (D:20260101000000Z) /BSIColumnData [(Too dear)] /AA << >>';
+    const file = hidingPage('', {
+      annots: '6 0 R 7 0 R',
+      more: [
+        `<< /Type /Annot /Subtype /Square /NM (sq) /Rect [0 0 9 9] /C [1 0 0] /BS << /W 2 >> ${said} >>`,
+        `<< /Type /Annot /Subtype /FreeText /NM (box) /Rect [0 0 9 9] /DA (/Helv 12 Tf) /Contents (Typed) ${said} >>`,
+      ],
+    });
+    const left = (await withoutComments(file, null))!;
+    const marks = await annotationsOf(left.bytes);
+    const keysOf = (name: string) => [...marks.get(name)!.keys()].map(({ value }) => value);
+    expect(keysOf('sq').toSorted()).toEqual(['BS', 'C', 'NM', 'Rect', 'Subtype', 'Type']);
+    expect(keysOf('box').toSorted()).toEqual(['Contents', 'DA', 'NM', 'Rect', 'Subtype', 'Type']);
+    expect(left.words).toBe(2);
+  });
+
+  it('keeps a pinned file, and what it says of itself', async () => {
+    const file = hidingPage('', {
+      annots: '6 0 R 7 0 R',
+      more: ['The rules', 'Read this'].map(
+        (about, at) =>
+          `<< /Type /Annot /Subtype /FileAttachment /NM (f${at}) /Rect [0 0 9 9] /Contents (Read this) /FS << /Type /Filespec /F (a.txt) /Desc (${about}) >> >>`,
+      ),
+    });
+    const marks = await annotationsOf((await withoutComments(file, null))!.bytes);
+    const [own, repeated] = ['f0', 'f1'].map((name) => marks.get(name)!.getDict('FS')!);
+    expect(own!.getString('Desc')?.asString()).toBe('The rules');
+    expect(repeated!.has('Desc')).toBe(false);
+    expect(repeated!.getString('F')?.asString()).toBe('a.txt');
+  });
+
+  it('keeps a tagged file tagged, a mark’s tag saying what kind it is', async () => {
+    const file = hidingPage('', {
+      annots: '6 0 R 7 0 R',
+      catalogue: '/StructTreeRoot 8 0 R /MarkInfo << /Marked true >>',
+      more: [
+        '<< /Type /Annot /Subtype /Text /NM (note) /Rect [0 0 9 9] /StructParent 0 /Contents (A note) >>',
+        '<< /Type /Annot /Subtype /StrikeOut /NM (out) /Rect [0 0 9 9] /StructParent 1 /Contents (Highlight) >>',
+        '<< /Type /StructTreeRoot /K 9 0 R /ParentTree << /Nums [0 10 0 R 1 11 0 R] >> >>',
+        '<< /Type /StructElem /S /Document /P 8 0 R /K [10 0 R 11 0 R] >>',
+        '<< /Type /StructElem /S /Annot /P 9 0 R /K << /Type /OBJR /Obj 6 0 R /Pg 3 0 R >> >>',
+        '<< /Type /StructElem /S /Annot /P 9 0 R /K << /Type /OBJR /Obj 7 0 R /Pg 3 0 R >> >>',
+      ],
+    });
+    const pdf = (await openWriter((await withoutComments(file, null))!.bytes, null))!;
+    const at = (ref: PdfRef) => pdf.getObject(ref);
+    const catalog = pdf.getCatalog();
+    expect(catalog.getDict('MarkInfo', at)?.getBool('Marked')?.value).toBe(true);
+    const tags = catalog.getDict('StructTreeRoot', at)!.getDict('K', at)!.getArray('K', at)!;
+    expect(tags).toHaveLength(1);
+    const tag = at(tags.at(0) as PdfRef) as PdfDict;
+    expect(tag.getString('Alt')?.asString()).toBe('Strikethrough');
   });
 
   it('leaves the bytes handed in as they were', async () => {

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PdfCertifiedChanges, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { BAKE_FAILED_COPY } from './download-pdf';
+import { BAKE_FAILED_COPY, COMMENTS_LEFT_COPY } from './download-pdf';
 import {
   FLATTEN_CHANGED,
   flattenStoredFile,
@@ -61,6 +61,7 @@ describe('usePdfFlatten', () => {
   it.each([
     ['nothing', NOTHING_TO_FLATTEN],
     ['changed', FLATTEN_CHANGED],
+    ['comments-left', COMMENTS_LEFT_COPY],
     ['failed', BAKE_FAILED_COPY],
   ] as const)('says a flattening that ended %s, counting nothing', async (outcome, copy) => {
     vi.mocked(flattenStoredFile).mockResolvedValue(outcome);

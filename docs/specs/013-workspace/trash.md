@@ -49,8 +49,9 @@ Three things bypass it:
 - **Account deletion** is a full, immediate hard delete of everything the
   account holds, its Trash included.
 - **Delete permanently**, from the Trash, or through the documented
-  `?permanent=true` on the REST API's delete. The MCP server has no permanent
-  delete: an AI tool can bin a document, never destroy one.
+  `?permanent=true` on the REST API's delete. An AI tool can bin a document, never destroy one: the
+  api refuses a permanent delete to every connection somebody approved
+  ([What a connection may delete](../015-api/public-api-and-tokens.md#what-a-connection-may-delete)).
 
 ## Where things live
 
@@ -208,13 +209,14 @@ The Trash has its own resource:
 
 An API token reaches the Trash like it reaches everything else
 ([Public API and API tokens](../015-api/public-api-and-tokens.md)); a
-read-only token may list but not restore or purge.
+read-only token may list but not restore or purge, and a connection's may list and
+restore but not purge ([What a connection may delete](../015-api/public-api-and-tokens.md#what-a-connection-may-delete)).
 
 The MCP server ([MCP server](../015-api/mcp-server.md)) goes to the Trash only:
 `delete_document` moves a document there and has no permanent option, so an AI
 tool can bin a document but never destroy one. `list_trash` and
 `restore_document` are the way back, with the REST Trash's authority. The
-permanent delete stays with the person and the REST API.
+permanent delete stays with the person, and with a token they made by hand in Settings.
 
 ## Designed for a mirror
 

@@ -27,6 +27,7 @@ import { deleteOldNoticeSends } from './db/text-document-notice-people';
 import { runTimelineExpirySweep } from './timeline';
 import { runImageRetention } from './image-refs/retention';
 import {
+  deleteExpiredWsTickets,
   deleteOldEvents,
   deleteOldNotifyEmailClaims,
   deleteOldTimelineEvents,
@@ -53,7 +54,7 @@ import { handleOauthExchange } from './routes/oauth';
 import { DocumentRoom } from './document-room/document-room';
 import { LegacyDocumentRoom } from './document-room/legacy-document-room';
 import { WorkerIssuesLedger } from './worker-issues/ledger';
-import { answerCounted, runCounted } from './written-rows/counted-work';
+import { answerCounted, onTheHouse } from './written-rows/counted-work';
 import { WrittenRowsLedger } from './written-rows/ledger';
 import { withMeteredRows } from './written-rows/metered-d1';
 import { payerOf } from './written-rows/payer';
@@ -64,6 +65,7 @@ import { failedRequestResponse } from './request-failure';
 import { withReadRetry } from './safe-read-retry';
 import { underDatabaseUse, withDatabaseUse, type DatabaseUse } from './read-limit/database-use';
 import { tellOfOverload } from './read-limit/overloaded';
+import { connectionDeleteRefusal } from './auth/connection-deletes';
 import { withReadLimit } from './read-limit/read-limit';
 import { deleteOldDocumentOpens } from './db/document-opens';
 import { clientIp, clientNetwork, clientRateKey } from './client-ip';
@@ -192,7 +194,7 @@ async function routeApiRequest(
   // via the hashed-token lookup, so a token request flows through the same ownership and gate checks as a
   // signed-in one. A bearer that carries the prefix claims to be a token even when it is cut short or mistyped
   // (a copy-paste slip): unknown, revoked or expired, it is refused here (§3.3).
-  let tokenAuth: { ownerId: string; tokenId: string; readOnly: boolean } | null = null;
+  let tokenAuth: Awaited<ReturnType<typeof resolveApiToken>> = null;
   if (bearer?.startsWith(API_TOKEN_PREFIX)) {
     tokenAuth = isApiTokenFormat(bearer) ? await resolveApiToken(env, bearer) : null;
     if (!tokenAuth) {
@@ -325,6 +327,15 @@ async function routeApiRequest(
   if (tokenAuth?.readOnly && isWrite && !isSelfRevoke && !isWorkbenchAsk) {
     return forbidden('read_only_token');
   }
+  // A client that somebody approved deletes what the approval says, and never a document for good
+  // (docs/specs/015-api/public-api-and-tokens.md §3.4).
+  const connection = tokenAuth?.connection
+    ? ({ via: 'key', tokenId: tokenAuth.tokenId } as const)
+    : workbench?.connection
+      ? ({ via: 'frame', tokenId: workbench.tokenId } as const)
+      : null;
+  const deleteRefusal = connection && connectionDeleteRefusal(connection, request, url);
+  if (deleteRefusal) return deleteRefusal;
   // One read is a credential, not content: the share-link list carries every
   // code (edit links included), so a read-only token that could list it could
   // promote itself to edit by opening a link.
@@ -778,6 +789,8 @@ const worker = {
     // docs/specs/006-document/document-storage-move.md "The sweep": every minute, documents whose content is still
     // in D1 move into their rooms.
     if (event.cron === CONTENT_MOVE_CRON) {
+      // docs/specs/015-api/api.md "Realtime model": room tickets nobody used.
+      scheduleSweep(ctx, env, 'ws_tickets', 'rows', Date.now(), deleteExpiredWsTickets);
       // docs/specs/016-platform/kept-bytes.md "Webber hears of it": the ceilings follow the database's size.
       ctx.waitUntil(
         watchDatabaseSize(env, Date.now()).catch((err: unknown) =>
@@ -866,7 +879,7 @@ const worker = {
 export default {
   ...worker,
   scheduled: (event, env, ctx) =>
-    runCounted(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
+    onTheHouse(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
 } satisfies ExportedHandler<Env>;
 
 // Run one daily retention sweep in the background: delete rows older than

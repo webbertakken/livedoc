@@ -28,6 +28,8 @@ import type {
 import { documentRoom } from './document-room/document-client';
 import type { Env } from './types';
 import type { LiveTabVersionWriteRequest } from './live-versions/version-write';
+import { reserveRows } from './written-rows/tally';
+import { rowsToKeep } from './written-rows/weigh';
 
 // The worker's calls into a document's realtime room (docs/specs/012-collaboration/collab-race-hardening.md): reading its
 // collaboration ledger to merge a save, and handing it a change the api made.
@@ -547,6 +549,8 @@ export async function postLiveTabUpdate(
     ...(typeof on === 'string' ? { on } : {}),
     ...(typeof adderKey === 'string' ? { adder: adderKey } : {}),
   });
+  // One update is a row or two in the room, whatever it weighs.
+  await reserveRows(rowsToKeep(update.byteLength));
   try {
     const res = await roomFetch(
       env,

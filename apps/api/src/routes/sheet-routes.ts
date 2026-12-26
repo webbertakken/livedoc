@@ -5,7 +5,7 @@
 // ordered `sheets` op.
 
 import { reserveRows } from '../written-rows/tally';
-import { ROWS_PER_CELL } from '../written-rows/weigh';
+import { weighSheetCopy } from '../written-rows/weigh';
 import { stampedBatch } from '../sheet-history/stamp';
 import { submitSheetChangeset } from '../sheet-changesets/routes';
 import type { SheetCreateRequest, SheetResponse, SheetsResponse } from '@livedoc/api-schema';
@@ -152,7 +152,7 @@ async function makeSheet(
     if (!source || (caller.scopeTab && source.tabId !== caller.scopeTab)) return sheetNotFound();
     if (totals.cells + source.cellCount > limits.documentCells)
       return sheetRejected('sheets_full', 413);
-    await reserveRows(source.cellCount * ROWS_PER_CELL);
+    await reserveRows(weighSheetCopy(source));
     const grid = spreadsheet ? await newGridProblem(ctx, documentId, id, source.layout) : null;
     if (grid) return grid;
     await ctx.env.DOCUMENT_DB.batch(
