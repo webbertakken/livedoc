@@ -92,6 +92,10 @@ describe('recountContent', () => {
     expect(await recountContent(db.env, D)).toMatchObject({ hasContent: true, firstTabCount: 0 });
   });
 
+  it('finds the stored file of a PDF document that nobody marked', async () => {
+    expect(await holds(documentOf('pdf'))).toBe(true);
+  });
+
   it('finds a named version of a text document that never held a word, and no automatic one', async () => {
     const db = documentOf('text-document');
     const version = (seq: number, kind: string) =>
