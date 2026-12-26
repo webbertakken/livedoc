@@ -141,7 +141,9 @@ renders immediately rather than showing a spinner over real content.
   flush first commits the open edit (`lib/open-edit.ts`, `useCommitOnLeave`); a label typed and left open used to
   come back as its first letter.
 - A tab's writes land in the order made: a save or delete of a tab waits for that tab's previous one to settle
-  ([Collaboration race hardening](../012-collaboration/collab-race-hardening.md#saves)); other tabs never wait.
+  ([Collaboration race hardening](../012-collaboration/collab-race-hardening.md#saves)); a save of other tabs goes at once.
+- What is undone while its save is on the wire is written back once that save settles
+  ([the same page](../012-collaboration/collab-race-hardening.md#undone-while-its-save-is-on-the-wire)).
 
 ### New tabs and the tab order
 
@@ -186,13 +188,13 @@ immediately and clearly, instead of an hour later.
 A failed save (a network error or a 5xx; never a 403 or a sign-in problem) is retried on its own,
 not only on the next edit: during an outage or a deploy, the last edit before someone stops typing
 would otherwise wait for an edit that may never come. The retry waits 5 seconds, then doubles (10,
-20, 40) up to a minute between attempts, and resets after a save succeeds. Each attempt re-sends
-whatever still differs from the last saved state, so nothing is sent twice
+20, 40) up to a minute between attempts, and resets after a save succeeds. Each attempt sends
+whatever still differs from the last saved state, and what the failed save wrote, as part of it may have landed
 (`apps/live/app/document/[id]/useAutosave.ts`, `saveRetryDelayMs`).
 
 A save that never answers counts as failed too. Each tab's saves run one after another, so a request
 left hanging on a stalled connection (a laptop switching networks can hold one open for minutes)
-used to hold back every later save of that tab. A tab save and a document meta save now give up
+used to hold back every later save of that tab. A tab save, a tab delete and a document meta save now give up
 after 20 seconds plus the time to upload their body at 16 KB/s (`saveTimeoutMs` in
 `apps/live/lib/api/core.ts`: just over two and a half minutes for the largest tab), and the retry
 above sends the newest content on a fresh connection.
