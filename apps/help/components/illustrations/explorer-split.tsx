@@ -9,7 +9,7 @@ const W = 560;
 const H = 330;
 const BAR = 34;
 const MENU = 124;
-const LIST = 206;
+const LIST = 228;
 
 function MenuRow({
   y,
@@ -143,7 +143,7 @@ type Row = { name: string; when: string; thumb: number; under?: string; star?: b
 
 /** The switch over a list: whose documents it holds. */
 function Origins({ x, y, counts }: { x: number; y: number; counts: readonly number[] }) {
-  const at = [0, 38, 90, 154];
+  const at = [0, 38, 88, 162];
   return (
     <g>
       <rect x={x - 6} y={y - 9} width={36} height={18} rx={5} className="fill-brand-50" />
@@ -158,7 +158,7 @@ function Origins({ x, y, counts }: { x: number; y: number; counts: readonly numb
           >
             {label}
           </Label>
-          <Label x={x + at[i]! + [17, 34, 53, 34][i]!} y={y + 1} size={10} tone="muted">
+          <Label x={x + at[i]! + [18, 35, 54, 35][i]!} y={y + 1} size={10} tone="muted">
             {counts[i]}
           </Label>
         </g>
@@ -208,7 +208,7 @@ function Rows({
         >
           {row.name}
         </Label>
-        {row.star ? <Star x={x + 46 + row.name.length * 5.1} y={tall ? cy - 6 : cy} /> : null}
+        {row.star ? <Star x={x + 50 + row.name.length * 6} y={tall ? cy - 6 : cy} /> : null}
         {tall ? (
           <Label x={x + 40} y={cy + 8} size={10} tone="muted">
             {row.under}
@@ -278,13 +278,13 @@ export function ExplorerSplitLayout() {
         Documents
       </Label>
       <path
-        d={`M${x + 66} 48.5 l3 3 l-3 3`}
+        d={`M${x + 71} 48.5 l3 3 l-3 3`}
         className="fill-none stroke-slate-400"
         strokeWidth={1.3}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Label x={x + 76} y={52} size={11} weight={700} tone="strong">
+      <Label x={x + 81} y={52} size={11} weight={700} tone="strong">
         Projects
       </Label>
       <Origins x={x + 8} y={74} counts={[6, 4, 2, 0]} />
@@ -294,7 +294,7 @@ export function ExplorerSplitLayout() {
       <Label x={x + 40} y={102} size={10} weight={500} tone="strong">
         Autumn launch
       </Label>
-      <Label x={x + 112} y={102} size={10} tone="muted">
+      <Label x={x + 118} y={102} size={10} tone="muted">
         4
       </Label>
       <Label x={x + LIST - 20} y={102} size={10} tone="muted" anchor="end">
