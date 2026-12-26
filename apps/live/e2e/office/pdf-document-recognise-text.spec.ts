@@ -34,10 +34,13 @@ async function downloadedText(page: Page, include: boolean): Promise<string> {
 
 /** The text of a download made without asking; empty while it still asks, which is then cancelled. */
 async function unaskedText(page: Page): Promise<string> {
-  await (await officeMenuItem(page, ['File', 'Download', 'PDF'])).click();
+  const item = await officeMenuItem(page, ['File', 'Download', 'PDF']);
   const asked = page.getByRole('dialog', { name: 'Download PDF' });
   const download = page.waitForEvent('download', { timeout: 10_000 });
-  const first = await Promise.race([download, asked.waitFor({ timeout: 10_000 }).then(() => null)]);
+  const [first] = await Promise.all([
+    Promise.race([download, asked.waitFor({ timeout: 10_000 }).then(() => null)]),
+    item.click(),
+  ]);
   if (!first) {
     await asked.getByRole('button', { name: 'Cancel' }).click();
     await download.catch(() => null);
