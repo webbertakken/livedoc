@@ -55,6 +55,8 @@ const WELL_FORMED: Record<string, unknown>[] = [
   { kind: 'pdf-refused', tabId: 't1', name: 'level_too_low' },
   { kind: 'pdf-refused', tabId: 't1', name: 'stored_file_changed' },
   { kind: 'pdf-refused', tabId: 't1', name: 'not_your_mark' },
+  { kind: 'pdf-refused', tabId: 't1', name: 'change_id_taken', client: 1111 },
+  { kind: 'text-document-refused', tabId: 't1', name: 'change_id_taken', client: 1111 },
   { kind: 'pdf-refused', tabId: 't1', name: 'live_changes_moved', replacement: true },
   { kind: 'pdf-stored', tabId: 't1', from: 'a', blob: 'b', size: 3, pages: 1, reason: 'budget' },
   // Presence, and a kind this build does not know, pass as they always have.
@@ -104,6 +106,10 @@ describe('roomOpIsWellFormed', () => {
       { kind: 'pdf-refused', tabId: 't1', name: 'x' },
     ],
     ['a refusal that says neither', { kind: 'pdf-refused', tabId: 't1' }],
+    [
+      'a client id refused that is not named',
+      { kind: 'text-document-refused', tabId: 't1', name: 'change_id_taken' },
+    ],
     [
       'a refused replacement that is none',
       { kind: 'pdf-refused', tabId: 't1', name: 'x', replacement: 1 },

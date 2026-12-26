@@ -18,7 +18,16 @@ export type LiveTabCopy = CopyKey & {
   on?: string;
   /** What the copy holds beyond the room, as its kind reads it. */
   beyond?: unknown;
+  /** What of it was written here: the first clock past it, by each client id it was written under. */
+  own?: readonly (readonly [client: number, end: number])[];
 };
+
+const isOwn = (own: unknown): own is NonNullable<LiveTabCopy['own']> =>
+  Array.isArray(own) &&
+  own.every(
+    (pair: unknown) =>
+      Array.isArray(pair) && pair.length === 2 && pair.every((n) => typeof n === 'number'),
+  );
 
 function open(database: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -90,6 +99,7 @@ export const liveTabCopies = (database: string): LiveTabCopyStore => ({
       savedAt: copy.savedAt,
       ...(typeof copy.on === 'string' ? { on: copy.on } : {}),
       ...(copy.beyond === undefined ? {} : { beyond: copy.beyond }),
+      ...(isOwn(copy.own) ? { own: copy.own } : {}),
     };
   },
   async write(copy) {

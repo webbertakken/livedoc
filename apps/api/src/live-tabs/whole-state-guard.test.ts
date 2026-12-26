@@ -16,6 +16,8 @@ const MAY_READ_WHOLE: Readonly<Record<string, string>> = {
   'live-tabs/live-tab-digest.ts': 'the digest',
   'live-tabs/live-tab-past.ts': 'the rule itself',
   'live-tabs/live-tab-store.ts': 'the store itself',
+  'live-tabs/live-tab-writers.ts':
+    'whose id a change is under, and whether the state holds it just so',
   'live-tabs/room-live-tabs.ts': 'the judge of an update or a replacement',
   'live-versions/room-live-tab-versions.ts': 'taking and restoring versions',
   'pdf-changesets/routes.ts': 'undoing an agent’s changeset',
