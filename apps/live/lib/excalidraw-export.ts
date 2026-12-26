@@ -9,6 +9,7 @@
 // the container) so they stay attached when edited in Excalidraw.
 
 import {
+  boardElements,
   DEFAULT_BACKGROUND_COLOR,
   freehandStrokePoints,
   defaultFillColor,
@@ -18,6 +19,7 @@ import {
   isBoxed,
   pathAnchors,
   samplePath,
+  withoutHiddenLayers,
   type ArrowElement,
   type ArrowheadShape,
   type BoxedElement,
@@ -90,6 +92,9 @@ export function tabToExcalidrawText(tab: Tab, plan?: TabPlanData): string {
   const out: ExcalidrawOut[] = [];
   let seq = 0;
   const background = tab.backgroundColor ?? DEFAULT_BACKGROUND_COLOR;
+  // Excalidraw has no layers, so a hidden one would be shown there (docs/specs/006-document/layers.md "Exports,
+  // Mermaid, snapshots"); suggestions and lane plans are drawn by no exporter.
+  const elements = boardElements(withoutHiddenLayers(tab).elements);
 
   // Bound-text label for a container element. The container's boundElements
   // entry is patched on by the caller.
@@ -123,7 +128,7 @@ export function tabToExcalidrawText(tab: Tab, plan?: TabPlanData): string {
     });
   };
 
-  for (const el of tab.elements.filter(isBoxed)) {
+  for (const el of elements.filter(isBoxed)) {
     const fill = el.fillColor ?? defaultFillColor(el);
     const stroke = el.strokeColor ?? defaultStrokeColor(el);
     // Text + annotation don't carry the border presets; they take the defaults.
@@ -292,10 +297,10 @@ export function tabToExcalidrawText(tab: Tab, plan?: TabPlanData): string {
 
   // Arrows after the boxes (paint order), with bindings for pinned ends.
   const boundArrowRefs = new Map<string, { id: string; type: string }[]>();
-  for (const el of tab.elements) {
+  for (const el of elements) {
     if (el.type !== 'arrow') continue;
-    const from = endpointPosition(el.from, tab.elements);
-    const to = endpointPosition(el.to, tab.elements);
+    const from = endpointPosition(el.from, elements);
+    const to = endpointPosition(el.to, elements);
 
     // Bends: curved control points (deltas from the chord midpoint) and the
     // angled elbow flatten into the point list — Excalidraw arrows are

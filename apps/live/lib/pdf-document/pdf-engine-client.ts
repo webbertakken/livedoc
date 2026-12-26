@@ -243,7 +243,11 @@ export function pdfEngineClient(
   worker.onmessage = ({ data }) => {
     if (stopped) return;
     // The engine's own lines, made of its own words: written here, where the page's logger is.
-    if ('log' in data) return debugLog(data.log);
+    if ('log' in data) {
+      debugLog(data.log);
+      // A worker that says something is not silent: long work says it goes on as each page is done.
+      return watch();
+    }
     if ('ready' in data) {
       ready = true;
       return watch();

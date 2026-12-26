@@ -86,10 +86,26 @@ Templates whose scaffold stays put while their content moves ship with **pre-ass
 
 ## Exports, Mermaid, snapshots
 
-- **Image / PDF / SVG export** ([Canvas and palette](../008-canvas/canvas-and-palette.md)'s export dialog) skips hidden layers — render loops _and_ content bounds. The dialog's options panel gains a **"Hidden layers"** include-toggle alongside Isometric and Background pattern, rendered **only when at least one layer is hidden**, default off (what you see is what you export).
+- **Image / PDF / SVG export** ([Canvas and palette](../008-canvas/canvas-and-palette.md)'s export dialog) skips hidden layers — render loops _and_ content bounds. The dialog's options panel gains a **"Hidden layers"** include-toggle alongside Isometric and Background pattern, rendered **only for an Editor and only when at least one layer is hidden**, default off (what you see is what you export).
 - **Exports stack like the canvas.** Every export (SVG, PNG / PDF, snapshots, thumbnails, the MCP preview) paints each band in the same order the canvas does: frames first, then everything else in array order, **arrows interleaved with boxes**. They used to paint every box and then every arrow on top (the PNG path above every layer at once), so an arrow sent behind a box on the canvas came out over it.
-- **Mermaid export** ([Mermaid import & export](../020-import-export/mermaid.md)) skips hidden layers, and so does the **Markdown export** (its elements, its connections, an arrow pinned to a hidden element included, and its boards). Mermaid **import** lands on the active layer via the commit-boundary rule.
+- **Mermaid export** ([Mermaid import & export](../020-import-export/mermaid.md)) skips hidden layers, and so does the **Markdown export** (its elements, its connections, an arrow pinned to a hidden element included, and its boards) and the **Excalidraw export**, which has no layers to hide them on. Mermaid **import** lands on the active layer via the commit-boundary rule.
 - Server-rendered SVG snapshots ([Document SVG snapshots](document-snapshots.md) thumbnails / [Live image share link](../013-workspace/live-image-share.md) live image) skip hidden layers too, via the shared renderer.
+- **JSON export** keeps an Editor's hidden layers, because the file is what imports back, and the dialog says so while a
+  hidden layer holds anything.
+
+### Who takes a hidden layer
+
+**A hidden layer is an Editor's**, as the Layers panel is: only an Editor shows it again, so only an Editor takes it out.
+
+- **An Editor** has the image formats' "Hidden layers" switch and the whole tab in JSON.
+- **A Viewer and a Participant** are offered no switch, and every format leaves hidden layers out for them, JSON too:
+  the layers, their names, what is on them and the arrows pinned to it (`withoutHiddenLayers`).
+- **Make a copy** by a Viewer or a Participant leaves them out as well, on the server: the copy is theirs to edit, so a
+  hidden layer in it would be one press of the eye away.
+- **The stated limit: hidden, not secret.** A tab reaches every browser that may open it with its hidden layers, so
+  that showing one needs no other request, and developer tools can read them; so can an agent on such a link.
+  The share dialog says so while a Viewer's or Participant's pass opens a tab whose hidden layer holds anything, among
+  the tabs this browser has loaded (default), and so does the help.
 
 ## Telemetry
 

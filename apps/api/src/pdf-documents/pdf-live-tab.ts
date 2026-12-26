@@ -24,6 +24,7 @@ export const PDF_LIVE_TAB = liveTabKind({
   versions: { seenFrom: 'participate', editorsAlone: ['threads'] },
   tag: '[pdf]',
   tables: { updates: 'pdf_updates', chunks: 'pdf_chunks', digest: 'pdf_digest' },
+  writers: 'pdf_version_clients',
   state: {
     past: LivePast,
     merge: (updates) => PdfLiveChanges.merge(updates),
