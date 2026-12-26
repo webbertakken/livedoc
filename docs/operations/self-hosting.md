@@ -148,7 +148,7 @@ pnpm --filter @livedoc/telemetry exec wrangler deploy
 pnpm --filter @livedoc/help exec wrangler deploy
 pnpm --filter @livedoc/api exec wrangler deploy --config pdf-reader.toml   # before the api, which binds it
 pnpm --filter @livedoc/api exec wrangler deploy
-pnpm --filter @livedoc/router exec wrangler deploy   # last, depends on the five above
+pnpm --filter @livedoc/router exec wrangler deploy   # last, binds the others
 ```
 
 Deploying by hand, give the editor build and the api the same build id so an open tab knows when a newer build is live ([Stale builds](../specs/016-platform/stale-builds.md)): `NEXT_PUBLIC_BUILD_ID=$(git rev-parse HEAD) pnpm build`, then `--var "BUILD_ID:$(git rev-parse HEAD)"` on the api's `wrangler deploy`. The workflow does this for you; leaving both unset only turns that detection off.
