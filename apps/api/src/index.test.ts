@@ -313,6 +313,27 @@ describe('worker room-ticket throttle', () => {
   });
 });
 
+// docs/specs/016-platform/abuse-reports.md "A report without a name": who asks is not known until the reason is read,
+// so nothing before the route may note an account or a guest.
+describe('worker abuse reports', () => {
+  it('counts a report by its network and never by its sender', async () => {
+    resolveApiTokenMock.mockResolvedValue(null);
+    const limit = vi.fn(async () => ({ success: false }));
+    const guest = crypto.randomUUID();
+    const res = await worker.fetch(
+      new Request('https://api.test/api/abuse-reports', {
+        method: 'POST',
+        headers: { 'X-Owner-Id': guest, 'CF-Connecting-IP': '203.0.113.9' },
+      }),
+      { WRITE_RATE_LIMITER: { limit } } as unknown as Env,
+    );
+    expect(res.status).toBe(429);
+    expect(limit).toHaveBeenCalledOnce();
+    expect(JSON.stringify(limit.mock.calls)).toContain('203.0.113');
+    expect(JSON.stringify(limit.mock.calls)).not.toContain(guest);
+  });
+});
+
 // docs/specs/013-workspace/teams.md "Declining from the email": the open decline doors are limited per network,
 // on their own bucket, and never spend the owner-keyed write budget.
 describe('worker invite-decline throttle', () => {
