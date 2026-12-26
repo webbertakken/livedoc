@@ -248,11 +248,12 @@ export async function probeDispatch(
 }
 
 /**
- * Sends the real worker every (method, path) under `segment` it can tell apart, up to `maxLength` path segments (the
+ * Sends the real worker every path under `segment` it can tell apart for `method`, up to `maxLength` path segments (the
  * resource segment included). `reads` notes the positions the worker reads of a request's path: the caller's test
  * watches them (told-apart.ts `watchReads`).
  */
 export async function probeSegment(
+  method: ProbeMethod,
   segment: string,
   vocabulary: ReadonlyMap<number, ReadonlySet<string>>,
   maxLength: number,
@@ -260,15 +261,13 @@ export async function probeSegment(
 ): Promise<ProbeResult[]> {
   const results: ProbeResult[] = [];
   await withProbe(async (probe) => {
-    for (const method of PROBE_METHODS) {
-      for (let length = 1; length <= maxLength; length++) {
-        const path = ['api', segment, ...Array.from({ length: length - 1 }, () => PARAM)];
-        await askEachToldApart(path, vocabulary, async (asked) => {
-          reads.clear();
-          results.push(await probe(method, asked.slice(1)));
-          return [...reads];
-        });
-      }
+    for (let length = 1; length <= maxLength; length++) {
+      const path = ['api', segment, ...Array.from({ length: length - 1 }, () => PARAM)];
+      await askEachToldApart(path, vocabulary, async (asked) => {
+        reads.clear();
+        results.push(await probe(method, asked.slice(1)));
+        return [...reads];
+      });
     }
   });
   return results;
