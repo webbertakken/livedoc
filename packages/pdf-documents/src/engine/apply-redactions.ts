@@ -11,7 +11,7 @@ import type { RedactionsApplied } from '../redactions-applied';
 import { APPLIED_REDACTION_KEY } from './redaction-applied';
 import { PDF_REDACTION_PHRASE_LINES } from '../limits';
 import { RedactedNames } from '../redaction-names';
-import { cutUnderRedactions, leftUnderRedactions } from './cut-under-redactions';
+import { cutUnderRedactions, leftUnderRedactions, type CutFile } from './cut-under-redactions';
 import { TooMuchUnder } from './drawn-under';
 import { removeRedactedWords } from './redaction-words-file';
 import { clearUnderRedactions, type RedactionPages } from './redaction-annotations-file';
@@ -151,6 +151,11 @@ function appliedWhole(file: ReaderFile, pages: RedactionPages): Uint8Array<Array
   }
 }
 
+const refusedFor = (error: unknown): RedactionsApplied => ({
+  ok: false,
+  why: error instanceof TooMuchUnder ? 'too-much' : 'unwritten',
+});
+
 /** Applies every redaction of `bytes`, the bytes of a file (a bake's, or the stored ones); answers what it wrote. */
 export async function applyRedactions(
   pdfium: Pdfium,
@@ -162,13 +167,19 @@ export async function applyRedactions(
   if (!pdf) return { ok: false, why: 'unreadable' };
   const { pages, count, markIds } = clearUnderRedactions(pdf);
   if (count === 0) return { ok: false, why: 'none' };
+  // Cut before the reader loads a page: what draws too much is refused here, and would take all the reader's memory.
+  let cut: CutFile;
+  try {
+    cut = cutUnderRedactions(pdf, pages);
+  } catch (error) {
+    return refusedFor(error);
+  }
   const before = withReaderFile(pdfium, bytes, password, (file) => readBefore(file, pages));
   if (!before) return { ok: false, why: 'unreadable' };
   let written: Uint8Array;
   let widenedPages: ReadonlySet<number>;
   let names: number;
   try {
-    const cut = cutUnderRedactions(pdf, pages);
     if (cut.found.size > 0) log(`[pdf] redactions-cut ${kinds(cut.found)}`);
     widenedPages = cut.widened;
     const cleared = (await pdf.save()) as Uint8Array<ArrayBuffer>;
@@ -197,8 +208,7 @@ export async function applyRedactions(
     });
     written = await whole.save();
   } catch (error) {
-    if (error instanceof TooMuchUnder) return { ok: false, why: 'too-much' };
-    return { ok: false, why: 'unwritten' };
+    return refusedFor(error);
   }
   const left = await checked(pdfium, written, password, pages);
   if (!left) return { ok: false, why: 'unreadable' };
