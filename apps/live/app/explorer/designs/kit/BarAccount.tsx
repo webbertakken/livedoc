@@ -11,7 +11,7 @@ export function BarAccount() {
     // On a phone the picture alone: the name is in its menu.
     <span className="flex items-center gap-1 max-sm:[&_button>span:last-child]:sr-only">
       <InToolbarGroup value={true}>
-        <AccountControls look="chrome" onOpenAccount={() => openSettingsOn('account')} />
+        <AccountControls look="bar" onOpenAccount={() => openSettingsOn('account')} />
       </InToolbarGroup>
     </span>
   );

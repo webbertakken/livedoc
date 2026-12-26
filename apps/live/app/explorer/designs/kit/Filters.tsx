@@ -2,6 +2,7 @@
 
 // The lens's chips behind one button (docs/specs/013-workspace/explorer-filters.md "The chip row"): a design shows them
 // when they are asked for, or already narrow the list.
+import { BAR_BUTTON } from '@/components/chrome/bar-button';
 import { useMemo, useState } from 'react';
 import { lensChips } from '@livedoc/explorer-lens';
 import { Tooltip } from '@livedoc/ui';
@@ -9,7 +10,6 @@ import { FilterIcon } from '@/components/primitives/explorer-icons';
 import { useExplorer } from '../../ExplorerContext';
 import { chooseChipValue } from '../../lens/field-model';
 import { LensChips } from '../../lens/LensChips';
-import { BAR_BUTTON } from './DesignMenu';
 
 export function useFilters(): { open: boolean; toggle: () => void } {
   const { lens } = useExplorer();

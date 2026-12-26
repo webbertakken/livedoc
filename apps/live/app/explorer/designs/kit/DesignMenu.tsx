@@ -4,6 +4,7 @@
 // "Choosing one"): Search, Settings, the appearance, Help, the source, and the design itself.
 import { useState } from 'react';
 import { EllipsisIcon, REPO_URL, Tooltip, useAppearance } from '@livedoc/ui';
+import { BAR_BUTTON } from '@/components/chrome/bar-button';
 import { GithubIcon, SearchGlyph, SettingsIcon } from '@/components/chrome/tab-bar-icons';
 import {
   DownloadIcon,
@@ -24,9 +25,6 @@ import { assignAppLocation } from '@/lib/app-location';
 import { useExplorer } from '../../ExplorerContext';
 import type { PaneModel } from '../../usePaneModel';
 import { DesignChoices } from '../DesignChoices';
-
-export const BAR_BUTTON =
-  'inline-flex size-field shrink-0 items-center justify-center rounded-control text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500 aria-expanded:bg-slate-200/70 pointer-coarse:size-11 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-slate-50 dark:aria-expanded:bg-slate-700/70';
 
 export function DesignMenu({ pane }: { pane: PaneModel }) {
   const { selected, setSearchOpen, setSettingsOpen, go, teamsEnabled, setTeamModalOpen } =

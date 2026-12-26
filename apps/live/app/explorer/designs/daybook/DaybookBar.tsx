@@ -88,7 +88,8 @@ export function DaybookBar({ pane }: { pane: PaneModel }) {
   return (
     <header className="sticky top-0 z-[var(--z-chrome)] border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
       <div className="mx-auto flex h-14 max-w-[80rem] items-center gap-3 px-4 sm:px-6">
-        <Brand href="/" size="md" />
+        {/* On a phone the mark alone, so the bar keeps to its width. */}
+        <Brand href="/" size="md" wordmarkClassName="max-sm:sr-only" />
         <nav
           ref={nav}
           aria-label="Explorer"

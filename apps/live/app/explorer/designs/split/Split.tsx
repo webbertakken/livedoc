@@ -2,6 +2,7 @@
 
 // Split (docs/specs/013-workspace/explorer-designs.md "Split"): found by where. The menu, one list that stays put, and
 // the chosen document large beside it; nothing scrolls but the list and the preview.
+import { BAR_BUTTON } from '@/components/chrome/bar-button';
 import './split.css';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Brand, useMediaQuery } from '@livedoc/ui';
@@ -16,7 +17,7 @@ import type { SelectedNode } from '../../views';
 import { BarAccount } from '../kit/BarAccount';
 import { BarNew } from '../kit/BarNew';
 import { BarSearch } from '../kit/BarSearch';
-import { BAR_BUTTON, DesignMenu } from '../kit/DesignMenu';
+import { DesignMenu } from '../kit/DesignMenu';
 import { useListState } from '../kit/ListState';
 import { SectionPage } from '../kit/LazySectionPage';
 import { SelectionDock } from '../kit/SelectionDock';
@@ -131,12 +132,13 @@ function SplitBar({ pane }: { pane: PaneModel }) {
         <HamburgerIcon />
       </button>
       <div className="flex h-12 items-center md:w-52">
-        <Brand href="/" size="sm" />
+        {/* On a phone the mark alone, so the bar keeps to one line. */}
+        <Brand href="/" size="sm" wordmarkClassName="max-sm:sr-only" />
       </div>
-      <div className="order-last w-full pb-2 md:order-none md:mx-auto md:w-96 md:pb-0">
+      <div className="order-last w-full pb-2 md:order-none md:mx-auto md:w-96 md:min-w-0 md:pb-0">
         <BarSearch />
       </div>
-      <div className="ml-auto flex items-center gap-1 md:ml-0">
+      <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
         <BarNew pane={pane} />
         <DesignMenu pane={pane} />
         <BarAccount />

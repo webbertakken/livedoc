@@ -2,6 +2,7 @@
 
 // Index (docs/specs/013-workspace/explorer-designs.md "Index"): found by what it is called. A field that always
 // listens, over one dense table that answers.
+import { BAR_BUTTON } from '@/components/chrome/bar-button';
 import './index-design.css';
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { Brand } from '@livedoc/ui';
@@ -16,7 +17,7 @@ import { usePaneModel, type PaneModel } from '../../usePaneModel';
 import { BarAccount } from '../kit/BarAccount';
 import { BarNew } from '../kit/BarNew';
 import { BarSearch } from '../kit/BarSearch';
-import { BAR_BUTTON, DesignMenu } from '../kit/DesignMenu';
+import { DesignMenu } from '../kit/DesignMenu';
 import { DropShelf } from '../kit/DropShelf';
 import { useListState } from '../kit/ListState';
 import { SectionPage } from '../kit/LazySectionPage';
@@ -135,7 +136,8 @@ function IndexBar({ pane }: { pane: PaneModel }) {
           >
             <HamburgerIcon />
           </button>
-          <Brand href="/" size="md" />
+          {/* On a phone the mark alone, so the bar keeps to one line. */}
+          <Brand href="/" size="md" wordmarkClassName="max-sm:sr-only" />
         </div>
         <div className="order-last w-full min-w-0 md:order-none md:flex-1">
           <BarSearch look={FIELD} autoFocus={!phone} />

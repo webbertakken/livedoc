@@ -66,6 +66,7 @@ These hold in Daybook, Split, Index and Lightbox alike.
 
 - Report a Bug stands beside the account in every design's bar, never in More
   ([Report a Bug entries](../004-interface-design/report-a-bug-entries.md#beside-the-account)).
+- On a phone the logo is the mark alone, so the bar's controls keep to one line at 390 px.
 
 ### Marks
 
