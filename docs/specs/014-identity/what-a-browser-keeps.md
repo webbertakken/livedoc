@@ -62,6 +62,7 @@ Work the server does not hold yet is never thrown away without a word.
 
 - **Changes to a text document, a PDF document or a sheet** that its room has not confirmed stay, as their maker's.
   They are sent only when that account opens the document here again; another person is neither shown nor sending them.
+  The same holds for what an open page keeps in its memory while it makes a refused change again.
 - **An unsent bug report**, its screenshot included, stays as its writer's.
 - Two people's unsent work on one document lies side by side; neither replaces the other's.
 - What a guest left is taken over by the account that signs in.

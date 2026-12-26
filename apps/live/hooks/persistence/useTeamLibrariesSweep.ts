@@ -104,6 +104,10 @@ export function useTeamLibrariesSweep(
               // The Details view's columns (docs/specs/013-workspace/explorer-details-view.md).
               createdAt: d.createdAt,
               stats: d.stats,
+              // What it is, which says what its stats count and what its picture stands for.
+              pdf: d.pdf,
+              textDocument: d.textDocument,
+              spreadsheet: d.spreadsheet,
               team: { id: team.id, name: team.name },
             })),
           };

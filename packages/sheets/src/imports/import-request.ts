@@ -76,6 +76,8 @@ export const IMPORT_WORDS = {
   offline: 'This spreadsheet is saved only in this browser: sync it to fetch data from the web',
   serverOff: 'This server does not fetch from the web',
   noFetcher: 'Imports are fetched while the spreadsheet is open',
+  elsewhere:
+    'This address depends on a card or a range of another document, read with your access, so it is not sent to the web',
   volatile:
     'This function is not allowed to reference a cell with NOW(), RAND(), RANDARRAY(), or RANDBETWEEN()',
   urlNotFound: (url: string) => `Url not found: ${url}`,

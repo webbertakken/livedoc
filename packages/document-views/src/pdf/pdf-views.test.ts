@@ -215,11 +215,23 @@ describe('a PDF view', () => {
 
   it('signatures: signer, time, what it covers, its check and what a certification allows', () => {
     expect(view('signatures', input).slice(1)).toEqual([
-      '1. "Grace Hopper" · D:20261201120000Z · covers an earlier state · intact · certifies, allowing filling fields',
+      '1. "Grace Hopper" · D:20261201120000Z · covers an earlier state · changed since it was signed, the signed version intact · certifies, allowing filling fields',
     ]);
     expect(view('signatures', { ...input, reading: { ...reading, signatures: [] } })[1]).toBe(
       'no signatures',
     );
+  });
+
+  it('signatures: intact alone only where it holds for the whole file, else what the check found', () => {
+    const said = (over: Partial<(typeof reading.signatures)[number]>) => {
+      const signatures = [{ ...reading.signatures[0]!, certifies: null, ...over }];
+      return view('signatures', { ...input, reading: { ...reading, signatures } })[1];
+    };
+    expect(said({ covers: 'whole-file' })).toMatch(/ · covers the whole file · intact$/);
+    expect(said({ covers: 'unknown', check: 'unchecked' })).toMatch(
+      / · covers nothing known · unchecked$/,
+    );
+    expect(said({ check: 'changed' })).toMatch(/ · covers an earlier state · changed$/);
   });
 
   it('find: every occurrence with its page and line, case and accents ignored, then the count', () => {
@@ -270,7 +282,7 @@ describe('a PDF view', () => {
     expect(view('marks', shown)[1]).toBe('a1b2 Note · page 2 · "Unknown author"');
     expect(view('comments', shown)[1]).toBe('gone · page unknown · resolved');
     expect(view('signatures', shown)[1]).toBe(
-      '1. "Grace Hopper" · no time given · covers an earlier state · intact',
+      '1. "Grace Hopper" · no time given · covers an earlier state · changed since it was signed, the signed version intact',
     );
     expect(pdfView('find', input)).toMatchObject({ ok: false });
     expect([isPdfViewName('marks'), isPdfViewName('graph')]).toEqual([true, false]);

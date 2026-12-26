@@ -117,7 +117,7 @@ function carriesEveryCardElement(value: unknown, depth = 0): boolean {
 
 // document-meta carries every tab's name and folder. Other tabs keep their id
 // and position and are marked out of scope, exactly like the REST document
-// (redactDocumentForScope): the scope's drawing tabs, as the store knows them, stay whole, and a drawing tab keeps
+// (redactDocumentForReader): the scope's drawing tabs, as the store knows them, stay whole, and a drawing tab keeps
 // its `drawingOf` so it never shows as a tab of its own.
 function redactDocumentMeta(o: LooseOp, tabScope: string, drawingOf: DrawingOf): unknown {
   if (!Array.isArray(o.tabs)) return null;

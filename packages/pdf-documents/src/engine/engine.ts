@@ -17,7 +17,7 @@ import type { LinkTarget } from '../link-target';
 import type { PageName } from '../page-name';
 import { PageContent } from '../page-content';
 import type { InsertedPage } from '../page-order';
-import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
+import { FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order';
 import { FileFieldChanges, type FileFieldPlaceId } from '../file-field-change';
 import type { FileFieldProperties } from '../file-field-options';
@@ -71,7 +71,7 @@ import { PdfReader, type Pdfium } from './reader';
 import { ShownTextEdits } from './shown-text-edits';
 import type { FieldsShown } from './show-fields';
 import { signerCertificateBytes, signerOf } from './signer';
-import { checkSignatures, signedContent } from './check-signature';
+import { checkSignatures } from './check-signature';
 import { DOCUMENT_TIME_STAMP, timeStampOf } from './time-stamp-check';
 import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
@@ -80,7 +80,7 @@ import type { ReadingHeld } from './reading-engine';
 import { pictureFieldsOf } from './picture-fields';
 import { textLimitsOf } from './text-limits';
 import { readFileFieldProperties } from './file-field-properties';
-import { layersOf, openWriter } from './writer';
+import { layersOf, openWriter, unprotecting } from './writer';
 import { readBackgrounds, readHeaderFooters, readWatermarks } from './header-footers-file';
 import { ShownHeaderFooters } from './shown-header-footers';
 import { readPageLabels } from './page-labels-file';
@@ -96,8 +96,10 @@ import { namedByDss } from './dss-names';
 import { artifactsFound, readPageArtifacts, type PageArtifacts } from './artifacts-file';
 import { fileReading } from './later-changes-read';
 import { signatureLocks, withLocks, type SignatureLock } from './signature-locks';
+import { signatureCoverage, signedContent } from './signature-coverage';
 import { fieldOfRange, signedFields } from './signed-fields';
 import { LaterChanges } from '../later-changes';
+import { laterObjectsOf } from './later-objects-read';
 
 /**
  * The engine over a started reader; `write` is the writer, the engine's own unless a test hands another, and `log`
@@ -793,31 +795,43 @@ export function pdfEngineOver(
       log(
         `[pdf] signatures-checked count=${held.length} intact=${count('intact')} changed=${count('changed')} unchecked=${count('unchecked')} ms=${Math.round(performance.now() - started)}`,
       );
-      // A trusted time stamp is read with its signature's check: one not checked yet has none to show.
+      const pdf = await writer();
+      const coverages = held.map(({ read, contents }) =>
+        contents ? signatureCoverage(read.byteRange, file, contents, unprotecting(pdf)) : null,
+      );
+      // A time stamp is read with its signature's check: one not checked yet has none to show.
       const stamps = await Promise.all(
-        held.map(({ read, contents }, at) =>
-          contents && at < PDF_MAX_SIGNATURES_CHECKED
-            ? timeStampOf(contents, read.encoding, signedContent(read.byteRange, file))
-            : Promise.resolve(null),
-        ),
+        held.map(({ read, contents }, at) => {
+          if (!contents || at >= PDF_MAX_SIGNATURES_CHECKED) return Promise.resolve(null);
+          const coverage = coverages[at];
+          return coverage
+            ? timeStampOf(contents, coverage.encoding, signedContent(coverage, file))
+            : timeStampOf(contents, read.encoding);
+        }),
       );
       const named = await namedByDss(
         file,
         held.map(({ contents }) => contents),
       );
-      const fields = signedFields(await writer());
-      return held.map(({ read, contents }, at) =>
-        FileSignature.of(
-          read,
-          file.length,
+      const fields = signedFields(pdf, file);
+      return held.map(({ read, contents }, at) => {
+        // What it says of itself is taken from its signed dictionary, where its coverage was read.
+        const coverage = coverages[at] ?? null;
+        const said = coverage
+          ? { ...coverage, permission: coverage.permission ?? read.permission }
+          : read;
+        return FileSignature.of({
+          said,
+          signedBytes: coverage?.signedBytes ?? null,
+          fileBytes: file.length,
           // A document time stamp has no signer: the certificate it carries is its authority's.
-          contents && read.encoding !== DOCUMENT_TIME_STAMP ? signerOf(contents) : null,
-          checks[at]!,
-          stamps[at] ?? null,
-          named[at] ?? false,
-          fieldOfRange(fields, read.byteRange),
-        ),
-      );
+          signer: contents && said.encoding !== DOCUMENT_TIME_STAMP ? signerOf(contents) : null,
+          check: checks[at]!,
+          timeStamp: stamps[at] ?? null,
+          verificationInformation: named[at] ?? false,
+          field: fieldOfRange(fields, read.byteRange),
+        });
+      });
     },
     checkSignature: async (at) => {
       const one = said(reader.signatures()).slice(at, at + 1);
@@ -826,11 +840,11 @@ export function pdfEngineOver(
       return check!;
     },
     laterChanges: async (at) => {
-      const held = said(reader.signatures(undefined, 0))[at];
-      if (!stored || !held) return null;
-      const runs = byteRangeRuns(held.read.byteRange, stored.length);
-      const signedBytes = runs ? runs.second + runs.last : null;
-      if (signedBytes === null || signedBytes === stored.length) return null;
+      const held = said(reader.signatures())[at];
+      if (!stored || !held?.contents) return null;
+      const coverage = signatureCoverage(held.read.byteRange, stored, held.contents);
+      if (!coverage || coverage.signedBytes === stored.length) return null;
+      const { signedBytes } = coverage;
       const started = performance.now();
       const earlier = new PdfReader(pdfium);
       try {
@@ -840,14 +854,16 @@ export function pdfEngineOver(
           log(`[pdf] later-changes-unread reason=${reason} bytes=${signedBytes}`);
           return 'unreadable';
         }
+        const objects = await laterObjectsOf(stored, signedBytes, password, log);
         const changes = LaterChanges.of(
           fileReading(earlier, opened.pages),
           said(fileReading(reader, pages)),
+          objects,
         );
         const marks =
           changes.marksAdded.length + changes.marksChanged.length + changes.marksRemoved.length;
         log(
-          `[pdf] later-changes-read marks=${marks} fields=${changes.fieldsFilled} signatures=${changes.signatures} pages=${changes.pages} ms=${Math.round(performance.now() - started)}`,
+          `[pdf] later-changes-read marks=${marks} fields=${changes.fieldsFilled} signatures=${changes.signatures} pages=${changes.pages} drawn=${changes.drawn.length} verification=${changes.verification} other=${changes.other} ms=${Math.round(performance.now() - started)}`,
         );
         return changes;
       } finally {
@@ -1167,7 +1183,7 @@ export function pdfEngineOver(
       if (applied.ok) {
         log('[pdf] redaction-verified text-left=0');
         log(
-          `[pdf] redactions applied=${applied.applied} widened=${applied.widened} pages=${applied.pages}`,
+          `[pdf] redactions applied=${applied.applied} widened=${applied.widened} names=${applied.names} pages=${applied.pages}`,
         );
       } else if (applied.why === 'text-left')
         log(`[pdf] redaction-verified text-left=${applied.textLeft}`);

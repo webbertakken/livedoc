@@ -11,6 +11,7 @@ import {
   ownerHeaders,
   test,
   withDocumentsOpen,
+  showFilters,
 } from '../fixtures';
 import { sha256 } from './pdf-document-pages';
 
@@ -119,6 +120,7 @@ test('a PDF lands in PDFs, is found by its Kind, and shows its page glyph', asyn
 
   // The Kind chip finds it as PDF document, and nothing else in the folder.
   await page.goto('/explorer/all');
+  await showFilters(page);
   await filters(page).getByRole('button', { name: 'Kind, any' }).click();
   const kinds = page.getByRole('listbox', { name: 'Kind' });
   await expect(kinds.getByRole('option', { name: 'PDF document' })).toBeVisible();
@@ -129,7 +131,8 @@ test('a PDF lands in PDFs, is found by its Kind, and shows its page glyph', asyn
   await expect(pane(page).getByRole('link', { name: 'Contract', exact: true })).toBeVisible();
   await expect(pane(page).getByRole('link', { name: 'Roadmap', exact: true })).toHaveCount(0);
 
-  // Never opened, so no page has been drawn: its card shows the PDF page glyph.
+  // Never opened, so no page has been drawn: its card in Classic shows the PDF page glyph.
+  await page.goto('/explorer/all?design=classic&q=kind%3Apdf');
   await page.getByRole('button', { name: 'Card view' }).click();
   const card = page.locator(`[data-explorer-document="${contract}"]`).first();
   const glyph = card.locator('[data-thumbnail-glyph="pdf"]');
@@ -160,10 +163,9 @@ test("a PDF row's menu downloads the PDF, unchanged byte for byte", async ({
   const { id: contract, bytes: sent } = await arrivingPdf(page, s, 'Contract');
 
   await page.goto('/explorer/all');
-  await page.getByRole('button', { name: 'Card view' }).click();
-  const card = page.locator(`[data-explorer-document="${contract}"]`).first();
-  await expect(card).toBeVisible({ timeout: 30_000 });
-  await card.click({ button: 'right' });
+  const row = page.locator(`[data-explorer-document="${contract}"]`).first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await row.click({ button: 'right' });
   const download = page.getByRole('menuitem', { name: 'Download' });
   await expect(download).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('row-download-dark.png') });
@@ -232,7 +234,16 @@ test("Details counts a PDF's pages, and a protected PDF's glyph has a lock", asy
     .poll(summarised, { timeout: 150_000, intervals: [5_000] })
     .toEqual({ [contract]: { pages: 1 }, [locked]: { pages: 0, protected: true } });
 
+  // The preview says it too.
   await page.goto('/explorer/all');
+  const preview = page.getByRole('complementary', { name: 'Preview' });
+  await page.locator('[data-list]').getByRole('link', { name: 'Locked', exact: true }).click();
+  await expect(preview).toContainText('Protected by a password');
+  await page.locator('[data-list]').getByRole('link', { name: 'Contract', exact: true }).click();
+  await expect(preview).toContainText('1 page');
+
+  // Classic's Details view and cards.
+  await page.goto('/explorer/all?design=classic');
   await page.getByRole('button', { name: 'Details view' }).click();
   const row = page.getByRole('row').filter({ hasText: 'Contract' });
   await expect(row).toContainText('1 page (');

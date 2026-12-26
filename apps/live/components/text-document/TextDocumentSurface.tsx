@@ -114,6 +114,7 @@ import {
   offlineTextDocumentState,
 } from '@/lib/offline/offline-text-documents';
 import { textDocumentSchema } from '@/lib/text-document/text-document-schema';
+import { undrawnReporter } from '@/lib/text-document/text-document-undrawn';
 import { focusWriting } from '@/lib/text-document/text-document-focus';
 import {
   setLocalTextDocumentCaret,
@@ -281,6 +282,8 @@ type HeldSurfaceLink = {
   readonly sends: boolean;
   sequence: RoomYjsDeps['sequence'];
   copyChanged: () => void;
+  // The document held can never be the room's again (kinds-outside-the-canvas.md "Whose id a change is under").
+  reopen: () => void;
 };
 
 export function TextDocumentSurface({
@@ -491,6 +494,9 @@ export function TextDocumentSurface({
       sequence: (op) => live.current.sequence(op),
       copyChanged: () => {
         debugLog('[text-document] viewer copy changed', { documentId, tabId });
+        link.reopen();
+      },
+      reopen: () => {
         held.drop('reopened');
         setState('loading');
         setAttempt((n) => n + 1);
@@ -528,6 +534,7 @@ export function TextDocumentSurface({
                 (vector) => apiLoadTextDocumentStateSince(where, vector),
                 () => to.current.copyChanged(),
               ),
+              reopen: () => to.current.reopen(),
               copies: textDocumentCopies(browserAccount()),
             }),
     });
@@ -554,7 +561,7 @@ export function TextDocumentSurface({
         // outline"): built again for each tab shown.
         const pluginsFor = (body: Y.XmlFragment): Plugin[] => [
           // y-prosemirror types its plugin as any.
-          ySyncPlugin(body) as Plugin,
+          ySyncPlugin(body, { onUndrawn: undrawnReporter() }) as Plugin,
           // The page's selection as the editor last left it, to tell the person's newer move (editing-surface.md
           // "The caret").
           pageSelectionPlugin(),

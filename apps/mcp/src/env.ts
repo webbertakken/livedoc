@@ -6,6 +6,8 @@ export type Env = {
   API: Fetcher;
   // OAuth 2.1 state: client registrations, authorize sessions, codes.
   OAUTH_KV: KVNamespace;
+  // Client registrations a minute, for each network (wrangler.toml). Optional: unbound, only the hour is counted.
+  REGISTER_RATE_LIMITER?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   // Base URL of the app that hosts the OAuth consent page (apps/live). The
   // authorize endpoint redirects the signed-in user there. Defaults to the
   // hosted app; self-hosters point it at their own live origin.

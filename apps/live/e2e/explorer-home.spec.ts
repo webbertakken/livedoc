@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, expectNoPageErrors, mintSignedGuest, test } from './fixtures';
+import { expect, expectNoPageErrors, mintSignedGuest, test, inClassic } from './fixtures';
 import {
   asGuest,
   box,
@@ -45,6 +45,9 @@ const jumpBackIn = (page: Page) =>
   page.getByRole('region', { name: 'Jump Back In' }).getByRole('listitem');
 const names = async (list: Locator) =>
   list.getByRole('link').evaluateAll((links) => links.map((l) => l.getAttribute('aria-label')));
+
+// Classic's Home; Split's is a list (e2e/explorer-designs.spec.ts).
+test.beforeEach(({ page }) => inClassic(page));
 
 test('the Explorer lands on Home: Jump Back In, then Recent Activity, no Timeline', async ({
   page,

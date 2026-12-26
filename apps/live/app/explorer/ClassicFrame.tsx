@@ -7,6 +7,7 @@ import { AccountControls } from '@/components/chrome/AccountControls';
 import { ChromeControls } from '@/components/chrome/ChromeControls';
 import { WorkbenchOpenLink } from '@/components/chrome/WorkbenchChrome';
 import { AreaErrorBoundary } from '@/components/primitives/AreaErrorBoundary';
+import { DesignButton } from './designs/DesignChoices';
 import { useExplorer } from './ExplorerContext';
 import { explorerSurfaceFlags, useExplorerSurface } from './explorer-surface';
 import { FileDropZone } from './file-drop/FileDropZone';
@@ -139,6 +140,7 @@ export function ClassicFrame({ children }: { children: ReactNode }) {
             className="mr-auto min-w-0 overflow-x-auto [scrollbar-width:none]"
           />
         ) : null}
+        {surface.appLinks ? <DesignButton /> : null}
         <ChromeControls
           onOpenSearch={() => setSearchOpen(true)}
           onOpenSettings={surface.settings ? () => setSettingsOpen(true) : undefined}

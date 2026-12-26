@@ -9,9 +9,11 @@ import { TextExportPanel } from './TextExportPanel';
 import { ImageExportPanel } from './ImageExportPanel';
 import { DomainModelExportPanel } from './DomainModelExportPanel';
 import {
+  hiddenLayersHoldElements,
   isEventStormingTab,
   isLayerVisible,
   tabLayers,
+  withoutHiddenLayers,
   mermaidFromTab,
   type Tab,
   tabToJsonText,
@@ -68,6 +70,10 @@ function trackTextExport(format: TextFormat, tab: Pick<Tab, 'kind'>): void {
 // A Board, Sheet or Dashboard tab's image: flat, no backdrop pattern, every element it draws.
 const PLAIN_IMAGE = { isometric: false, pattern: false, hiddenLayers: true } as const;
 
+type ImageChoices = { isometric: boolean; pattern: boolean; hiddenLayers: boolean };
+
+const KEEPS_HIDDEN_LAYERS = "It keeps the layers you've hidden, so it imports back whole.";
+
 type ExportTabDialogProps = {
   tab: Tab;
   documentName: string;
@@ -83,6 +89,9 @@ type ExportTabDialogProps = {
   // authenticated endpoint). Absent (e.g. no document id) → images export as
   // their placeholder, same as before.
   imageContext?: { ownerId: string; documentId: string; shareCode: string | null };
+  // Whether this person may take what is on a hidden layer: an Editor may, and nobody else is given it in any format
+  // (docs/specs/006-document/layers.md "Who takes a hidden layer").
+  mayTakeHiddenLayers: boolean;
   // False while the Layers panel is off in Settings (docs/specs/007-editor/user-preferences.md): the
   // image options then leave out "Hidden layers", and hidden layers stay out
   // of the export as they stay off the canvas.
@@ -232,6 +241,7 @@ export function ExportTabDialog({
   onClose,
   scope = 'tab',
   imageContext,
+  mayTakeHiddenLayers,
   offerHiddenLayers = true,
   documentTabs,
   loadTabs,
@@ -242,6 +252,11 @@ export function ExportTabDialog({
   // A Board, Sheet or Dashboard tab offers only its formats and exports as laid out; a plan view anywhere draws as its
   // chart (docs/specs/026-plan/plan-tabs.md "Export").
   const planImage = usePlanImageExport(tab, documentTabs, scope);
+  // Every format but the images reads this one, so none of them has hidden layers to leave out by itself.
+  const readableTab = useMemo(
+    () => (mayTakeHiddenLayers ? tab : withoutHiddenLayers(tab)),
+    [mayTakeHiddenLayers, tab],
+  );
   const imageTab = planImage.imageTab;
   // Plan boards and cards export with their items (docs/specs/026-plan/plan-board.md).
   const plan = usePlan();
@@ -320,8 +335,9 @@ export function ExportTabDialog({
   // The open text format's text, built once per format, tab and item change rather than on every render: a JSON
   // export with a full item store is up to 2,000 cards. The panel reads it only as its starting text.
   const activeText = useMemo(
-    () => (active && isTextFormat(active) ? TEXT_PANELS[active].getText(tab, planData) : ''),
-    [active, tab, planData],
+    () =>
+      active && isTextFormat(active) ? TEXT_PANELS[active].getText(readableTab, planData) : '',
+    [active, readableTab, planData],
   );
 
   // Build the preview SVG for the current options — the same SVG the .svg
@@ -349,23 +365,27 @@ export function ExportTabDialog({
         : {},
     [windows],
   );
+  const imageChoices = useCallback(
+    (chosen: ImageChoices): ImageChoices => {
+      const opts = plain ? PLAIN_IMAGE : chosen;
+      return { ...opts, hiddenLayers: opts.hiddenLayers && mayTakeHiddenLayers };
+    },
+    [plain, mayTakeHiddenLayers],
+  );
   const renderPreview = useCallback(
-    (opts: { isometric: boolean; pattern: boolean; hiddenLayers: boolean }) =>
+    (opts: ImageChoices) =>
       renderTabToSvg(imageTab, {
-        ...(plain ? PLAIN_IMAGE : opts),
+        ...imageChoices(opts),
         images: previewImages,
         ...planOpts,
         ...planExtras,
         ...windowOpts,
       }),
-    [imageTab, plain, previewImages, planOpts, planExtras, windowOpts],
+    [imageTab, imageChoices, previewImages, planOpts, planExtras, windowOpts],
   );
 
   // Render + download an image format with the chosen options (docs/specs/010-palette/style-presets.md).
-  const runImageExport = async (
-    format: ImageFormat,
-    opts: { isometric: boolean; pattern: boolean; hiddenLayers: boolean },
-  ) => {
+  const runImageExport = async (format: ImageFormat, opts: ImageChoices) => {
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -379,7 +399,7 @@ export function ExportTabDialog({
           ? await loadTabImages(imageTab, imageContext)
           : undefined;
       const renderOpts = {
-        ...(plain ? PLAIN_IMAGE : opts),
+        ...imageChoices(opts),
         images,
         ...planOpts,
         ...planExtras,
@@ -402,11 +422,7 @@ export function ExportTabDialog({
 
   // Keep a PDF copy in LiveDoc (docs/specs/007-editor/live-app.md): the PDF Download would write, its Subject naming the
   // document, stored as a PDF document named as the download; said by a toast with Open.
-  const runKeepCopy = async (opts: {
-    isometric: boolean;
-    pattern: boolean;
-    hiddenLayers: boolean;
-  }) => {
+  const runKeepCopy = async (opts: ImageChoices) => {
     if (busy || !keepPlace) return;
     setBusy(true);
     setError(null);
@@ -420,7 +436,7 @@ export function ExportTabDialog({
       const { ownerId, documentId, local } = keepPlace;
       const blob = await exportTabAsPdf(
         imageTab,
-        { ...(plain ? PLAIN_IMAGE : opts), images, ...planOpts, ...planExtras, ...windowOpts },
+        { ...imageChoices(opts), images, ...planOpts, ...planExtras, ...windowOpts },
         pdfCopySubject(baseName, documentId, window.location.origin),
       );
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -484,6 +500,11 @@ export function ExportTabDialog({
             formatTitle={CARDS.find((c) => c.kind === active)?.title ?? ''}
             initialText={activeText}
             blurb={TEXT_PANELS[active].blurb}
+            note={
+              active === 'file' && hiddenLayersHoldElements(readableTab)
+                ? KEEPS_HIDDEN_LAYERS
+                : undefined
+            }
             downloadLabel={TEXT_PANELS[active].downloadLabel}
             onDownload={(text) => {
               const cfg = TEXT_PANELS[active];
@@ -495,7 +516,7 @@ export function ExportTabDialog({
           />
         ) : active === 'domain-model' && imageContext ? (
           <DomainModelExportPanel
-            tab={tab}
+            tab={readableTab}
             documentName={documentName}
             context={imageContext}
             onDone={onClose}
@@ -510,7 +531,10 @@ export function ExportTabDialog({
             busy={busy || !windows.ready}
             error={error}
             hasHiddenLayers={
-              !plain && offerHiddenLayers && tabLayers(tab.layers).some((l) => !isLayerVisible(l))
+              !plain &&
+              mayTakeHiddenLayers &&
+              offerHiddenLayers &&
+              tabLayers(tab.layers).some((l) => !isLayerVisible(l))
             }
             renderPreview={renderPreview}
             previewReady={previewReady && planImage.ready && windows.ready}

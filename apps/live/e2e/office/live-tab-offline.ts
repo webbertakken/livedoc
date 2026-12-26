@@ -17,14 +17,24 @@ export async function cuttableContext(browser: Browser, baseURL: string) {
       void ws.close();
       return;
     }
-    ws.connectToServer();
-    sockets.add(ws);
-    ws.onClose(() => sockets.delete(ws));
+    const server = ws.connectToServer();
+    // Both ends: listened to, a close is not passed on, and the room would count this browser as here.
+    const both = {
+      close: async () => {
+        sockets.delete(both);
+        await Promise.all([ws.close(), server.close()]);
+      },
+    };
+    sockets.add(both);
+    ws.onClose(() => {
+      sockets.delete(both);
+      void server.close();
+    });
   });
   link.cut = async () => {
     link.down = true;
     await ctx.setOffline(true);
-    for (const ws of sockets) await ws.close();
+    for (const socket of [...sockets]) await socket.close();
   };
   link.restore = async () => {
     link.down = false;

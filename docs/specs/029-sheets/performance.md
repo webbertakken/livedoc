@@ -209,3 +209,15 @@ It then lets the answers land: no task that takes in a keystroke or an answer ma
 - A sheet's rows are fitted to their cells from the cells that may need more than the row height (wrapped, tall,
   turned, or holding a line break): found once, then moved by the cells each change names; a change to rows, columns
   or sheets finds them again (default).
+
+## On a server
+
+- A request to the api works out what it shows: a view, a picture, a file, a range another spreadsheet reads. All its
+  formulas together read at most `SERVER_READS_MAX = 3,000,000` cells (default), two to five seconds of a processor;
+  each alone is still held to `RECALC_READS_MAX`.
+- Past it a formula shows what one too large for its own budget shows: `#NUM!`, "This sheet is too large to
+  recalculate at once". What was worked out before stands, and cells that hold no formula are always shown.
+- **A file never holds an answer the server does not have.** Such a formula is written without a value beside it, and
+  the program that opens the file works it out. A CSV or TSV holds values alone, so it is refused
+  (`workbook_too_heavy`, 413).
+- The editor has no such budget: that work is the reader's own computer's.

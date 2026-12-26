@@ -5,6 +5,7 @@
 import { pdfTabOf, type Tab } from '@livedoc/document';
 import { PDF_LIVE_CHANGES_MAX_BYTES, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { bytesOfBase64 } from '@livedoc/text-documents';
+import { startingState } from '../live-tabs/live-tab-past';
 import { storeLiveTabState } from '../live-tabs/live-tab-store';
 import { json } from '../responses';
 import type { DocumentEnv } from '../types';
@@ -64,9 +65,8 @@ export async function seedPdfDocuments(
   seeds: readonly PdfSeed[],
 ): Promise<void> {
   for (const seed of seeds) {
-    await storeLiveTabState(env, PDF_LIVE_TAB, seed.tabId, seed.state);
-    console.info(
-      `[pdf] copied document=${documentId} tab=${seed.tabId} bytes=${seed.state.byteLength}`,
-    );
+    const state = startingState(PDF_LIVE_TAB, seed.state);
+    await storeLiveTabState(env, PDF_LIVE_TAB, seed.tabId, state);
+    console.info(`[pdf] copied document=${documentId} tab=${seed.tabId} bytes=${state.byteLength}`);
   }
 }

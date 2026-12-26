@@ -11,6 +11,7 @@ import {
 } from '../testing/fixtures';
 import { readCertificateFile, signWithCertificate } from './certificate-signing';
 import { PdfReader, startReader } from './reader';
+import { makeTimeStampAuthority, type TestAuthorityCertificate } from '../testing/time-stamps';
 import { timeStampOf } from './time-stamp-check';
 
 type Signer = Extract<Awaited<ReturnType<typeof readCertificateFile>>, { ok: true }>['signer'];
@@ -29,8 +30,13 @@ beforeAll(async () => {
 });
 
 /** The signature's bytes of a file signed with the test authority answering as asked. */
-async function contentsSigned(spoilImprint?: boolean): Promise<Uint8Array> {
-  const authority = await testTimeStampAuthority();
+async function contentsSigned(
+  spoilImprint?: boolean,
+  certificate?: TestAuthorityCertificate,
+): Promise<Uint8Array> {
+  const authority = certificate
+    ? await makeTimeStampAuthority(certificate)
+    : await testTimeStampAuthority();
   const answering: typeof fetch = async (_url, init) =>
     new Response(
       await authority.answer(new Uint8Array(await new Response(init!.body).arrayBuffer()), {
@@ -62,6 +68,23 @@ describe('timeStampOf', () => {
 
   it("says a time stamp whose imprint is not the signature's digest can't be checked", async () => {
     expect(await timeStampOf(await contentsSigned(true))).toEqual({ checked: false });
+  });
+
+  // signing.md "No time stamp is called trusted": anybody can make a certificate under any name.
+  it('reads whom the certificate claims to be, whoever made it', async () => {
+    expect(await timeStampOf(await contentsSigned(false, { name: 'DigiCert' }))).toEqual({
+      checked: true,
+      time: STAMPED.getTime(),
+      authority: 'DigiCert',
+    });
+  });
+
+  it.each([
+    ['is not for time stamps', { purposes: ['1.3.6.1.5.5.7.3.4'] }],
+    ['does not say what it is for', { purposes: null }],
+    ['had expired by that time', { validTo: new Date(STAMPED.getTime() - 1000) }],
+  ])('says a time stamp whose certificate %s can’t be checked', async (_what, certificate) => {
+    expect(await timeStampOf(await contentsSigned(false, certificate))).toEqual({ checked: false });
   });
 
   it('finds none in a signature without one, or in bytes that are no signature', async () => {

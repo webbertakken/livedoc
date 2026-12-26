@@ -39,6 +39,7 @@ function open(props: { scope?: 'tab' | 'selection'; keep?: boolean } = {}) {
   render(
     <ToastProvider>
       <ExportTabDialog
+        mayTakeHiddenLayers
         tab={tab}
         documentName="Plans"
         onClose={onClose}

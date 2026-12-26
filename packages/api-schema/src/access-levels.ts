@@ -36,6 +36,10 @@ export function lowerLevel(level: AccessLevel, ceiling?: AccessLevel | null): Ac
 // text document's comments.
 export type RoomTicketResponse = { ticket: string; adderKey?: string };
 
+// The same door's answer to `{ renew: ask }`, a page showing its access again to the room it is in (docs/specs/015-api/
+// api.md "An admission has an end").
+export type RoomRenewalResponse = { renewed: true; adderKey?: string };
+
 // The anonymous-events type each level is counted under (docs/specs/017-telemetry/telemetry.md).
 export const LEVEL_TELEMETRY_TYPE: Record<AccessLevel, 'View' | 'Participate' | 'Edit'> = {
   view: 'View',

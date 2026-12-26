@@ -94,18 +94,21 @@ test.describe('Contrast audit, dark mode', () => {
 
   // Home as a returning owner meets it (the document they opened in Jump Back In), then My
   // documents, which lists it as a row.
-  test('the Explorer', async ({ page, pageErrors, baseURL }) => {
-    // Signed, so the identity holds across the two page loads.
-    const owner = await mintSignedGuest(page.request);
-    await seedOpenedDocument(page, owner, new URL(baseURL!).origin);
-    await darkVisitor(page, owner);
-    await page.goto('/explorer');
-    await jumpBackIn(page, 'Contrast').waitFor();
-    expectAA(await auditContrast(page), 'Explorer Home');
+  for (const design of ['split', 'classic'] as const) {
+    test(`the Explorer in ${design}`, async ({ page, pageErrors, baseURL }) => {
+      // Signed, so the identity holds across the two page loads.
+      const owner = await mintSignedGuest(page.request);
+      await seedOpenedDocument(page, owner, new URL(baseURL!).origin);
+      await darkVisitor(page, owner);
+      await page.goto(`/explorer/home?design=${design}`);
+      const home = { split: documentRow, classic: jumpBackIn }[design];
+      await home(page, 'Contrast').first().waitFor();
+      expectAA(await auditContrast(page), `Explorer Home, ${design}`);
 
-    await page.goto('/explorer/all');
-    await documentRow(page, 'Contrast').waitFor();
-    expectAA(await auditContrast(page), 'Explorer, Documents');
-    expectNoPageErrors(pageErrors);
-  });
+      await page.goto('/explorer/all');
+      await documentRow(page, 'Contrast').first().waitFor();
+      expectAA(await auditContrast(page), `Explorer, Documents, ${design}`);
+      expectNoPageErrors(pageErrors);
+    });
+  }
 });

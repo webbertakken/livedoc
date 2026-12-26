@@ -34,6 +34,7 @@ describe('useInkToText when the reader does not load', () => {
         readOnly: false,
         createBlocked: false,
         aiEnabled: true,
+        provider: 'Google',
         ownerId: 'me',
         toast,
         selectOnly: vi.fn(),

@@ -2,7 +2,7 @@
 
 **Status: built.** Built: the engine reads the certificate
 signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
-a certifying one allows, whom its certificate names, its trusted time stamp) and checks each; the signatures panel,
+a certifying one allows, whom its certificate names, its time stamp) and checks each; the signatures panel,
 the title row's signature chip and the two signed notices; drawn signatures and initials (the dialog's three ways,
 keeping them, the Sign control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's
 drawn rows); signing with a certificate at B-B, or B-T through the host's time stamp authority and its relay, not
@@ -118,7 +118,7 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   "No changes wait to be written in."
 - **Levels**: LiveDoc signs at **PAdES B-B** always: the signature and the signer's certificate, with the time from
   the signer's own clock, and says so ("Time from this computer"). Where the host has configured a time stamp
-  authority, the dialog offers **Add a trusted time stamp** (B-T), and **Add verification information** (B-LT), which
+  authority, the dialog offers **Add a time stamp** (B-T), and **Add verification information** (B-LT), which
   embeds the revocation data the issuer publishes; neither is a call docs.nu makes to a third party unless the host
   set one and its name is shown.
 - **The time stamp authority** `(default)`: a host names one in the api's vars, `PDF_TIME_STAMP_URL` (the https
@@ -135,7 +135,7 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   `application/timestamp-reply`, is larger than `PDF_TIME_STAMP_REPLY_MAX_BYTES`, is not a 200, or comes later than
   `PDF_TIME_STAMP_TIMEOUT_MS` is answered 502 as `no_answer`. With no authority named it answers 404 `not_enabled`:
   time stamps are off, and signing works as ever. It logs no bytes.
-- **A trusted time stamp** `(default)`: where an authority is configured, the details step's tick **Add a trusted
+- **A time stamp** `(default)`: where an authority is configured, the details step's tick **Add a
   time stamp from DigiCert**, ticked. Ticked, the time line reads "Time from DigiCert's time stamp, added as you sign",
   and the signature carries the authority's time stamp over its value (B-T), its room in the file
   `PDF_TIME_STAMPED_RESERVED_BYTES`; the visible appearance still shows this computer's time, the time it is drawn
@@ -148,7 +148,7 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   service either, so it sends a certificate and its issuer to `POST /api/pdf/revocation`; the issuer certificates
   come only from what the certificate file and the time stamp carry, never fetched from the addresses they name. It
   runs only where an authority is configured. A certificate whose issuer publishes nothing, or does not answer, is
-  signed at B-T with no DSS written, and the dialog's place for it says so after signing: "Signed with a trusted time
+  signed at B-T with no DSS written, and the dialog's place for it says so after signing: "Signed with a time
   stamp. The issuer gave no revocation data, so no verification information was added.", the dialog staying open with
   it and **Done** `(default)`.
 - **The revocation relay** `(default)`: the addresses come from a certificate a person chose, so the api treats them
@@ -233,7 +233,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
     `/DSS` and `/Extensions`; the form's `/Fields` gaining signature fields and its `/SigFlags`; a page's
     `/Annots` gaining their widgets; an unsigned signature field gaining its value, appearance and lock, and its
     widget, where it has one apart, gaining its appearance). Each new
-    signature field is a signature field, each widget carries no action, and no object is deleted. Read by ranges,
+    signature field is a signature field, each widget carries no action, and no object is deleted. Each new signature
+    covers its whole revision but itself ([The signatures panel](#the-signatures-panel)). Read by ranges,
     never the whole file.
   - **Mark faces and pictures come from the document's own blobs**: the signer's browser stores each face file the
     bake needs as a blob, and the room takes only a face whose SHA-256 is one LiveDoc ships (`MARK_FACE_HASHES`).
@@ -249,29 +250,55 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
 
 The left panel's **Signatures** and the title row's signature chip. Each certificate signature is a row:
 
-| Shown                            | Says                                                                                                                                                                |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Intact or not**                | "Not changed since it was signed" or "The signed content was changed": the bytes' digest against the signed one, and the signature against the signer's certificate |
-| **What it covers**               | "The whole file", or "The file before later changes", with those changes listed: marks added, fields filled, another signature, pages changed                       |
-| **Who the certificate names**    | The subject's name and organisation, the issuer, the validity dates, the serial number                                                                              |
-| **When**                         | The time, and whether it is the signer's clock or a trusted time stamp                                                                                              |
-| **Reason and place**             | As the signer gave them                                                                                                                                             |
-| **What LiveDoc has not checked** | "LiveDoc hasn't checked who issued this certificate." Always, plainly                                                                                               |
+| Shown                            | Says                                                                                                                                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Intact or not**                | "Not changed since it was signed", "Changed since it was signed" or "The signed content was changed": the bytes' digest against the signed one, the signature against the signer's certificate, and whether the file ends where the signature does |
+| **What it covers**               | "The whole file", or "The signed version, before later changes, is intact", with those changes listed: what a page shows, other changes, pages changed, marks, fields filled, another signature, verification information                          |
+| **Who the certificate names**    | The subject's name and organisation, the issuer, the validity dates, the serial number                                                                                                                                                             |
+| **When**                         | The time, and whether it is the signer's clock or a time stamp, and by whom that says it is                                                                                                                                                        |
+| **Reason and place**             | As the signer gave them                                                                                                                                                                                                                            |
+| **What LiveDoc has not checked** | "LiveDoc hasn't checked who issued this certificate." Always, plainly                                                                                                                                                                              |
 
 - **What a signature covers is read from its byte range**: the whole file where the range ends at the file's end,
-  the file before later changes where it ends earlier. A range that is not two runs from the file's start, in order
-  and inside the file, covers nothing that can be said: the row reads "LiveDoc can't check this kind of signature."
+  the file before later changes where it ends earlier.
+- **A signature covers everything but itself**: its byte range is two runs, the first from the file's start, in order
+  and inside the file. The bytes between them are one hexadecimal string: `<`, digits and white space, `>`.
+  That string is the `/Contents` of this same signature, and the very bytes that are checked.
+  Its dictionary lies in the signed bytes and holds `/ByteRange` and `/Contents` once each, the range as it is used.
+  A signature of which any of this is not so covers nothing that can be said, whatever its digest says: the row reads
+  "LiveDoc can't check this kind of signature.", never intact.
+  It holds for a document time stamp and a certification alike, and for whatever goes by what a signature covers: the
+  signed version, Compare, verification information, the room's check of a signed file, and what agents are told.
+- **What a signature says of itself is read from its signed dictionary**: its kind, time, reason and what it certifies,
+  never from a copy of that dictionary written into the file later.
+- **The first words fit the file that is open** `(default)`: an intact signature over the file before later changes
+  reads "Changed since it was signed", then "The signed version, before later changes, is intact".
+  "Not changed since it was signed" stands where the signature covers the whole file, or where the changes after it are
+  read and are verification information alone, which changes nothing a person sees; what it covers then reads "The
+  whole file, but for verification information added later".
+  The page button says the same, but waits for no reading of the changes.
 - **The changes after it are read by comparing** `(default)`: the file as it stood when signed (its signed version)
   against the stored file, each opened in the engine's worker. A mark of the file's own is the same mark by its name
   in the file; it is added, removed, or changed where its kind, box, colour, opacity, words, state or date differ.
   A field is filled where its value or tick differs, a signature field aside; a signature is another where it is in
   the stored file and not in the signed version; pages are changed where their count, or a page's size or turn,
   differ. The live changes are not the file's, so they are never listed.
-- **They are listed under "The file before later changes"** `(default)`, each a line, in this order: "2 marks added
-  on pages 1, 3", "1 mark changed on page 2", "1 mark removed on page 2", "3 fields filled", "1 more signature",
-  "Pages changed". Where none of these is found: "Other changes LiveDoc can't list". While read: "Reading what
-  changed…"; where the signed version cannot be read: "What changed couldn't be read." A signed version that no
-  longer opens, as after a rewrite, is an answer of the engine, never an error, so the file stays open.
+- **What came after a signature is said whole**: the comparison is joined to what the file's own objects say.
+  Every object the later saves changed, added or freed is explained by a kind the panel lists: what a page draws, its
+  box, turn or place, a mark, a field's value and look, a signature, or verification information.
+  A change that is not explained is another change: a layer's setting, a page label, a script, a bookmark, a link, a
+  title, a field moved or added.
+  An object explained in one place is named in every other place that shows it: a picture a field and a page share is
+  the page's too.
+  Whatever can't be read as one addition after another, by LiveDoc's own reader and the writer alike, is another change.
+  Only what a program writes of its own save goes unnamed: its date, its own name, the save's number, and an object
+  nothing in the file points at.
+- **They are listed under what the signature covers** `(default)`, each a line, in this order: "What page 1 shows was
+  changed", "Other changes LiveDoc can't list", "Pages changed", "2 marks added on pages 1, 3", "1 mark changed on
+  page 2", "1 mark removed on page 2", "3 fields filled", "1 more signature", "Verification information added". Where
+  none of these is found: "Other changes LiveDoc can't list". While read: "Reading what changed…"; where the signed
+  version cannot be read: "What changed couldn't be read." A signed version that no longer opens, as after a rewrite,
+  is an answer of the engine, never an error, so the file stays open.
 - **They are read when the Signatures panel shows the row** `(default)`, one signature at a time, the first
   `PDF_MAX_LATER_CHANGES_READ`; a row past those reads "Open Details to read what changed" and reads them when its
   Details open.
@@ -280,17 +307,17 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
   a certificate they do not carry has no signer to show; nothing is guessed from another certificate in it.
 - **A browser cannot say whether a signer is trusted**: that needs a list of trusted issuers no page can read. So
   LiveDoc says what it can prove and never shows a green tick that means "trusted"; the row's glyph is "intact",
-  "changed" or "can't be checked", each with words.
+  "changed since", "changed" or "can't be checked", each with words.
 - **View signed version** opens the file as it stood when that signature was made, read-only, from the bytes the
   signature covers; **Compare with now** shows what changed since ([Document tools](document-tools.md#comparing)).
 - **Which rows offer it**: every certificate signature's and document time stamp's row whose covering can be said;
   a row reading "LiveDoc can't check this kind of signature." for its range offers none. Every role may.
 - **Its bytes** are the stored file's first bytes, as many as the signature covers, read in this browser from the
   stored file the panel was read on; nothing is sent, and the live changes are not in it.
-- **It opens over the whole window** `(default)`: a bar with "Signed version" and "Signed by Ada Lovelace ·
-  21 Nov 2026, 14:02 · Read only" (a document time stamp's: "Time stamp by DigiCert · …"; no time where the file gives
-  none), and **Back to now**; under it the version as any PDF is drawn, in Viewing: its title row, pages, Find, zoom,
-  its own signatures panel and Download, which saves the version's bytes as they are.
+- **It opens over the whole window** `(default)`: a bar with "Signed version" and "Signed by Ada Lovelace · 21 Nov
+  2026, 14:02 · Read only" (a document time stamp's: "Time stamp that says it is by DigiCert · …"; no time where the
+  file gives none), and **Back to now**; under it the version as any PDF is drawn, in Viewing: its title row, pages,
+  Find, zoom, its own signatures panel and Download, which saves the version's bytes as they are.
 - **Nothing of now reaches it** `(default)`: no live changes, no one else on the tab, nothing that changes it, so
   no signed notice; a stored file replaced meanwhile leaves it as opened.
 - **Back to now**, or Escape on its bar, closes it and puts focus back on the row's button; within the version, Escape
@@ -302,14 +329,17 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
   shown"); what it covers; when ("21 Nov 2026, 14:02 · Time from the signer's computer"); the reason; what a
   certifying one allows; the line on what LiveDoc has not checked; then **Details**, which discloses the issuer, the
   validity dates, the serial number and **Download certificate** `(default)`.
-- **A trusted time stamp is read from the signature's own bytes** `(default)`: its unsigned time stamp attribute, or
-  a document time stamp's contents. Its time shows only where its message imprint is the digest of the signature's
-  value (of the covered bytes, for a document time stamp) and its signature verifies against the authority's
-  certificate in it; then When reads "21 Nov 2026, 14:02 · Trusted time stamp by DigiCert" (the authority certificate's
-  name). A time stamp that does not check reads "· Time stamp can't be checked" and the time is the signer's clock's.
-- **A document time stamp's row** `(default)`: "Time stamp by DigiCert" in place of the signer ("A time stamp whose
-  authority can't be shown" where its token does not check), its glyph and words as a
-  signature's, what it covers, when, and the line on what LiveDoc has not checked.
+- **A time stamp is read from the signature's own bytes** `(default)`: its unsigned time stamp attribute, or a document
+  time stamp's contents. Its time shows only where its message imprint is the digest of the signature's value (of the
+  covered bytes, for a document time stamp), its signature verifies against the certificate in it, that certificate
+  says it is for time stamps (the extended key usage of RFC 3161), and the time lies inside its validity.
+  A time stamp that does not check reads "· Time stamp can't be checked" and the time is the signer's clock's.
+- **No time stamp is called trusted**: anybody can make a certificate under any name, and LiveDoc keeps no list of
+  authorities to check it against. When reads "21 Nov 2026, 14:02 · Time stamp that says it is by DigiCert, which LiveDoc
+  hasn't checked", with the name the certificate gives itself.
+- **A document time stamp's row** `(default)`: "Time stamp that says it is by DigiCert" in place of the signer ("A time
+  stamp whose authority can't be shown" where its token does not check), its glyph and words as a signature's, what it
+  covers, when, and the line on what LiveDoc has not checked.
 - **Beyond `PDF_MAX_SIGNATURES_CHECKED`** a row reads "Checked when you open its details" until its Details open
   `(default)`.
 - Drawn signatures are listed under their own heading, **Drawn signatures**, after the certificate signatures, in
@@ -425,6 +455,10 @@ those and marks.
 | `PDF_MAX_SIGNATURES`                   | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                  |
 | `PDF_SIGNATURE_MAX_BYTES`              | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes       |
 | `PDF_MAX_SIGNATURES_CHECKED`           | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                    |
+| `PDF_LATER_REVISIONS_MAX`              | 200       | `(default)` Saves after a signature read for what they changed; past it there are other changes      |
+| `PDF_LATER_REVISIONS_MAX_BYTES`        | 64 MiB    | `(default)` What the objects one save packs together may inflate to                                  |
+| `PDF_LATER_OBJECTS_MAX`                | 200,000   | `(default)` Objects looked through for what a change belongs to; past it there are other changes     |
+| `PDF_SIGNATURE_DICTIONARY_MAX_BYTES`   | 64 KiB    | `(default)` How far before a signature's bytes its own dictionary is looked for                      |
 | `PDF_MAX_LATER_CHANGES_READ`           | 20        | `(default)` Rows whose later changes are read as the panel shows them; each opens the signed version |
 
 ## Share roles
@@ -486,7 +520,8 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   one was removed,
   `[pdf] signatures-failed reason=<error>` where the list could not be read,
   `[pdf] signed-version-opened bytes=<n>` and `[pdf] signed-version-failed reason=<error>` for View signed version,
-  `[pdf] later-changes-read marks=<n> fields=<n> signatures=<n> pages=<bool> ms=<n>` and
+  `[pdf] later-changes-read marks=<n> fields=<n> signatures=<n> pages=<bool> drawn=<n> verification=<bool>
+other=<bool> ms=<n>`, `[pdf] later-objects-other found=<kinds>`, `[pdf] later-objects-unread reason=<name> bytes=<n>` and
   `[pdf] later-changes-failed reason=<error>` and `[pdf] later-changes-unread reason=<refusal> bytes=<n>` for the
   changes listed under what a signature covers,
   `[pdf] certificate-missing at=<n>` and

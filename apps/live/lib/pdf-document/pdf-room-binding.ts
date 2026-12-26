@@ -70,11 +70,14 @@ export const pdfRoomBinding =
     const { scope } = deps;
     const { tabId } = scope;
     const movedListeners = new Set<() => void>();
+    // The room refused an id used here: the surface binds the state again, and what was written here comes back by the
+    // binding itself, whole (kinds-outside-the-canvas.md "Whose id a change is under").
+    let madeAgain = false;
     // Told once: every way of learning it ends in the surface opening the new file.
     const moved = () => {
       const hearing = [...movedListeners];
       movedListeners.clear();
-      if (hearing.length > 0) debugLog(`${TAG} stored-file-moved`, { tabId });
+      if (hearing.length > 0 && !madeAgain) debugLog(`${TAG} stored-file-moved`, { tabId });
       for (const listener of hearing) listener();
     };
     const binding = await openLiveTabRoom(PDF_LIVE_TAB, {
@@ -97,6 +100,10 @@ export const pdfRoomBinding =
           throw new Error('the stored file was replaced');
         }
         return since;
+      },
+      reopen: () => {
+        madeAgain = true;
+        moved();
       },
       beyond: (room, live) => PdfUnconfirmed.read(room, live),
       copies: deps.copies ?? liveTabCopies(LIVE_TAB_COPY_DATABASES.pdf, browserAccount()),
@@ -133,7 +140,8 @@ export const pdfRoomBinding =
         return !facts.pending && !facts.failed && LiveTabRoom.isConnected();
       },
       // A Viewer's surface sends nothing, so it has nothing to carry.
-      unconfirmed: () => (deps.canChange ? PdfUnconfirmed.parse(binding.beyond()) : []),
+      unconfirmed: () =>
+        deps.canChange && !madeAgain ? PdfUnconfirmed.parse(binding.beyond()) : [],
       left: PdfUnconfirmed.parse(binding.left),
       close: () => {
         stop();
@@ -141,7 +149,9 @@ export const pdfRoomBinding =
       },
       discard: () => {
         stop();
-        return binding.discard();
+        if (!madeAgain) return binding.discard();
+        binding.close();
+        return binding.settled();
       },
     };
   };

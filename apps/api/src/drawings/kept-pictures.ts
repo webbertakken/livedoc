@@ -9,7 +9,19 @@ const STORE = 'drawn-pictures';
 /** How long a picture is kept while nothing changes: a sheet's TODAY() moves on without a change. */
 export const KEPT_SECONDS = 3600;
 const TYPE_HEADER = 'X-Picture-Type';
-const MIME = { svg: 'image/svg+xml', png: 'image/png', 'too-large': 'text/plain' } as const;
+// What a file's answer says about it, as JSON in ASCII: a header holds nothing else.
+const FILE_HEADERS = 'X-File-Headers';
+const asciiJson = (value: unknown) =>
+  JSON.stringify(value).replace(
+    /[^\x20-\x7e]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+const MIME = {
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  file: 'application/octet-stream',
+  'too-large': 'text/plain',
+} as const;
 
 export type PictureKey = {
   documentId: string;
@@ -37,7 +49,14 @@ async function read(address: string): Promise<Picture | null> {
     const type = hit?.headers.get(TYPE_HEADER);
     if (!hit || !type) return null;
     if (type === 'svg') return { type, body: await hit.text() };
-    if (type === 'png') return { type, body: new Uint8Array(await hit.arrayBuffer()) };
+    const bytes = new Uint8Array(await hit.arrayBuffer());
+    if (type === 'png') return { type, body: bytes };
+    if (type === 'file')
+      return {
+        type,
+        body: bytes,
+        headers: JSON.parse(hit.headers.get(FILE_HEADERS) ?? '{}') as Record<string, string>,
+      };
     return { type: 'too-large' };
   } catch (error) {
     console.warn('[drawing] kept picture unreadable', { error: String(error) });
@@ -56,6 +75,9 @@ async function write(address: string, picture: Picture): Promise<void> {
           'Content-Type': MIME[picture.type],
           'Cache-Control': `max-age=${KEPT_SECONDS}`,
           [TYPE_HEADER]: picture.type,
+          ...(picture.type === 'file' && picture.headers
+            ? { [FILE_HEADERS]: asciiJson(picture.headers) }
+            : {}),
         },
       }),
     );

@@ -113,6 +113,8 @@ The types are written in the language the team needs, identified, not assumed:
 - **The route answers files, the editor writes the zip** (default): `{ files, written }`, `files` mapping each path
   to its text, `written` true when the model wrote the spec and the types. The editor already writes zips for the
   page and logo exports, and the Worker stays free of an archive library.
+- **The dialog says where the board goes** before the export: the board, and an earlier export the person adds, are sent
+  to the company behind the assistant ([AI assistance](../007-editor/ai-assistance.md#said-where-it-goes)).
 - **The model** is the deployment's assistant provider, behind the AI routes' gates (ruled 2026-11-12: no separate code model). It is handed the brief,
   then an answer format: every file it writes as `{ path, content }` in one JSON answer, paths relative and inside the
   spec or the source tree (never `..`, never an absolute path, never the bundle folder but its `trace.json`), at most

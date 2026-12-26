@@ -373,8 +373,9 @@ describe("a file's signatures", () => {
         encoding: 'adbe.pkcs7.detached',
         time: 'D:20261121140203Z',
         reason: 'Certified',
-        covers: 'earlier-state',
-        signedBytes: 50,
+        // Its range leaves out other bytes than its own.
+        covers: 'unknown',
+        signedBytes: null,
         certifies: 'fields',
         signer: null,
         check: 'unchecked',

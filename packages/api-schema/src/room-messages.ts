@@ -343,7 +343,13 @@ export type FacilitatorAction =
 // `op` is intentionally `unknown` so the room itself stays agnostic
 // of the client's op union — clients narrow it via their own
 // `RoomOp` type and ignore frames they don't recognise.
+// An admission to a room is over at the end of what gave it, or after a while (docs/specs/015-api/api.md "An admission
+// has an end"). The room then sends the page this and nothing else until the page has shown its access again, by
+// POST /documents/:id/room-ticket with `{ renew: ask }`. The ask is this socket's alone and answers once.
+export type AdmissionRenewMessage = { kind: 'renew'; ask: string };
+
 export type ServerMessage =
+  | AdmissionRenewMessage
   // `agents`: agent presence, apart from `participants` so no session reader counts one (agent-presence PR14).
   | { kind: 'presence'; participants: ParticipantPresence[]; agents: AgentPresence[] }
   // This session's changes are not stored until then (docs/specs/016-platform/written-rows.md "In a room").
@@ -457,6 +463,12 @@ export const LIVE_TAB_REFUSAL_NAMES = [
   'stored_file_changed',
 ] as const;
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
+/**
+ * Why the room refused a live tab's update for the client id it is under, which the refusal names: the id is somebody
+ * else's, or the room holds other changes under it. The page that sent it makes the change again under a fresh one
+ * (docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under").
+ */
+export const LIVE_TAB_ID_TAKEN = 'change_id_taken';
 
 /** Why a PDF document's stored file is replaced (docs/specs/035-pdf-documents/saving.md "When the stored file is replaced"). */
 export const PDF_STORED_REASONS = [
@@ -572,6 +584,7 @@ export type RoomOp =
   // of another refusal (docs/specs/006-document/kinds-outside-the-canvas.md "Live state").
   | { kind: 'text-document-refused'; tabId: string; limit: LiveTabLimitName }
   | { kind: 'text-document-refused'; tabId: string; name: LiveTabRefusalName }
+  | { kind: 'text-document-refused'; tabId: string; name: typeof LIVE_TAB_ID_TAKEN; client: number }
   // One Yjs update to a PDF document's live changes, base64 (docs/specs/035-pdf-documents/live-editing-and-storage.md
   // "Storage"); `stale` when the door stored one too large for a frame, and the room's refusal to its sender alone.
   // `on`: the stored file the change was made on; the room refuses one made on another.
@@ -592,6 +605,7 @@ export type RoomOp =
   | { kind: 'pdf-refused'; tabId: string; name: PdfReplacementRefusalName; replacement: true }
   | { kind: 'pdf-refused'; tabId: string; limit: LiveTabLimitName }
   | { kind: 'pdf-refused'; tabId: string; name: LiveTabRefusalName }
+  | { kind: 'pdf-refused'; tabId: string; name: typeof LIVE_TAB_ID_TAKEN; client: number }
   | {
       kind: 'vote';
       tabId: string;
@@ -851,6 +865,7 @@ export type RoomOutgoing =
   | ({ kind: 'facilitator' } & FacilitatorAction);
 
 export type RoomIncoming =
+  | AdmissionRenewMessage
   | WritesPausedMessage
   | { kind: 'presence'; participants: ParticipantPresence[]; agents?: AgentPresence[] }
   | { kind: 'op'; from: string; op: RoomOp; seq?: number; epoch?: string }
@@ -876,10 +891,15 @@ export type RoomIncoming =
 
 // The WebSocket close code the realtime room ends a session with when an access
 // change narrows who may be in it without revoking a link (docs/specs/015-api/api.md
-// "Access changes end the sessions they affect"): a share password set, or a
-// member leaving their team. Beside 4003 (a share link changed) and 4004 (the
-// document was trashed). The editor reloads into the ordinary access path.
+// "Access changes end the sessions they affect"): a share password set, a
+// member leaving their team, a document leaving it. Beside 4003 (a share link
+// changed) and 4004 (the document was trashed). The editor reloads into the
+// ordinary access path.
 export const ACCESS_CHANGED_CLOSE = 4005;
+
+// The reason beside it when a page did not answer a `renew` in time. Its access may well stand (a tab the browser
+// froze), so the editor joins again through the gates first, and reloads only when they refuse it.
+export const ADMISSION_LAPSED_REASON = 'admission-lapsed';
 
 // The close code for a workbench session whose pairing or token ended (docs/specs/013-workspace/workbench-embeds.md):
 // the page turns read-only and does not reconnect.

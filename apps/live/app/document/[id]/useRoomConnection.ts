@@ -45,7 +45,13 @@ import {
 } from '@livedoc/api-schema';
 import { nextFreeColor, type Participant } from '@/lib/identity';
 import { usePublishedPicture } from '@/hooks/persistence/usePublishedPicture';
-import { apiCreateRoomTicket, connectRoom, type RoomHandlers } from '@/lib/api-client';
+import {
+  apiCreateRoomTicket,
+  apiRenewRoomAdmission,
+  connectRoom,
+  TICKET_REFUSED,
+  type RoomHandlers,
+} from '@/lib/api-client';
 import { parseLaserConfig } from '@/lib/laser-config';
 import {
   createPresenceCoalescer,
@@ -532,6 +538,8 @@ export function useRoomConnection(opts: {
         // An edit of ours the room refused whole ("Refused edits"): that tab's surface says which limit. A refusal
         // for the level reaches no surface: a text document's sends nothing below an Editor.
         if ('limit' in op) TextDocumentBus.refused(op.tabId, op.limit);
+        // Refused for the client id it is under: made again under a fresh one, nothing to tell anybody.
+        else if ('client' in op) TextDocumentBus.idTaken(op.tabId, op.client);
         else debugLog('[text-document] edit-refused', { tabId: op.tabId, name: op.name });
       } else if (op.kind === 'pdf') {
         // A PDF document's live change (docs/specs/035-pdf-documents/live-editing-and-storage.md "Storage"): its
@@ -541,6 +549,7 @@ export function useRoomConnection(opts: {
         // A change of ours the room refused whole ("Limits"): that tab's surface drops it and says so. A refused
         // replacement of the stored file is its asker's to hear ("Replacing the stored file").
         if ('replacement' in op) PdfStoredFiles.refused(op.tabId, op.name);
+        else if ('client' in op) PdfDocumentBus.idTaken(op.tabId, op.client);
         else PdfDocumentBus.refused(op.tabId, 'limit' in op ? op.limit : op.name);
       } else if (op.kind === 'pdf-stored') {
         // The stored file was replaced, told by the room alone: that tab's surface opens the new file in place.
@@ -828,12 +837,18 @@ export function useRoomConnection(opts: {
         // peers see a trustworthy Viewer / Editor badge. Each connect needs its
         // own ticket: the upgrade spends the one it admits.
         mintTicket: async () => {
-          const minted = await apiCreateRoomTicket(self.id, documentId, shareCode);
+          const answer = await apiCreateRoomTicket(self.id, documentId, shareCode);
+          const minted = answer === 'refused' ? null : answer;
           // A Participant's key comes back with every ticket (the same key, derived per document); the
           // first answer also says when there is none.
           if (minted?.adderKey || firstMint) announceAdderKey(minted?.adderKey ?? null);
           firstMint = false;
-          return minted?.ticket ?? null;
+          return answer === 'refused' ? TICKET_REFUSED : (minted?.ticket ?? null);
+        },
+        renewAdmission: async (ask) => {
+          const renewed = await apiRenewRoomAdmission(self.id, documentId, shareCode, ask);
+          if (renewed.adderKey) announceAdderKey(renewed.adderKey);
+          return renewed.outcome;
         },
         readFollowing: roomReadFollowing,
       },

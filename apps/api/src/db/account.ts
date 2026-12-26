@@ -8,6 +8,7 @@ import { deleteDocumentOpensForOwner, migrateDocumentOpens } from './document-op
 import { snapshotKeys } from './snapshot-keys';
 import { documentRemovalStatements } from './document-removal';
 import { purgeRooms } from '../room-purge-client';
+import { closeDeletedTeamSessions, closeMemberTeamSessions } from '../room-access-client';
 import { detachUserFromTeams } from './teams';
 import { migrateTagStatements } from './tags';
 import { imageGrantOwnerChangeStatement } from './image-grants';
@@ -49,7 +50,10 @@ export async function deleteAccount(
   // last joined member of. MUST run before the documents DELETE below —
   // that wipe would otherwise destroy shared team work, and the dead
   // account id would linger as a ghost (or sole-admin-blocking) member.
-  await detachUserFromTeams(env, ownerId);
+  const teams = await detachUserFromTeams(env, ownerId);
+  for (const teamId of teams.left) await closeMemberTeamSessions(env, teamId, ownerId);
+  for (const { teamId, documents } of teams.deleted)
+    await closeDeletedTeamSessions(env, teamId, documents);
   // R2 cleanup first. Enumerate the owner's image ids while the
   // index row still exists, then delete each from R2. If R2 is
   // unbound (self-host without R2), skip silently: the index rows

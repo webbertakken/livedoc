@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { aiProviderName } from '@/lib/ai-provider-name';
 import { useSelectionOf } from '@/hooks/canvas/useSelectionStore';
 import { sameMembers, selectionIds, type Selection } from '@/lib/selection-store';
 import { AskIcon, BlinkCursor, CleanIcon, PlugIcon, SendIcon, Spinner } from './ai-panel-icons';
@@ -21,6 +22,8 @@ type AiPanelProps = {
   tabId: string;
   tabName: string;
   ownerId: string;
+  // The company the assistant sends the tab to, where the api names one.
+  provider: string | undefined;
   onApplyElements: (elements: Element[], mode: 'clean') => void;
   // Show the quick suggested-prompt chips (docs/specs/007-editor/ai-assistance.md). Toggled from the AI
   // panel's settings popover; takes vertical space so it can be hidden.
@@ -74,6 +77,7 @@ export function AiPanelContent({
   tabId,
   tabName,
   ownerId,
+  provider,
   onApplyElements,
   showSuggestions,
 }: AiPanelProps) {
@@ -230,7 +234,7 @@ export function AiPanelContent({
 
       {/* Context hint */}
       <p className="px-3 pb-0.5 pt-0.5 text-supporting text-slate-500 dark:text-slate-400">
-        Context: {contextLabel}
+        Context: {contextLabel}. The tab goes to {aiProviderName(provider)}.
       </p>
 
       {/* Prompt + send */}
