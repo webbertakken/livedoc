@@ -1,5 +1,7 @@
 // Reading an OOXML text document (standard-mapping.md): a WordprocessingML container into the model, every part and
 // construct it does not map kept to write back, fields that run things dropped with their shown text kept.
+import { anchorsOfFile, type Anchors } from '../standing/anchors';
+import { withOwnOoxml } from '../standing/standing-ooxml';
 import {
   attributeOf,
   childElement,
@@ -770,13 +772,25 @@ class OoxmlReader {
       ...(readPageless(this.parts.settings?.root) ? { pageless: true as const } : {}),
       body: this.carryMarks(blocks),
       ...compact({ media: this.taken.held() }),
-      source,
+      source: withOwnOoxml(source, this.writtenXml()),
     };
     const read = adoptOoxmlMedia(
       DocumentTabs.split(document, tabStartsOf(tabEnds, finalSectPr && tabOf(finalSectPr))),
       this.taken,
     );
     return Comments.settle({ ...read, comments: this.comments.threads() }, this.report);
+  }
+
+  /** The XML of the parts the model holds, as the file has it: all that names a part of the file. */
+  private writtenXml(): Anchors {
+    const { document, comments } = this.parts;
+    const texts = new Map([[this.pkg.mainPart, [document.source, comments?.source ?? '']]]);
+    const decoder = new TextDecoder();
+    const footnotes = this.footnotes.kept()?.part;
+    for (const [name, data] of this.pkg.parts)
+      if (this.headerParts.holds(name) || name === footnotes)
+        texts.set(name, [decoder.decode(data)]);
+    return anchorsOfFile(texts);
   }
 
   paragraph(p: XmlElement, endsWith: Section | undefined): Paragraph {
