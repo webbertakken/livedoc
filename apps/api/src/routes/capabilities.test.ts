@@ -73,6 +73,21 @@ describe('aiEnabled (docs/specs/007-editor/ai-assistance.md)', () => {
     const both = { GOOGLE_AI_STUDIO_API_KEY: 'g', OPENAI_API_KEY: 'o' };
     expect((await capabilities(both)).aiEnabled).toBe(true);
   });
+
+  it('names the company that answers each feature ("Said where it goes")', async () => {
+    const google = await capabilities({ GOOGLE_AI_STUDIO_API_KEY: 'g' });
+    expect(google.aiProviders).toEqual({ assistant: 'Google', reader: 'Google', storm: 'Google' });
+    const both = await capabilities({ GOOGLE_AI_STUDIO_API_KEY: 'g', OPENAI_API_KEY: 'o' });
+    expect(both.aiProviders).toEqual({ assistant: 'OpenAI', reader: 'Google', storm: 'Google' });
+  });
+
+  it('names nobody for a generic key, nor its address, and nothing without a model', async () => {
+    const AI_BASE_URL = 'http://ollama.internal:11434/v1';
+    const generic = await capabilities({ AI_API_KEY: 'x', AI_BASE_URL, AI_MODEL: 'm' });
+    expect(generic.aiProviders).toEqual({});
+    expect(JSON.stringify(generic)).not.toContain('ollama');
+    expect(await capabilities({})).not.toHaveProperty('aiProviders');
+  });
 });
 
 describe('the route', () => {

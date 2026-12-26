@@ -244,6 +244,7 @@ To turn it on, set the key as a worker secret:
 pnpm --filter @livedoc/api exec wrangler secret put GOOGLE_AI_STUDIO_API_KEY
 # or OPENAI_API_KEY, or AI_API_KEY (with AI_BASE_URL + AI_MODEL as [vars]).
 # Set both named keys to split them: the assistant on OpenAI, the reader on Google.
+# The editor tells people which company their work goes to; your own privacy policy should too.
 ```
 
 Optional knobs (all plain `[vars]` in `apps/api/wrangler.toml`, the dashboard, or `.dev.vars`):
