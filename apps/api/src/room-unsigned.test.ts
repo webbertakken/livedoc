@@ -214,7 +214,7 @@ describe('a pick on an estimate card', () => {
       const back = join('Late', level);
       back.say({ kind: 'sync', epoch: null, lastSeq: 0 });
       expect(back.sent.join()).toContain('key-Ann');
-      expect(boss.sent.join() + back.sent.join()).not.toContain('13"');
+      expect(boss.sent.join() + back.sent.join()).not.toContain('"13"');
 
       const responses = [{ participantId: 'key-Ann', value: '', at: 1 }];
       const revealed = { ...estimate, responsesRevealed: true, responses };
