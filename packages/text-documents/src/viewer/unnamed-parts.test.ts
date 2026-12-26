@@ -3,9 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { readTextDocumentFile, writeTextDocumentFile } from '../files';
+import { textDocumentLevelAsked } from '../level-asked';
 import { FOOTNOTE, MEDIA_MAP, SOURCE_MAP } from '../live/live-names';
 import { readLiveDocument } from '../live/live-read';
 import { storyFragment } from '../live/live-stories';
+import { LiveThreads } from '../live/live-threads';
 import { writeLiveDocument } from '../live/live-write';
 import { TextDocumentPast } from '../live/text-document-past';
 import { withoutUnnamedParts } from '../live/unnamed-parts';
@@ -181,6 +183,30 @@ describe('withoutUnnamedParts', () => {
     const file = writeTextDocumentFile(readLiveDocument(room.doc, 'ooxml'), 'docx').bytes;
     expect(Buffer.from(file).includes('word/embeddings/Sheet1.xlsx')).toBe(true);
     expect(holdsMark(room.state())).toBe(true);
+  });
+
+  it('asks no more of its reader’s comment, sent alone or with all they have', async () => {
+    const room = await opened(CHART);
+    room.drop();
+    const reader = TextDocumentState.load([withoutUnnamedParts(room.state())]);
+    const before = Y.encodeStateVector(reader);
+    const [run] = [
+      ...TextDocumentState.body(reader).createTreeWalker((n) => n instanceof Y.XmlText),
+    ] as Y.XmlText[];
+    const author = { key: 'k-ada', name: 'Ada', colour: '#0284c7' };
+    LiveThreads.begin(
+      reader,
+      {
+        id: 'ada',
+        tab: 't.0',
+        ...LiveThreads.anchorFor(run!, 0, 1),
+        quote: 'a',
+        comment: { id: 'a1', text: 'a thought', at: 1, author },
+      },
+      'me',
+    );
+    for (const update of [Y.encodeStateAsUpdate(reader, before), Y.encodeStateAsUpdate(reader)])
+      expect(textDocumentLevelAsked([room.state()], update, author.key)).toBe('participate');
   });
 });
 
