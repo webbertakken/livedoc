@@ -71,7 +71,14 @@ export const PDF_VIEW_REFUSAL_WORDS: Readonly<Record<string, string>> = {
   pdf_too_large_for_server: 'The PDF is too large for the server to read.',
   pdf_protected: 'The PDF is protected with a password; it cannot be read without it.',
   pdf_unreadable: 'The PDF does not open.',
-  files_unavailable: 'This server keeps no files.',
+  files_unavailable: 'The PDF’s file is out of reach.',
+  pdf_asks_too_much:
+    'The PDF draws or unpacks more than the server reads of one file. It opens in the browser.',
+  pdf_stops_reader:
+    'The PDF stopped the server’s reader more than once, so it is not read there again.',
+  pdf_reader_failed: 'The PDF stopped the server’s reader.',
+  rate_limited:
+    'The server read PDFs for you as long as it does in a minute. Try again in a minute.',
 };
 
 export type PdfViewRead =

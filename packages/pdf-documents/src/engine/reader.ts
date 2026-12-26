@@ -24,7 +24,9 @@ import type {
   TextBoxLaidOut,
   TextSelection,
 } from '../engine-contract';
+import { PDF_WORKER_MAX_BYTES } from '../limits';
 import type { Box } from '../mark';
+import { startWithin } from './reader-memory';
 import { PageBoxes } from '../page-boxes';
 import { PageName } from '../page-name';
 import { readPageBoxes, setCropBox, setMediaBox, sheetOf, whiteMarginsOf } from './page-boxes-read';
@@ -88,13 +90,16 @@ const ERROR_SECURITY = 5;
 // A file encrypted to certificates names this handler (opening.md "Refusals").
 const CERTIFICATE_HANDLER = new TextEncoder().encode('/Adobe.PubSec');
 
+// A Worker compiles nothing (worker-reader.ts), and its types say so to the api, which reads this file's.
+const compiler = WebAssembly as unknown as {
+  compile(binary: ArrayBuffer | Uint8Array): Promise<WebAssembly.Module>;
+};
+
 /** The reader, started once from its WebAssembly binary. */
 export async function startReader(wasm: ArrayBuffer | Uint8Array): Promise<Pdfium> {
   // Loaded here, not at the top: a host that never starts the reader never resolves it (the CLI, cli.md CLI54).
   const { init } = await import('@embedpdf/pdfium');
-  const pdfium = await init({ wasmBinary: wasm as ArrayBuffer });
-  pdfium.PDFiumExt_Init();
-  return pdfium;
+  return startWithin(init, await compiler.compile(wasm), PDF_WORKER_MAX_BYTES);
 }
 
 function holds(bytes: Uint8Array, needle: Uint8Array): boolean {

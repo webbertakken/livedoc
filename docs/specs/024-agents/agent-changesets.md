@@ -331,7 +331,7 @@ A [PDF document](../035-pdf-documents/pdf-document.md)'s changes are its live ch
   `409 would_invalidate_signatures` unless the changeset holds the line `allow-invalidating-signatures`.
 - **Answers**: `200` with `changeset`, `results` and `text`; refusals with `error`, `line`, `operation` and `message`:
   `400 invalid_operation`, `400 invalid_body`, `403 level_too_low`, `409 stored_file_changed`, `409 pdf_certified`,
-  `409 would_invalidate_signatures`, `413 pdf_too_large_for_server`, `413 pdf_too_many_marks`, `413 too_many_pages`,
+  `409 would_invalidate_signatures`, `413 pdf_too_large_for_server`, `422 pdf_asks_too_much`, `422 pdf_stops_reader`, `413 pdf_too_many_marks`, `413 too_many_pages`,
   `413 live_changes_too_large`, and `422` for `last_page`, `bookmark_not_found`, `bookmark_ambiguous`, `bookmark_move_invalid`,
   `text_not_found`, `text_ambiguous` (with `occurrences`), `page_not_found`, `field_not_found`, `field_value_invalid`,
   `field_read_only`, `ref_not_found`, `mark_locked`, `signature_is_a_persons`, `pdf_protected` and `pdf_unreadable`.

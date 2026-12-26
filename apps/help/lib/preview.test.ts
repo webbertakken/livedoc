@@ -12,7 +12,7 @@ import {
   isUnseenWorker,
   isRetriedDeployFailure,
 } from '../../../scripts/preview.mjs';
-import { PREVIEW_APPS } from '../../../scripts/preview-config.mjs';
+import { PREVIEW_APPS, configOf } from '../../../scripts/preview-config.mjs';
 
 // scripts/preview.mjs derives a pull request's preview deployment from the production wrangler configs
 // (docs/specs/016-platform/preview-deployments.md). It lives here with the other repo-wide guards because
@@ -76,12 +76,24 @@ describe('prNumber', () => {
 });
 
 describe('PREVIEW_APPS', () => {
-  it('deploys the api first and the router, which binds the rest, last', () => {
-    expect(PREVIEW_APPS[0]).toBe('api');
+  it('deploys the PDF reader before the api, which binds it, and the router, which binds the rest, last', () => {
+    expect(PREVIEW_APPS.slice(0, 2)).toEqual(['pdf-reader', 'api']);
     expect(PREVIEW_APPS.at(-1)).toBe('router');
     expect([...PREVIEW_APPS].sort()).toEqual(
-      ['api', 'help', 'live', 'marketing', 'router', 'telemetry'].sort(),
+      ['api', 'help', 'live', 'marketing', 'pdf-reader', 'router', 'telemetry'].sort(),
     );
+  });
+
+  it('gives each worker a config of its own, though two lie in one folder', () => {
+    expect(configOf('router')).toEqual({
+      dir: 'router',
+      source: 'wrangler.toml',
+      preview: 'wrangler.preview.json',
+    });
+    const places = PREVIEW_APPS.map((app) => configOf(app)).map(
+      ({ dir, preview }) => dir + preview,
+    );
+    expect(new Set(places).size).toBe(PREVIEW_APPS.length);
   });
 });
 
@@ -134,7 +146,7 @@ describe('previewsByPr', () => {
 });
 
 describe('teardownOrder', () => {
-  it('deletes the router first, the api last, then any worker of a retired app', () => {
+  it('deletes the router first, the api after what binds it, then any worker of a retired app', () => {
     const workers = [...PREVIEW_APPS, 'community'].map((app) => `docs-nu-pr-7-${app}`);
     expect(teardownOrder(7, workers)).toEqual([
       'docs-nu-pr-7-router',
@@ -143,6 +155,7 @@ describe('teardownOrder', () => {
       'docs-nu-pr-7-telemetry',
       'docs-nu-pr-7-marketing',
       'docs-nu-pr-7-api',
+      'docs-nu-pr-7-pdf-reader',
       'docs-nu-pr-7-community',
     ]);
     expect(teardownOrder(7, ['docs-nu-pr-7-community'])).toEqual(['docs-nu-pr-7-community']);

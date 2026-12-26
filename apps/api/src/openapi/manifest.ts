@@ -1205,7 +1205,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "A view of a PDF document for agents, read from the file as Download writes it, LiveDoc's marks, threads and field values from its live changes: overview, outline, text, fields, marks, comments, signatures or find. The tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found; 413 pdf_too_large_for_server; 422 pdf_protected or pdf_unreadable; 503 files_unavailable. Read access; a tab-scoped link on its own tab.",
+      "A view of a PDF document for agents, read from the file as Download writes it, LiveDoc's marks, threads and field values from its live changes: overview, outline, text, fields, marks, comments, signatures or find. The tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found; 413 pdf_too_large_for_server; 422 pdf_protected, pdf_unreadable, pdf_asks_too_much or pdf_stops_reader; 429 rate_limited; 503 files_unavailable or pdf_reader_failed. Read access; a tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1246,7 +1246,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "One page of a PDF document as a PNG for agents: the engine's drawing of the file as Download writes it, on paper, marks in, its longer side at most 2,000 pixels. X-Page-Count names the pages; the tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found or page_not_found (with pages); 413 pdf_too_large_for_server; 422 pdf_protected or pdf_unreadable; 503 files_unavailable. Read access; a tab-scoped link on its own tab.",
+      "One page of a PDF document as a PNG for agents: the engine's drawing of the file as Download writes it, on paper, marks in, its longer side at most 2,000 pixels. X-Page-Count names the pages; the tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found or page_not_found (with pages); 413 pdf_too_large_for_server; 422 pdf_protected, pdf_unreadable, pdf_asks_too_much or pdf_stops_reader; 429 rate_limited; 503 files_unavailable or pdf_reader_failed. Read access; a tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [

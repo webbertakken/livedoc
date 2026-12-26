@@ -1928,6 +1928,9 @@ importers:
       harfbuzzjs:
         specifier: 1.6.4
         version: 1.6.4(patch_hash=42047219711708514ac90d5a70a9ef1a9b52a51896a6efb1508073d9b655c369)
+      pako:
+        specifier: ^2.2.0
+        version: 2.2.0
       pkijs:
         specifier: ^4.0.1
         version: 4.0.1(asn1js@4.1.0)
@@ -1944,6 +1947,9 @@ importers:
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.6
+      '@types/pako':
+        specifier: ^2.0.4
+        version: 2.0.4
       '@vitest/coverage-v8':
         specifier: ^5.0.5
         version: 5.1.1(vitest@5.1.1)
@@ -4028,6 +4034,9 @@ packages:
 
   '@types/offscreencanvas@2019.7.3':
     resolution: {integrity: sha512-ieXiYmgSRXUDeOntE1InxjWyvEelZGP63M+cGuquuRLuIKKT1osnkXjxev9B7d1nXSug5vpunx+gNlbVxMlC9A==}
+
+  '@types/pako@2.0.4':
+    resolution: {integrity: sha512-VWDCbrLeVXJM9fihYodcLiIv0ku+AlOa/TQ1SvYOaBuyrSKgEcro95LJyIsJ4vSo6BXIxOKxiJAat04CmST9Fw==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -7335,6 +7344,8 @@ snapshots:
   '@types/offscreencanvas@2019.3.0': {}
 
   '@types/offscreencanvas@2019.7.3': {}
+
+  '@types/pako@2.0.4': {}
 
   '@types/react-dom@19.3.0(@types/react@19.3.0)':
     dependencies:

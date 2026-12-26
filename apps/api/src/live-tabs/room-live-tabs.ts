@@ -332,6 +332,7 @@ export class RoomLiveTabs {
           op,
           tab: row.body,
           stored: before,
+          adderKey: asker.adderKey ?? null,
           level: asker.level,
           now,
         });

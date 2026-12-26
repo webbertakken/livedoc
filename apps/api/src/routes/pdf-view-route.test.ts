@@ -108,7 +108,7 @@ describe('GET /documents/{id}/pdf-documents/{tabId}/view', () => {
     expect(await errorOf(await view('view=text'))).toBe('422 pdf_protected');
     // The cap is the server's; a file one byte past a smaller cap stands in for one past 32 MiB.
     const size = (await textPdf(2)).byteLength;
-    expect(await readPdfTabForAgent(db.env, 'D', 't1', size - 1)).toEqual({
+    expect(await readPdfTabForAgent(db.env, 'D', 't1', 'network:test', size - 1)).toEqual({
       ok: false,
       refusal: 'pdf_too_large_for_server',
     });

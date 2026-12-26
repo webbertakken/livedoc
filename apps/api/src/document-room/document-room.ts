@@ -1,3 +1,4 @@
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import type { ArticleWritingDigest } from '@livedoc/text-documents';
 import type { PagesRoomRun, PagesRunLanding } from '../pages-migration/pages-migration-run';
 import type { PagesRoomRestore } from '../pages-migration/pages-migration-restore';
@@ -1923,8 +1924,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return (await this.content.rpc(documentId)).readRange(documentId, query, identity);
   }
 
-  async pdfInsertFile(documentId: string): Promise<PdfInsertRead> {
-    return (await this.content.rpc(documentId)).pdfInsertFile(documentId);
+  async pdfInsertFile(documentId: string, asker: PdfAsker): Promise<PdfInsertRead> {
+    return (await this.content.rpc(documentId)).pdfInsertFile(documentId, asker);
   }
 
   async respondToForm(

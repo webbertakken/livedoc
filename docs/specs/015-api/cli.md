@@ -428,8 +428,11 @@ The code cites each by its id.
   took it past 8; the bake a repository sync makes of a PDF document, and its shaper `harfbuzz.wasm`, to 10.6). The
   CLI never signs, so the certificate libraries under the writer's signing (pkijs, asn1js) are a stub in its bundle,
   never bundled. Nor does it redact a PDF or remove hidden information, a person's acts
-  ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md)): their code is a stub too. The reader (`@embedpdf/pdfium`), which a sync's bake of an edited text box needs, is the package's
-  one npm dependency, pinned to the version the editor and the room run, and never bundled: its 4.6 MB binary stays
+  ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md)): their code is a stub too.
+  What a server counts of a PDF first ([Performance](../035-pdf-documents/performance.md) "What a file asks for") is
+  not in it either: the CLI reads a PDF on a person's own machine.
+  The reader (`@embedpdf/pdfium`), which a sync's bake of an edited text box needs, is the package's one npm dependency,
+  pinned to the version the editor and the room run, and never bundled: its 4.6 MB binary stays
   outside the 12 MiB. The bundle loads the reader only when a bake starts it, so every other command runs without it
   installed. All of these are checked by the build test; the bundle's syntax is shortened, its lines and names
   kept so a stack trace still reads (default).

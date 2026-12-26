@@ -49,6 +49,9 @@ Views of the kind in `@livedoc/document-views` ([Document views](../024-agents/d
 - A file the room cannot open, or one protected with a password, answers `pdf_protected` or `pdf_unreadable`.
 - A stored file past `PDF_SERVER_READ_MAX_BYTES` answers `pdf_too_large_for_server` before anything is read, and one
   of more than `PDF_SERVER_READ_MAX_PAGES` pages before a page is.
+- One that asks for more than the server gives a file answers `pdf_asks_too_much`, one that stopped its engine twice
+  `pdf_stops_reader`, and an asker out of its time `rate_limited`
+  ([Performance](performance.md#what-a-file-asks-for)).
 - Views are served at `GET /api/documents/:id/pdf-documents/:tabId/view?view=<name>` `(default)`, with `pages`
   (`3-7`, `text` and `find`), `q` (`find`), `budget`, `door` and `json`, as every view takes them
   ([Document views](../024-agents/document-views.md)).
@@ -202,7 +205,8 @@ before|after|inside "<title>"`: a bookmark is named by its title, found once in 
 - Named rejections, each writing nothing: `text_not_found`, `text_ambiguous` (with each occurrence's page and line),
   `text_not_editable`, `text_too_long`, `page_not_found`, `field_not_found`, `field_value_invalid` (with why),
   `field_read_only`, `ref_not_found`,
-  `not_a_pdf_document`, `document_not_found`, `file_too_large`, `usage_exceeded`, `stale_tab`, `stored_file_changed`, `pdf_protected`, `pdf_too_large_for_server`,
+  `not_a_pdf_document`, `document_not_found`, `file_too_large`, `usage_exceeded`, `stale_tab`, `stored_file_changed`, `pdf_protected`, `pdf_asks_too_much`, `pdf_stops_reader`, `pdf_reader_failed`, `rate_limited`,
+  `pdf_too_large_for_server`,
   `level_too_low`, `would_invalidate_signatures`, `signature_is_a_persons`, and the limits' own names.
 
 ## Verbs, tools and commands

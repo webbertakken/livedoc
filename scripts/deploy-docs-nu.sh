@@ -36,6 +36,7 @@ env "${build_env[@]}" NEXT_PUBLIC_MCP_ORIGIN=https://mcp.docs.nu NEXT_PUBLIC_BUI
 echo "[deploy-docs-nu] applying D1 migrations"
 (cd apps/api && pnpm exec wrangler d1 migrations apply DB --remote)
 
+deploy api --config pdf-reader.toml
 deploy api "${hosted_flags[@]}" --var "BUILD_ID:$build_id"
 (cd apps/api && node scripts/hosted-vars.mjs verify)
 for app in marketing telemetry help live; do

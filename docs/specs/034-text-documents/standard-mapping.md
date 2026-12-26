@@ -359,5 +359,6 @@ Each loss by direction; each is listed in the import, conversion or download rep
 | `PACKAGE_MAX_BYTES`          | 100 MB    | (default) An import's file; past it, `package_too_large` before inflating                                                 |
 | `PACKAGE_MAX_INFLATED_BYTES` | 200 MB    | (default) The byte budget across every entry of one import, the zip-bomb guard                                            |
 | `PACKAGE_MAX_ENTRIES`        | 5,000     | (default) Entries in one package                                                                                          |
+| `SERVER_PACKAGE_BUDGETS`     | 48 MB     | (default) What a package unpacks to on a server, from a file of 32 MB and with 100,000 elements at most                   |
 | `KEPT_CONTENT_MAX_BYTES`     | 1 MB      | (default) Kept XML per text document (blocks and inlines, not package entries); past it, the rest is dropped and reported |
 | `PICTURE_MAX_PIXELS`         | 100 M     | (default) A picture's width times height, read from its header; past it, `picture_too_large`                              |

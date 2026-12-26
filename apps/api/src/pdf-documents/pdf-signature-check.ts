@@ -1,23 +1,19 @@
-// The room's check of a Participant's signed file (docs/specs/035-pdf-documents/signing.md "The signed file is checked
-// by the room"; live-editing-and-storage.md "Replacing the stored file"): the room bakes the live changes it holds
-// over the stored file, as the browser does, from the document's own blobs; the signed file must begin with that bake
-// byte for byte, and what follows it must be a signature and nothing else. The engine's writer, its typesetter and
-// the judge load only here, on the signing path.
-import { blobKeyOf, type BlobKey } from '@livedoc/document';
-import {
-  PDF_PARTICIPANT_SIGNING_MAX_BYTES,
-  PDF_SIGNATURE_ADDITION_MAX_BYTES,
-  type PdfLiveChanges,
-} from '@livedoc/pdf-documents';
-import { readBlob } from '../blob-store/blob-store';
+// The check of a Participant's signed file (docs/specs/035-pdf-documents/signing.md "The signed file is checked by the
+// room"; live-editing-and-storage.md "Replacing the stored file"): the live changes the room holds are baked over the
+// stored file, as the browser does, from the document's own blobs; the signed file must begin with that bake byte for
+// byte, and what follows it must be a signature and nothing else. The PDF reader bakes and judges (pdf-reader/).
+import type { BlobKey } from '@livedoc/document';
+import { PDF_PARTICIPANT_SIGNING_MAX_BYTES, PdfLiveChanges } from '@livedoc/pdf-documents';
+import { documentOwnerBlob } from '../db/blobs';
+import { askPdfReader, objectOfBlob } from '../pdf-reader/ask-reader';
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import type { DocumentEnv } from '../types';
-import { isAdditionTo } from './pdf-addition';
-import { bakeInRoom, documentBlobBytes } from './pdf-room-bake';
 
 /** Why the room refused a Participant's signed file (live-editing-and-storage.md "Replacing the stored file"). */
 export type SignatureCheckRefusal =
   | 'not_the_bake'
   | 'not_a_signature'
+  /** Too large, or too much for the PDF reader in another way. */
   | 'cannot_check_size'
   | 'cannot_check_protected'
   | 'cannot_check_calculated';
@@ -27,7 +23,7 @@ export type SignatureChecked =
   | { readonly ok: false; readonly refusal: SignatureCheckRefusal; readonly found: string };
 
 export type SignatureCheckAsked = {
-  readonly env: DocumentEnv & { readonly FILES: R2Bucket };
+  readonly env: DocumentEnv;
   readonly documentId: string;
   /** The stored file, as the tab's row names it. */
   readonly stored: { readonly blob: BlobKey; readonly size: number };
@@ -35,9 +31,19 @@ export type SignatureCheckAsked = {
   readonly signed: { readonly object: string; readonly size: number };
   /** The live changes the room holds. */
   readonly liveChanges: ReturnType<typeof PdfLiveChanges.load>;
+  /** Who signs, whom the check's time is counted for. */
+  readonly asker: PdfAsker;
 };
 
-/** Checks a Participant's signed file against the room's own bake; says why not, and what was found, by name. */
+const JUDGED = new Set<string>([
+  'not_the_bake',
+  'not_a_signature',
+  'cannot_check_protected',
+  'cannot_check_calculated',
+]);
+const isJudged = (refusal: string): refusal is SignatureCheckRefusal => JUDGED.has(refusal);
+
+/** Checks a Participant's signed file against the bake; says why not, and what was found, by name. */
 export async function checkParticipantSignature(
   asked: SignatureCheckAsked,
 ): Promise<SignatureChecked> {
@@ -49,32 +55,22 @@ export async function checkParticipantSignature(
   };
   if (stored.size > PDF_PARTICIPANT_SIGNING_MAX_BYTES)
     return refused('cannot_check_size', `bytes-${stored.size}`);
-  const storedBytes = await documentBlobBytes(env, documentId, stored.blob);
-  if (!storedBytes) return refused('not_the_bake', 'stored-file-missing');
-  const baked = await bakeInRoom(env, documentId, storedBytes, asked.liveChanges, {
-    unclaimed: true,
-  });
-  const { judgeSignatureTail } = await import('@livedoc/pdf-documents/room');
-  if (!baked.ok) {
-    if (baked.refusal === 'protected') return refused('cannot_check_protected', 'encrypt');
-    if (baked.refusal === 'calculated') return refused('cannot_check_calculated', 'reckons');
-    return refused('not_the_bake', baked.refusal);
-  }
-  const bake = baked.bytes;
-  const head = { blob: await blobKeyOf(bake), size: bake.byteLength };
-  if (!(await isAdditionTo(env.FILES, signed, head))) return refused('not_the_bake', 'prefix');
-  const tailSize = signed.size - bake.byteLength;
-  if (tailSize > PDF_SIGNATURE_ADDITION_MAX_BYTES) return refused('not_a_signature', 'too-large');
-  const tailBody = await readBlob(env.FILES, signed.object, {
-    offset: bake.byteLength,
-    length: tailSize,
-  });
-  if (!tailBody) return refused('not_a_signature', 'tail-missing');
-  const judged = await judgeSignatureTail(
-    bake,
-    new Uint8Array(await new Response(tailBody).arrayBuffer()),
+  const held = await documentOwnerBlob(env, documentId, stored.blob);
+  if (!held) return refused('not_the_bake', 'stored-file-missing');
+  const files = {
+    stored: { blob: stored.blob, object: held.object },
+    state: PdfLiveChanges.encode(asked.liveChanges),
+    objectOf: objectOfBlob(env, documentId),
+  };
+  const judged = await askPdfReader(
+    env,
+    { blob: stored.blob, asker: asked.asker, work: 'read' },
+    (reader) => reader.signature(files, signed),
   );
-  if (!judged.ok) return refused('not_a_signature', judged.found);
+  if (!judged.ok)
+    return isJudged(judged.refusal)
+      ? refused(judged.refusal, judged.found)
+      : refused('cannot_check_size', judged.refusal);
   console.log(`[pdf] signature-checked bytes=${signed.size} ms=${Date.now() - started}`);
   return { ok: true };
 }
