@@ -254,6 +254,33 @@ export function parseStoredPresentation(raw: unknown): StoredPresentation | null
   return { decks: parsed };
 }
 
+// What somebody who may not edit is shown of a slide. The fields are named one by one, so a field added to Slide stays
+// with those who edit until it is listed here.
+function slideForAudience({ id, name, tabId, elementIds, pageId, itemId }: Slide): Slide {
+  return {
+    id,
+    tabId,
+    elementIds,
+    ...(name === undefined ? {} : { name }),
+    ...(pageId === undefined ? {} : { pageId }),
+    ...(itemId === undefined ? {} : { itemId }),
+  };
+}
+
+/** The deck as its audience receives it (docs/specs/012-collaboration/presentation-mode.md "Who receives the notes"):
+ *  the slides that run, without their notes and budgets. */
+export function deckForAudience(deck: Deck): Deck {
+  return { slides: deck.slides.filter((slide) => !slide.hidden).map(slideForAudience) };
+}
+
+/** `deckForAudience` over the stored blob. Null when nothing is left to show, or the blob is unreadable. */
+export function presentationForAudience(serialised: string | null): string | null {
+  const decks = (parseStoredPresentation(serialised)?.decks ?? [])
+    .map(deckForAudience)
+    .filter((deck) => deck.slides.length > 0);
+  return decks.length === 0 ? null : JSON.stringify({ decks } satisfies StoredPresentation);
+}
+
 /**
  * The one deck v1 works with. The envelope holds an array so a second deck is
  * not a migration, but every surface today reads and writes the first.

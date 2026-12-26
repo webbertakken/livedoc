@@ -18,6 +18,7 @@ import {
   trashIdsFor,
 } from '../db';
 import { json, noContent, notFound } from '../responses';
+import { FULL_EDIT } from '../auth/document-access';
 import { redactDocumentForReader } from '../redact-document';
 import { mayDeleteDocument, requireOwner, type RouteContext } from './context';
 
@@ -57,7 +58,7 @@ export async function handleTrash(ctx: RouteContext): Promise<Response> {
     await restoreDocument(env, id, Date.now());
     const liveDoc = await getDocument(env, id);
     console.info('[trash] restored', id);
-    return json({ document: liveDoc ? redactDocumentForReader(liveDoc, ctx) : null });
+    return json({ document: liveDoc ? redactDocumentForReader(liveDoc, ctx, FULL_EDIT) : null });
   }
 
   await purgeDocuments(env, [id]);

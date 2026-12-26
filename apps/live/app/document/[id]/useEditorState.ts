@@ -1552,7 +1552,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readSelection,
     setSelectedId,
     setMultiSelectedIds,
-    isReadOnly,
+    // A link to one tab receives no deck, so nothing is added to one from there.
+    isReadOnly: isStructureReadOnly,
+    asAudience: viewPreview,
     saveDeck: (serialised) => {
       if (!hydrated || !documentId) return;
       setDocumentPresentation(serialised);

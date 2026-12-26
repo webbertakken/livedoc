@@ -27,7 +27,8 @@ import { DOCUMENT_OPEN_HEADER, readDocumentOpen } from '@livedoc/api-schema';
 import { grantedTab, recordTabRead } from './granted-tab';
 import { documentImageSvg } from '../document-image';
 import { awaitsBrowserThumbnail } from '../pdf-documents/pdf-browser-thumbnail';
-import { redactDocumentForReader, redactDocumentForScope } from '../redact-document';
+import { FULL_EDIT } from '../auth/document-access';
+import { redactDocumentForReader } from '../redact-document';
 import { answerOverview, parseViewQuery } from './document-views-route';
 import { handleDocumentDelete } from './document-delete-route';
 import { handleDocumentPlacement } from './document-placement-route';
@@ -109,8 +110,7 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       // share door blanked it. See redact-document.ts.
       // A tab-scoped visitor (docs/specs/013-workspace/tab-scoped-share-links.md) sees the other tabs locked.
       if (!grant) return notFound();
-      const reader = redactDocumentForReader(d, ctx);
-      const liveDoc = redactDocumentForScope(reader, grant.tabScope);
+      const liveDoc = redactDocumentForReader(d, ctx, grant);
       // The overview view (docs/specs/024-agents/document-views.md), after the same gate and scope.
       if (view) return answerOverview(ctx, view, liveDoc, grant.tabScope);
       if (!openedBy || !opening) return json({ document: liveDoc });
@@ -222,8 +222,10 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       // A rename is not a timeline moment (docs/specs/013-workspace/timeline.md §4.2): the feed reads
       // every document's CURRENT name instead, so older entries follow it.
       // Redacted like the GET: an edit-role share visitor passes gateEdit, and
-      // a guest owner's id is a credential (see redact-document.ts).
-      return json({ document: liveDoc ? redactDocumentForReader(liveDoc, ctx) : liveDoc });
+      // a guest owner's id is a credential (see redact-document.ts). The gate admits only who edits every tab.
+      return json({
+        document: liveDoc ? redactDocumentForReader(liveDoc, ctx, FULL_EDIT) : liveDoc,
+      });
     }
     if (request.method === 'DELETE') {
       // Trash, permanent delete and Take Offline: document-delete-route.ts

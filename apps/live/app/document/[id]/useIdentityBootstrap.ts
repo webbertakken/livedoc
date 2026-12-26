@@ -32,6 +32,7 @@ import type { Participant } from '@/lib/identity';
 import { ensureCollabKey, hasConfirmedName } from '@/lib/local-identity';
 import { trackDailyReturn } from '@/lib/daily-return';
 import { resolveDocumentSession } from '@/lib/document-session';
+import { withOwnDeck } from '@/lib/own-deck';
 import { makeSeedFetchedDocument } from './seed-fetched-document';
 import { isDocumentTrashedError } from '@/lib/document-trashed';
 import { armLoadWatchdog, getLoadProgress, setLoadStep } from '@/lib/load-progress';
@@ -459,7 +460,7 @@ export function useIdentityBootstrap(opts: {
         let resolution;
         try {
           // Asked already beside the participant (above); a password retry or an early open asks here.
-          resolution = await askForShare(shareCodeParam, self.id);
+          resolution = await withOwnDeck(self.id, await askForShare(shareCodeParam, self.id));
         } catch (err) {
           // Couldn't reach the server to resolve the share link (network
           // / 5xx). Retryable, so show the error page instead of the
