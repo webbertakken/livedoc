@@ -139,7 +139,8 @@ Event Storming palette reads that wall in:
 
 1. Take or drop a photo of the wall (you can also paste one onto the board).
 2. The photo fills the screen and a box appears on every sticky found in it,
-   with the words read from its handwriting. The box's colour is the kind, taken
+   with the words read from its handwriting (crops of the notes, never the whole photo, are sent to the AI provider,
+   Google on docs.nu, to be read). The box's colour is the kind, taken
    from the paper. **Show Me**, at the photo's top left, walks you through
    checking it, on your own photo.
 3. Check it right there: **untick** a box that is not a note, **click the
@@ -242,7 +243,7 @@ Two more things the board does for itself, with no model involved:
 **Export** in the tab menu offers **Domain Model** on an event storming board. It turns the board into what a team builds from it: a spec of the domain and its types, in the language you choose.
 
 - The dialog opens with the board's readiness: how many events, gaps, open hotspots and events outside a context are left to settle, or "Ready to export". It never stops an export.
-- Where your LiveDoc has an AI model set up, the zip holds the spec and the types it wrote, beside the board reading they came from. Review them as you would a colleague's first draft.
+- Where your LiveDoc has an AI model set up, the zip holds the spec and the types it wrote, beside the board reading they came from. To write them, the whole board, and an earlier export you add, are sent to the AI provider (Google on docs.nu). Review them as you would a colleague's first draft.
 - Without one, the zip holds the board reading and a brief, `CONVERT.md`: hand the brief to a coding agent working in your repository and it writes the spec and the types there.
 - After the board changes, export again and choose the earlier zip under **Update an earlier export**: the spec and the types are changed to match the board, keeping what people wrote by hand.
 

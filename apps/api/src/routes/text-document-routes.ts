@@ -36,7 +36,7 @@ import { getDocumentMeta } from '../db';
 import { downloadFileName } from '@livedoc/office-packages';
 import { CORS_HEADERS, json } from '../responses';
 import { postLiveTabUpdate, readViewerCopyState } from '../room-client';
-import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
+import { readLiveTabFor } from '../live-tabs/live-tab-past';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { storedTextDocumentTab } from '../text-documents/text-document-store';
 import {
@@ -96,7 +96,12 @@ export async function handleTextDocumentRoutes(
   // A Viewer reads a copy without comments or authors (review.md "What a Viewer receives").
   const viewer = grant.role === 'view';
   if (viewer && segments[5] === 'state') return viewerStateResponse(ctx, started);
-  const { state: stored, rev } = await readLiveTabStateAt(env, TEXT_DOCUMENT_LIVE_TAB, tabId);
+  const { state: stored, rev } = await readLiveTabFor(
+    env,
+    TEXT_DOCUMENT_LIVE_TAB,
+    tabId,
+    grant.role,
+  );
   if (segments[5] === 'state') return stateResponse(ctx, stored, started);
   const state = viewer ? viewerStateOf(stored, { documentId, tabId }) : stored;
   if (!state) return viewerCopyUnavailable();

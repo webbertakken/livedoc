@@ -23,7 +23,7 @@ import {
 } from '@livedoc/api-schema';
 import { adderKeyFor } from '../adder-key';
 import { getDocumentMeta } from '../db';
-import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
+import { readLiveTabFor } from '../live-tabs/live-tab-past';
 import { storedPdfTab } from '../pdf-documents/pdf-document-store';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { parsePdfStored } from '../pdf-documents/pdf-replacement';
@@ -82,7 +82,7 @@ async function readState(ctx: DocumentRouteContext): Promise<Response> {
   const tab = await storedPdfTab(env, documentId, tabId);
   if (!tab) return notPdf();
   // The state and the revision it holds, read together (kinds-outside-the-canvas.md "The revision").
-  const { state, rev } = await readLiveTabStateAt(env, PDF_LIVE_TAB, tabId);
+  const { state, rev } = await readLiveTabFor(env, PDF_LIVE_TAB, tabId, grant.role);
   // With `since` (a reader's state vector, base64) only what the state holds beyond it: a catch-up's answer.
   const since = ctx.url.searchParams.get('since');
   let body = state;

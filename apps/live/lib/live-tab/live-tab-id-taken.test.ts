@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { changeEnds, overlapsHeld, readChanges } from '@livedoc/live-updates';
+import { changeEnds, LivePast, overlapsHeld, readChanges } from '@livedoc/live-updates';
 import { base64OfBytes, bytesOfBase64 } from '@livedoc/office-packages';
 import { ApiError } from '@/lib/api/core';
 import { liveTabBus } from './live-tab-bus';
@@ -32,12 +32,14 @@ const KIND: LiveTabClientKind<'test'> = {
 };
 
 /** A room that keeps whose each id is and what it holds, one page on it, and what its browser keeps. */
-function harness(opts: { keepsCopies?: boolean } = {}) {
+function harness(opts: { keepsCopies?: boolean; clears?: boolean } = {}) {
   const stored: Uint8Array[] = [];
   const foreign = new Set<number>();
   const copies = new Map<string, LiveTabCopy>();
   const id = (key: CopyKey) => `${key.documentId}/${key.tabId}`;
   const state = () => Y.mergeUpdates([Y.encodeStateAsUpdate(new Y.Doc()), ...stored]);
+  // What the page is sent of it: without what was deleted, for a reader who may not see the versions.
+  const sent = () => (opts.clears ? LivePast.cleared(state()) : state());
   const refusedId = (update: Uint8Array): number | null => {
     const held = state();
     const ends = changeEnds(held);
@@ -68,10 +70,10 @@ function harness(opts: { keepsCopies?: boolean } = {}) {
       canEdit: true,
       sequence,
       post,
-      loadState: async () => state(),
+      loadState: async () => sent(),
       loadSince: async (vector) => ({
-        update: Y.diffUpdate(state(), vector),
-        stateVector: Y.encodeStateVectorFromUpdate(state()),
+        update: Y.diffUpdate(sent(), vector),
+        stateVector: Y.encodeStateVectorFromUpdate(sent()),
       }),
       // As a surface does: the binding is closed, and the tab opened anew.
       reopen: () => {
@@ -260,6 +262,57 @@ describe('a copy that holds what somebody else wrote too', () => {
     await settle();
     h.stored.push(theirs);
     expect(h.inRoom()).toBe('mine Offer: theirs ');
+  });
+});
+
+// "What a reader receives of the past": every id stays, the content of what was deleted does not.
+describe('a page that is sent nothing deleted', () => {
+  const edits = (change: (editor: Y.Doc) => void) => {
+    const editor = load([h.state()]);
+    const before = Y.encodeStateVector(editor);
+    change(editor);
+    h.stored.push(Y.encodeStateAsUpdate(editor, before));
+  };
+
+  it('never brings back from its copy what somebody deleted meanwhile', async () => {
+    h = harness({ clears: true });
+    const doc = await h.open();
+    // Stored, its confirmation lost with the connection.
+    h.sequence.mockImplementationOnce(async (op) => {
+      h.stored.push(bytesOfBase64(op.update)!);
+      bus.disconnected();
+      return false;
+    });
+    type(doc, 'first ');
+    await settle();
+    doc.getMap('threads').set('b', 'one more');
+    type(doc, 'second');
+    h.page.binding!.close();
+    await settle();
+    edits((editor) => editor.getText('body').delete(0, 'first '.length));
+    bus.connected();
+    await h.open();
+    await settle();
+    expect(h.inRoom()).toBe('second');
+    expect(load([h.state()]).getMap('threads').get('b')).toBe('one more');
+    expect([h.page.opened, h.copies.size]).toEqual([2, 0]);
+  });
+
+  it('gets its words back where what took their place was deleted', async () => {
+    h = harness({ clears: true });
+    const doc = await h.open();
+    type(doc, 'Offer: ');
+    await settle();
+    bus.disconnected();
+    h.forged(doc.clientID, 'no');
+    edits((editor) => {
+      for (const key of ['a', 'b', 'c']) editor.getMap('threads').delete(key);
+    });
+    type(doc, 'yes');
+    bus.connected();
+    await settle();
+    expect(h.inRoom()).toBe('Offer: yes');
+    expect(h.here()).toBe('Offer: yes');
   });
 });
 

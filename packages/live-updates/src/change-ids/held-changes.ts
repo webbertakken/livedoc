@@ -3,7 +3,14 @@
 // whatever it says. Here the two are read side by side: which clients an update adds changes under, and where it says
 // something else than what is held.
 import * as Y from 'yjs';
-import { structsOf, type Struct } from '../update-structs';
+import { structsOf, type Struct } from '../without-deleted-content';
+
+/**
+ * How a change is read whose content is gone from what is held, deleted and dropped: the room keeps every content, so
+ * there it is `otherwise`; a page may be sent the state without what was deleted ("What a reader receives of the
+ * past"), so there it is the `same` until the room says otherwise.
+ */
+export type ReadGone = 'otherwise' | 'same';
 
 export type ChangesRead = {
   /** The clients the update writes a new change under, or deletes one of that is not written yet. */
@@ -89,10 +96,16 @@ const isKept = (struct: Struct): struct is Y.Item =>
   struct instanceof Y.Item && !(struct.content instanceof Y.ContentDeleted);
 
 /** The first clock in `from` up to `to` at which `sent` says something else than `held`, or null. */
-function differsAt(held: Struct, sent: Struct, from: number, to: number): number | null {
+function differsAt(
+  held: Struct,
+  sent: Struct,
+  from: number,
+  to: number,
+  gone: ReadGone,
+): number | null {
   // Nothing is lost of a change its own sender dropped.
   if (!isKept(sent)) return null;
-  if (!isKept(held)) return from;
+  if (!isKept(held)) return gone === 'otherwise' ? from : null;
   const origin = originAt(sent, from);
   if (!sameId(originAt(held, from), origin)) return from;
   if (!sameId(held.rightOrigin, sent.rightOrigin)) return from;
@@ -105,6 +118,7 @@ function differsAt(held: Struct, sent: Struct, from: number, to: number): number
 export function readBeside(
   held: readonly Struct[],
   sent: readonly Struct[],
+  gone: ReadGone,
 ): { adds: number | null; otherwise: number | null } {
   let adds: number | null = null;
   let at = 0;
@@ -119,7 +133,7 @@ export function readBeside(
         beside !== undefined && beside.id.clock <= clock && !(beside instanceof Y.Skip);
       if (isHeld) {
         const until = Math.min(end, structEnd(beside));
-        const otherwise = differsAt(beside, struct, clock, until);
+        const otherwise = differsAt(beside, struct, clock, until, gone);
         if (otherwise !== null) return { adds, otherwise };
         clock = until;
         continue;
@@ -154,6 +168,7 @@ export function readChanges(
   ends: ReadonlyMap<number, number>,
   update: Uint8Array,
   held: Uint8Array | null,
+  gone: ReadGone = 'otherwise',
 ): ChangesRead {
   const adds = new Set<number>();
   const otherwise = new Map<number, number>();
@@ -162,7 +177,7 @@ export function readChanges(
   const beside = held ? heldBeside(held, sent) : null;
   for (const [client, theirs] of sent) {
     if (beside) {
-      const read = readBeside(beside.get(client) ?? [], theirs);
+      const read = readBeside(beside.get(client) ?? [], theirs, gone);
       if (read.adds !== null) adds.add(client);
       if (read.otherwise !== null) otherwise.set(client, read.otherwise);
     } else adds.add(client);

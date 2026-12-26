@@ -3,7 +3,7 @@
 // client id nobody has used. The room then takes it as the new writing it is.
 import * as Y from 'yjs';
 import * as encoding from 'lib0/encoding';
-import type { Struct } from '../update-structs';
+import type { Struct } from '../without-deleted-content';
 import { VersionSnapshots, deleteRange, type DeleteSet } from '../versions/version-snapshots';
 import { changeEnds, readBeside, structEnd, structsByClient } from './held-changes';
 
@@ -142,12 +142,13 @@ function encoded(clients: ReadonlyMap<number, readonly Struct[]>, ds: DeleteSet)
  * What this browser wrote that the room lacks or holds otherwise, as an update under fresh ids for the state `held`.
  * `mine`: everything this browser holds beyond some state it shared with the room. `own`: the first clock past what
  * was written here, by each client id it was written under; changes under any other id are left to whoever made them.
+ * `refused`: the ids the room refused, under which what is gone from `held` was something else.
  */
 export function changesMadeAgain(
   held: Uint8Array,
   mine: Uint8Array,
   own: ReadonlyMap<number, number>,
-  fresh: () => number = freshClient,
+  { refused, fresh = freshClient }: { refused?: ReadonlySet<number>; fresh?: () => number } = {},
 ): Uint8Array {
   const heldRead = Y.decodeUpdate(held);
   const heldStructs = structsByClient(heldRead.structs);
@@ -165,7 +166,11 @@ export function changesMadeAgain(
   for (const [client, theirs] of written) {
     const to = own.get(client);
     if (to === undefined) continue;
-    const { adds, otherwise } = readBeside(heldStructs.get(client) ?? [], theirs);
+    const { adds, otherwise } = readBeside(
+      heldStructs.get(client) ?? [],
+      theirs,
+      refused?.has(client) ? 'otherwise' : 'same',
+    );
     const first = Math.min(adds ?? to, otherwise ?? to);
     if (first < to)
       remade.set(client, { from: wholeCharacter(theirs, first), to, client: unused() });

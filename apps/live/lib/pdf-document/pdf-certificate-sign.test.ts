@@ -88,7 +88,7 @@ describe('signStoredFile', () => {
     );
   });
 
-  // signing.md "A trusted time stamp": the level the engine signed at is logged; an authority not answering is said by
+  // signing.md "A time stamp": the level the engine signed at is logged; an authority not answering is said by
   // name, nothing replaced.
   it('logs the level signed at, and says a time stamp authority that did not answer', async () => {
     const { deps, sign } = signing();

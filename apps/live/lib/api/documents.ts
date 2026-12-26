@@ -49,7 +49,7 @@ import { reportServerError } from './error-report';
 import { expectReaderFromOpen, participantOf } from './self';
 import { clientTabOf } from './tabs';
 import { documentRead } from './open-path-requests';
-import type { RoomTicketResponse } from '@livedoc/api-schema';
+import type { RoomRenewalResponse, RoomTicketResponse } from '@livedoc/api-schema';
 
 // The document-list row every list surface renders: the Explorer
 // panel, the /explorer page, /new, and the editor's document-list
@@ -445,40 +445,74 @@ export async function apiDismissSharedWith(ownerId: string, documentId: string):
   });
 }
 
-// Mint a one-time WebSocket room ticket (docs/specs/015-api/api.md "Realtime model"). The WS upgrade
-// can't carry headers, so every session proves access here over normal REST (the Bearer token, the
-// signed guest id, the share code and its password) and rides the returned ticket on the upgrade URL as
-// `?t=`, the only thing that URL carries. Returns null on any failure: that upgrade is refused and the
-// connector mints again on its next reconnect.
-export async function apiCreateRoomTicket(
+// This caller may not open the document (403, 404), or nobody may (410, the Trash). A 401 is about the credential, which
+// the page may get anew, not about its access.
+const ACCESS_REFUSED: ReadonlySet<number> = new Set([403, 404, 410]);
+
+// Ask the room-ticket door, retried with a short backoff over a network error, a 429 or a 5xx: a session has no other
+// way into its room. The api's refusal answers `refused`; `failed` could not find out.
+async function askRoomTicketDoor(
   ownerId: string,
   documentId: string,
-  shareCode: string | null = null,
-): Promise<RoomTicketResponse | null> {
-  // Retried with a short backoff: a session whose mint fails has no other way
-  // into the room, and the connector mints a fresh one for every reconnect,
-  // so one transient blip would otherwise cost the session its realtime.
+  shareCode: string | null,
+  renew?: string,
+): Promise<Response | 'refused' | 'failed'> {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise((r) => setTimeout(r, 500 * attempt));
     try {
       const res = await apiFetch(`${API_BASE}/documents/${documentId}/room-ticket`, {
         method: 'POST',
-        headers: await apiHeaders(ownerId, { share: shareCode }),
+        headers: await apiHeaders(ownerId, { share: shareCode, body: renew !== undefined }),
+        ...(renew === undefined ? {} : { body: JSON.stringify({ renew }) }),
       });
-      await reportServerError(res, 'create room ticket');
-      if (res.status >= 400 && res.status < 500 && res.status !== 429) return null;
-      if (!res.ok) continue;
-      const { ticket, adderKey } = (await res.json()) as Partial<RoomTicketResponse>;
-      if (typeof ticket !== 'string' || ticket.length === 0) return null;
-      // A Participant's own adder key (docs/specs/013-workspace/share-roles.md): which stickies are its own.
-      return typeof adderKey === 'string' && adderKey.length > 0
-        ? { ticket, adderKey }
-        : { ticket };
+      await reportServerError(
+        res,
+        renew === undefined ? 'create room ticket' : 'renew room access',
+      );
+      if (res.ok) return res;
+      if (ACCESS_REFUSED.has(res.status)) return 'refused';
+      // Any other answer about the request itself is the same the next time (409: the room no longer waits for it).
+      if (res.status >= 400 && res.status < 500 && res.status !== 429) return 'failed';
     } catch {
       // Network error — retry.
     }
   }
-  return null;
+  return 'failed';
+}
+
+/** How showing this page's access again to its room went (docs/specs/015-api/api.md "An admission has an end"). */
+export type RoomRenewal = 'renewed' | 'refused' | 'failed';
+
+export async function apiRenewRoomAdmission(
+  ownerId: string,
+  documentId: string,
+  shareCode: string | null,
+  ask: string,
+): Promise<{ outcome: RoomRenewal; adderKey?: string }> {
+  const res = await askRoomTicketDoor(ownerId, documentId, shareCode, ask);
+  if (typeof res === 'string') return { outcome: res };
+  const body = (await res.json().catch(() => ({}))) as Partial<RoomRenewalResponse>;
+  return typeof body.adderKey === 'string'
+    ? { outcome: 'renewed', adderKey: body.adderKey }
+    : { outcome: 'renewed' };
+}
+
+// Mint a one-time WebSocket room ticket (docs/specs/015-api/api.md "Realtime model"). The WS upgrade
+// can't carry headers, so every session proves access here over normal REST (the Bearer token, the
+// signed guest id, the share code and its password) and rides the returned ticket on the upgrade URL as
+// `?t=`, the only thing that URL carries. `refused`: the api lets this page in no more. Null on any other
+// failure: that upgrade is refused and the connector mints again on its next reconnect.
+export async function apiCreateRoomTicket(
+  ownerId: string,
+  documentId: string,
+  shareCode: string | null = null,
+): Promise<RoomTicketResponse | 'refused' | null> {
+  const res = await askRoomTicketDoor(ownerId, documentId, shareCode);
+  if (typeof res === 'string') return res === 'refused' ? res : null;
+  const { ticket, adderKey } = (await res.json().catch(() => ({}))) as Partial<RoomTicketResponse>;
+  if (typeof ticket !== 'string' || ticket.length === 0) return null;
+  // A Participant's own adder key (docs/specs/013-workspace/share-roles.md): which stickies are its own.
+  return typeof adderKey === 'string' && adderKey.length > 0 ? { ticket, adderKey } : { ticket };
 }
 
 // Copy a document (typically one shared with the caller) into the

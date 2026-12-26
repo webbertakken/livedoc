@@ -70,6 +70,7 @@ function newRoom(stored = true) {
         verifiedRole: 'edit',
         presence: { id, name: id, color: '#abc', role: 'edit' },
         documentId: 'd1',
+        until: Infinity,
         tabScope,
         // What the upgrade computes (DocumentRoom.scopedTabShowsAll): the scoped tab read from the room's own store,
         // through tabShowsEveryCard. Only t1 is stored; another tab, or no store, reads as missing, so false.

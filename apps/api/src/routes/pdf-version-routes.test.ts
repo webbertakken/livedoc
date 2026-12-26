@@ -2,7 +2,15 @@
 // api, an Editor's to name and restore, a Participant's to see, a Viewer's not at all.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { Mark, PageName, PdfLiveChanges, type Quad } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  PageName,
+  PdfLiveChanges,
+  PdfThreads,
+  PdfVersions,
+  type Quad,
+} from '@livedoc/pdf-documents';
+import { bytesOfBase64 } from '@livedoc/text-documents';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { createShareLink } from '../db/share';
 import { storedUpdates } from '../live-tabs/live-tab-store';
@@ -151,6 +159,41 @@ describe('PDF document version routes', () => {
     expect(await restored.json()).toMatchObject({
       version: { restoredFrom: version.id, reason: 'restored', blob: first },
     });
+  });
+
+  // "What it shows", "Share roles": never a comment thread, so an earlier term's come to an Editor alone.
+  it('reads a Participant an earlier term’s version without its comment threads', async () => {
+    await highlight('m1', first);
+    const doc = PdfLiveChanges.load(await storedUpdates(db.env, PDF_LIVE_TAB, 't1'));
+    const before = PdfLiveChanges.stateVectorOf(PdfLiveChanges.encode(doc));
+    const author = { key: 'k-ada', name: 'Ada', colour: '#0284c7' };
+    PdfThreads.begin(doc, 'm1', { id: 'c1', text: 'REMARK of then', at: 1, author }, 'test');
+    const update = PdfLiveChanges.since(PdfLiveChanges.encode(doc), before);
+    expect(await tabs.acceptPosted('D', 't1', update, { on: first })).toBe('stored');
+    const { version } = await (
+      await call('POST', BASE, { name: 'Draft' })
+    ).json<{ version: { id: string } }>();
+    const held = PdfLiveChanges.load(await storedUpdates(db.env, PDF_LIVE_TAB, 't1'));
+    const replaced = await tabs.replaceAsked(
+      { documentId: 'D', level: 'edit' },
+      {
+        ...{ kind: 'pdf-stored', tabId: 't1', from: first, blob: second, size: SECOND.byteLength },
+        ...{ pages: 2, reason: 'reduced', at: await PdfLiveChanges.fingerprint(held) },
+      },
+    );
+    expect(replaced.ok).toBe(true);
+    await createShareLink(db.env, 'D', 'PARTCODE', 'participate');
+    const read = async (code?: string) => {
+      const owner = code ? 'visitor' : 'ada';
+      const response = await call('GET', `${BASE}/${version.id}`, undefined, code, owner);
+      return response.json<{ changes: string; snapshot: string }>();
+    };
+    const { changes, snapshot } = await read('PARTCODE');
+    const holds = (state: string) => atob(state).includes('REMARK of then');
+    const drawn = PdfVersions.versionDocument([bytesOfBase64(changes)!], bytesOfBase64(snapshot)!);
+    expect(holds(changes)).toBe(false);
+    expect([...PdfLiveChanges.marks(drawn)].length).toBe(1);
+    expect(holds((await read()).changes)).toBe(true);
   });
 
   it('answers a signed version’s name removed as refused, and a tab that is no PDF as not found', async () => {

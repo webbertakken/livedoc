@@ -12,6 +12,11 @@ import {
 import { base64OfBytes } from '@livedoc/text-documents';
 import { opForTheWire } from '@livedoc/document';
 import { parseAccessCloseMatch, type AccessCloseMatch } from './room-access';
+import {
+  parseAdmissionRenewal,
+  type AdmissionRenewal,
+  type RenewalOutcome,
+} from './room-admission';
 import type { LiveTabReplaced, PostedOutcome } from './live-tabs/room-live-tabs';
 import type { VersionWrite, VersionWriteError } from './live-versions/room-live-tab-versions';
 import {
@@ -26,6 +31,12 @@ import {
 } from './live-versions/version-write';
 import { wireVersion } from './live-versions/version-wire';
 
+const RENEWAL_STATUS: Record<RenewalOutcome, number> = {
+  renewed: 204,
+  unknown: 404,
+  narrowed: 409,
+};
+
 /** The room's surface the internal endpoints act on. */
 export type InternalRoom = {
   broadcastSystemOp: (op: unknown) => void;
@@ -36,6 +47,7 @@ export type InternalRoom = {
   closeAllIfTrashed: (op: unknown) => void;
   clearAgentsFor: (op: unknown) => Promise<void>;
   closeSessionsForAccessChange: (close: AccessCloseMatch) => void;
+  renewAdmission: (renewal: AdmissionRenewal) => RenewalOutcome;
   purge: () => Promise<void>;
   handleAgentPresence: (request: Request, url: URL) => Promise<Response>;
   handleQaWrite: (request: Request) => Promise<Response>;
@@ -132,6 +144,13 @@ export async function answerInternal(
     if (!close) return new Response('unknown match', { status: 400 });
     room.closeSessionsForAccessChange(close);
     return new Response(null, { status: 204 });
+  }
+  // Internal, like /broadcast: a page the room asked to show its access again did so, through the door that minted
+  // its ticket (docs/specs/015-api/api.md "An admission has an end").
+  if (request.method === 'POST' && url.pathname === '/renew-admission') {
+    const renewal = parseAdmissionRenewal(await readBody(request));
+    if (!renewal) return new Response('not a renewal', { status: 400 });
+    return new Response(null, { status: RENEWAL_STATUS[room.renewAdmission(renewal)] });
   }
   // Internal, like /broadcast: the document was removed for good (a Trash purge, Take Offline, account
   // deletion), so everything the room kept about it goes too (docs/specs/015-api/api.md "Purging a room").

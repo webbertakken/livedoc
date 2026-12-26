@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { changeEnds, changesMadeAgain, overlapsHeld, readChanges } from '../index';
+import { changeEnds, changesMadeAgain, LivePast, overlapsHeld, readChanges } from '../index';
 
 // docs/specs/006-document/kinds-outside-the-canvas.md "Whose id a change is under".
 
@@ -134,7 +134,7 @@ describe('changesMadeAgain', () => {
       const mineEnds = own(editor);
       // What the room relayed meanwhile is in the page too.
       Y.applyUpdate(editor, room);
-      const again = changesMadeAgain(room, stateOf(editor), mineEnds, () => FRESH);
+      const again = changesMadeAgain(room, stateOf(editor), mineEnds, { fresh: () => FRESH });
 
       expect([...read(room, again).adds]).toEqual([FRESH]);
       const after = load([room, again], OTHER);
@@ -149,7 +149,7 @@ describe('changesMadeAgain', () => {
     editor.getText('body').insert(7, 'ab');
     const room = stateOf(editor);
     editor.getText('body').insert(9, 'cd');
-    const again = changesMadeAgain(room, stateOf(editor), own(editor), () => FRESH);
+    const again = changesMadeAgain(room, stateOf(editor), own(editor), { fresh: () => FRESH });
     expect(changeEnds(again)).toEqual(new Map([[FRESH, 2]]));
     expect(load([room, again], OTHER).getText('body').toJSON()).toBe('Offer: abcd');
   });
@@ -164,7 +164,7 @@ describe('changesMadeAgain', () => {
     forger.getText('body').insert(7, 'xbcd');
     const room = stateOf(forger);
     Y.applyUpdate(editor, room);
-    const again = changesMadeAgain(room, stateOf(editor), ends, () => FRESH);
+    const again = changesMadeAgain(room, stateOf(editor), ends, { fresh: () => FRESH });
     expect(changeEnds(again)).toEqual(new Map([[FRESH, 2]]));
     const text = load([room, again], OTHER).getText('body').toJSON();
     expect([text.includes('xbcd'), text.includes('ab')]).toEqual([true, true]);
@@ -183,10 +183,34 @@ describe('changesMadeAgain', () => {
     });
     changeOf(editor, () => editor.getMap('m').set('missing', 1));
     const kept = changeOf(editor, () => editor.getText('body').insert(7, 'kept'));
-    const again = changesMadeAgain(held, Y.mergeUpdates([dropped, kept]), own(editor), () => FRESH);
+    const again = changesMadeAgain(held, Y.mergeUpdates([dropped, kept]), own(editor), {
+      fresh: () => FRESH,
+    });
     expect([...changeEnds(again).keys()]).toEqual([FRESH]);
     // What stands behind the gap waits for what is missing, as it did in the copy.
     expect(load([held, again], OTHER).getText('body').toJSON()).toBe('Offer: ');
+  });
+
+  it('takes what is gone from the state for its own, but not under an id the room refused', () => {
+    const held = shared();
+    const editor = load([held], EDITOR);
+    editor.getText('body').insert(7, 'yes');
+    const mine = stateOf(editor);
+    const other = load([mine], OTHER);
+    other.getText('body').delete(7, 3);
+    const cleared = LivePast.cleared(stateOf(other));
+    const again = (refused?: ReadonlySet<number>) =>
+      load(
+        [
+          cleared,
+          changesMadeAgain(cleared, mine, own(editor), { ...(refused ? { refused } : {}) }),
+        ],
+        OTHER,
+      )
+        .getText('body')
+        .toJSON();
+    expect(readChanges(changeEnds(cleared), mine, cleared, 'same').otherwise.size).toBe(0);
+    expect([again(), again(new Set([EDITOR]))]).toEqual(['Offer: ', 'Offer: yes']);
   });
 
   it('never cuts a character in two', () => {
@@ -196,7 +220,7 @@ describe('changesMadeAgain', () => {
     const editor = load([held], EDITOR);
     editor.getText('body').insert(7, '😁!');
     const room = stateOf(forger);
-    const again = changesMadeAgain(room, stateOf(editor), own(editor), () => FRESH);
+    const again = changesMadeAgain(room, stateOf(editor), own(editor), { fresh: () => FRESH });
     expect(load([room, again], OTHER).getText('body').toJSON()).toContain('😁!');
   });
 
@@ -219,7 +243,7 @@ describe('changesMadeAgain', () => {
     // Bytes that are no position: too short for one, longer than any, and one with something behind it.
     const plain = [Uint8Array.of(1, 2, 3), new Uint8Array(40), Uint8Array.of(...anchor, 9)];
     editor.getMap('threads').set('b', { nested: [anchor, inEmpty], plain });
-    const again = changesMadeAgain(room, stateOf(editor), own(editor), () => FRESH);
+    const again = changesMadeAgain(room, stateOf(editor), own(editor), { fresh: () => FRESH });
 
     const after = load([room, again], OTHER);
     const run = (after.getXmlFragment('x').get(0) as Y.XmlElement).get(0) as Y.XmlText;
@@ -247,7 +271,7 @@ describe('changesMadeAgain', () => {
     const editor = load([held, theirs], EDITOR);
     editor.getText('body').delete(7, 3);
     editor.getText('body').insert(0, 'mine ');
-    const again = changesMadeAgain(held, stateOf(editor), own(editor), () => FRESH);
+    const again = changesMadeAgain(held, stateOf(editor), own(editor), { fresh: () => FRESH });
     expect([...read(held, again).adds]).toEqual([FRESH]);
     expect(load([held, again], OTHER).getText('body').toJSON()).toBe('mine Offer: ');
   });
@@ -263,7 +287,9 @@ describe('changesMadeAgain', () => {
     const editor = load([held], EDITOR);
     editor.getText('body').insert(7, 'a');
     const drawn = [EDITOR, FRESH];
-    const again = changesMadeAgain(held, stateOf(editor), own(editor), () => drawn.shift()!);
+    const again = changesMadeAgain(held, stateOf(editor), own(editor), {
+      fresh: () => drawn.shift()!,
+    });
     expect([...changeEnds(again).keys()]).toEqual([FRESH]);
   });
 });

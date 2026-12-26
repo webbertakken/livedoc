@@ -32,6 +32,8 @@ const NOTES = liveTabKind({
   // Its updates are no Yjs ones: there is no id to be under.
   writers: null,
   state: {
+    // Its updates never say that something was deleted.
+    past: { cleared: (all) => all, withoutRoots: (all) => all, clearedUpdate: (one) => one },
     merge: (updates) => bytes(updates.map(text).join('')),
     decodes: (update) => !text(update).includes('!'),
     insertedCharacters: (update) => text(update).length,
@@ -47,6 +49,7 @@ const NOTES = liveTabKind({
     },
   },
   sizes: { chunkBytes: 4, logBytes: 10, logUpdates: 3, frameChars: 8 },
+  versions: { seenFrom: 'edit' },
   caps: { characters: 20, stateBytes: 1000 },
 });
 
@@ -161,7 +164,7 @@ describe('a live tab kind of its own', () => {
         stale: true,
       },
       undefined,
-      undefined,
+      expect.anything(),
     );
     expect(await room.acceptPosted('D', 'c', bytes('ab'))).toBe('wrong-kind');
   });

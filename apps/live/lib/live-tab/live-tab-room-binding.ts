@@ -143,7 +143,7 @@ const ownIn = ({ own, update }: LiveTabCopy): ReadonlyMap<number, number> =>
 function mergeable(tag: string, copy: LiveTabCopy, state: Uint8Array): LiveTabCopy {
   const ends = changeEnds(state);
   if (!overlapsHeld(ends, copy.update)) return copy;
-  if (readChanges(ends, copy.update, state).otherwise.size === 0) return copy;
+  if (readChanges(ends, copy.update, state, 'same').otherwise.size === 0) return copy;
   debugLog(`${tag} local-copy made-again`, { tabId: copy.tabId });
   const update = changesMadeAgain(state, copy.update, ownIn(copy));
   return { ...copy, update, own: [...changeEnds(update)] };
@@ -259,6 +259,7 @@ export async function openLiveTabRoom<Frame extends string>(
   let idTaken = false;
   const sending = new Set<Promise<boolean>>();
   let refusedOn: Uint8Array | null = null;
+  let refusedIds: ReadonlySet<number> = new Set();
   // Ids refused once that nothing was written under here.
   const refusedOthers = new Set<number>();
   // Failed: the door refused an update, or this browser could not keep its copy; both last until the room holds
@@ -289,7 +290,9 @@ export async function openLiveTabRoom<Frame extends string>(
   const beyondRoom = (): Uint8Array => {
     if (!refusedOn) return Y.encodeStateAsUpdate(live, base);
     const from = unsureFrom(Y.encodeStateVectorFromUpdate(refusedOn));
-    return changesMadeAgain(refusedOn, Y.encodeStateAsUpdate(live, from), own);
+    return changesMadeAgain(refusedOn, Y.encodeStateAsUpdate(live, from), own, {
+      refused: refusedIds,
+    });
   };
 
   const writeCopy = () => {
@@ -405,6 +408,8 @@ export async function openLiveTabRoom<Frame extends string>(
         return;
       }
       refusedOn = room.update;
+      // The door names none: any id written under here may be the one.
+      refusedIds = new Set(client === null ? own.keys() : [client]);
       debugLog(`${tag} change-made-again`, { tabId, ids: own.size });
       deps.reopen();
     } catch (error: unknown) {

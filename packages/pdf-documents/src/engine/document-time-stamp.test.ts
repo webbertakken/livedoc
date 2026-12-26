@@ -12,7 +12,8 @@ import {
   testTimeStampAuthority,
   textPdf,
 } from '../testing/fixtures';
-import { checkSignatures, signedContent } from './check-signature';
+import { checkSignatures } from './check-signature';
+import { signatureCoverage, signedContent } from './signature-coverage';
 import { timeStampDocument } from './document-time-stamp';
 import { PdfReader, startReader } from './reader';
 import { judgeSignatureTail } from './signature-tail';
@@ -39,7 +40,10 @@ describe('a time stamp alone', () => {
     expect(added).toContain('/T (Timestamp_1)');
     expect(added).toContain('/Type /DocTimeStamp');
     expect(await checkSignatures(held, stamped.bytes, 1)).toEqual(['intact']);
-    const covered = signedContent(held[0]!.read.byteRange, stamped.bytes);
+    const covered = signedContent(
+      signatureCoverage(held[0]!.read.byteRange, stamped.bytes)!,
+      stamped.bytes,
+    );
     expect(await timeStampOf(held[0]!.contents!, held[0]!.read.encoding, covered)).toMatchObject({
       checked: true,
       authority: TEST_TIME_STAMP_AUTHORITY,
