@@ -4,8 +4,8 @@ import { protectionsAt } from '../protection';
 import type { CardSource } from '../cards';
 import type { PivotArray } from '../pivot/pivot-resolve';
 import type { FormulaMeaning } from '../formula/meaning';
-import type { ImportAccess, ImportRequest } from '../imports/import-request';
-import type { ImportRead } from './import-book';
+import type { ImportRequest } from '../imports/import-request';
+import type { ImageAccess, ImportRead } from './import-book';
 import { childrenOf, type Node } from '../formula/ast';
 import { renderFormula, storedAst, type SheetsCtx } from '../formula/stored';
 import { formulaSyntaxOf, formulaToLocale } from '../formula/locale-syntax';
@@ -25,7 +25,8 @@ export type FrameSource = {
   readonly arraysWhole: boolean;
   readonly now: () => number;
   readonly rand: () => number;
-  cards(): CardSource | null;
+  // The cards' document's cards as the reader may read them: a door to another document (shared-reading.ts).
+  cards(reader: CellNo): CardSource | null;
   ctx(sheetId: string): SheetsCtx;
   extent(sheetId: string): { rows: number; cols: number };
   sheet(sheetId: string): Sheet | undefined;
@@ -52,9 +53,9 @@ export type FrameSource = {
   // Spend reads from the top-level read's budget: false once it is spent.
   spend(reads: number): boolean;
   volatile(reader: CellNo, name: string): void;
-  readsCards(reader: CellNo): void;
+  // An import's answer; IMPORTRANGE's is a door to another document (shared-reading.ts).
   importOf(reader: CellNo, request: ImportRequest): ImportRead | null;
-  importAccess(reader: CellNo): ImportAccess | null;
+  imageAccess(reader: CellNo, url: string): ImageAccess | null;
   watchNow<T>(run: () => T): [T, boolean];
 };
 
@@ -144,12 +145,11 @@ export function cellFrame(
     spend: (n) => src.spend(n),
     now: src.now,
     rand: src.rand,
-    cards: src.cards(),
+    cards: () => src.cards(reader),
     workOut: (target, swaps) => workOutWith(src, reader, target, swaps),
     volatile: (name) => src.volatile(reader, name),
-    readsCards: () => src.readsCards(reader),
     importOf: (request) => src.importOf(reader, request),
-    importAccess: () => src.importAccess(reader),
+    imageAccess: (url) => src.imageAccess(reader, url),
     watchNow: (run) => src.watchNow(run),
   };
 }

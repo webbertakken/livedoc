@@ -23,6 +23,10 @@ export const CARDS_UNSET = "Choose the cards' document in Settings";
 /** Why they read #REF!: the reader may not open the cards' document, or it is gone. */
 export const CARDS_DENIED = "You don't have access to the cards' document";
 
+/** Whether what the cards give is the reader's own: any but those of a spreadsheet naming no cards' document. */
+export const readsAsReader = (cards: CardSource | null): boolean =>
+  cards !== null && cards.unavailable !== CARDS_UNSET;
+
 /** Cards that cannot be read, for `why`: none listed, no field known, every card function #REF!. */
 export function unavailableCards(why: string): CardSource {
   return {

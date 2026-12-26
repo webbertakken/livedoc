@@ -36,6 +36,29 @@ const CHANGED_NOW = (sheet: string) =>
     )
     .join(' OR ');
 
+// The settings `sql` answers, with the cards' document `held` in place of theirs (null for none, undefined theirs).
+function cardsKept(sql: string, held: string | null | undefined): string {
+  if (held === undefined) return sql;
+  return held === null
+    ? `json_remove(${sql}, '$.cardsDocument')`
+    : `json_set(${sql}, '$.cardsDocument', :cards)`;
+}
+
+/** The cards' document the workbook named at `mark`, null for none; undefined when its settings are as they were. */
+export async function cardsDocumentAt(
+  env: DocumentEnv,
+  documentId: string,
+  mark: number,
+): Promise<string | null | undefined> {
+  const row = await env.DOCUMENT_DB.prepare(
+    `SELECT json_extract(settings, '$.cardsDocument') AS cards FROM sheet_history_workbook
+      WHERE document_id = ? AND window >= ? ORDER BY window LIMIT 1`,
+  )
+    .bind(documentId, mark)
+    .first<{ cards: string | null }>();
+  return row ? row.cards : undefined;
+}
+
 /** The statements that put back the state at `mark` in the sheets named, inside the restorer's stamped write. */
 export function versionRestoreStatements(
   env: DocumentEnv,
@@ -46,6 +69,8 @@ export function versionRestoreStatements(
     readonly nonce: string;
     readonly now: number;
     readonly by: SheetPerson;
+    // The cards' document to keep instead of the version's, null for none; absent, the version's comes back.
+    readonly cardsDocument?: string | null;
   },
 ): D1PreparedStatement[] {
   const db = env.DOCUMENT_DB;
@@ -105,15 +130,18 @@ export function versionRestoreStatements(
     // The workbook's settings and named functions as they were.
     named(
       `UPDATE workbook AS w SET
-         settings = (SELECT h.settings FROM sheet_history_workbook h WHERE h.document_id = w.document_id
-                       AND h.window >= :mark ORDER BY h.window LIMIT 1),
+         settings = ${cardsKept(
+           `(SELECT h.settings FROM sheet_history_workbook h WHERE h.document_id = w.document_id
+                       AND h.window >= :mark ORDER BY h.window LIMIT 1)`,
+           restore.cardsDocument,
+         )},
          functions = (SELECT h.functions FROM sheet_history_workbook h WHERE h.document_id = w.document_id
                        AND h.window >= :mark ORDER BY h.window LIMIT 1),
          rev = rev + 1, updated_at = :now
         WHERE w.document_id = :doc
           AND EXISTS (SELECT 1 FROM sheet_history_workbook h WHERE h.document_id = w.document_id
                         AND h.window >= :mark)`,
-      { now: restore.now },
+      { now: restore.now, cards: restore.cardsDocument },
     ),
     // A workbook always shows a sheet: when every sheet put back is hidden (one shown was deleted for good), the first
     // is shown (D560).

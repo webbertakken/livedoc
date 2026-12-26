@@ -34,6 +34,7 @@ import { borderGrabAt, fillTargetFor } from './sheet-drag-targets';
 import { drawnRect, selectDrawn, storedRanges } from './sheet-drawn-selection';
 import type { SheetActions } from './useSheetActions';
 import { useSheetPan } from './useSheetPan';
+import { useOpenHyperlink } from '@/hooks/sheets/useOpenHyperlink';
 import { followCellLink, useSheetLinkFollow } from './sheet-link-follow-context';
 import { TOUCH_GRIP_HIT_PX, useSheetTouch } from './useSheetTouch';
 import { useSheetTouchLink } from './useSheetTouchLink';
@@ -59,6 +60,7 @@ export function useSheetPointer(
   const c = useSheetController();
   // A link within the workbook opens its sheet, where the grid has a workbook to go to.
   const followSheet = useSheetLinkFollow();
+  const openWeb = useOpenHyperlink();
   const latest = useLatest(c);
   const drag = useRef<Drag | null>(null);
   const pan = useSheetPan(() => latest.current.gridEl);
@@ -372,7 +374,7 @@ export function useSheetPointer(
       // and a plain click on a link only selects it.
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !cc.rules.paint) {
         const target = cc.workbook.linkTargetOf(cc.sheet.id, h.r, h.c);
-        if (target && followCellLink(target, followSheet)) return;
+        if (target && followCellLink(target, followSheet, openWeb)) return;
       }
       // A press on a checkbox's box toggles it; on a chip or a dropdown's arrow, opens its options
       // (data-validation.md "Using a dropdown", "Using a checkbox"). Paint Format paints instead.
@@ -565,7 +567,7 @@ export function useSheetPointer(
     if (h.kind === 'cell') {
       // A link under the finger: Ctrl/⌘ and the tap open it; a plain tap marks it for the link chip (formulas.md
       // "Text").
-      const link = cc.workbook.hyperlinkOf(cc.sheet.id, h.r, h.c);
+      const link = cc.workbook.webLinkOf(cc.sheet.id, h.r, h.c);
       if (touchLink.tap(e, { r: h.r, c: h.c }, link, !!cc.rules.paint)) return;
       cc.setSelection(single({ r: h.r, c: h.c }));
     } else {

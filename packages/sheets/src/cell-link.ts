@@ -38,9 +38,12 @@ export function isCellLink(v: unknown): v is string {
   return typeof v === 'string' && v.trim() !== '' && v.length <= CELL_LINK_MAX && !hasControl(v);
 }
 
+/** A web or email address a cell's link opens; `workedOut` when a formula made it in a spreadsheet that read another
+ * document, whose words it may carry: its whole address is shown before it is followed. */
+export type WebLink = { k: 'web'; href: string; workedOut?: true };
+
 /** Where a cell's link opens: a web or email address, or a sheet of this workbook. */
-export type CellLinkTarget =
-  { k: 'web'; href: string } | { k: 'sheet'; sheetId: string; range?: GridRange };
+export type CellLinkTarget = WebLink | { k: 'sheet'; sheetId: string; range?: GridRange };
 
 /** Where a cell's link opens, or null for one that never opens (a file's link of another scheme). */
 export function cellLinkTarget(link: string): CellLinkTarget | null {
