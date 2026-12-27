@@ -142,7 +142,9 @@ export function testsFor(changed, { files, read }) {
   for (const file of files) {
     if (!CODE.test(file) || !touched.has(workspaceOf(file))) continue;
     for (const imported of importsOf(file, read(file), tracked)) {
-      importers.set(imported, [...(importers.get(imported) ?? []), file]);
+      const known = importers.get(imported);
+      if (known) known.push(file);
+      else importers.set(imported, [file]);
     }
   }
   // In turn, so that a file nearly every test imports leaves room for the tests of the others.
