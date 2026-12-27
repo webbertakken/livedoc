@@ -41,9 +41,10 @@ describe('prePushPlan', () => {
     ]);
   });
 
-  it('lints the affected workspaces, checks every type, then runs the tests it was given', () => {
+  it('lints the affected workspaces and the scripts, checks every type, then runs the tests it was given', () => {
     expect(labels(['apps/live/a.png'], ['apps/live/a.test.ts', 'packages/ui/b.test.ts'])).toEqual([
       'lint',
+      'lint of scripts',
       'typecheck',
       'tests of apps/live (1)',
       'tests of packages/ui (1)',

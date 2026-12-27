@@ -212,6 +212,14 @@ describe('failureReason', () => {
     ).toBe('fetch failed (socket hang up)');
   });
 
+  it('follows the causes to the last, so a wrapped call still names it', () => {
+    const cause = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' });
+    const fetchFailed = new TypeError('fetch failed', { cause });
+    expect(failureReason(new Error('GET https://x.test failed', { cause: fetchFailed }))).toBe(
+      'GET https://x.test failed (fetch failed (ECONNRESET: read ECONNRESET))',
+    );
+  });
+
   it('is the message alone without a cause, and the value itself for a non-error', () => {
     expect(failureReason(new Error('answered 502'))).toBe('answered 502');
     expect(failureReason('boom')).toBe('boom');

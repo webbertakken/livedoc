@@ -23,12 +23,16 @@
 //
 // Results are appended to the truth file's folder as `read-bench-results.md`.
 // Record what you learn in docs/research/vision/handwriting-readers.md.
+import { Buffer as UntypedBuffer } from 'node:buffer';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { cropRects, detectStickies, type DetectedSticky } from '../packages/sticky-vision/src';
 import type { ImageBuffer } from '../packages/sticky-vision/src/colour';
 import { READ_NOTES_SCHEMA } from '../apps/api/src/routes/ai-read-prompt';
+
+// The Workers types, which the api's modules need, declare Node's `Buffer` as any.
+const Buffer = UntypedBuffer as BufferConstructor;
 
 const arg = (name: string): string | undefined => {
   const i = process.argv.indexOf(`--${name}`);
@@ -154,7 +158,7 @@ function cropsOf(full: ImageBuffer, stickies: DetectedSticky[], scale: number) {
       const src = ((r.y + y) * full.width + r.x) * 4;
       data.set(full.data.subarray(src, src + w * 4), y * w * 4);
     }
-    return { id: r.id, image: { width: w, height: h, data } as ImageBuffer };
+    return { id: r.id, image: { width: w, height: h, data } };
   });
 }
 
@@ -366,7 +370,7 @@ async function readViaEndpoint(
         ],
       }),
     });
-    const body = (await res.json()) as {
+    const body = JSON.parse(await res.text()) as {
       choices?: { finish_reason?: string; message?: { content?: string } }[];
     };
     const choice = body.choices?.[0];

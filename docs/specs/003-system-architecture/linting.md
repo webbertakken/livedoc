@@ -5,7 +5,7 @@ Status: shipped
 ## What
 
 Every workspace is linted by **oxlint** with one shared config, `@livedoc/oxlint-config`
-(`packages/oxlint-config`). `pnpm lint` runs `turbo run lint`, and each workspace's `lint` script is
+(`packages/oxlint-config`). `pnpm lint` lints the root `scripts/` folder, then runs `turbo run lint`, where each workspace's `lint` script is
 `oxlint`: it reads the workspace's `oxlint.config.ts`, which re-exports the shared config (`apps/live`
 adds one override for its Playwright suite). Every rule is an **error**; there are no warnings.
 
@@ -130,8 +130,10 @@ is the whole of what the repo enforces.
 
 - Each workspace lints its own tree; build output (`dist`, `build`, `.next*`, `out`, `.turbo`,
   `.wrangler`, `coverage`), `node_modules` and Next's `next-env.d.ts` are ignored.
-- Files outside every workspace (root `scripts/`, `docs/demo/`) are not part of `pnpm lint`; the root
-  `oxlint.config.ts` exists so an editor lints them with the same rules.
+- The root `scripts/` folder belongs to no workspace and is held to the same rules (`pnpm lint:scripts`), through the
+  root `oxlint.config.ts`: the push check, the deploy gate and CI's test filters live there. Its own `tsconfig.json`
+  gives its TypeScript Node's types, so `pnpm typecheck` checks it too.
+- `docs/demo/` is not part of `pnpm lint`; an editor lints it through the same root config.
 
 ## Guarantees
 

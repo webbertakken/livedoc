@@ -63,7 +63,7 @@ const onNetwork = args.includes('--network');
 if (onNetwork) console.warn(`[dev] --network: every device on this network can open :${port}`);
 
 function freePort(p) {
-  let pids = '';
+  let pids;
   try {
     pids = execSync(`lsof -ti:${p}`, { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()

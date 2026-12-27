@@ -60,6 +60,7 @@ export function prePushPlan(changedFiles, tests) {
       ? [pnpmStep('format', ['exec', 'prettier', '--check', ...formatted])]
       : []),
     pnpmStep('lint', ['exec', 'turbo', 'run', 'lint', '--affected']),
+    pnpmStep('lint of scripts', ['lint:scripts']),
     pnpmStep('typecheck', ['typecheck']),
     ...testSteps(tests),
   ];

@@ -186,21 +186,21 @@ export function renderReport(report) {
   ].join('\n');
 }
 
-/** Why a call failed: the message, with the network cause undici keeps behind "fetch failed". */
+/** Why a call failed: the message and every cause under it, such as the network's that undici keeps behind "fetch failed". */
 export function failureReason(/** @type {unknown} */ error) {
   if (!(error instanceof Error)) return String(error);
   const cause = error.cause instanceof Error ? error.cause : null;
   if (!cause) return error.message;
   const code = /** @type {{ code?: unknown }} */ (cause).code;
-  return `${error.message} (${typeof code === 'string' ? `${code}: ` : ''}${cause.message})`;
+  return `${error.message} (${typeof code === 'string' ? `${code}: ` : ''}${failureReason(cause)})`;
 }
 
-/** fetch, failing with the method, the URL and the cause, so a log names what could not be reached. */
+/** fetch, failing with the method and the URL, and the cause, so a log names what could not be reached. */
 async function call(/** @type {string} */ url, /** @type {RequestInit} */ init = {}) {
   try {
     return await fetch(url, init);
   } catch (error) {
-    throw new Error(`${init.method ?? 'GET'} ${url} failed: ${failureReason(error)}`);
+    throw new Error(`${init.method ?? 'GET'} ${url} failed`, { cause: error });
   }
 }
 
@@ -272,8 +272,8 @@ async function main() {
   // A dropped connection is one more attempt that was not ready, up to NETWORK_RETRIES of them.
   let networkFailures = 0;
   for (let attempt = 1; attempt <= POLL_ATTEMPTS; attempt += 1) {
-    let head = null;
-    let base = null;
+    let head;
+    let base;
     const commitAt = (/** @type {string} */ sha) =>
       call(`${repoApi}/commits/${sha}/`).then((r) => (r.ok ? r.json() : null));
     try {
