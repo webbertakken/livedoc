@@ -214,9 +214,9 @@ export async function compactLiveTab(
     ...(await storedUpdates(env, kind, tabId)),
     ...(extra ? [extra] : []),
   ]);
-  const state = await thinnedState(env, kind, tabId, merged);
+  const { state, statements: trimmed } = await thinnedState(env, kind, tabId, merged);
   const statements = replaceStateStatements(env, kind, tabId, state, Date.now(), extra ? 1 : 0);
-  await env.DOCUMENT_DB.batch(statements);
+  await env.DOCUMENT_DB.batch([...statements, ...trimmed]);
   // One counts what is folded, two empty the tables; the rest are the chunks.
   return statements.length - 3;
 }

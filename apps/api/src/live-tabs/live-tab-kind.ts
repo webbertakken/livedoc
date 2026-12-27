@@ -6,6 +6,7 @@ import type { AccessLevel, CollabAnchor } from '@livedoc/api-schema';
 import type { BlobKey, CollabIndexRows } from '@livedoc/document';
 import type { LivePast } from '@livedoc/live-updates';
 import type { DocumentEnv } from '../types';
+import type { TrimLimits } from './live-tab-trimming';
 
 /** A live tab's digest, read from its state when the outbox drains the tab. */
 export type LiveTabDigest = {
@@ -174,6 +175,8 @@ export type LiveTabKind = {
     readonly fromBytes: number;
     readonly versions: string;
     readonly windows: string;
+    /** Where the thinned state is still too large, old versions go with their text (live-tab-trimming.ts). */
+    readonly trim?: TrimLimits;
   };
   /** An update past these is refused whole. */
   readonly caps: LiveTabCaps;

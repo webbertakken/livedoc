@@ -169,6 +169,16 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   So an agent's changeset stays revertible for at least one compaction cycle; past that, a revert of a changeset whose
   deleted text is gone changes nothing and says so.
   A smaller state keeps every deleted item. Logged `[text-document] thinned` (bytes before and after).
+- <a id="trimming"></a>**Trimming**: a state still past `TEXT_DOCUMENT_TRIM_FROM_BYTES` once thinned, which the text its
+  versions show holds there, lets its oldest automatic versions go, and their text with them, so a document rewritten
+  all the time stays small enough for its room.
+  - As few go as bring it to `TEXT_DOCUMENT_TRIM_TO_BYTES`, oldest first; named versions and the newest always stay.
+  - A document heavy by what it holds now is trimmed no lower than that weight and `TEXT_DOCUMENT_TRIM_KEEPS_BYTES` of
+    its versions' text, so it does not lose its history to shed a little (default).
+  - A version that goes hands its deletions and editors to the next, as [thinning versions](#taking-a-version) does.
+  - The versions and the state they free change in one transaction.
+  - Logged `[text-document] trimmed` (versions, bytes before and after); a state still past the size with no version
+    left to let go logs `[text-document] trim-short` (bytes).
 - <a id="what-the-room-loads"></a>**What the room loads**: the stored state keeps every deleted item's content, as
   versions need it, and the room and the api never build a document from it whole.
   They drop the deleted content first, unread, so their memory follows what the document holds, not how often it was
@@ -340,6 +350,7 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
   keep the newest of each UTC day; then, while the tab holds more than `TEXT_DOCUMENT_AUTO_VERSIONS_MAX` automatic
   versions or its versions pass `TEXT_DOCUMENT_VERSIONS_MAX_BYTES`, the oldest automatic one goes. Named ones never go.
   A version that goes hands its deletions and editors to the next kept version, so every kept one still reads whole.
+  A very large state also lets its oldest automatic versions go, at compaction ([Trimming](#trimming)).
 - **Pictures**: a version holds the gallery images it shows, so a restore brings its pictures back whenever they were
   taken out, and lets go of them when it is thinned
   ([What holds an image](../009-elements/images.md#what-holds-an-image)).
@@ -460,6 +471,9 @@ viewer_copy_unavailable`, and the Viewer sees the error state, never the real do
 | `TEXT_DOCUMENT_CHUNK_BYTES`            | 1,900,000 | Under the room's 2,000,000-byte row cap with room for the row's other columns                                                         |
 | `TEXT_DOCUMENT_LOG_BYTES`              | 4,000,000 | (default) Compaction keeps the log to a couple of chunks                                                                              |
 | `TEXT_DOCUMENT_THIN_FROM_BYTES`        | 4 MB      | (default) Below it the whole history loads in a fraction of the room's memory; past it compaction thins                               |
+| `TEXT_DOCUMENT_TRIM_FROM_BYTES`        | 10 MB     | A room resets near 20 MB of state; past this, versions go                                                                             |
+| `TEXT_DOCUMENT_TRIM_TO_BYTES`          | 8 MB      | (default) Room to grow before the next trim                                                                                           |
+| `TEXT_DOCUMENT_TRIM_KEEPS_BYTES`       | 2 MB      | (default) What versions' text keeps over a document heavier than that                                                                 |
 | `TEXT_DOCUMENT_LOG_UPDATES`            | 500       | (default) A log of keystrokes merges in about 10 ms at 500 updates, 0.3 s at 5,000 and 5 s at 20,000                                  |
 | `TEXT_DOCUMENT_MAX_STATE_BYTES`        | 64 MB     | (default) The encoded state with what thinning keeps of the deleted items; past it, edits are refused with `document_too_large`       |
 | `TEXT_DOCUMENT_CARET_MAX_CHARS`        | 256       | (default) A relative position's base64 is a few dozen characters; anything longer is no caret                                         |
@@ -517,5 +531,5 @@ A refused edit names its limit; nothing is half applied.
 
 Fingerprints, each with the document and tab ids and never text: `[text-document] persisted` (revision, bytes,
 chunks, ms), `[text-document] compacted`, `[text-document] digest` (characters, words, ms), `[text-document] merge-offline` (updates, bytes), `[text-document]
-edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-window` (a window begins), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window not counted or its version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
+edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-window` (a window begins), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] trimmed` (versions, bytes), `[text-document] trim-short` (bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window not counted or its version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
 (bytes sent), `[text-document] change-refused` (refusal, changes), `[text-document] change-dropped` (name, words, as a count), `[text-document] renewed` (whether shown), `[text-document] renewal waits` (ms), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap), `[text-document] parting-copy written|skipped|joined|unreadable|kept` (chars, reason, count, error).

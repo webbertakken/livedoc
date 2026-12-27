@@ -110,7 +110,7 @@ export async function versionRows(
 /** Writes the row as it stands: a new version, or one that thinning or naming changed. */
 export function putVersionStatement(
   env: DocumentEnv,
-  tables: VersionTables,
+  tables: Pick<VersionTables, 'versions'>,
   row: VersionRow,
 ): D1PreparedStatement {
   return env.DOCUMENT_DB.prepare(
@@ -145,7 +145,7 @@ export function putVersionStatement(
 
 export function dropVersionStatement(
   env: DocumentEnv,
-  tables: VersionTables,
+  tables: Pick<VersionTables, 'versions'>,
   tabId: string,
   id: string,
 ): D1PreparedStatement {

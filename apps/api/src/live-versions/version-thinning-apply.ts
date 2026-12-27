@@ -13,7 +13,7 @@ import {
   type VersionRow,
   type VersionTables,
 } from './version-rows';
-import { planThinning, type ThinningCaps } from './version-thinning';
+import { planThinning, type Thinned, type ThinningCaps } from './version-thinning';
 
 /** One version's parts with another's handed to it. */
 function handedTo(into: VersionRow, from: VersionRow): VersionRow {
@@ -34,6 +34,65 @@ function handedTo(into: VersionRow, from: VersionRow): VersionRow {
     deletedBy,
   };
   return { ...merged, bytes: rowBytes(merged) };
+}
+
+/** A tab's versions once thinned: those kept, those among them that took another's, and those that went. */
+export type ThinnedRows = {
+  readonly kept: VersionRow[];
+  readonly changed: VersionRow[];
+  readonly dropped: string[];
+  /** The bytes of version rows that went. */
+  readonly freed: number;
+};
+
+/** The rows (oldest first) with the plan carried out; a hand-over past the row cap keeps the version, logged. */
+export function thinnedRows(
+  rows: readonly VersionRow[],
+  plan: readonly Thinned[],
+  rowCap: number,
+  { tag, where }: { readonly tag: string; readonly where: string },
+): ThinnedRows {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const changed = new Map<string, VersionRow>();
+  const dropped = new Set<string>();
+  let freed = 0;
+  for (const { drop, into } of plan) {
+    const from = byId.get(drop)!;
+    // The last of an earlier term: nothing later in its history reads its deletions.
+    if (into === null) {
+      dropped.add(drop);
+      freed += from.bytes;
+      continue;
+    }
+    const before = changed.get(into) ?? byId.get(into)!;
+    const after = handedTo(before, from);
+    if (after.bytes > rowCap) {
+      console.warn(`${tag} version-too-large ${where} bytes=${after.bytes}`);
+      continue;
+    }
+    changed.set(into, after);
+    dropped.add(drop);
+    freed += from.bytes + before.bytes - after.bytes;
+  }
+  return {
+    kept: rows.filter((r) => !dropped.has(r.id)).map((r) => changed.get(r.id) ?? r),
+    changed: [...changed.values()],
+    dropped: [...dropped],
+    freed,
+  };
+}
+
+/** The statements that write a tab's thinned versions. */
+export function thinnedRowStatements(
+  env: DocumentEnv,
+  tables: Pick<VersionTables, 'versions'>,
+  tabId: string,
+  { changed, dropped }: Pick<ThinnedRows, 'changed' | 'dropped'>,
+): D1PreparedStatement[] {
+  return [
+    ...changed.map((row) => putVersionStatement(env, tables, row)),
+    ...dropped.map((id) => dropVersionStatement(env, tables, tabId, id)),
+  ];
 }
 
 /** The statements that thin the tab's versions, the one just taken among them; logs what went. */
@@ -59,32 +118,10 @@ export function thinningStatements(
     caps,
   );
   if (plan.length === 0) return [];
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  const changed = new Map<string, VersionRow>();
-  const dropped: string[] = [];
-  let freed = 0;
-  for (const { drop, into } of plan) {
-    const from = byId.get(drop)!;
-    // The last of an earlier term: nothing later in its history reads its deletions.
-    if (into === null) {
-      dropped.push(drop);
-      freed += from.bytes;
-      continue;
-    }
-    const before = changed.get(into) ?? byId.get(into)!;
-    const after = handedTo(before, from);
-    if (after.bytes > caps.rowBytes) {
-      console.warn(`${tag} version-too-large ${where} bytes=${after.bytes}`);
-      continue;
-    }
-    changed.set(into, after);
-    dropped.push(drop);
-    freed += from.bytes + before.bytes - after.bytes;
-  }
-  if (dropped.length > 0)
-    console.info(`${tag} versions-thinned ${where} count=${dropped.length} bytes=${freed}`);
-  return [
-    ...[...changed.values()].map((row) => putVersionStatement(env, tables, row)),
-    ...dropped.map((id) => dropVersionStatement(env, tables, rows[0]!.tabId, id)),
-  ];
+  const after = thinnedRows(rows, plan, caps.rowBytes, { tag, where });
+  if (after.dropped.length > 0)
+    console.info(
+      `${tag} versions-thinned ${where} count=${after.dropped.length} bytes=${after.freed}`,
+    );
+  return thinnedRowStatements(env, tables, rows[0]!.tabId, after);
 }

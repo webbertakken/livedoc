@@ -665,6 +665,8 @@ their limits are in [Live editing and storage](live-editing-and-storage.md#versi
   notes, styles and suggestions; never its comments, which stay as they are, made since or not (Google's).
 - **Taken automatically** after every 30 minutes of edits or 1,000 stored edits, whichever comes first
   (`TEXT_DOCUMENT_VERSION_EVERY_MS`, `TEXT_DOCUMENT_VERSION_EVERY_UPDATES`, (default)); **named** by an Editor.
+- **Kept**: named versions for good; automatic ones are thinned with age, and a very large document lets its oldest
+  go ([Trimming](live-editing-and-storage.md#trimming)).
 - **Opening**: File > Version history > See version history (⌘⌥⇧H), or the save status's "Last edit was …": the
   shell's version-history mode ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)), the
   document drawn read-only at the chosen version, no comments, its suggestions as they stood, and the panel at the right.
