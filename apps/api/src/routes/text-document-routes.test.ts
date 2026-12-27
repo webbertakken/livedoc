@@ -15,6 +15,8 @@ import {
   type TextDocumentFileType,
 } from '@livedoc/text-documents';
 
+import { SERVER_PACKAGE_BUDGETS } from '@livedoc/office-packages';
+import { writeTestZip } from '@livedoc/office-packages/testing';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { base64OfBytes } from '@livedoc/text-documents';
 import {
@@ -26,6 +28,7 @@ import {
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { makeTestRouteContext } from './test-route-context';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
+import { answerInternal, type InternalRoom } from '../room-internal';
 
 const storedUpdates = (env: Parameters<typeof storedOf>[0], tabId: string) =>
   storedOf(env, TEXT_DOCUMENT_LIVE_TAB, tabId);
@@ -179,6 +182,30 @@ describe('a text document opened from a file', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'xml_doctype_refused' });
     expect((await call(db, 'GET', '/api/documents/D/text-documents/t1/state')).status).toBe(404);
+  });
+
+  it('refuses a small file whose markup would fill the memory of a server', async () => {
+    const paragraphs = '<w:p/>'.repeat(SERVER_PACKAGE_BUDGETS.elements + 1);
+    const sent = async (file: Uint8Array, more: object = {}) => {
+      const textDocuments = [{ tabId: 't1', file: base64OfBytes(file), ...more }];
+      const res = await create(sqliteD1(), { textDocuments });
+      return `${res.status} ${(await res.json<{ error: string }>()).error}`;
+    };
+    const text = (written: string) => new TextEncoder().encode(written);
+    const packed = writeTestZip([
+      { name: '[Content_Types].xml', data: '<Types/>' },
+      {
+        name: 'word/document.xml',
+        data: `<w:document>${paragraphs}</w:document>`,
+        method: 'deflate',
+      },
+    ]);
+    expect(packed.byteLength).toBeLessThan(10_000);
+    expect(await sent(packed)).toBe('413 package_too_large');
+    expect(await sent(text(`<?xml version="1.0"?><x>${paragraphs}</x>`))).toBe(
+      '413 document_too_large',
+    );
+    expect(await sent(text('\n'.repeat(60_000)), { type: 'txt' })).toBe('413 document_too_large');
   });
 
   it('answers a spreadsheet with 415', async () => {
@@ -418,24 +445,28 @@ describe('the update door', () => {
       sendTo: () => {},
       position: () => ({ epoch: 'e', seq: 0 }),
     });
+    // The room's own internal endpoint, over the live tab alone.
+    const internal = {
+      acceptPostedLiveTab: (
+        frame: string,
+        ...[documentId, tabId, update, sent]: Parameters<RoomLiveTabs['acceptPosted']>
+      ) =>
+        frame === 'text-document'
+          ? room.acceptPosted(documentId, tabId, update, sent)
+          : Promise.resolve('wrong-kind' as const),
+    } as unknown as InternalRoom;
     const binding = {
       idFromName: (name: string) => name,
       get: () => ({
         fetch: async (input: string, init?: RequestInit) => {
           const url = new URL(input);
-          if (
-            url.pathname !== '/live-tab-update' ||
-            url.searchParams.get('frame') !== 'text-document'
-          )
-            return new Response(null, { status: 404 });
-          const outcome = await room.acceptPosted(
-            url.searchParams.get('document')!,
-            url.searchParams.get('tab')!,
-            new Uint8Array(init!.body as ArrayBuffer),
+          const request = new Request(url, {
+            method: init?.method ?? 'GET',
+            body: init?.body ?? null,
+          });
+          return (
+            (await answerInternal(internal, request, url)) ?? new Response(null, { status: 500 })
           );
-          if (outcome === 'characters' || outcome === 'state')
-            return Response.json({ limit: outcome }, { status: 413 });
-          return new Response(null, { status: outcome === 'stored' ? 204 : 404 });
         },
       }),
     };
@@ -462,6 +493,24 @@ describe('the update door', () => {
     const state = await call(db, 'GET', '/api/documents/D/text-documents/t1/state');
     expect(await bodyOfState(state)).toEqual(Body.of('Pasted'));
     expect(relayed).toHaveLength(1);
+  });
+
+  // kinds-outside-the-canvas.md "Whose id a change is under".
+  it('refuses by name an update under a client id the room holds other changes under', async () => {
+    const db = sqliteD1();
+    await create(db);
+    withRoom(db);
+    const written = (text: string) => {
+      const doc = TextDocumentState.load();
+      doc.clientID = 1111;
+      TextDocumentState.replaceBody(doc, Body.of(text));
+      return TextDocumentState.encode(doc);
+    };
+    expect((await post(db, 't1', written('mine'))).status).toBe(204);
+    expect((await post(db, 't1', written('mine'))).status).toBe(204);
+    const otherwise = await post(db, 't1', written('other'));
+    expect(otherwise.status).toBe(409);
+    expect(await otherwise.json()).toEqual({ error: 'change_id_taken' });
   });
 
   // live-editing-and-storage.md "Revision and hash"; kinds-outside-the-canvas.md "The revision": the file, the

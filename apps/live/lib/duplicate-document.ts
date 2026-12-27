@@ -52,19 +52,18 @@ import type { CopiedReviewChoice } from '@livedoc/text-documents';
 /** What the Copy document dialog chose (docs/specs/034-text-documents/files-and-print.md "Make a copy"). */
 export type DuplicateAs = { name?: string; review?: CopiedReviewChoice | null };
 
-// A text document's state as the copy keeps its review; the whole of it without a choice. The package loads only then.
+// A text document's state as the copy keeps its review; every thread
+// without a choice. Nothing deleted is in it.
 async function reviewed(state: Uint8Array, review: CopiedReviewChoice | null | undefined) {
-  if (!review) return state;
-  const { CopiedReview } = await import('@livedoc/text-documents');
-  return CopiedReview.applied(state, review);
+  const { CopiedReview, WHOLE_REVIEW } = await import('@livedoc/text-documents');
+  return CopiedReview.applied(state, review ?? WHOLE_REVIEW);
 }
 
 // A PDF tab's live changes as the copy keeps its threads (035-pdf-documents/live-editing-and-storage.md "Copies, the
-// Trash and versions"); the whole of them without a choice. The package loads only then.
+// Trash and versions"); every thread without a choice. Nothing deleted is in them.
 async function pdfReviewed(state: Uint8Array, review: CopiedReviewChoice | null | undefined) {
-  if (!review) return state;
-  const { PdfThreads } = await import('@livedoc/pdf-documents');
-  return PdfThreads.copied(state, review);
+  const { PdfThreads, WHOLE_REVIEW } = await import('@livedoc/pdf-documents');
+  return PdfThreads.copied(state, review ?? WHOLE_REVIEW);
 }
 
 // The source's recorded creation intent, carried unchanged; none when it is unknown.

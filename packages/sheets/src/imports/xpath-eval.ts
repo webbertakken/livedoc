@@ -5,7 +5,8 @@ import { ROOT_NAME, textOf, type MarkupAttr, type MarkupElement, type MarkupNode
 import type { Axis, NodeTest, Step, XExpr } from './xpath-parse';
 
 export type XNode = MarkupNode | MarkupAttr;
-export type XValue = XNode[] | string | number | boolean;
+type XAtom = string | number | boolean;
+export type XValue = XNode[] | XAtom;
 
 // Nodes visited by one query at most: a few seconds of the api Worker's time on a 5 MB page. Safe range 1e6 to 2e7.
 export const XPATH_WORK_MAX = 5_000_000;
@@ -26,10 +27,20 @@ function isNodes(v: XValue): v is XNode[] {
   return Array.isArray(v);
 }
 
-function byOrder(nodes: XNode[]): XNode[] {
-  const seen = new Set<XNode>();
-  const out = nodes.filter((n) => (seen.has(n) ? false : (seen.add(n), true)));
-  return out.sort((a, b) => a.order - b.order);
+/** Nodes in document order, each once. */
+function byOrder(nodes: Iterable<XNode>): XNode[] {
+  return [...new Set(nodes)].sort((a, b) => a.order - b.order);
+}
+
+/** How many of `nodes`, in document order, come before the place `order`. */
+function countBefore(nodes: readonly XNode[], order: number): number {
+  let [from, to] = [0, nodes.length];
+  while (from < to) {
+    const middle = (from + to) >> 1;
+    if (nodes[middle]!.order < order) from = middle + 1;
+    else to = middle;
+  }
+  return from;
 }
 
 /** A number as XPath writes it: whole numbers without a point. */
@@ -39,8 +50,7 @@ export function numberText(n: number): string {
   return Object.is(n, -0) ? '0' : String(n);
 }
 
-function toStr(v: XValue): string {
-  if (isNodes(v)) return v.length > 0 ? textOf(v[0]!) : '';
+function toStr(v: XAtom): string {
   if (typeof v === 'number') return numberText(v);
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   return v;
@@ -51,10 +61,10 @@ function strToNum(s: string): number {
   return /^-?(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : NaN;
 }
 
-function toNum(v: XValue): number {
+function toNum(v: XAtom): number {
   if (typeof v === 'number') return v;
   if (typeof v === 'boolean') return v ? 1 : 0;
-  return strToNum(toStr(v));
+  return strToNum(v);
 }
 
 function toBool(v: XValue): boolean {
@@ -85,14 +95,16 @@ class Evaluator {
   private all: XNode[] | null = null;
   private readonly ends = new Map<MarkupElement, number>();
   private readonly root: MarkupElement;
+  private readonly workMax: number;
 
-  constructor(root: MarkupElement) {
+  constructor(root: MarkupElement, workMax: number) {
     this.root = root;
+    this.workMax = workMax;
   }
 
   private spend(n: number): void {
     this.work += n;
-    if (this.work > XPATH_WORK_MAX) throw new TooCostly();
+    if (this.work > this.workMax) throw new TooCostly();
   }
 
   // Every element and text in document order (attributes are reached by their axis).
@@ -125,6 +137,21 @@ class Evaluator {
       this.ends.set(n, end);
     }
     return end;
+  }
+
+  /** A node's text, every node it is read from counted. */
+  private textOf(n: XNode): string {
+    if (n.kind === 'element') {
+      const all = this.everything();
+      this.spend(countBefore(all, this.endOf(n) + 1) - countBefore(all, n.order));
+    }
+    return textOf(n);
+  }
+
+  /** A value as one string, number or boolean: nodes as the text of their first. */
+  private atom(v: XValue): XAtom {
+    if (!isNodes(v)) return v;
+    return v.length > 0 ? this.textOf(v[0]!) : '';
   }
 
   private axis(axis: Axis, n: XNode): XNode[] {
@@ -161,30 +188,33 @@ class Evaluator {
       case 'preceding-sibling': {
         if (n.kind === 'attr' || !n.parent) return [];
         const sibs = n.parent.children;
-        const at = sibs.indexOf(n);
+        const at = countBefore(sibs, n.order);
         return axis === 'following-sibling' ? sibs.slice(at + 1) : sibs.slice(0, at).reverse();
       }
       case 'following': {
-        const end = this.endOf(n);
-        return this.everything().filter((x) => x.order > end);
+        const all = this.everything();
+        return all.slice(countBefore(all, this.endOf(n) + 1));
       }
       case 'preceding': {
         const ancestors = new Set<XNode>(this.axis('ancestor', n));
-        return this.everything()
-          .filter((x) => x.order < n.order && !ancestors.has(x))
+        this.spend(ancestors.size);
+        const all = this.everything();
+        return all
+          .slice(0, countBefore(all, n.order))
+          .filter((x) => !ancestors.has(x))
           .reverse();
       }
     }
   }
 
   private step(nodes: XNode[], s: Step): XNode[] {
-    const out: XNode[] = [];
+    const out = new Set<XNode>();
     for (const n of nodes) {
       const along = this.axis(s.axis, n);
       this.spend(along.length + 1);
       let picked = along.filter((x) => matches(s.test, x, s.axis));
       for (const p of s.preds) picked = this.filter(picked, p);
-      out.push(...picked);
+      for (const p of picked) out.add(p);
     }
     return byOrder(out);
   }
@@ -204,7 +234,7 @@ class Evaluator {
       case 'str':
         return e.v;
       case 'neg':
-        return -toNum(this.eval(e.a, c));
+        return -toNum(this.atom(this.eval(e.a, c)));
       case 'path': {
         let nodes: XNode[];
         if (e.from) {
@@ -238,9 +268,9 @@ class Evaluator {
       if (!isNodes(a) || !isNodes(b)) throw new TypeError('Only nodes can be joined with |');
       return byOrder([...a, ...b]);
     }
-    if (['=', '!=', '<', '>', '<=', '>='].includes(op)) return compare(op, a, b);
-    const x = toNum(a);
-    const y = toNum(b);
+    if (['=', '!=', '<', '>', '<=', '>='].includes(op)) return this.compare(op, a, b);
+    const x = toNum(this.atom(a));
+    const y = toNum(this.atom(b));
     if (op === '+') return x + y;
     if (op === '-') return x - y;
     if (op === '*') return x * y;
@@ -248,9 +278,24 @@ class Evaluator {
     return x % y;
   }
 
+  // Node-sets compare by any of their nodes' string-values (the recommendation's 3.4); a boolean by the set's truth.
+  private compare(op: string, a: XValue, b: XValue): boolean {
+    if (isNodes(a) && typeof b === 'boolean') return compareAtoms(op, toBool(a), b);
+    if (isNodes(b) && typeof a === 'boolean') return compareAtoms(op, a, toBool(b));
+    const atoms = (v: XValue): XAtom[] => (isNodes(v) ? v.map((n) => this.textOf(n)) : [v]);
+    const [as, bs] = [atoms(a), atoms(b)];
+    return as.some((x) =>
+      bs.some((y) => {
+        this.spend(1);
+        return compareAtoms(op, x, y);
+      }),
+    );
+  }
+
   private call(name: string, args: XExpr[], c: Ctx): XValue {
     const v = (i: number): XValue => this.eval(args[i]!, c);
-    const s = (i: number): string => (args[i] ? toStr(v(i)) : textOf(c.node));
+    const s = (i: number): string => (args[i] ? toStr(this.atom(v(i))) : this.textOf(c.node));
+    const num = (i: number): number => toNum(this.atom(v(i)));
     const nodesArg = (i: number): XNode[] => {
       const x = v(i);
       if (!isNodes(x)) throw new TypeError(`${name}() needs nodes`);
@@ -272,7 +317,7 @@ class Evaluator {
       case 'string':
         return s(0);
       case 'concat':
-        return args.map((_, i) => toStr(v(i))).join('');
+        return args.map((_, i) => s(i)).join('');
       case 'starts-with':
         return s(0).startsWith(s(1));
       case 'contains':
@@ -289,8 +334,8 @@ class Evaluator {
       }
       case 'substring': {
         const chars = [...s(0)];
-        const from = Math.round(toNum(v(1)));
-        const to = args[2] ? from + Math.round(toNum(v(2))) : Infinity;
+        const from = Math.round(num(1));
+        const to = args[2] ? from + Math.round(num(2)) : Infinity;
         return chars.filter((_, i) => i + 1 >= from && i + 1 < to).join('');
       }
       case 'string-length':
@@ -317,21 +362,21 @@ class Evaluator {
       case 'false':
         return false;
       case 'number':
-        return args[0] ? toNum(v(0)) : strToNum(textOf(c.node));
+        return args[0] ? num(0) : strToNum(s(0));
       case 'sum':
-        return nodesArg(0).reduce((t, n) => t + strToNum(textOf(n)), 0);
+        return nodesArg(0).reduce((t, n) => t + strToNum(this.textOf(n)), 0);
       case 'floor':
-        return Math.floor(toNum(v(0)));
+        return Math.floor(num(0));
       case 'ceiling':
-        return Math.ceil(toNum(v(0)));
+        return Math.ceil(num(0));
       default:
         // round, the last of the library the parser lets through: halves go up, as XPath's do.
-        return Math.floor(toNum(v(0)) + 0.5);
+        return Math.floor(num(0) + 0.5);
     }
   }
 }
 
-function compareAtoms(op: string, a: XValue, b: XValue): boolean {
+function compareAtoms(op: string, a: XAtom, b: XAtom): boolean {
   if (op === '=' || op === '!=') {
     let same: boolean;
     if (typeof a === 'boolean' || typeof b === 'boolean') same = toBool(a) === toBool(b);
@@ -347,18 +392,13 @@ function compareAtoms(op: string, a: XValue, b: XValue): boolean {
   return x >= y;
 }
 
-// Node-sets compare by any of their nodes' string-values (the recommendation's 3.4); a boolean by the set's truth.
-function compare(op: string, a: XValue, b: XValue): boolean {
-  if (isNodes(a) && typeof b === 'boolean') return compareAtoms(op, toBool(a), b);
-  if (isNodes(b) && typeof a === 'boolean') return compareAtoms(op, a, toBool(b));
-  const as = isNodes(a) ? a.map(textOf) : [a];
-  const bs = isNodes(b) ? b.map(textOf) : [b];
-  return as.some((x) => bs.some((y) => compareAtoms(op, x, y)));
-}
-
-/** What a query answers over a page, or why it gives none. */
-export function evaluateXPath(expr: XExpr, root: MarkupElement): XValue | { error: string } {
-  const ev = new Evaluator(root);
+/** What a query answers over a page, or why it gives none: none past `workMax` nodes visited. */
+export function evaluateXPath(
+  expr: XExpr,
+  root: MarkupElement,
+  workMax = XPATH_WORK_MAX,
+): XValue | { error: string } {
+  const ev = new Evaluator(root, workMax);
   try {
     return ev.eval(expr, { node: root, pos: 1, size: 1 });
   } catch (e) {

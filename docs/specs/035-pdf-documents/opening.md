@@ -179,16 +179,17 @@ as for any document.
 
 ## Limits
 
-| Constant                        | Value                | Why                                                                                                                                                          |
-| ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `FILE_TAB_MAX_BYTES`            | 100,000,000 (100 MB) | The file tab's cap (F6, ruled): a phone holds such a file by range without loading it whole ([Bytes](../../research/pdf-documents/bytes.md))                 |
-| `PDF_ENGINE_TIMEOUT_MS`         | 30,000               | `(default)` The engine answering nothing while a call waits: an open, a draw, a bake. Measured on a 93 MB file: 0.03 s, 0.7 s, 0.5 s; safe range 10 to 120 s |
-| `PDF_MAX_PAGE_PIXELS`           | 268,435,456          | `(default)` One draw of one page; a decompression bomb draws at most this                                                                                    |
-| `PDF_PAGE_PICTURES_MAX`         | 500                  | `(default)` One page's pictures handed over at once, a catalogue page's thumbnails many times over; past it the first ones and a cut                         |
-| `PDF_PICTURE_HANDED_MAX_PIXELS` | 33,554,432           | `(default)` One picture's pixels decoded (128 MiB as RGBA), an 8K photograph four times over; past it the picture is listed without bytes                    |
-| `PDF_PAGE_TEXT_MAX_CHARS`       | 200,000              | `(default)` One page's text read at once, twenty times a dense page; a page past it reads its first part and says so                                         |
-| `PDF_WORKER_MAX_BYTES`          | 1,073,741,824        | `(default)` The reader's memory in a browser, said with every answer. Measured: 724 MiB at most                                                              |
-| `PDF_WORKER_PHONE_MAX_BYTES`    | 268,435,456          | `(default)` The same on a phone: a device that says it has 4 GB of memory or less, or says nothing and is touched, not pointed at                            |
+| Constant                        | Value                | Why                                                                                                                                                                |
+| ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FILE_TAB_MAX_BYTES`            | 100,000,000 (100 MB) | The file tab's cap (F6, ruled): a phone holds such a file by range without loading it whole ([Bytes](../../research/pdf-documents/bytes.md))                       |
+| `PDF_ENGINE_TIMEOUT_MS`         | 30,000               | `(default)` The engine answering nothing while a call waits: an open, a draw, a bake. Measured on a 93 MB file: 0.03 s, 0.7 s, 0.5 s; safe range 10 to 120 s       |
+| `PDF_ENGINE_PROGRESS_MS`        | 5,000                | `(default)` How often long work over a file's pages (a search for hidden information) says it goes on, as another page is done; the silence counts again from then |
+| `PDF_MAX_PAGE_PIXELS`           | 268,435,456          | `(default)` One draw of one page; a decompression bomb draws at most this                                                                                          |
+| `PDF_PAGE_PICTURES_MAX`         | 500                  | `(default)` One page's pictures handed over at once, a catalogue page's thumbnails many times over; past it the first ones and a cut                               |
+| `PDF_PICTURE_HANDED_MAX_PIXELS` | 33,554,432           | `(default)` One picture's pixels decoded (128 MiB as RGBA), an 8K photograph four times over; past it the picture is listed without bytes                          |
+| `PDF_PAGE_TEXT_MAX_CHARS`       | 200,000              | `(default)` One page's text read at once, twenty times a dense page; a page past it reads its first part and says so                                               |
+| `PDF_WORKER_MAX_BYTES`          | 1,073,741,824        | `(default)` The reader's memory in a browser, said with every answer. Measured: 724 MiB at most                                                                    |
+| `PDF_WORKER_PHONE_MAX_BYTES`    | 268,435,456          | `(default)` The same on a phone: a device that says it has 4 GB of memory or less, or says nothing and is touched, not pointed at                                  |
 
 ## Share roles
 
@@ -219,7 +220,7 @@ as for any document.
   `[pdf] limits-lifted`, `[pdf] limits-wrong`,
   `[pdf] page-refused page=<n> reason=draw_failed` as one page is refused in its own frame,
   `[pdf] page-try-again page=<n>` as its Try again is pressed,
-  `[pdf] worker-restarted reason=<trap|timeout|memory>`.
+  `[pdf] worker-restarted reason=<trap|timeout|memory>`, `[pdf] still-working work=<name> pages=<n>`.
 - Of the first pages: `[pdf] first-pages shown=<yes|no> why=<open|changed|locked|refused|unread> ms=<n>` once it is
   known whether they show, `[pdf] first-page-drawn page=<n> ms=<n>` once, `[pdf] workspace-mounted by=<drawn|wait|nothing-to-show> ms=<n>`,
   `[pdf] whole-engine-asked`, `[pdf] whole-engine-loaded ms=<n>` and `[pdf] whole-engine-failed` as the engine's other code

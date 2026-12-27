@@ -12,7 +12,7 @@ import { liveTabBus } from '@/lib/live-tab/live-tab-bus';
 /** Why the room refused a change, as it names it in `pdf-refused`: the limit passed, or the refusal's name. */
 export type PdfDocumentRefusal = LiveTabLimitName | LiveTabRefusalName;
 
-export const PdfDocumentBus = liveTabBus<PdfDocumentRefusal>('[pdf]');
+export const PdfDocumentBus = liveTabBus('[pdf]');
 
 type Listeners<Heard> = Map<string, Set<(heard: Heard) => void>>;
 

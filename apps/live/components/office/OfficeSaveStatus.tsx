@@ -6,6 +6,7 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { HoverCard, useClickOutside, useEscape } from '@livedoc/ui';
 import { afterNextPaint } from '@/lib/after-next-paint';
+import { useDeletingBrowser, useThisBrowserDescription } from '@/hooks/ui/useDeletingBrowser';
 import { useWritesPausedUntil } from '@/hooks/ui/useWritesPausedUntil';
 import { pausedUntilTime } from '@/lib/writes-paused';
 import { OfficeSaveIcons } from './office-icons';
@@ -21,15 +22,20 @@ const ANNOUNCED: readonly OfficeSaveStatus[] = ['offline', 'paused', 'failed'];
 export function OfficeSaveStatusButton({
   status,
   details,
+  onSync,
 }: {
   status: OfficeSaveStatus;
   details?: OfficeSaveStatusSource['details'];
+  /** Opens Share, whose gate offers Sync Document; absent where the reader may not share. */
+  onSync?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useClickOutside(box, () => setOpen(false), open);
   useEscape(() => setOpen(false), { enabled: open });
   const { words: said, meaning } = OFFICE_SAVE_STATUS[status];
+  const thisBrowser = useThisBrowserDescription();
+  const syncNamed = useDeletingBrowser() !== null && status === 'this-browser';
   const pausedUntil = useWritesPausedUntil();
   const words =
     status === 'paused' && pausedUntil !== null
@@ -63,7 +69,19 @@ export function OfficeSaveStatusButton({
       {open ? (
         <div className="absolute top-full left-0 z-30 mt-1 w-72 rounded-menu bg-(--office-menu) px-4 py-3 text-body text-(--office-ink) shadow-lg">
           <p className={failed ? 'text-(--office-error)' : undefined}>{words}</p>
-          <p className="mt-1 text-(--office-muted)">{meaning}</p>
+          <p className="mt-1 text-(--office-muted)">{meaning ?? thisBrowser}</p>
+          {syncNamed && onSync ? (
+            <button
+              type="button"
+              className="relative mt-2 text-left text-(--office-primary) underline outline-none touch-target hover:no-underline focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+              onClick={() => {
+                setOpen(false);
+                onSync();
+              }}
+            >
+              Sync Document
+            </button>
+          ) : null}
           {details?.(() => setOpen(false))}
         </div>
       ) : null}
@@ -77,7 +95,13 @@ const NONE = () => null;
  * The kind's save status, watched here so that a change draws the status alone (none: nothing), after the frame it
  * happens in: a keystroke's Saving never holds up the keystroke's paint (editing-surface.md "The title row").
  */
-export function OfficeSaveStatusShown({ source }: { source: OfficeSaveStatusSource }) {
+export function OfficeSaveStatusShown({
+  source,
+  onSync,
+}: {
+  source: OfficeSaveStatusSource;
+  onSync?: () => void;
+}) {
   const subscribe = useCallback(
     (listener: () => void) => {
       let waiting: (() => void) | null = null;
@@ -95,5 +119,7 @@ export function OfficeSaveStatusShown({ source }: { source: OfficeSaveStatusSour
     [source],
   );
   const status = useSyncExternalStore(subscribe, source.get, NONE);
-  return status ? <OfficeSaveStatusButton status={status} details={source.details} /> : null;
+  return status ? (
+    <OfficeSaveStatusButton status={status} details={source.details} onSync={onSync} />
+  ) : null;
 }

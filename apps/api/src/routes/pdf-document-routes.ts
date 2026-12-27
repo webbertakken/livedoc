@@ -23,7 +23,7 @@ import {
 } from '@livedoc/api-schema';
 import { adderKeyFor } from '../adder-key';
 import { getDocumentMeta } from '../db';
-import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
+import { readLiveTabFor } from '../live-tabs/live-tab-past';
 import { storedPdfTab } from '../pdf-documents/pdf-document-store';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { parsePdfStored } from '../pdf-documents/pdf-replacement';
@@ -44,7 +44,13 @@ const notPdf = () => json({ error: 'pdf_not_found' }, { status: 404 });
 
 const refusedUpdate = (
   where: string,
-  error: 'update_invalid' | 'update_too_large' | 'update_unreadable' | 'stored_file_changed',
+  error:
+    | 'update_invalid'
+    | 'update_too_large'
+    | 'update_unreadable'
+    | 'stored_file_changed'
+    | 'tab_locked'
+    | 'change_id_taken',
   status: number,
 ) => {
   console.warn(`[pdf] update-refused ${where} name=${error}`);
@@ -77,7 +83,7 @@ async function readState(ctx: DocumentRouteContext): Promise<Response> {
   const tab = await storedPdfTab(env, documentId, tabId);
   if (!tab) return notPdf();
   // The state and the revision it holds, read together (kinds-outside-the-canvas.md "The revision").
-  const { state, rev } = await readLiveTabStateAt(env, PDF_LIVE_TAB, tabId);
+  const { state, rev } = await readLiveTabFor(env, PDF_LIVE_TAB, tabId, grant.role);
   // With `since` (a reader's state vector, base64) only what the state holds beyond it: a catch-up's answer.
   const since = ctx.url.searchParams.get('since');
   let body = state;
@@ -135,8 +141,9 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   if (!PdfLiveChanges.decodes(update)) return refusedUpdate(where, 'update_invalid', 400);
   // The stored file the update was made on: the room refuses one made on another.
   const on = request.headers.get(PDF_STORED_FILE_HEADER);
-  // A Participant's own marks carry the key its identity has on the document (marks.md "Share roles").
-  const adderKey = level === 'participate' ? await adderKeyFor(documentId, owner) : null;
+  // Whose the update is: a Participant's own marks carry the key its identity has on the document (marks.md "Share
+  // roles"), and so does every client id it writes under (kinds-outside-the-canvas.md "Whose id a change is under").
+  const adderKey = await adderKeyFor(documentId, owner);
   const { status, limit, name } = await postLiveTabUpdate(
     env,
     PDF_LIVE_TAB,
@@ -147,9 +154,12 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   );
   if (status === 204) return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (status === 403 && name === 'not_your_mark') return forbidden('not_your_mark');
+  if (status === 403 && name === 'change_id_taken')
+    return refusedUpdate(where, 'change_id_taken', 409);
   if (status === 403) return tooLow(level);
   if (status === 409) return refusedUpdate(where, 'update_unreadable', 409);
   if (status === 412) return refusedUpdate(where, 'stored_file_changed', 409);
+  if (status === 423) return refusedUpdate(where, 'tab_locked', 409);
   if (status === 413) return json({ error: 'live_changes_too_large', limit }, { status: 413 });
   if (status === 404) return notPdf();
   if (status === 400) return refusedUpdate(where, 'update_invalid', 400);
@@ -171,6 +181,7 @@ const REFUSAL_STATUS: Readonly<Record<PdfReplacementRefusalName, number>> = {
   cannot_check_calculated: 422,
   files_unavailable: 503,
   version_not_found: 404,
+  tab_locked: 409,
 };
 
 // The stored file replaced without a socket (the command line's repository sync): the asking the socket op carries,

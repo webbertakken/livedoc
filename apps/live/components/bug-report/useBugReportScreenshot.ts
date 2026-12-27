@@ -6,7 +6,7 @@
 // kept in the draft, so the picture is back when the form opens again.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BugReportScreenshot } from '@livedoc/api-schema';
-import { saveBugReportDraftScreenshot } from '@/lib/bug-report/draft';
+import type { BugReportDrafts } from '@/lib/bug-report/draft';
 import {
   captureScreen,
   encodeImageFile,
@@ -28,8 +28,9 @@ export type BugReportScreenshotState = {
   settled: () => Promise<PreparedScreenshot | null>;
 };
 
-// `restored` is the draft's screenshot, attached from the start.
+// `restored` is the draft's screenshot, attached from the start; `save` keeps the draft's (stable for the form's life).
 export function useBugReportScreenshot(
+  save: BugReportDrafts['saveScreenshot'],
   restored: BugReportScreenshot | null = null,
 ): BugReportScreenshotState {
   const [initial] = useState(() => (restored ? restoreScreenshot(restored) : null));
@@ -41,17 +42,20 @@ export function useBugReportScreenshot(
   const latest = useRef<PreparedScreenshot | null>(initial);
   const mounted = useRef(true);
 
-  const replace = useCallback((next: PreparedScreenshot | null) => {
-    saveBugReportDraftScreenshot(next?.screenshot ?? null);
-    // A capture that ends after the form closed is kept in the draft; its preview has no form to show it.
-    if (!mounted.current) {
-      if (next) URL.revokeObjectURL(next.previewUrl);
-      return;
-    }
-    if (latest.current) URL.revokeObjectURL(latest.current.previewUrl);
-    latest.current = next;
-    setPrepared(next);
-  }, []);
+  const replace = useCallback(
+    (next: PreparedScreenshot | null) => {
+      save(next?.screenshot ?? null);
+      // A capture that ends after the form closed is kept in the draft; its preview has no form to show it.
+      if (!mounted.current) {
+        if (next) URL.revokeObjectURL(next.previewUrl);
+        return;
+      }
+      if (latest.current) URL.revokeObjectURL(latest.current.previewUrl);
+      latest.current = next;
+      setPrepared(next);
+    },
+    [save],
+  );
 
   // The preview's object URL goes with the form. A remount of the same form (Strict Mode) makes it again.
   const revokedUrl = useRef<string | null>(null);

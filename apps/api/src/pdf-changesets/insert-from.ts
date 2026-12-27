@@ -8,6 +8,7 @@ import { keepBlob } from '../blob-store/keep-blob';
 import { getDocumentMeta, heldBlob } from '../db';
 import { documentRoom } from '../document-room/document-client';
 import type { PdfInsertRead, PdfInsertReadRefusal } from '../pdf-documents/pdf-insert-read';
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import type { DocumentEnv } from '../types';
 
 /** Why an insert-from was refused before anything applied, each by name. */
@@ -43,6 +44,8 @@ export type InsertFromAsk = {
   readonly into: { readonly id: string; readonly ownerId: string };
   /** The token's owner, who must own each document named. */
   readonly owner: string;
+  /** Whom the PDF reader's time is counted for. */
+  readonly asker: PdfAsker;
 };
 
 const READ_WORDS: Readonly<Record<PdfInsertReadRefusal, string>> = {
@@ -50,12 +53,16 @@ const READ_WORDS: Readonly<Record<PdfInsertReadRefusal, string>> = {
   pdf_protected: 'asks a password, or its changes cannot be baked into it',
   pdf_unreadable: 'could not be read or baked',
   pdf_too_large_for_server: 'is too large to insert here',
-  files_unavailable: 'cannot be read: this server keeps no files',
+  files_unavailable: 'cannot be read: its file is out of reach',
+  pdf_asks_too_much: 'draws or unpacks more than this server reads of one PDF',
+  pdf_reader_failed: 'stopped the PDF reader',
+  pdf_stops_reader: 'stopped the PDF reader more than once and is not read here again',
+  rate_limited: 'was not read: too many PDFs were read for you this minute',
 };
 
 async function readInRoom(ask: InsertFromAsk, document: string): Promise<PdfInsertRead | null> {
   try {
-    return await documentRoom(ask.env, document).pdfInsertFile();
+    return await documentRoom(ask.env, document).pdfInsertFile(ask.asker);
   } catch (error) {
     console.warn(`[pdf] insert-from room-failed document=${document} error=${String(error)}`);
     return null;

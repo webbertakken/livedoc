@@ -177,6 +177,11 @@ A phone shows the set of 4: its 4 most used and 4 most recent, which the set of 
   shows nothing here: the actions name things on tabs the link does not reach.
 - "Everyone" is every person with access who acted: other people under their names, the person as **You**, under any
   identity they have had (a guest id before sign-up counts as theirs).
+- **Only a signed-in reader sees a picture.** Everyone's [profile picture](../014-identity/profile-picture.md) goes to a
+  reader with a verified account; a reader who opened a share link without signing in sees initials, and the answer
+  holds no picture's address.
+- **No reader is told an account id.** A person's `id` in the answer tells the people of one group apart and means
+  nothing outside that group. An owner id never leaves the server here, for a signed-in reader either.
 - **An agent's work is its person's.** An action an [agent](../024-agents/README.md) took through the person's API
   token (the MCP server, the CLI, a script) is that person's action and carries no mark
   ([Explorer designs](explorer-designs.md#whose-work-it-is)); an agent is never a separate actor

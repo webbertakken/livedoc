@@ -36,7 +36,7 @@ Pre-existing rows have NULL in both → never expire. The `ShareLink` DTO gains 
 - stops authorising reads/writes carried by `X-Share-Code`,
 - stops opening the realtime room.
 
-Owner-side paths that must still see expired rows (the Share dialog's list, delete, extend) use `listShareLinks` / `getShareLinkIncludingExpired`, which don't filter. Expired rows are never auto-deleted; they remain until the owner deletes or extends them. Open realtime sessions are not force-disconnected at the expiry instant (unlike explicit revoke, which broadcasts `share-revoked`); the visitor loses access on their next load or save.
+Owner-side paths that must still see expired rows (the Share dialog's list, delete, extend) use `listShareLinks` / `getShareLinkIncludingExpired`, which don't filter. Expired rows are never auto-deleted; they remain until the owner deletes or extends them. A session already in the room ends with the link: it is let in until the link's end at most, and from that moment the room sends it nothing and takes nothing from it ([An admission has an end](../015-api/api.md)). Its page loads again into the not-found surface the next time something happens in the document. A link extended in the meantime renews the session instead, with nothing to see.
 
 ## API
 
@@ -66,5 +66,5 @@ The landing page ([Marketing site](../019-marketing/marketing-site.md)) may clai
 
 - Custom dates / arbitrary durations.
 - Email notification before a link expires.
-- Force-disconnecting live sessions at the expiry instant.
+- Telling a visitor at the expiry instant, in a document where nothing happens: the page is told with the next change.
 - Changing a link's lifetime after creation (delete + recreate covers it).

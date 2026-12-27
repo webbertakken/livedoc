@@ -1124,6 +1124,10 @@ Favourites are not built. Everything here is additive.
   `timeline_events WHERE actor_id = ?`, then the scope-state row. The
   `ON DELETE CASCADE` makes the order safe regardless; run them
   explicitly for clarity.
+- **An event about them, done by somebody else, stays and names nobody.** `team_member_removed`, `team_role_changed`
+  and `action_assigned` have another person as their actor, so they are the team's history and are kept.
+  Their description and snapshot lose the person's name and id, and `source_id` holds the event's own id in its place.
+  They then read as an event about somebody whose name was never known: "Someone · Platform".
 - **Retention is 365 days.** A daily sweep deletes events older than
   that. It runs on the api worker's daily 03:00 UTC cron. 365 days
   because a timeline's value is partly "when did I last touch this" and
@@ -1184,16 +1188,17 @@ leaks a later rename. A document feed passed that document's own read gate, so
 its live name always shows there. Team renames are still events: a team's
 name is not re-read onto older entries.
 
-| `eventType`                            | Fires when                                                                                                                                       | Title / description                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `document_created`                     | `POST /api/documents`                                                                                                                            | "Document Created" / "Payments architecture"                    |
-| `document_duplicated`                  | duplicate route                                                                                                                                  | "Document Duplicated" / "Copy of Payments architecture"         |
-| `document_moved`                       | folder change                                                                                                                                    | "Moved to a Folder" / "Payments architecture → Architecture"    |
-| `document_edited`                      | tab save (coalesced)                                                                                                                             | "Document Updated" / "You worked on Payments architecture"      |
-| `document_opened_by_visitor`           | a share-code visitor reads a tab (`GET /api/documents/:id/tabs/:tabId`); owner only, coalesced per visitor per day ("Opened by a visitor" below) | "Opened by a Visitor" / "Payments architecture"                 |
-| `document_copied_by_visitor`           | a share-code visitor copies it (`POST /api/documents/:id/copy`); owner only                                                                      | "Copied by a Visitor" / "Payments architecture"                 |
-| `document_offline` / `document_synced` | Take Offline / Sync Document ([Offline Mode](../006-document/offline-mode.md))                                                                   | "Taken Offline" / "Synced to the Cloud"                         |
-| `document_renamed`                     | never: retired, no longer emitted (see above)                                                                                                    | Legacy rows are filtered out of every feed and the unread count |
+| `eventType`                            | Fires when                                                                                                                                                                 | Title / description                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `document_created`                     | `POST /api/documents`                                                                                                                                                      | "Document Created" / "Payments architecture"                           |
+| `document_duplicated`                  | duplicate route                                                                                                                                                            | "Document Duplicated" / "Copy of Payments architecture"                |
+| `document_moved`                       | folder change                                                                                                                                                              | "Moved to a Folder" / "Payments architecture → Architecture"           |
+| `document_edited`                      | tab save (coalesced)                                                                                                                                                       | "Document Updated" / "You worked on Payments architecture"             |
+| `document_opened_by_visitor`           | a share-code visitor reads a tab (`GET /api/documents/:id/tabs/:tabId`); owner only, coalesced per visitor per day ("Opened by a visitor" below)                           | "Opened by a Visitor" / "Payments architecture"                        |
+| `document_copied_by_visitor`           | a share-code visitor copies it (`POST /api/documents/:id/copy`); owner only                                                                                                | "Copied by a Visitor" / "Payments architecture"                        |
+| `shared_tab_parted`                    | a shared tab parts from a document of another owner ([One owner](../006-document/tab-document-many-to-many.md#one-owner)); this document's owner only, one per tab per day | "Tab No Longer in Step" / which tab; the other document is never named |
+| `document_offline` / `document_synced` | Take Offline / Sync Document ([Offline Mode](../006-document/offline-mode.md))                                                                                             | "Taken Offline" / "Synced to the Cloud"                                |
+| `document_renamed`                     | never: retired, no longer emitted (see above)                                                                                                                              | Legacy rows are filtered out of every feed and the unread count        |
 
 **The two Offline Mode conversions declare themselves**, because they reuse
 ordinary endpoints and are otherwise indistinguishable from them: "Take
@@ -1323,6 +1328,7 @@ A `comment_added` snapshot carries `reply: true` when the comment is not the fir
 `action_assigned` snapshot carries the assignee's owner id as `assigneeId` (null for an invited member with no
 account yet). Both are what [Explorer Home](explorer-home.md)'s Recent Activity needs to say "replied" and "assigned
 you an action"; rows written before them read as "commented" and "assigned an action".
+The assignee's id is for that read alone and leaves with no feed (§6.1).
 
 Assigned actions ([Assigned actions](../012-collaboration/assigned-actions.md)) are likewise element-JSON, diffed on save
 the same way. `apps/api/src/routes/team-action-routes.ts`'s
@@ -1540,6 +1546,7 @@ other actor's `actorId` as `null`: an owner id is a credential (a guest's
 `X-Owner-Id` is their whole workspace) and a document's feed is readable by
 anyone holding a share code. The client only compares `actorId` with its
 own id; everyone else is named by the snapshot's display name.
+No feed, whatever its scope, sends an action's `assigneeId`.
 
 ### 6.2 `POST /api/timeline/refresh`
 

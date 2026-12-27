@@ -181,6 +181,20 @@ describe('restoring a spreadsheet’s version', () => {
     );
   });
 
+  // docs/specs/006-document/locked-tabs.md
+  it('is refused while the tab of one of its sheets is locked', async () => {
+    const chosen = await nameNow('Start');
+    await kit.write('book', set(0, 5));
+    kit.sql.sql.exec(
+      "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1",
+    );
+    const was = await workbook();
+    const res = await restore(chosen.id);
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: 'element_locked' });
+    expect(await workbook()).toEqual(was);
+  });
+
   it('is refused while a protection the restorer is not admitted by holds', async () => {
     const chosen = await nameNow('Start');
     await kit.write('book', {

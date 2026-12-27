@@ -71,7 +71,7 @@ import {
   recordTeamRenamed,
 } from '../timeline';
 import { markTimelineEventsDeletedBySource } from '../db/timeline';
-import { closeMemberTeamSessions } from '../room-access-client';
+import { closeDeletedTeamSessions, closeMemberTeamSessions } from '../room-access-client';
 import { handleTeamActionRoutes } from './team-action-routes';
 import { handleTeamMentionRoutes } from './team-mention-routes';
 import { handleTeamInviteDecline } from './team-invite-decline-route';
@@ -250,11 +250,18 @@ export async function handleTeams(ctx: RouteContext): Promise<Response> {
       // so only admins get its token in the detail payload, and only in an interactive
       // session: the token lets any account join and edit the library, and team
       // administration is session-only (docs/specs/015-api/public-api-and-tokens.md §3.4).
+      // Somebody who has not said yes sees what the invitation says, the team and how many joined, and their own
+      // row: who else is in it, or invited to it, is for its members (docs/specs/013-workspace/teams.md "Membership").
+      if (me.status !== 'joined') {
+        const memberCount = await countJoinedMembers(env, teamId);
+        return json({ team, members: [me], memberCount, myRole: me.role, inviteLink: null });
+      }
       const [members, inviteLink] = await Promise.all([
         listTeamMembers(env, teamId),
         isAdmin && sessionAccountId ? getTeamInviteLink(env, teamId) : null,
       ]);
-      return json({ team, members, myRole: me.role, inviteLink });
+      const memberCount = members.filter((m) => m.status === 'joined').length;
+      return json({ team, members, memberCount, myRole: me.role, inviteLink });
     }
     if (request.method === 'PUT') {
       if (!isAdmin) return adminRequired();
@@ -296,7 +303,9 @@ export async function handleTeams(ctx: RouteContext): Promise<Response> {
       // The audience has to be read BEFORE the delete: member rows go
       // with the team, so afterwards there is nobody left to tell.
       const audience = await audienceForTeam(env, teamId);
-      await deleteTeam(env, teamId);
+      const homed = await deleteTeam(env, teamId);
+      // Its members may still have these open; only their owners keep them (docs/specs/015-api/api.md).
+      ctx.waitUntil?.(closeDeletedTeamSessions(env, teamId, homed));
       // Cascade, then tombstone (docs/specs/013-workspace/timeline.md §3.5): the team's own history
       // (renames, joins, role changes) goes with it, and "Team Deleted"
       // is the one card every former member keeps.
@@ -477,7 +486,14 @@ export async function handleTeams(ctx: RouteContext): Promise<Response> {
       // Guarded in the write, so a concurrent change (two admins removing each other, one leaving while
       // removed) never leaves the team no joined admin. Their work moved first on purpose: a refused removal
       // has only handed it to another member, where a removal before the move could leave it with them.
-      if (!(await removeTeamMemberKeepingAdmin(env, member))) return conflict('last_admin');
+      const { removed, inviteLinkTurnedOff } = await removeTeamMemberKeepingAdmin(env, member, {
+        byAdmin: !isSelf,
+      });
+      if (!removed) return conflict('last_admin');
+      if (inviteLinkTurnedOff) {
+        console.info('[teams] invite link turned off with a removed member', { teamId });
+        ctx.waitUntil?.(recordInviteLinkToggled(env, team, false, userId));
+      }
       // Their open sessions on the team's documents end too, or a removed member would keep
       // reading (and editing) live until they disconnect (docs/specs/013-workspace/team-shared-documents.md).
       if (member.status === 'joined' && member.userId) {

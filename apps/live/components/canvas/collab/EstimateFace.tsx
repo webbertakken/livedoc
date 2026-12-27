@@ -6,11 +6,11 @@
 import {
   estimateScalePending,
   estimateValues,
-  responseOf,
   type EstimateScale,
   type ShapeElement,
 } from '@livedoc/document';
 import { answeringKeys, type Participant } from '@/lib/identity';
+import { ownPickOf } from '@/lib/own-picks';
 import { CollabPanel } from './collab-chrome';
 import { CollabAccentScope } from './collab-accent';
 import { EstimateEmpty } from './estimate/EstimateEmpty';
@@ -89,7 +89,7 @@ export function EstimateFace({
           <>
             <EstimatePicks
               values={estimateValues(element.estimateScale)}
-              mine={responseOf(responses, selfKey)}
+              mine={ownPickOf(element, selfKey)}
               textColor={textColor}
               onRespond={onRespond}
             />

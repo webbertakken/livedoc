@@ -2,9 +2,10 @@
 // "What applying does to the content"): every annotation whose box meets a `Redact`'s boxes, a mark, a link or a
 // field's widget, with the replies and pop-ups that answer it; a widget's field loses its value, and goes where no
 // widget of it is left. The `Redact`s themselves stay, for the reader to apply. Read and written with the writer.
-import { PdfArray, PdfDict, PdfNumber, PdfRef, type PDF, type PdfObject } from '@libpdf/core';
+import { PdfDict, PdfNumber, PdfRef, type PDF, type PdfObject } from '@libpdf/core';
 import { Mark, type Box, type Quad } from '../mark';
 import { nameOf } from './page-annotations';
+import { takeOutAnnotations } from './take-out-annotations';
 import { widgetLeaves } from './widget-leaves';
 
 /** A page holding a `Redact`: the boxes they cover, and how many there are. */
@@ -27,14 +28,14 @@ const numbersOf = (pdf: PDF, dict: PdfDict, key: string): number[] =>
   );
 
 /** An annotation's `Rect` upright; null where it has none a reader could place. */
-function rectOf(pdf: PDF, dict: PdfDict): Box | null {
+export function rectOf(pdf: PDF, dict: PdfDict): Box | null {
   const [x1, y1, x2, y2] = numbersOf(pdf, dict, 'Rect');
   if (![x1, y1, x2, y2].every(Number.isFinite)) return null;
   return [Math.min(x1!, x2!), Math.min(y1!, y2!), Math.max(x1!, x2!), Math.max(y1!, y2!)];
 }
 
 /** A `Redact`'s boxes: each of its `QuadPoints`' bounds, or its `Rect` where it has none (as it reads back). */
-function redactBoxes(pdf: PDF, dict: PdfDict): Box[] {
+export function redactBoxes(pdf: PDF, dict: PdfDict): Box[] {
   const points = numbersOf(pdf, dict, 'QuadPoints');
   if (points.length >= 8 && points.length % 8 === 0 && points.every(Number.isFinite))
     return Array.from({ length: points.length / 8 }, (_, at) =>
@@ -47,7 +48,7 @@ function redactBoxes(pdf: PDF, dict: PdfDict): Box[] {
 /** Whether two boxes share any area. */
 const meets = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
-const isRedact = (dict: PdfDict): boolean => dict.getName('Subtype')?.value === 'Redact';
+export const isRedact = (dict: PdfDict): boolean => dict.getName('Subtype')?.value === 'Redact';
 
 /** The entries of a page's list that leave with a redaction: under one, or answering one that leaves. */
 function leaving(pdf: PDF, entries: readonly PdfObject[], boxes: readonly Box[]): Set<PdfObject> {
@@ -98,6 +99,7 @@ export function clearUnderRedactions(pdf: PDF): {
 } {
   const pages = new Map<number, RedactionPage>();
   const markIds: string[] = [];
+  const leavingFile: PdfDict[] = [];
   let count = 0;
   pdf.getPages().forEach((page, at) => {
     const list = page.dict.getArray('Annots', (ref) => pdf.getObject(ref));
@@ -123,7 +125,8 @@ export function clearUnderRedactions(pdf: PDF): {
       if (dict?.getName('Subtype')?.value === 'Widget')
         widgetLeaves(pdf, entry, dict, { clearValue: true });
     }
-    page.dict.set('Annots', new PdfArray(entries.filter((entry) => !gone.has(entry))));
+    for (const entry of gone) leavingFile.push(dictOf(pdf, entry)!);
   });
+  takeOutAnnotations(pdf, leavingFile);
   return { pages, count, markIds };
 }

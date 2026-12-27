@@ -55,7 +55,7 @@ describe('handleOauthExchange — mint', () => {
     // Minted for the signed-in owner, under the client's name.
     expect(db.mintApiToken).toHaveBeenCalledWith(
       {},
-      { ownerId: 'user_1', name: 'Claude (MCP)', readOnly: false },
+      { ownerId: 'user_1', name: 'Claude (MCP)', readOnly: false, madeBy: 'connection' },
     );
   });
 
@@ -76,7 +76,7 @@ describe('handleOauthExchange — mint', () => {
     await handleOauthExchange(makeCtx('POST', '/api/oauth/exchange', { body: { readOnly: true } }));
     expect(db.mintApiToken).toHaveBeenCalledWith(
       {},
-      { ownerId: 'user_1', name: 'MCP client', readOnly: true },
+      { ownerId: 'user_1', name: 'MCP client', readOnly: true, madeBy: 'connection' },
     );
   });
 

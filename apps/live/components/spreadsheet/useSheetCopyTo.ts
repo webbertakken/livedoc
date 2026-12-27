@@ -11,6 +11,7 @@ import type { SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { debugLog } from '@/lib/debug-log';
+import { saveLocationBeside } from '@/lib/new-document/new-document-location';
 import { copySheetTo, type CopyToTarget } from '@/lib/spreadsheet/copy-sheet-to';
 
 export type SheetCopyTo = {
@@ -43,8 +44,11 @@ export function useSheetCopyTo(
     debugLog('[workbook] copy to', { target: target.kind });
     b.notify(`Copying ${sheet.title}…`);
     const ctx = store.workbook(tabId).ctxFor(sheet.id);
-    void copySheetTo(b.scope.ownerId, { sheet, ctx, record: r }, target, () => {}).then(
-      async (copied) => {
+    void saveLocationBeside(b.scope.documentId)
+      .then((where) =>
+        copySheetTo(b.scope.ownerId, { sheet, ctx, record: r }, target, where, () => {}),
+      )
+      .then(async (copied) => {
         if (!copied.ok) {
           b.toast(copied.message);
           return;
@@ -57,8 +61,7 @@ export function useSheetCopyTo(
         });
         if (open)
           window.open(`/document/${encodeURIComponent(copied.documentId)}`, '_blank', 'noopener');
-      },
-    );
+      });
   };
   if (!bridge) return null;
   return {

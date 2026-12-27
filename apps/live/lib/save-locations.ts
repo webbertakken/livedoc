@@ -16,7 +16,8 @@ export function defaultSaveLocationFor(who: {
 }
 
 // Whether an id resolves to the browser-only IndexedDB store (Offline Mode,
-// docs/specs/006-document/offline-mode.md). The only place /new touches that notion.
+// docs/specs/006-document/offline-mode.md). Only the word `livedoc` sends a document to the server, so a location that
+// went missing on the way keeps it here.
 export function isOfflineLocation(id: SaveLocationId): boolean {
-  return id === 'browser';
+  return id !== 'livedoc';
 }

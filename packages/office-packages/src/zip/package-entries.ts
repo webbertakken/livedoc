@@ -1,6 +1,7 @@
 // A package's entries read under the budgets (docs/specs/020-import-export/office-packages.md "Reading a package"
 // steps 2, 3, 5 and 9), for both formats: names checked as keys, encrypted entries refused, what may run dropped by
 // the caller's patterns, and every picture's header checked before the read is accepted.
+import { elementsIn } from './elements';
 import { PACKAGE_BUDGETS, type PackageBudgets } from '../limits';
 import { isSafeEntryName } from '../odf/entry-names';
 import { isPictureTooLarge } from '../pictures';
@@ -28,6 +29,8 @@ export async function readPackageEntries(
   if (!listed.ok) return refuse('package_damaged');
   if (listed.entries.length > budgets.entries) return refuse('package_too_large');
   const budget = new ByteBudget(budgets.inflatedBytes);
+  const { elements: mostElements = Number.POSITIVE_INFINITY } = budgets;
+  let elements = 0;
   const entries = new Map<string, Uint8Array>();
   const dropped: string[] = [];
   for (const entry of listed.entries) {
@@ -44,6 +47,9 @@ export async function readPackageEntries(
       return refuse(rejection, { entry: entry.name });
     }
     if (isPictureTooLarge(read.bytes)) return refuse('picture_too_large', { entry: entry.name });
+    // Whatever its name: a package may call its main part anything.
+    if (mostElements < Number.POSITIVE_INFINITY) elements += elementsIn(read.bytes);
+    if (elements > mostElements) return refuse('package_too_large', { entry: entry.name });
     entries.set(entry.name, read.bytes);
   }
   return { ok: true, entries, dropped };

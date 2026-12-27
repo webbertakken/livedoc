@@ -6,34 +6,24 @@ import { LiveTabRoom, liveTabBus } from './live-tab-bus';
 describe('liveTabBus', () => {
   afterEach(() => LiveTabRoom.disconnected());
 
-  it("delivers a kind's updates and refusals to its own tab's surface, never another kind's", () => {
-    const text = liveTabBus<'characters'>('[one]');
-    const pdf = liveTabBus<'state'>('[two]');
+  it("delivers a kind's updates to its own tab's surface, never another kind's", () => {
+    const text = liveTabBus('[one]');
+    const pdf = liveTabBus('[two]');
     const textUpdates = vi.fn();
     const pdfUpdates = vi.fn();
-    const pdfRefusals = vi.fn();
-    const stops = [
-      text.onUpdate('t1', textUpdates),
-      pdf.onUpdate('t1', pdfUpdates),
-      pdf.onRefused('t1', pdfRefusals),
-    ];
+    const stops = [text.onUpdate('t1', textUpdates), pdf.onUpdate('t1', pdfUpdates)];
     pdf.deliver({ tabId: 't1', update: 'AAA=' });
     pdf.deliver({ tabId: 't2', update: 'AAA=' });
     pdf.deliver({ tabId: 't1', update: '***' });
-    pdf.refused('t1', 'state');
-    pdf.refused('t2', 'state');
     expect(pdfUpdates).toHaveBeenCalledTimes(1);
-    expect(pdfRefusals.mock.calls).toEqual([['state']]);
     expect(textUpdates).not.toHaveBeenCalled();
     for (const stop of stops) stop();
     pdf.deliver({ tabId: 't1', update: 'AAA=' });
-    pdf.refused('t1', 'state');
     expect(pdfUpdates).toHaveBeenCalledTimes(1);
-    expect(pdfRefusals).toHaveBeenCalledTimes(1);
   });
 
   it('passes on who sent an update, where the room named them', () => {
-    const bus = liveTabBus<'characters'>('[three]');
+    const bus = liveTabBus('[three]');
     const heard = vi.fn<(update: Uint8Array, from?: string) => void>();
     const stop = bus.onUpdate('t1', heard);
     bus.deliver({ tabId: 't1', update: 'AAA=', from: 'p1' });

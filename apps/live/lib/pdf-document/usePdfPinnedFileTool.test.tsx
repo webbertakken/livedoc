@@ -57,7 +57,7 @@ function toolHook({
         ready,
         author: 'Ada',
         authorKey: 'k-ada',
-        home: { ownerId: 'o', send },
+        home: { ownerId: 'o', keeps: 'livedoc', send },
         offered: true,
         inHand,
         pickTool: (tool) => {

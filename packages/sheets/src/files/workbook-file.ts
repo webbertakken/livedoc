@@ -285,10 +285,12 @@ export type FileLoss =
   | { k: 'pivot_changed'; sheet: string }
   | { k: 'pivot_unread'; sheet: string }
   // A file imported into a spreadsheet (files-and-print.md "Import", D591-D593): a named range whose name the
-  // spreadsheet has; what the file holds for the whole workbook; comments a spreadsheet in This Browser cannot hold;
+  // spreadsheet has; what the file holds for the whole workbook; pictures and comments, none of which a spreadsheet in
+  // This Browser holds;
   // and, for the locations that take cells alone, the other sheets and the sheet's parts left out.
   | { k: 'name_taken'; name: string }
   | { k: 'workbook_left'; parts: WorkbookPartLeft[] }
+  | { k: 'pictures_left'; sheet: string; count: number }
   | { k: 'threads_left'; sheet: string; count: number }
   | { k: 'cells_only'; sheets: number; parts: SheetPartLeft[] };
 
@@ -326,6 +328,13 @@ function shownValue(
   c: number,
 ): FileValue | undefined {
   return fileValueOf(scalarOf(engine.value(sheetId, r, c)));
+}
+
+// A formula's value beside it in the file. An engine that has read all it may leaves it out, never writing an answer it
+// does not have: the program that opens the file works the formula out.
+function workedOutValue(...at: Parameters<typeof shownValue>): FileValue | undefined {
+  const value = shownValue(...at);
+  return at[0].overworked ? undefined : value;
 }
 
 // The block a formula's result spills into, when it spilled past its own cell (standard-mapping.md "Arrays in the
@@ -402,7 +411,8 @@ export function workbookFileOf(
           cells.push(out);
           continue;
         }
-        const value = shownValue(engine, sheet.id, r, c);
+        const isFormula = 'f' in cell.input;
+        const value = (isFormula ? workedOutValue : shownValue)(engine, sheet.id, r, c);
         if ('f' in cell.input) {
           out.formula = renderFormula(cell.input.f, ctx);
           const plain = plainFormula(cell.input.f, ctx, r);
@@ -504,7 +514,7 @@ function blockCells(
   for (let dr = 0; dr < spans.rows; dr++)
     for (let dc = 0; dc < spans.cols; dc++) {
       if (dr === 0 && dc === 0) continue;
-      const value = shownValue(engine, sheetId, at.r + dr, at.c + dc);
+      const value = workedOutValue(engine, sheetId, at.r + dr, at.c + dc);
       if (value) out.push({ r: at.r + dr, c: at.c + dc, value });
     }
   return out;

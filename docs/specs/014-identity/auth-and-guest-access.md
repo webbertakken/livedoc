@@ -138,7 +138,8 @@ D1 counts every code when it is asked for, across all locations
   "The open path asks in parallel"); the read alone decides who is signed in. The api verifies it against its own keys, in-process, with no network call. A request that
   carries no cookie cannot be forged from another site, so the api's own routes need no CSRF defence of their own.
 - **Lifetime.** A session lasts 30 days and slides forward at most once a day while used. Signing out ends it at once
-  everywhere the api reads it; an issued session token keeps working until its own 15 minutes run out.
+  everywhere the api reads it; an issued session token keeps working until its own 15 minutes run out. However it ends,
+  the browser [forgets the account](what-a-browser-keeps.md) as soon as it learns of it.
 - **Seeing and ending sessions.** Settings > Account lists this account's signed-in browsers (browser and system,
   from the user agent; last active), marks this one, and offers **Sign out** on each and **Sign out everywhere else**.
   A session signed out there leaves the list at once (every other one, for Sign out everywhere else), while the list
@@ -307,7 +308,8 @@ have.
    guest-holdable row from the guest id to the account id. [Owner-keyed data](../015-api/api.md#owner-keyed-data) is
    the one list of those tables and how each handles a row the account already has: where both hold the same row, the
    account's copy wins.
-4. On success the page forgets the guest id. A retry with the same guest id moves zero rows.
+4. On success the page forgets the guest id, and the answer clears [the guest cookie](#the-guest-cookie). A retry with the
+   same guest id moves zero rows.
 5. **Owner data waits for the migration.** Until it settles, `authLoaded` stays false, so no page reads or writes as
    the account while the guest's rows still belong to the guest id. A failed migration settles too (the guest id
    stays, so the next load retries), and one still pending after `GUEST_MIGRATION_WAIT_MS` (10 s) stops holding the
@@ -335,6 +337,33 @@ A guest id is a bearer value that **leaks**: it rides in document DTOs and realt
   all a guest needs, as today.
 - **Defence in depth.** The owner's id is not returned to non-owner readers (`redactDocumentForReader`), on both doors
   that hand out a document DTO.
+
+### The guest cookie
+
+`localStorage` alone does not keep a guest id. WebKit deletes everything a page's scripts wrote once the browser has been
+used on seven days without a click, a tap or a key press on the site
+([Offline Mode → What WebKit deletes](../006-document/offline-mode.md#what-webkit-deletes)), and with the id goes the
+only key to what the guest shared or synced. A cookie set by the server is not script-writeable storage, so the id and
+its signature are in one as well.
+
+- **What it is.** `__Secure-livedoc.guest` holds the guest id and its signature: `HttpOnly`, `Secure`,
+  `SameSite=Lax`, host-only, `Path=/api/guest-id`, 400 days, the most a browser keeps a cookie. A host on plain HTTP
+  drops the prefix and `Secure`. A guest-only host, which signs nothing, puts the bare id in it.
+- **One route reads it.** The path keeps it off every other request, so no owner-scoped route ever takes a cookie for a
+  guest: those still ask for the id and its signature in their headers.
+- **`POST /api/guest-id` answers, in this order**: the guest the request's headers prove, the guest the cookie proves,
+  a new guest. Each answer sets the cookie anew, and says with `returning` whether the guest is an earlier one. With
+  `{ "returningOnly": true }` it never makes a new guest and answers a null id instead.
+- **Proof is the same as anywhere.** An id counts, from a header or from the cookie, only with a signature the host's
+  key verifies. A bare id seen in a document or a room gets nobody that guest. A guest-only host takes a bare UUID, as
+  its other routes do.
+- **Only this site's own pages use it.** A request another site or a sibling host caused neither reads nor sets the
+  cookie (`Sec-Fetch-Site`, else `Origin`), so nobody can swap a browser's guest for another from outside.
+- **The browser asks** when it holds no signed id; once in 30 days while it holds one, in the background, which gives a
+  guest from before the cookie theirs and keeps it from running out; and when a sign-in page opens in a browser that
+  holds none, so a guest who comes back and signs in at once still brings their documents.
+- **It ends with the guest.** A migration that succeeds clears it, so signing out later never brings back a guest whose
+  documents moved. Clearing the browser's site data clears it too.
 
 ## Account linking
 
@@ -378,7 +407,7 @@ Settings > Account > Delete Account removes everything, in this order:
 2. **Delete the server data** (`DELETE /api/account`): every owner-keyed row, with the team hand-over and the Drive
    grant revoked at Google ([Owner-keyed data](../015-api/api.md#owner-keyed-data)).
 3. **Delete the identity**: the account, its sign-in methods and every session, in the same request, after the data.
-   The browser is signed out.
+   The browser is signed out, and [forgets the account](what-a-browser-keeps.md), its unsent work included.
 
 The data goes before the identity so that no row outlives the only account able to reach it. Both now live in
 LiveDoc's own D1, so one request does both; a failure between the two leaves an account with no data that can simply
@@ -449,7 +478,7 @@ host-only, and docs.nu trusts no preview host as an origin.
 
 A guest's new document is **This Browser** by default ([Offline Mode](../006-document/offline-mode.md), [Save Locations](../006-document/save-locations.md#the-default-depends-on-who-is-creating)): saved in this browser, never sent to the server until the guest asks for it.
 
-**Why.** A guest cloud document is keyed to the browser's guest id in `localStorage`. Clearing site data loses that id, and with it every document under it: the server keeps the rows for good, but nobody can reach them again. Many first visits are someone trying the product out, so most of those rows are orphans the moment they are written. A document in This Browser is exactly as durable for a guest (the same clear wipes IndexedDB), costs the server nothing, and opens without a round trip ([Offline Mode → Instant open](../006-document/offline-mode.md#instant-open)).
+**Why.** A guest cloud document is keyed to the browser's guest id, in `localStorage` and [the guest cookie](#the-guest-cookie). Clearing site data loses that id, and with it every document under it: the server keeps the rows for good, but nobody can reach them again. Many first visits are someone trying the product out, so most of those rows are orphans the moment they are written. A document in This Browser is as durable for a guest where the browser keeps what scripts write (the same clear wipes IndexedDB); in WebKit it is not, and [the document says so](../006-document/offline-mode.md#what-webkit-deletes). It costs the server nothing, and opens without a round trip ([Offline Mode → Instant open](../006-document/offline-mode.md#instant-open)).
 
 - **Only with sign-in enabled.** Local first applies in the hybrid mode, where a guest has an account to move to. A guest-only deployment ([Three deployment modes](#deployment-modes)) keeps LiveDoc as the default: there is no account to come to, so the server is the only place a document is kept beyond the browser, and the operator chose to run one.
 - **Signed-in people are unchanged.** Their default stays LiveDoc.
@@ -478,7 +507,7 @@ settles signed in and `0` whenever it settles signed out or the person signs out
 Signing in never moves a document in This Browser by itself ([Offline Mode → Auth / guest interaction](../006-document/offline-mode.md#auth--guest-interaction)). Instead, once auth has settled signed in (and the guest migrate above has settled), a page that shows the Explorer or the editor checks this browser's documents in This Browser. If there are any, it offers to move them:
 
 - **Move Documents in This Browser to Your Account?** A dialog lists each document in This Browser (name, last edited), every one ticked, with **Move** and **Not Now**.
-- **Move** runs Sync Document ([Offline Mode → Save to server](../006-document/offline-mode.md#save-to-server-offline--cloud)) on each ticked document in turn, showing progress. A document that fails stays This Browser and is named in the result; the rest move.
+- **Move** runs Sync Document ([Offline Mode → Save to server](../006-document/offline-mode.md#save-to-server-offline--cloud)) on each ticked document in turn, showing progress. A document that fails stays This Browser and is named in the result; the rest move. Once one has moved, the custom stamps and drawn signatures kept in this browser move too ([Custom stamps](../035-pdf-documents/custom-stamps.md#where-they-are-kept)).
 - **Not Now** is remembered for this account in this browser (`livedoc:v2:local-move-dismissed:<userId>`), with the count of documents in This Browser at the time. The dialog comes back only when that count grows, so a person who keeps a deliberate document in This Browser is not asked again about it.
 - The same move is always reachable by hand: **Sync Document** on any document in This Browser.
 
@@ -540,3 +569,5 @@ The code cites each by its id.
   than where (default).
 - **D32** How many codes a mailbox, a network and the host get: the table in
   [How often a code may be asked for](#how-often-a-code-may-be-asked-for) (default).
+- **D33** How long the guest cookie lasts, and how often a browser that holds its id renews it: 400 days, the most a
+  browser keeps one; once in 30 days (default).

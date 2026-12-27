@@ -716,6 +716,21 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "string"
   },
+  "AiProviderNames": {
+    "additionalProperties": false,
+    "properties": {
+      "assistant": {
+        "type": "string"
+      },
+      "reader": {
+        "type": "string"
+      },
+      "storm": {
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
   "AiRequest": {
     "additionalProperties": false,
     "properties": {
@@ -2157,6 +2172,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       },
       "aiEnabled": {
         "type": "boolean"
+      },
+      "aiProviders": {
+        "$ref": "#/components/schemas/AiProviderNames"
       },
       "apiBase": {
         "type": "string"
@@ -10175,6 +10193,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "action_completed",
       "share_link_created",
       "share_link_expiring",
+      "shared_tab_parted",
       "team_created",
       "team_invite_received",
       "team_invite_accepted",
@@ -16140,11 +16159,52 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   "ShareRole": {
     "$ref": "#/components/schemas/AccessLevel"
   },
+  "SharedTabReach": {
+    "additionalProperties": false,
+    "properties": {
+      "documentId": {
+        "type": "string"
+      },
+      "documentName": {
+        "type": "string"
+      },
+      "link": {
+        "type": "boolean"
+      },
+      "tabId": {
+        "type": "string"
+      },
+      "tabName": {
+        "type": "string"
+      },
+      "teamName": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "tabId",
+      "tabName",
+      "documentId",
+      "documentName",
+      "teamName",
+      "link"
+    ],
+    "type": "object"
+  },
   "SharedTabsSummary": {
     "additionalProperties": false,
     "properties": {
       "documents": {
         "type": "number"
+      },
+      "open": {
+        "items": {
+          "$ref": "#/components/schemas/SharedTabReach"
+        },
+        "type": "array"
       },
       "tabs": {
         "type": "number"

@@ -6,15 +6,16 @@ Every pull request also gets a preview, which does deploy on its own: a complete
 
 ## Apps and their Cloudflare Workers
 
-| App              | Cloudflare Worker   | Type                                                                                                               |
-| ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `apps/marketing` | `docs-nu-marketing` | Static assets only (Next.js `output: 'export'`).                                                                   |
-| `apps/live`      | `docs-nu-live`      | Static assets + a tiny path-rewrite worker.                                                                        |
-| `apps/telemetry` | `docs-nu-telemetry` | Static assets only (public dashboard, [Telemetry + public transparency dashboard](../017-telemetry/telemetry.md)). |
-| `apps/help`      | `docs-nu-help`      | Static assets only (help centre, [Help app](../018-help/help-app.md)).                                             |
-| `apps/api`       | `docs-nu-api`       | Worker (D1 binding + Durable Object).                                                                              |
-| `apps/mcp`       | `docs-nu-mcp`       | Worker (OAuth + MCP tools; own host, [MCP server](../015-api/mcp-server.md)).                                      |
-| `apps/router`    | `docs-nu-router`    | Worker (service bindings to the other five).                                                                       |
+| App                        | Cloudflare Worker    | Type                                                                                                                         |
+| -------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `apps/marketing`           | `docs-nu-marketing`  | Static assets only (Next.js `output: 'export'`).                                                                             |
+| `apps/live`                | `docs-nu-live`       | Static assets + a tiny path-rewrite worker.                                                                                  |
+| `apps/telemetry`           | `docs-nu-telemetry`  | Static assets only (public dashboard, [Telemetry + public transparency dashboard](../017-telemetry/telemetry.md)).           |
+| `apps/help`                | `docs-nu-help`       | Static assets only (help centre, [Help app](../018-help/help-app.md)).                                                       |
+| `apps/api`                 | `docs-nu-api`        | Worker (D1 binding + Durable Object).                                                                                        |
+| `apps/api/pdf-reader.toml` | `docs-nu-pdf-reader` | Reads PDFs for the api, which binds it ([Where the engine runs](../035-pdf-documents/performance.md#where-the-engine-runs)). |
+| `apps/mcp`                 | `docs-nu-mcp`        | Worker (OAuth + MCP tools; own host, [MCP server](../015-api/mcp-server.md)).                                                |
+| `apps/router`              | `docs-nu-router`     | Worker (service bindings to the other five).                                                                                 |
 
 The marketing worker serves files from `apps/marketing/out/` (`output: 'export'`). The live worker serves files from `apps/live/out/` plus a small worker (`apps/live/src/worker.ts`) that rewrites every `/document/<id>` request to the single statically-built `/document/placeholder/` page — see [New document route](../007-editor/new-document-route.md). The telemetry worker is static-assets-only like marketing, served under `/telemetry` ([22-telemetry](../017-telemetry/telemetry.md)). The help worker is static-assets-only too, served under `/help` ([55-help-app](../018-help/help-app.md)). The api worker holds the REST + WebSocket layer (see [11-api.md](../015-api/api.md)). The mcp worker exposes the AI tools over its own host `mcp.docs.nu` (it binds to the api worker, not the router; see [62-mcp-server.md](../015-api/mcp-server.md)). The router holds **no application logic** — only `MARKETING`, `LIVE`, `TELEMETRY`, `HELP` and `API` service bindings that forward requests to the right downstream worker.
 
@@ -22,7 +23,11 @@ The marketing worker serves files from `apps/marketing/out/` (`output: 'export'`
 
 ## Toolchain
 
-- **Node:** `>=22` (Wrangler 4 requires it). The workflows run Node 26.
+- **Node:** `>=22` (Wrangler 4 requires it). The workflows run Node 26, from 26.15.1 on (`node-version: ^26.15.1`).
+  Before it, `process.exit()` can wait for ever on one of Node's own threads
+  ([nodejs/node#67596](https://github.com/nodejs/node/issues/67596)): a build whose work was done never ended.
+  A bare `26` settles for the Node the runner brings, whichever it is.
+  `apps/help/lib/ci-node-version.test.ts` fails on a workflow that asks for an older one.
 - **pnpm:** the root `package.json` `packageManager` pins it; `pnpm/action-setup` reads it from there, never its own `version`.
 - **Wrangler:** `^4.40.0` across all workspaces.
 - **Asset size:** Workers Static Assets refuses any file over 25 MiB, and only at deploy. The editor's `build` ends with `scripts/asset-size-gate.mjs`, which fails the build on any file in `out/` over the limit, so CI catches it first. `@huggingface/transformers` stays on 3.x for this reason: 4.3.0 ships a 25.6 MiB onnxruntime wasm, and Dependabot ignores its majors.
@@ -31,10 +36,12 @@ The marketing worker serves files from `apps/marketing/out/` (`output: 'export'`
 
 `.github/workflows/ci.yml` runs on **every PR** and **every push to `main`**.
 
-Three jobs run in parallel, each after its own `pnpm install --frozen-lockfile`, so a PR waits for the slowest rather than their sum:
+These jobs run in parallel, each after its own `pnpm install --frozen-lockfile`, so a PR waits for the slowest rather than their sum:
 
 - **Checks**: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`.
-- **Tests**: `pnpm turbo run test --concurrency=2` for every workspace without `test:coverage`, then `pnpm turbo run test:coverage --concurrency=2 --filter=!@livedoc/live` for those with it (enforcing the per-file coverage thresholds), and uploads their coverage to Codecov.
+- **API unit tests**: the api worker's suite under coverage, enforcing its per-file coverage thresholds.
+- **Package unit tests**: `pnpm turbo run test --concurrency=2` for every workspace without `test:coverage`, then `test:coverage` for those with it, but for the api and the editor.
+- **Tests**: green once the two above passed, so one check stands for both; it uploads their coverage to Codecov.
 - **Editor unit tests i/4**: the editor's suite (`apps/live`) under coverage, a quarter of its files per job (`vitest run --shard=i/4`), each uploading its coverage to Codecov ([Coverage report](../003-system-architecture/testing.md#coverage-report)). Each suite runs exactly once; `scripts/ci-test-filters.mjs` derives the exclusions from the manifests, so adding or removing a coverage script needs no CI edit.
 - **Build**: `pnpm build`, then `pnpm deploy:check`.
 - **Downloads in CI**: a tool a workflow fetches from an outside host (gitleaks, mcp-publisher) is fetched with `curl -fsSL --retry 5 --retry-all-errors` into a file, never piped, so a brief outage of that host retries instead of turning `main` red, and a failure stops the step with its HTTP error. `apps/help/lib/ci-downloads.test.ts` fails on any `curl` in `.github/workflows/` that lacks them.
@@ -105,6 +112,7 @@ Jobs:
 4. **deploy-api** — runs:
    - `pnpm exec wrangler whoami` (diagnostic — prints which Cloudflare account the token authenticates against so a `7403 account not authorized` error is debuggable from the log).
    - `pnpm exec wrangler d1 migrations apply DB --remote` applies any pending migrations BEFORE the worker deploy (after the secret syncs, straight before it) so the new code never briefly runs against an older schema; see Renaming migrations below for the non-additive case. If this step fails the job halts and surfaces a precise error pointing at the missing token scopes. (Wrangler 4 dropped the `--yes` flag; the command is non-interactive by default in CI.)
+   - `pnpm exec wrangler deploy --config pdf-reader.toml`: the PDF reader's own Worker, which the api binds ([Where the engine runs](../035-pdf-documents/performance.md#where-the-engine-runs)). Skipped when the code deployed is from before that Worker.
    - `pnpm exec wrangler deploy` from `apps/api/`, plus the hosted profile's `--var` flags on docs.nu's own repository (see "Hosted profile" below), then `node scripts/hosted-vars.mjs verify` against the live version.
 5. **deploy-telemetry** — downloads `telemetry-out`, runs `pnpm exec wrangler deploy` from `apps/telemetry/` (in parallel with marketing/live/api).
 6. **deploy-help** — downloads `help-out`, runs `pnpm exec wrangler deploy` from `apps/help/` (in parallel with the others).

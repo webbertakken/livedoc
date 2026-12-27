@@ -34,7 +34,8 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
   ([Save Locations](../006-document/save-locations.md#the-default-depends-on-who-is-creating)): LiveDoc for a
   signed-in person, for anyone on a guest-only deployment, and for a drop on a folder or a team's place; **This
   Browser** for a guest where sign-in is offered, whose file is kept in this browser and sent nowhere
-  ([Live editing and storage](live-editing-and-storage.md#this-browser)).
+  ([Live editing and storage](live-editing-and-storage.md#this-browser)). One taken inside an open document follows
+  [What is made from a document](../006-document/offline-mode.md#what-is-made-from-a-document).
   - A browser that will not keep the file says so by name and makes nothing
     ([Errors in This Browser](live-editing-and-storage.md#errors-in-this-browser)).
 - **The pages show before the upload ends**: the browser hashes the file, opens it from its local bytes, and sends it
@@ -96,7 +97,7 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
 | **PDF**                  | The bake: every live change in the file, recognised text where asked. Unchanged, the stored file   |
 | **PDF, flattened**       | The bake with marks and fields written into the page content, a copy; the document is unchanged    |
-| **PDF without comments** | The bake without comment threads and their replies; marks that carry no words stay                 |
+| **PDF without comments** | The bake without its comments and who made them; marks stay, as they are drawn                     |
 | **PDF, pages…**          | A page range ("1-3, 8") of the bake, as a new PDF                                                  |
 | **Pages as pictures…**   | PNG or JPEG, one a page or the pages chosen, at 72 to 600 dpi, zipped when more than one           |
 | **Text**                 | The text by page as `.txt`, in reading order                                                       |
@@ -121,16 +122,50 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 ### PDF without comments
 
 - The bake, then a copy of it with the comments taken out `(default)`: LiveDoc's threads and the file's own alike.
-- What leaves: every note (`Text`), every reply and state reply (an annotation answering another, `IRT`), every
-  pop-up (`Popup`) and each mark's link to its pop-up, and the words a mark carries as a comment: its `Contents`,
-  its rich text and LiveDoc's private entry ([Comments](comments.md#in-the-file)) `(default)`.
-- What stays: every other mark, as it is drawn; a mark whose words are its look keeps them: a Text box (`FreeText`)
-  and a line showing its caption (`Cap`) `(default)`. Links, fields, signatures' widgets and redactions stay.
+- What leaves whole: every note (`Text`), every recorded comment (`Sound`), every reply and state reply (an annotation
+  answering another, `IRT`), every pop-up (`Popup`), and every mark the file still holds and no page lists, which is one
+  deleted before `(default)`.
+- What stays: every other mark, as it is drawn and where it is.
+- A mark that stays keeps its look alone `(default)`: its box, shape, colours, drawing, style, group and name (`NM`).
+- Everything else it holds is its comment's or another program's, and leaves: its words (`Contents`), its rich text,
+  who made it (`T`), its subject (`Subj`), its dates, its link to its pop-up, LiveDoc's private entry
+  ([Comments](comments.md#in-the-file)) and any entry the standard does not draw by `(default)`.
+- A mark whose words are its look keeps them, and still loses who made it: a Text box (`FreeText`) and a line showing
+  its caption (`Cap`) `(default)`.
+- A pinned file stays with its file; the file's description goes where it repeats the comment `(default)`.
+- Links, fields, signatures' widgets and redactions stay.
+- A tagged file stays tagged: the tag of a mark that stays says what kind of mark it is in place of its words
+  `(default)`, as PDF/UA asks a mark to be described; one that also holds the marked text gets a tag of its own for it.
+- What leaves is [taken out of the file](#taken-out-of-the-file), not off its page alone.
 - It asks about recognised text as **PDF** does ([Scans](scans.md#writing-it-into-the-file)).
 - The copy is written whole, so a signature the file carried no longer verifies in it `(default)`; the document is
   unchanged.
 - Logged `[pdf] comments-left-out notes=<n> replies=<n> words=<n>`: the notes and replies taken out, and the marks
-  whose words were.
+  whose comment was.
+
+### Taken out of the file
+
+- One way out for every annotation that is to be gone: PDF without comments, Flattening
+  ([Document tools](document-tools.md#flattening)), redactions and Remove hidden information
+  ([Redaction and protection](redaction-and-protection.md)).
+- A PDF is written with all it still leads to, so an annotation taken off its page alone stays in the bytes wherever
+  something else names it.
+- So it leaves with its pop-up and the replies to it, and everything that names it lets go of it: the structure tree
+  with its parent and identifier trees, a mark grouped with it, the form, an article, a private entry.
+- An action that showed or hid it stays, with what follows it, and shows nothing `(default)`.
+- The tag of an annotation goes with it, its alternative text, actual text, expansion and title too.
+- A tag that holds something else stays, and loses those words where a mark was taken from it; a link's or a field's
+  tag keeps them, since they speak for the text it stood on `(default)`.
+- A table's cell, a list item's label and body, and the document's own tag stay though nothing is left in them, so the
+  table and the list stay whole `(default)`.
+- The tags around it lose the comment's words where they repeat them, as names lose a redaction's
+  ([Redaction and protection](redaction-and-protection.md)) `(default)`.
+- Such a copy is always written whole, so no earlier save stays in it.
+- **PDF without comments** and **Flattening** read the file they wrote again and look through its every text for the
+  words of each comment taken out.
+- A copy that says one more often than its bookmarks, fields and other texts said it by themselves is not handed over:
+  "A comment couldn't be taken out of this PDF, so it wasn't written. Your changes are safe." `(default)`
+- That refusal is logged `[pdf] comments-left of=<without-comments|flatten|hidden>`.
 
 ### PDF, pages
 

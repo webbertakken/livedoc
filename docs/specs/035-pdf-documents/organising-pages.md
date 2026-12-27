@@ -74,7 +74,7 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - **Cut, copy and paste** on the thumbnails `(default)`: ⌘X or ⌘C on a page's thumbnail holds that page, said
   politely ("Page 3 cut. ⌘V on a page puts it after that page."); ⌘V on a page's thumbnail puts what is held after
   that page: a cut moves it, a copy duplicates it there. What is held stays until the next cut or copy, in any tab of
-  this browser `(default)`; a cut is held once, so a second ⌘V says "Cut a page or copy one first." A page held that
+  this browser, or until the account that holds it leaves the browser `(default)`; a cut is held once, so a second ⌘V says "Cut a page or copy one first." A page held that
   has since been deleted is left out of the paste; where none is left, the paste says so too.
 - **Between two PDF documents** `(default)`: ⌘V on a page of another PDF document, in this browser, puts copies of
   the pages held after it, as Insert ▸ From a LiveDoc document… puts a document's pages: read from the document they

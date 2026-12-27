@@ -8,11 +8,13 @@ import {
   createSticky,
   IDEA_MAX_CARDS,
   responseDeltaFor,
+  setResponse,
   type Element,
   type EstimateScale,
   type ShapeElement,
 } from '@livedoc/document';
 import { participantKey, uniqueParticipants } from '@/lib/identity';
+import { ownPickOf, rememberOwnPick } from '@/lib/own-picks';
 import { track } from '@/lib/telemetry';
 import type { CollabElementsDeps } from './useCollabElements';
 
@@ -56,10 +58,16 @@ export function collabPanelVerbs({
     // ONE answer, as a delta stamped with the card's round (docs/specs/012-collaboration/collab-race-hardening.md): it
     // commutes with everybody else's, and a cast from before a clear is
     // dropped rather than landing in the next round.
-    applyElementDelta(
-      element.id,
-      responseDeltaFor(element, participantKey(selfParticipant), value, Date.now()),
-    );
+    const key = participantKey(selfParticipant);
+    // A pick the document only knows as made is compared with the one this page remembers, so pressing it again
+    // withdraws it here too.
+    const own = element.shape === 'estimate' ? ownPickOf(element, key) : undefined;
+    const known =
+      own === undefined
+        ? element
+        : { ...element, responses: setResponse(element.responses, key, own, 0) };
+    applyElementDelta(element.id, responseDeltaFor(known, key, value, Date.now()));
+    if (element.shape === 'estimate') rememberOwnPick(element, value);
     track(
       'Element',
       'Changed',

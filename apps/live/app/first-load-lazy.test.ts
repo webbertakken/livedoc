@@ -29,6 +29,7 @@ const SMALL_PAGE_MODULES = [
   'app/oauth/consent/page.tsx',
   'app/oauth/device/page.tsx',
   'components/drive/DriveConnected.tsx',
+  'components/drive/DriveOpen.tsx',
   'app/workbench/pair/PairWorkbench.tsx',
 ];
 const staticImports = (src: string) =>
@@ -45,6 +46,17 @@ describe('every route’s first load', () => {
     const src = read('components/drive/DriveMirrorProvider.tsx');
     expect(staticImports(src)).not.toContain('@/lib/drive/browser-engine');
     expect(src).toContain("import('@/lib/drive/browser-engine')");
+  });
+
+  // docs/specs/022-drive-mirror/drive-mirror.md "Open with": the page asks for a token first, and reads nothing before.
+  it('loads what reads a Drive file beside the token, not with the page', () => {
+    const page = read('components/drive/DriveOpen.tsx');
+    const imports = staticImports(page);
+    for (const heavy of ['open-with', 'open-with-browser', 'livedoc-port', 'drive-rest-client']) {
+      expect(imports, heavy).not.toContain(`@/lib/drive/${heavy}`);
+    }
+    expect(page).toContain("import('@/lib/drive/open-with-browser')");
+    expect(staticImports(read('lib/drive/open-with-state.ts'))).toEqual(['@livedoc/api-schema']);
   });
 
   it('loads the open path’s early reads only at a document’s address', () => {
@@ -73,11 +85,26 @@ describe('the Explorer’s first load', () => {
     expect(read('app/explorer/explorer-search-code.ts')).toContain("import('./ExplorerSearch')");
   });
 
-  // docs/specs/013-workspace/explorer-designs.md "Choosing one": Classic weighs what it weighed.
-  it('leaves the drawn designs to the person who uses one', () => {
-    const shell = read('app/explorer/ExplorerShell.tsx');
-    expect(staticImports(shell)).not.toContain('./designs/DesignSurface');
-    expect(read('app/explorer/designs/design-code.ts')).toContain("import('./DesignSurface')");
+  // docs/specs/013-workspace/explorer-designs.md "Choosing one": Split's code comes with the page, any other design's
+  // for the person who uses it.
+  it('brings the default design, and leaves the others to the person who uses one', () => {
+    expect(staticImports(read('app/explorer/designs/DesignSurface.tsx'))).toContain(
+      './split/Split',
+    );
+    const code = read('app/explorer/designs/design-code.ts');
+    for (const [name, path] of [
+      ['ClassicFrame', '../ClassicFrame'],
+      ['ClassicPane', '../ClassicPane'],
+      ['Daybook', './daybook/Daybook'],
+      ['IndexDesign', './index/IndexDesign'],
+      ['Lightbox', './lightbox/Lightbox'],
+    ]) {
+      expect(code, name).toContain(`import('${path}')`);
+      for (const file of ['ExplorerShell.tsx', 'ExplorerPane.tsx', 'designs/DesignSurface.tsx'])
+        expect(read(`app/explorer/${file}`), `${name} in ${file}`).not.toMatch(
+          new RegExp(`^import [^;]*/${name}'`, 'm'),
+        );
+    }
   });
 
   // Search is fetched ahead beside the editor, and each carries its own copy of what both import: what search names

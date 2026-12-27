@@ -4,13 +4,14 @@
 import {
   TEXT_DOCUMENT_FRAME_CHARS,
   TEXT_DOCUMENT_LOCAL_SAVE_MS,
+  DroppedTextChanges,
   TextDocumentState,
 } from '@livedoc/text-documents';
 import {
   openLiveTabRoom,
   type LiveTabClientKind,
   type LiveTabFrame,
-  type LiveTabRoomBinding,
+  type LiveTabOpenRoomBinding,
   type LiveTabRoomDeps,
 } from '@/lib/live-tab/live-tab-room-binding';
 import { TextDocumentBus } from './text-document-bus';
@@ -19,7 +20,7 @@ export { COPY_ORIGIN, ROOM_ORIGIN } from '@/lib/live-tab/live-tab-room-binding';
 
 export type TextDocumentFrame = LiveTabFrame<'text-document'>;
 export type RoomYjsDeps = LiveTabRoomDeps<'text-document'>;
-export type RoomYjsBinding = LiveTabRoomBinding;
+export type RoomYjsBinding = LiveTabOpenRoomBinding;
 
 const TEXT_DOCUMENT_LIVE_TAB: LiveTabClientKind<'text-document'> = {
   frame: 'text-document',
@@ -28,6 +29,9 @@ const TEXT_DOCUMENT_LIVE_TAB: LiveTabClientKind<'text-document'> = {
   localSaveMs: TEXT_DOCUMENT_LOCAL_SAVE_MS,
   bus: TextDocumentBus,
   load: (updates) => TextDocumentState.load(updates),
+  carriedValue: DroppedTextChanges.carriedValue,
+  lostWords: DroppedTextChanges.words,
+  waitsForUnlock: true,
 };
 
 /** Read the state (and any local copy left behind), then bind it to the room. Rejects when the state cannot be read. */

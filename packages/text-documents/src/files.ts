@@ -12,7 +12,8 @@ import {
 import type { Block, Inline } from './model/blocks';
 import { TextDocument } from './model/text-document';
 import { DocumentTabs } from './model/document-tabs';
-import { KEPT_CONTENT_MAX_BYTES, TEXT_DOCUMENT_MAX_CHARS } from './limits';
+import { SourceParts } from './model/source-parts';
+import { KEPT_CONTENT_MAX_BYTES, KEPT_PARTS_MAX_BYTES, TEXT_DOCUMENT_MAX_CHARS } from './limits';
 import { readOdfFile } from './odf/odf-file';
 import { writeOdf } from './odf/odf-write';
 import { readOoxmlFile } from './ooxml/ooxml-read';
@@ -84,11 +85,40 @@ function withinKeptLimit(
   return held;
 }
 
+/**
+ * The file's undrawn parts within their limit, and the rest reported: the smallest are kept first, so a theme and the
+ * settings never give way to a font. A part past it is emptied where it stands, for what is drawn from it stands
+ * without it; an XML one goes with what names it.
+ */
+function withinPartsLimit(
+  document: TextDocument,
+  report: ReportBuilder,
+  limit: number,
+): TextDocument {
+  const { source } = document;
+  if (!source || SourceParts.bytes(source) <= limit) return document;
+  const past = new Set<string>();
+  let held = 0;
+  const bySize = [...SourceParts.of(source)].sort((a, b) => a.data.byteLength - b.data.byteLength);
+  for (const part of bySize) {
+    held += part.data.byteLength;
+    if (held <= limit) continue;
+    past.add(part.name);
+    report.drop('kept-part-limit', part.name);
+  }
+  const within = SourceParts.map(source, (part) => {
+    if (!past.has(part.name)) return part;
+    return /[/+]xml$/i.test(part.mediaType) ? null : { ...part, data: new Uint8Array() };
+  });
+  return { ...document, source: within };
+}
+
 /** `maxObjects`: the most pictures a text document holds (objects.md "In the formats"); past it, the rest stay kept. */
 export type ReadLimits = {
   budgets?: PackageBudgets;
   maxChars?: number;
   keptBytes?: number;
+  partBytes?: number;
   maxObjects?: number;
 };
 
@@ -117,6 +147,7 @@ export async function readTextDocumentFile(
     return refuse('document_too_large');
   document = await liftWatermark(document, report);
   document = withinKeptLimit(document, report, limits.keptBytes ?? KEPT_CONTENT_MAX_BYTES);
+  document = withinPartsLimit(document, report, limits.partBytes ?? KEPT_PARTS_MAX_BYTES);
   return { ok: true, document, report: report.build(), fileType };
 }
 

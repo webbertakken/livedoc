@@ -20,3 +20,8 @@ export class WorkerEntrypoint<Env = unknown> {
     this.env = env;
   }
 }
+
+/** The runtime keeps `work` going past its request; a test's process does so by itself. */
+export function waitUntil(work: Promise<unknown>): void {
+  void work;
+}

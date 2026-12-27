@@ -19,6 +19,9 @@ const GATE_KEEPERS = [
   'src/db/share.ts',
   'src/db/shared.ts',
   'src/db/ws-tickets.ts',
+  'src/room-access.ts',
+  'src/room-admission.ts',
+  'src/document-room/room-admissions.ts',
   'src/routes/share.ts',
   // Link previews name a shared document (docs/specs/013-workspace/share-link-previews.md).
   'src/routes/share-preview.ts',
@@ -54,7 +57,7 @@ const GATE_KEEPERS = [
   'src/live-tabs/room-live-tabs.ts',
   // What a Viewer of a text document receives: no comment, no author (review.md "What a Viewer receives").
   'src/text-documents/room-viewer-copies.ts',
-  'src/document-room/room-viewer-ops.ts',
+  'src/document-room/room-reader-ops.ts',
   'src/routes/blob-door.ts',
   'src/routes/blob-store-routes.ts',
   'src/routes/blob-upload-routes.ts',

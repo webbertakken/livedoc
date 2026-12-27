@@ -5,7 +5,13 @@ import type {
   LintReport,
 } from '@livedoc/api-schema';
 import { lintFooterPart } from '@livedoc/diagram-lint';
-import { migrateIncomingTab, preferNewerQaAll, tabMixRefusal, type Tab } from '@livedoc/document';
+import {
+  migrateIncomingTab,
+  preferNewerQaAll,
+  tabMixRefusal,
+  withPicksGivenBack,
+  type Tab,
+} from '@livedoc/document';
 import {
   applyEditOperations,
   applyReplace,
@@ -30,6 +36,8 @@ import { lintResult } from './lint';
 import { changesetLog, engineLog } from './log';
 import { engineRefusal, type ParsedChangeset } from './request';
 import { readStoredTab, withRev, type StoredTab } from './stored-tab';
+import { isTabLocked } from '../db/locked-tabs';
+import { tabLockedRefusal } from '../tab-lock';
 import { structureChange, structureRefusal } from '../tab-structure';
 import { writeChangeset, type Author } from './write';
 
@@ -78,6 +86,9 @@ export async function submitChangeset(args: SubmitArgs): Promise<SubmitResult> {
       // (docs/specs/006-document/offline-mode.md).
       if (request.body.kind !== 'replace') return { status: 404, body: { error: 'not_found' } };
     }
+    // A drawing tab is locked with its text document tab, which the engine is not told of.
+    if (stored?.tab.drawingOf && (await isTabLocked(env, document.id, tabId)))
+      return tabLockedRefusal(where, 'changeset');
     const compiled = compile(args, stored, selections);
     if ('errors' in compiled) return rejected(args, stored, compiled.errors, where);
     // A spreadsheet holds only sheet tabs (docs/specs/029-sheets/spreadsheet.md "The workbook shape").
@@ -294,12 +305,13 @@ function rejected(
 }
 
 // The rules every tab write meets (CS30): migrated elements, a created tab's name capped, Q&A
-// notes kept at their newest, new comments credited to the author whatever the body claimed.
+// notes kept at their newest, the picks no agent is told given back, new comments credited to the author whatever the
+// body claimed.
 export function withServerRules(tab: Tab, stored: StoredTab | null, author: Author): Tab {
   const migrated = migrateIncomingTab(tab) as Tab;
   const previous = stored?.tab.elements ?? [];
   const elements = rewriteCommentAuthors(
-    stored ? preferNewerQaAll(previous, migrated.elements) : migrated.elements,
+    withPicksGivenBack(preferNewerQaAll(previous, migrated.elements), previous),
     previous,
     { id: author.id, name: author.name, color: author.color, createdAt: 0, pictureUrl: null },
   );

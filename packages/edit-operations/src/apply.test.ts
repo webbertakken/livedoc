@@ -49,7 +49,7 @@ describe('applyEditOperations', () => {
     expect(rejection).toEqual({
       code: 'element_locked',
       details: ['the tab is locked'],
-      hint: 'unlock it in the editor, or leave it out of the changeset',
+      hint: 'unlock it in the editor',
     });
     expect(calls).toEqual([
       ['[edit-ops] locked', { operation: 0, op: 'none', scope: 'tab' }],

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sentText } from '@livedoc/vitest-config/sent-request';
 import type { Tab } from '@livedoc/document';
-import { apiLinkTab, apiLoadTabRevisioned, apiSaveTab, flushDocumentSavesBeacon } from './tabs';
+import {
+  apiDeleteTab,
+  apiLinkTab,
+  apiLoadTabRevisioned,
+  apiSaveTab,
+  flushDocumentSavesBeacon,
+} from './tabs';
 import * as offlineStore from '../offline/offline-store';
 import { SAVE_TIMEOUT_BASE_MS, saveTimeoutMs } from './core';
 
@@ -234,6 +240,14 @@ describe('the changeset seen revision', () => {
     await apiSaveTab('owner-1', 'diag-1', tab);
     const bytes = new TextEncoder().encode(sentText(calls.at(-1)!.init)).byteLength;
     expect(timeout).toHaveBeenCalledWith(saveTimeoutMs(bytes));
+    expect(calls.at(-1)!.init.signal).toBeInstanceOf(AbortSignal);
+    timeout.mockRestore();
+  });
+
+  it('a delete is abandoned as a save is', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    await apiDeleteTab('owner-1', 'diag-1', 'a');
+    expect(timeout).toHaveBeenCalledWith(SAVE_TIMEOUT_BASE_MS);
     expect(calls.at(-1)!.init.signal).toBeInstanceOf(AbortSignal);
     timeout.mockRestore();
   });

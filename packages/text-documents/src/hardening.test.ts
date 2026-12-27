@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readPackageEntries, RELATIONSHIP_TYPES } from '@livedoc/office-packages';
+import { readFileSync } from 'node:fs';
+import { readPackageEntries, RELATIONSHIP_TYPES, resolvePartName } from '@livedoc/office-packages';
+import { writeTestZip } from '@livedoc/office-packages/testing';
 import { readTextDocumentFile, writeTextDocumentFile } from './files';
 import { TextDocument } from './model/text-document';
 import { docx, fodt, odt, W_P, W_R } from './testing/packages';
@@ -337,6 +339,58 @@ describe('import security', () => {
       read.ok &&
         read.document.body.map((b) => (b.type === 'paragraph' ? b.inlines.length : b.type)),
     ).toEqual([2, 1]);
+  });
+
+  // docs/specs/034-text-documents/standard-mapping.md "Limits": KEPT_PARTS_MAX_BYTES.
+  it('keeps no more of the parts it does not draw than their limit, the smallest first, and says so', async () => {
+    const file = new Uint8Array(
+      readFileSync(new URL('../corpus/word/SampleDoc.docx', import.meta.url)),
+    );
+    const whole = await readTextDocumentFile(file);
+    if (!whole.ok || whole.document.source?.format !== 'ooxml') throw new Error('not read');
+    expect(whole.report.dropped.filter((d) => d.reason === 'kept-part-limit')).toEqual([]);
+    const parts = [...whole.document.source.parts].sort((a, b) => a.data.length - b.data.length);
+    const largest = parts.at(-1)!;
+    const limit = parts.reduce((sum, p) => sum + p.data.length, 0) - 1;
+    const read = await readTextDocumentFile(file, { partBytes: limit });
+    if (!read.ok || read.document.source?.format !== 'ooxml') throw new Error('not read');
+    expect(read.report.dropped).toContainEqual({
+      reason: 'kept-part-limit',
+      name: largest.name,
+      count: 1,
+    });
+    const { source } = read.document;
+    expect(source.parts).toHaveLength(parts.length - 1);
+    // Nothing names a part that is not there.
+    const targets = [...source.relationships].flatMap(([from, held]) =>
+      held.map((r) => resolvePartName(from, r.target)),
+    );
+    expect(targets).not.toContain(largest.name);
+  });
+
+  it('empties a part past the limit that is no XML, where what is drawn from it stands', async () => {
+    const font = new Uint8Array(5000);
+    const read = await readTextDocumentFile(
+      writeTestZip([
+        { name: 'mimetype', data: 'application/vnd.oasis.opendocument.text' },
+        {
+          name: 'content.xml',
+          data: '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"><office:body><office:text/></office:body></office:document-content>',
+        },
+        { name: 'Fonts/a.ttf', data: font },
+        { name: 'Fonts/b.ttf', data: font.subarray(0, 10) },
+        {
+          name: 'META-INF/manifest.xml',
+          data: '<m:manifest xmlns:m="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><m:file-entry m:full-path="/" m:media-type="application/vnd.oasis.opendocument.text"/><m:file-entry m:full-path="content.xml" m:media-type="text/xml"/><m:file-entry m:full-path="Fonts/a.ttf" m:media-type="font/ttf"/><m:file-entry m:full-path="Fonts/b.ttf" m:media-type="font/ttf"/></m:manifest>',
+        },
+      ]),
+      { partBytes: 100 },
+    );
+    if (!read.ok || read.document.source?.format !== 'odf') throw new Error('not read');
+    expect(read.document.source.entries.map((e) => [e.name, e.data.length])).toEqual([
+      ['Fonts/a.ttf', 0],
+      ['Fonts/b.ttf', 10],
+    ]);
   });
 
   it('opens what is not a text document as nothing (package_wrong_type, package_damaged)', async () => {

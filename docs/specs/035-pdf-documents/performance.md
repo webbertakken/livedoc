@@ -122,8 +122,94 @@ How one becomes the other:
 - They are drawn in the person's own look ([Dark pages](dark-pages.md)).
 - For assistive technology the PDF is still opening until the workspace is there: the status "Opening this PDF…" is
   read, and the pages scroll by keyboard. The keyboard's focus passes to the workspace's pages with the rest.
+- **The workspace mounts once.** Who the person is may be known only after the PDF opened, on a slow network above all:
+  the first pages then open it again for that person, or, once they gave way, the workspace does so by itself.
 - Once the workspace's code is in, as for a second PDF, it mounts at once, with no first pages before it.
 - In This Browser the reading of the live changes is code of its own, loaded beside the engine.
+
+## Where the engine runs
+
+The engine reads PDFs in a browser, in the CLI, and on a server for whoever has none of these.
+
+- On a server it runs in a Worker of its own, the **PDF reader** (`apps/api/pdf-reader.toml`), and nowhere else.
+- What a file does to the engine it does there, away from every request and every room of the api.
+- The api and its rooms ask it over a binding, by the names object storage knows the files by.
+- Words, pictures of pages and bakes come back; a room holds no file and runs no engine.
+- The PDF reader holds the files' bucket and nothing else: no database, no secret, no address.
+- One answer may take its processor 25 s `(default)`, about what a file at the ceiling on content takes to read.
+- Its engine holds at most `PDF_SERVER_ENGINE_MAX_BYTES`; past it the engine fails and the Worker stands.
+- An engine that failed is let go of, and the next file starts a new one.
+- A host that deploys no PDF reader runs the same code in its api Worker, under the same ceilings.
+- One door leads to it, `askPdfReader`: whatever asks is counted, marked and refused alike.
+
+The binding costs no request of its own, and the time is paid where it is spent, so a Worker apart costs a deploy.
+
+## What a file asks for
+
+A file of two kilobytes can ask for two million drawings, so its size says little of what reading it takes.
+What it asks for is counted from its bytes before the engine has them (`packages/pdf-documents/src/file-asks/`).
+
+- The count walks what the pages name, each thing once with its answer remembered, never what they draw.
+- It takes time in step with the file's size: under half a second for every file of the corpus on a busy workstation.
+- Where a tree miscounts itself, the larger number counts.
+- A file that is encrypted, or writes an object more than once, is counted from a copy the engine writes of it first:
+  each object once and open, as the engine has it, before a page is loaded.
+- Past `PDF_SERVER_COPY_MAX_BYTES` no copy is made: such a file is left to the reader's own time and memory.
+- Forms that draw one another in a circle ask for more than any ceiling.
+- Every call that hands the server's engine a file counts it, whichever call it is (`serverEngine`).
+
+| `PDF_SERVER_ASKS` | Ceiling `(default)` | What is counted                                                                | The most measured |
+| ----------------- | ------------------- | ------------------------------------------------------------------------------ | ----------------- |
+| `objects`         | 250,000             | Objects, and the fields of a form as they are walked                           | 2,070             |
+| `pages`           | 10,000              | Pages as the tree is walked, and as it says of itself                          | 1,000             |
+| `unpacked`        | 128 MiB             | What the streams the engine unpacks whole come to: content, fonts, objects     | 4.8 MiB           |
+| `page-content`    | 4 MiB               | Content on one page, each form, glyph and pattern as often as it is drawn      | 0.9 MiB           |
+| `file-content`    | 20 MiB              | The same for all pages, where all are read; for the pages read, where some are | 4.8 MiB           |
+| `drawing`         | 2,000 million units | The work of drawing one page, a unit being about 4 ns                          | 419 million       |
+
+Measured on the corpus and on a book of 1,000 pages of 50 lines, which has the most pages and content.
+
+- **Drawing** adds up the pixels of every picture, and for each paint the tiles of its pattern, the steps of its
+  colours' functions, the mask it lies under and the glyphs of its Type 3 font.
+- The ceiling on drawing holds for the page drawn: a file with one page past it is read, and its other pages drawn.
+- What is over the ceilings by none of these counts (large shapes painted by the thousand) ends at the reader's time.
+- A file past a ceiling is refused `pdf_asks_too_much`: it draws or unpacks more than the server reads of one file.
+- A browser counts nothing: its engine has a worker of the page, a time and a memory of its own
+  ([Security](security.md#the-boundary)), and the page says when it stopped.
+
+## A try leaves a mark
+
+A file that ends the engine would end it again each time it is asked for.
+
+- Before the PDF reader has a file, a mark is written in the database that all documents share, by the file's own key.
+- It is taken away when the reader answered, a refusal by name included.
+- A mark stays and counts where the engine failed, and where its Worker ended.
+- Whoever asked may leave: the try goes on without them and settles its own mark.
+- A mark nobody settled, as when a deploy ends a room, says nothing of the file and does not count.
+  Where the engine runs in the api itself it counts after two minutes, since there the asker ends with the engine.
+- After two marks `(default)` the file is not given to the reader again: `pdf_stops_reader`.
+- Many documents that hold one file have its marks together.
+- Reading and drawing are marked apart, so a file that cannot be drawn is still found by its words.
+- A mark holds for one version of the engine and the count (`PDF_SERVER_ENGINE_VERSION`); the next tries anew.
+- Storage that does not answer is nothing the file did, and leaves no mark.
+
+## Counted for the asker
+
+- What the PDF reader works is taken from whoever asks: a network, or the token of a Worker of ours with no address.
+- A signature checked in a room is taken from the person who signs.
+- An answer takes one unit and one more for each 250 ms it took `(default)`, 80 at most.
+- What a file last took is taken before it is read again, so many asked at once are held by what they cost.
+- An asker has 240 units a minute `(default)`, a minute of the engine's time; past it, `429` `rate_limited`.
+- What a room reads for search by itself is taken from nobody: each stored file is read once.
+- A host without the limiter holds nobody back.
+
+## What the reader logs
+
+Never a name, an address or content; `blob` is the first eight characters of the file's key.
+
+- `[pdf] reader-ended blob=<8>`: the reader's Worker ended with the file in its hands, or could not be reached.
+- `[pdf] reader-failed`, with the error: the engine failed in the reader and was let go of.
+- `[pdf] reader-refused reason=time asker=<network|token|person>`: an asker out of its time.
 
 ## How it is measured
 

@@ -52,6 +52,7 @@ const TONE_BY_EVENT: Record<KnownTimelineEventType, TimelineTone> = {
   document_synced: 'structural',
   team_document_added: 'structural',
   team_document_removed: 'structural',
+  shared_tab_parted: 'structural',
   team_created: 'structural',
   team_invite_received: 'structural',
   team_invite_accepted: 'structural',

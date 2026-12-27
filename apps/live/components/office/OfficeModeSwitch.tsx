@@ -2,7 +2,8 @@
 
 // The mode switch in the office title row (docs/specs/004-interface-design/office-shell.md "Modes"): a pill naming this
 // person's mode, whose menu lists the kind's modes their level reaches with what each does. A mode not yet built is
-// listed dimmed.
+// listed dimmed. On a locked tab the menu ends with Unlock Tab, for whoever may
+// (docs/specs/006-document/locked-tabs.md "In the editor").
 import { useId, useRef } from 'react';
 import {
   ChevronDownIcon,
@@ -13,6 +14,7 @@ import {
   useMenuButton,
 } from '@livedoc/ui';
 import type { IconPrim } from '@livedoc/icons';
+import { lucideLockOpen } from '@livedoc/icons/lucide';
 import type { OfficeModeInfo } from '@/lib/office/office-mode';
 
 function ModeGlyph({ icon }: { icon: readonly IconPrim[] | undefined }) {
@@ -27,9 +29,11 @@ export type OfficeModeChoice = {
   mode: string;
   modes: readonly OfficeModeInfo[];
   onChange: (mode: string) => void;
+  // Unlocks the tab; absent on an unlocked one, and for whoever may not.
+  unlock?: (() => void) | null;
 };
 
-export function OfficeModeSwitch({ mode, modes, onChange }: OfficeModeChoice) {
+export function OfficeModeSwitch({ mode, modes, onChange, unlock = null }: OfficeModeChoice) {
   const { open, close, toggle, trigger, setTrigger, onTriggerKeyDown } = useMenuButton();
   const box = useRef<HTMLDivElement>(null);
   useClickOutside(box, close, open);
@@ -63,6 +67,13 @@ export function OfficeModeSwitch({ mode, modes, onChange }: OfficeModeChoice) {
             close();
             if (next !== mode) onChange(next);
           }}
+          onUnlock={
+            unlock &&
+            (() => {
+              close();
+              unlock();
+            })
+          }
         />
       ) : null}
     </div>
@@ -75,12 +86,14 @@ function ModeMenu({
   mode,
   modes,
   onChoose,
+  onUnlock,
 }: {
   trigger: HTMLElement | null;
   onClose: () => void;
   mode: string;
   modes: readonly OfficeModeInfo[];
   onChoose: (mode: string) => void;
+  onUnlock: (() => void) | null;
 }) {
   const { attach, surfaceProps } = useMenu({ onClose, trigger, label: 'Mode' });
   const descriptionId = useId();
@@ -121,6 +134,18 @@ function ModeMenu({
           </button>
         );
       })}
+      {onUnlock ? (
+        <button
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          onClick={onUnlock}
+          className="mt-2 flex w-full items-center gap-3 border-t border-(--office-line) px-4 pt-3 pb-1 text-left text-body outline-none hover:bg-(--office-menu-hover) focus-visible:bg-(--office-menu-hover)"
+        >
+          <ModeGlyph icon={lucideLockOpen} />
+          Unlock Tab
+        </button>
+      ) : null}
     </div>
   );
 }

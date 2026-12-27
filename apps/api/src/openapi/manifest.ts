@@ -486,7 +486,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['id', 'name'],
     },
     responseSchema: wrap('document', 'Document'),
-    statuses: [201, 400, 401, 403, 404, 410, 413, 422],
+    statuses: [201, 400, 401, 403, 404, 405, 410, 413, 422],
   },
   {
     method: 'GET',
@@ -553,7 +553,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      'Move a document to the Trash, restorable for 30 days. With permanent=true, delete it for good. 410 when it is already in the Trash (without permanent).',
+      'Move a document to the Trash, restorable for 30 days. With permanent=true, delete it for good, which an approved connection may not. 410 when it is already in the Trash (without permanent).',
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -696,7 +696,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'RevertResponse',
-    statuses: [200, 401, 403, 404, 409, 410, 413],
+    statuses: [200, 401, 403, 404, 409, 410, 413, 422],
   },
   {
     method: 'PUT',
@@ -715,10 +715,11 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/documents/{id}/tabs/{tabId}',
     segment: 'documents',
     tag: 'Documents',
-    summary: 'Delete one tab from a document.',
+    summary:
+      'Delete one tab from a document. A locked tab is refused `422 element_locked`, whoever asks: it is unlocked first.',
     auth: 'guest-or-session',
     tokenUsable: true,
-    statuses: [204, 401, 403, 404, 410],
+    statuses: [204, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'POST',
@@ -921,7 +922,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
           'true to delete it once no element of the document references it (now, if none does): the editor deleting a Sheet with its element.',
       },
     ],
-    statuses: [204, 400, 401, 403, 404, 410],
+    statuses: [204, 400, 401, 403, 404, 410, 422],
   },
   {
     method: 'POST',
@@ -935,7 +936,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [SHEET_TAB_QUERY],
     requestSchema: 'SheetWriteRequest',
     responseSchema: 'SheetWriteResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410, 413],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 413, 422],
   },
   {
     method: 'GET',
@@ -989,7 +990,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [SHEET_TAB_QUERY],
     requestSchema: 'SheetChangesetRequest',
     responseSchema: 'SheetChangesetResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410, 412, 413],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 412, 413, 422],
   },
   {
     method: 'GET',
@@ -1019,7 +1020,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Text documents',
     summary:
-      "A text document's live state as one Yjs update: the seed merged with every update the room stored; with since, only what it holds beyond that state vector. Its own state vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 text_document_not_found when the tab is absent or another kind. Read access.",
+      "A text document's live state as one Yjs update: the seed merged with every update the room stored, what was deleted left out for anybody but an Editor; with since, only what it holds beyond that state vector. Its own state vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 text_document_not_found when the tab is absent or another kind. Read access.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1057,11 +1058,11 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Text documents',
     summary:
-      'One Yjs update to a text document, its bytes as the body: for an update too large for a room frame. Stored by the room, then sent live to everyone on it. 400 update_invalid; 413 update_too_large; 404 text_document_not_found; 503 room_unavailable. Edit access (a tab-scoped link on its own tab).',
+      "One Yjs update to a text document, its bytes as the body: for an update too large for a room frame. Stored by the room, then sent live to everyone on it. 400 update_invalid; 409 change_id_taken (under a client id that is somebody else's, or that the room holds other changes under: make the change again under a fresh one); 413 update_too_large; 404 text_document_not_found; 503 room_unavailable. Edit access (a tab-scoped link on its own tab).",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: { type: 'string', format: 'binary' },
-    statuses: [204, 400, 401, 403, 404, 410, 413, 503],
+    statuses: [204, 400, 401, 403, 404, 409, 410, 413, 503],
   },
   // A text document's versions (docs/specs/034-text-documents/live-editing-and-storage.md "Versions").
   {
@@ -1120,11 +1121,11 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Text documents',
     summary:
-      'Restores a version (posting to a version makes it current again): a version of now is kept first, then one change by the restorer makes the document read as it (comment threads untouched), and the version of the result is answered. 404 version_not_found; 503 room_unavailable. Edit access: Editors only (403 for a Participant or Viewer; 404 for a link confined to another tab); 404 text_document_not_found.',
+      'Restores a version (posting to a version makes it current again): a version of now is kept first, then one change by the restorer makes the document read as it (comment threads untouched), and the version of the result is answered. 404 version_not_found; 409 tab_locked; 503 room_unavailable. Edit access: Editors only (403 for a Participant or Viewer; 404 for a link confined to another tab); 404 text_document_not_found.',
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'TextDocumentVersionWriteDto',
-    statuses: [200, 401, 403, 404, 410, 503],
+    statuses: [200, 401, 403, 404, 409, 410, 503],
   },
   // A person's notification setting for a document (docs/specs/034-text-documents/review.md "Notifications").
   {
@@ -1185,7 +1186,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "A PDF document's live changes as one Yjs update: everything changed since its stored file, whose key rides X-Stored-File (fetch it from /documents/{id}/files/{key}), the tab's revision as its ETag, read with the state; with since, only what lies beyond that state vector. The state's own vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 pdf_not_found when the tab is absent or another kind. Read access.",
+      "A PDF document's live changes as one Yjs update: everything changed since its stored file, what the reader's level sees in no version left out, whose key rides X-Stored-File (fetch it from /documents/{id}/files/{key}), the tab's revision as its ETag, read with the state; with since, only what lies beyond that state vector. The state's own vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 pdf_not_found when the tab is absent or another kind. Read access.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1205,7 +1206,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "A view of a PDF document for agents, read from the file as Download writes it, LiveDoc's marks, threads and field values from its live changes: overview, outline, text, fields, marks, comments, signatures or find. The tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found; 413 pdf_too_large_for_server; 422 pdf_protected or pdf_unreadable; 503 files_unavailable. Read access; a tab-scoped link on its own tab.",
+      "A view of a PDF document for agents, read from the file as Download writes it, LiveDoc's marks, threads and field values from its live changes: overview, outline, text, fields, marks, comments, signatures or find. The tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found; 413 pdf_too_large_for_server; 422 pdf_protected, pdf_unreadable, pdf_asks_too_much or pdf_stops_reader; 429 rate_limited; 503 files_unavailable or pdf_reader_failed. Read access; a tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1246,7 +1247,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "One page of a PDF document as a PNG for agents: the engine's drawing of the file as Download writes it, on paper, marks in, its longer side at most 2,000 pixels. X-Page-Count names the pages; the tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found or page_not_found (with pages); 413 pdf_too_large_for_server; 422 pdf_protected or pdf_unreadable; 503 files_unavailable. Read access; a tab-scoped link on its own tab.",
+      "One page of a PDF document as a PNG for agents: the engine's drawing of the file as Download writes it, on paper, marks in, its longer side at most 2,000 pixels. X-Page-Count names the pages; the tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found or page_not_found (with pages); 413 pdf_too_large_for_server; 422 pdf_protected, pdf_unreadable, pdf_asks_too_much or pdf_stops_reader; 429 rate_limited; 503 files_unavailable or pdf_reader_failed. Read access; a tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1262,7 +1263,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "One Yjs update to a PDF document's live changes, its bytes as the body: for an update too large for a room frame. X-Stored-File names the stored file it was made on. Stored by the room, then sent live to everyone on it. An Editor's is stored as it is; a Participant's only when it changes what Reviewing changes, and of marks only their own. 400 update_invalid; 403 level_too_low or not_your_mark (a Participant's that changes a mark not their own); 409 update_unreadable (a Participant's that stands on changes the room lacks) or stored_file_changed (made on another stored file than the room holds); 413 update_too_large or live_changes_too_large; 404 pdf_not_found; 503 room_unavailable. A tab-scoped link on its own tab.",
+      "One Yjs update to a PDF document's live changes, its bytes as the body: for an update too large for a room frame. X-Stored-File names the stored file it was made on. Stored by the room, then sent live to everyone on it. An Editor's is stored as it is; a Participant's only when it changes what Reviewing changes, and of marks only their own. 400 update_invalid; 403 level_too_low or not_your_mark (a Participant's that changes a mark not their own); 409 update_unreadable (a Participant's that stands on changes the room lacks), stored_file_changed (made on another stored file than the room holds), tab_locked (more than comments, on a locked tab) or change_id_taken (under a client id that is somebody else's, or that the room holds other changes under: make the change again under a fresh one); 413 update_too_large or live_changes_too_large; 404 pdf_not_found; 503 room_unavailable. A tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: { type: 'string', format: 'binary' },
@@ -1276,7 +1277,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget, flattened and reduced an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved or blob_missing; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
+      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget, flattened and reduced an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved, blob_missing or tab_locked; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: 'PdfStoredRequest',
@@ -1340,7 +1341,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "Restores a version: in the current term, one change by the restorer makes the live changes read as it (comment threads untouched); in an earlier term, the room replaces the stored file with the version's (reason restored). The version of the result is answered. 404 version_not_found; 409 blob_missing; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+      "Restores a version: in the current term, one change by the restorer makes the live changes read as it (comment threads untouched); in an earlier term, the room replaces the stored file with the version's (reason restored). The version of the result is answered. 404 version_not_found; 409 blob_missing or tab_locked; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'PdfVersionWriteDto',
@@ -1541,7 +1542,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Spreadsheets',
     summary:
-      "Save a spreadsheet's settings whole: locale, time zone, recalculation and iterative calculation. Sent live to everyone on it. 400 settings_invalid; 404 workbook_not_found when the document is no spreadsheet. Edit access; never on a tab-scoped link.",
+      "Save a spreadsheet's settings whole: locale, time zone, recalculation and iterative calculation. Sent live to everyone on it. 400 settings_invalid; 403 cards_document_refused when they name another cards' document the caller may not open; 404 workbook_not_found when the document is no spreadsheet. Edit access; never on a tab-scoped link.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: 'WorkbookSettingsRequest',
@@ -1634,7 +1635,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: 'SheetVersionRestoreDto',
-    statuses: [200, 401, 403, 404, 409, 410],
+    statuses: [200, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'GET',
@@ -1769,7 +1770,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       'Delete a sheet: its tab is removed and its sheet kept, unreferenced, until it expires, so adding it back with its ids restores it. 404 workbook_not_found or sheet_not_found; 409 sheet_last_visible for the last sheet shown. Edit access; never on a tab-scoped link.',
     auth: 'guest-or-session',
     tokenUsable: true,
-    statuses: [204, 401, 403, 404, 409, 410],
+    statuses: [204, 401, 403, 404, 409, 410, 422],
   },
   // The item store (docs/specs/026-plan/items.md). A caller on a tab-scoped link adds ?tabId=.
   {
@@ -1797,7 +1798,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemCreate',
     responseSchema: 'ItemResponse',
-    statuses: [201, 400, 401, 403, 404, 409, 410, 413],
+    statuses: [201, 400, 401, 403, 404, 409, 410, 413, 422],
   },
   {
     method: 'POST',
@@ -1824,7 +1825,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemsPatchRequest',
     responseSchema: 'ItemsResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'POST',
@@ -1852,7 +1853,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemPatchRequest',
     responseSchema: 'ItemResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'DELETE',
@@ -1877,7 +1878,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     query: [ITEM_TAB_QUERY],
     requestSchema: 'ItemMoveRequest',
     responseSchema: 'ItemResponse',
-    statuses: [200, 400, 401, 403, 404, 409, 410],
+    statuses: [200, 400, 401, 403, 404, 409, 410, 422],
   },
   {
     method: 'POST',
@@ -2261,14 +2262,14 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      'Mint a one-time ticket for opening the realtime room: pass it to the WebSocket upgrade as `?t=`. Same access policy as a read, share password included. Exempt from the write rate limit.',
+      'Mint a one-time ticket for opening the realtime room: pass it to the WebSocket upgrade as `?t=`. Same access policy as a read, share password included. Exempt from the write rate limit. With `renew`, the ask of a `renew` frame, it renews the admission of the socket that received it and mints no ticket.',
     auth: 'guest-or-session',
+    requestSchema: { type: 'object', properties: { renew: { type: 'string' } } },
     responseSchema: {
       type: 'object',
-      properties: { ticket: { type: 'string' } },
-      required: ['ticket'],
+      properties: { ticket: { type: 'string' }, renewed: { type: 'boolean' } },
     },
-    statuses: [200, 404, 410],
+    statuses: [200, 400, 404, 409, 410],
   },
   {
     method: 'GET',
@@ -3642,12 +3643,26 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/guest-id',
     segment: 'guest-id',
     tag: 'Account',
-    summary: 'Mint a signed guest owner id (first-party app).',
+    summary:
+      'Give this browser its guest owner id: the one it had, or a new one (first-party app).',
     auth: 'public',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        returningOnly: {
+          type: 'boolean',
+          description: 'Never make a new guest: answer a null id.',
+        },
+      },
+    },
     responseSchema: {
       type: 'object',
-      properties: { ownerId: { type: 'string' }, ownerSig: { type: ['string', 'null'] } },
-      required: ['ownerId'],
+      properties: {
+        ownerId: { type: ['string', 'null'] },
+        ownerSig: { type: ['string', 'null'] },
+        returning: { type: 'boolean', description: 'Whether this browser was this guest before.' },
+      },
+      required: ['ownerId', 'ownerSig', 'returning'],
     },
     statuses: [200],
   },
@@ -3773,7 +3788,8 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/teams/{id}',
     segment: 'teams',
     tag: 'Teams',
-    summary: 'Get a team with its members and (for admins) its invite link.',
+    summary:
+      'Get a team with its members and (for admins) its invite link. An invited caller gets their own row alone.',
     auth: 'session',
     tokenUsable: true,
     responseSchema: { type: 'object' },

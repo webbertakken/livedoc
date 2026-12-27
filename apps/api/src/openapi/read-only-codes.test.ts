@@ -53,6 +53,7 @@ const frame = (level: 'view' | 'edit'): WorkbenchContext => ({
   origin: 'https://127.0.0.1:5175',
   level,
   expiresAt: Date.now() + 1e9,
+  connection: false,
   scope: 'workspace',
   documentId: null,
   folderId: null,

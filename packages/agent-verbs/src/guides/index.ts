@@ -424,7 +424,7 @@ Over MCP: read_text_document, edit_text_document; create_document {kind: "text-d
     summary: 'read a PDF document: its overview, text by page, fields, marks, comments, signatures',
     text: `PDF documents
 
-Read one through its views; each is the file as a download holds it, every change made in LiveDoc in it.
+Read one through its views, each with every change made in LiveDoc in it.
 
   livedoc pdf view <doc>                        overview: pages, signatures, scans, marks, threads, fields
   livedoc pdf view <doc> outline                bookmarks, each with its page
@@ -435,8 +435,8 @@ Read one through its views; each is the file as a download holds it, every chang
   livedoc pdf view <doc> signatures             signer · time · what it covers · intact or changed
   livedoc pdf view <doc> find --q "late fee"    page n: the line, then the count
 
-A long view keeps whole lines and names how to read the rest; ask by page range.
-When words are not enough (a chart, a signature, a layout), look at the page:
+A long view names how to read the rest; ask by page range.
+For a chart, a signature or a layout, look at the page:
 
   livedoc pdf preview <doc> 3 --width 800       writes <name>-page-3.png, on paper with every mark
 
@@ -471,7 +471,8 @@ Review it with a changeset, all or nothing; text is found as find finds it, once
 
 pdf_protected: it needs a password LiveDoc never holds. Past 32 MiB the server reads no PDF:
 livedoc pdf view reads it on this machine instead; over MCP it is pdf_too_large_for_server.
-not_a_pdf: the bytes do not start a PDF; nothing was made.
+pdf_asks_too_much: it draws or unpacks more than the server reads; it opens in the browser.
+not_a_pdf: the bytes are no PDF; nothing was made.
 Over MCP: read_pdf {documentId, view, pages, q}; edit_pdf {documentId, ops, summary, dryRun};
 preview_pdf_page {documentId, page, width}; download_pdf {documentId} (a link to download it);
 import_pdf {data: base64, fileName}.`,

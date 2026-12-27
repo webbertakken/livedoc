@@ -1,5 +1,6 @@
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "Copies, the Trash and versions";
 // docs/specs/006-document/blob-store.md "Where the bytes live" ("A row is given, never bytes").
+import '../test-pdf-engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { blobKeyOf, FILE_UNHELD_GRACE_HOURS, type BlobKey } from '@livedoc/document';
 import { PdfLiveChanges } from '@livedoc/pdf-documents';

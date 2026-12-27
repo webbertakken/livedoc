@@ -322,5 +322,7 @@ export async function apiDeleteTab(
   return apiDelete(`${API_BASE}/documents/${documentId}/tabs/${tabId}`, ownerId, {
     action: 'delete tab',
     share: shareCode,
+    // An autosave write as a tab's save is: a hung one would hold the saves that wait for it.
+    signal: saveTimeoutSignal(''),
   });
 }

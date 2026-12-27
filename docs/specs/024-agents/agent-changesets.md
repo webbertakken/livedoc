@@ -110,6 +110,8 @@ drag previews stay for documents with an audience.
 
 - A tab `PUT` presented with an API token is refused `405 use_changesets`, its message naming the changeset route.
   The CLI and the MCP server never do whole-tab saves.
+- So is `POST /api/documents` with a token, an id that exists and a tab the document holds: it would write the tab over
+  with no changeset to look back at. A tab the document lacks is added.
 - A [workbench session](../013-workspace/workbench-embeds.md) is a person's editor, not a token: its saves are
   whole-tab `PUT`s, it writes no agent changesets, its selection holds as a person's does, and its Undo on a toast
   is a person's revert.
@@ -300,13 +302,16 @@ threadsRemoved, repliesRemoved: [{ author, words }], conflicts: [{ paragraph, ki
 - **Roles**, as the token's owner holds them on the document: an Editor runs every operation; a Participant only
   `comment` and `suggest …`, any other refused `403 forbidden_operation` naming its line; a Viewer is refused `403`.
   Comments and suggestions carry the owner's key on the document, so the room reads them as theirs.
+- **On a [locked tab](../006-document/locked-tabs.md)**: refused `422 element_locked`, a dry run and a revert too, unless
+  it only comments; a PDF document's the same.
 - **Answers**: `200` with `changeset` (`id` `tc_` and 10 characters, null when nothing changed or on a dry run),
   `results` (one line an operation) and `text`; refusals `400 invalid_operation`, `400 not_a_text_document` (an
   element changeset's body, `operations` or `replace`, sent to a text document, or `ops` sent to another tab),
   `422 text_not_found`, `422 text_ambiguous`, `422 ref_not_found`, `412 stale_tab`, `413 document_too_large`, each
   with `line`, `operation` and `message`.
-- **History**: listed with the document's other changesets; its counts are paragraphs added (`added`) and other
-  operations (`changed`). Reverting it twice answers `changeset: null`.
+- **History**: listed with the document's other changesets, for an Editor and a Participant alone
+  ([What a Viewer receives](../034-text-documents/review.md#what-a-viewer-receives)); its counts are paragraphs added
+  (`added`) and other operations (`changed`). Reverting it twice answers `changeset: null`.
 
 ## A PDF document's changesets
 
@@ -329,7 +334,7 @@ A [PDF document](../035-pdf-documents/pdf-document.md)'s changes are its live ch
   `409 would_invalidate_signatures` unless the changeset holds the line `allow-invalidating-signatures`.
 - **Answers**: `200` with `changeset`, `results` and `text`; refusals with `error`, `line`, `operation` and `message`:
   `400 invalid_operation`, `400 invalid_body`, `403 level_too_low`, `409 stored_file_changed`, `409 pdf_certified`,
-  `409 would_invalidate_signatures`, `413 pdf_too_large_for_server`, `413 pdf_too_many_marks`, `413 too_many_pages`,
+  `409 would_invalidate_signatures`, `413 pdf_too_large_for_server`, `422 pdf_asks_too_much`, `422 pdf_stops_reader`, `413 pdf_too_many_marks`, `413 too_many_pages`,
   `413 live_changes_too_large`, and `422` for `last_page`, `bookmark_not_found`, `bookmark_ambiguous`, `bookmark_move_invalid`,
   `text_not_found`, `text_ambiguous` (with `occurrences`), `page_not_found`, `field_not_found`, `field_value_invalid`,
   `field_read_only`, `ref_not_found`, `mark_locked`, `signature_is_a_persons`, `pdf_protected` and `pdf_unreadable`.

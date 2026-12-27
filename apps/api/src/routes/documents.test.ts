@@ -74,6 +74,7 @@ const { db, canReadDocument, canEditDocument, resolveDocumentGrant } = vi.hoiste
     copyDocument: vi.fn(),
     listSharedWith: vi.fn(),
     deleteTabRow: vi.fn(),
+    isTabLocked: vi.fn(async () => false),
     deleteShareLinksForTab: vi.fn(async (): Promise<string[]> => []),
     deleteFormLinksForTab: vi.fn(async (): Promise<number> => 0),
     // No live form links: a deleted tab unpublishes no form here (forms.test.ts covers it).
@@ -94,6 +95,7 @@ vi.mock('../auth/document-access', () => ({
   canReadDocument,
   canEditDocument,
   resolveDocumentGrant,
+  FULL_EDIT: { role: 'edit', tabScope: null, shareCode: null },
 }));
 
 // The thumbnail route (docs/specs/006-document/document-snapshots.md) delegates rendering to ./thumbnail; stub

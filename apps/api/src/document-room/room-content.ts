@@ -5,6 +5,7 @@
 
 import type { DocumentRoom } from './document-room';
 import type { ContentSummary } from '../db/content-summary';
+import { recountContent } from './content-recount';
 import { contentSummaryOf } from './content-summary';
 import { tabBodiesInOrder } from '../db/tabs';
 import {
@@ -99,6 +100,8 @@ export type RoomContentHooks = {
   prepare: (documentId: string) => Promise<void>;
   // Before a write of the document's: a wait while many rows written here are not counted yet (room-rows.ts), or null.
   beforeWrite: () => Promise<void> | null;
+  // Runs what lays the room's own tables, whose bytes nobody pays for (room-rows.ts).
+  layTables: <T>(lay: () => T) => T;
 };
 
 export class RoomContent {
@@ -190,6 +193,13 @@ export class RoomContent {
   async summaryWithoutWriting(documentId: string): Promise<ContentSummary> {
     const { env, tables } = this.readOnly(documentId);
     return contentSummaryOf(env, documentId, tables);
+  }
+
+  // What the document and its history hold, counted anew (docs/specs/013-workspace/empty-document-cleanup.md "The
+  // sweep"), through the same read-only view.
+  async recountWithoutWriting(documentId: string): Promise<ContentSummary> {
+    const { env, tables } = this.readOnly(documentId);
+    return recountContent(env, documentId, tables);
   }
 
   // What the Pages migration would do to the document (docs/specs/034-text-documents/migration.md "Running it"),
@@ -563,7 +573,7 @@ export class RoomContent {
   private ensureSchema(): void {
     if (this.migrated) return;
     const sql = this.state.storage.sql;
-    const { from, to } = migrateDocumentSchema((q) => sql.exec(q));
+    const { from, to } = this.hooks.layTables(() => migrateDocumentSchema((q) => sql.exec(q)));
     this.migrated = true;
     this.schemaReady = true;
     if (from !== to)

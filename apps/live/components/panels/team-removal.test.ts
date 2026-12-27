@@ -67,6 +67,16 @@ describe('teamRemovalCopy', () => {
     expect(copy.confirmLabel).toBe('Remove');
   });
 
+  // docs/specs/013-workspace/teams.md "Shareable invite link": the removed person knows its address.
+  it('says that the invite link goes off with a removed member, and with nobody else', () => {
+    const linked = { ...args, inviteLinkOn: true };
+    expect(teamRemovalCopy('member', linked).message).toBe(
+      'sam will be removed from "Design". The invite link is turned off too. You can make a new one with Invite by Link.',
+    );
+    for (const kind of ['self', 'invite', 'rejected'] as const)
+      expect(teamRemovalCopy(kind, linked).message).not.toContain('link');
+  });
+
   it('addresses the user directly when they are leaving, ignoring the label', () => {
     const copy = teamRemovalCopy('self', { memberLabel: null, teamName: 'Design' });
     expect(copy.title).toBe('Leave Team?');

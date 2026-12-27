@@ -1,27 +1,42 @@
-// POST /api/guest-id — mint a signed guest owner-id.
+// POST /api/guest-id: which guest this browser is (docs/specs/014-identity/auth-and-guest-access.md "Signed guest ids",
+// "The guest cookie").
 //
-// The SERVER generates the id (a fresh UUID) and returns it together with
-// its HMAC signature. Because the id is server-chosen, a caller can only
-// ever obtain a signature for an id we handed to them — never for an id
-// they observed in someone else's document DTO or presence frame. The live
-// app caches both and replays the signature in the /api/migrate body so
-// the worker can prove the caller actually owns the guest data it's
-// claiming (see auth/owner-signature.ts + docs/specs/014-identity/auth-and-guest-access.md).
+// The guest its headers prove, else the guest its cookie proves, else a new one. The SERVER makes the id (a fresh UUID)
+// and signs it, so a caller can only ever hold a signature for an id it was handed, never for one it saw in somebody
+// else's document or presence frame. The live app keeps both and sends them with every owner-scoped request and with
+// /api/migrate (auth/owner-signature.ts).
 //
-// The key derives from the sign-in secret (auth/guest-key.ts). On a
-// guest-only host (no secret) the endpoint still mints an id, with a null
-// signature: nothing there requires one, and there is no account to
-// migrate into.
+// On a guest-only host (no secret) the signature is null: nothing there requires one.
 
+import { fromOwnPage, guestCookie, guestOfCookie, guestOfHeaders } from '../auth/guest-cookie';
+import type { ProvenGuest } from '../auth/guest-cookie';
 import { signOwnerId } from '../auth/owner-signature';
 import { json, notFound } from '../responses';
-import type { RouteContext } from './context';
+import type { Env } from '../types';
+import { readOptionalBody, type RouteContext } from './context';
 
 export async function handleGuestId(ctx: RouteContext): Promise<Response> {
   const { request, env, segments } = ctx;
   if (!(segments[1] === 'guest-id' && segments.length === 2)) return notFound();
   if (request.method !== 'POST') return notFound();
+  const body = await readOptionalBody(request);
+  if (body instanceof Response) return body;
+
+  const ownPage = fromOwnPage(request);
+  const held = await guestOfHeaders(env, request);
+  const returning = held ?? (ownPage ? await guestOfCookie(env, request) : null);
+  if (returning && !held) console.info('[guest-id] returned from=cookie');
+  if (!returning && body.returningOnly === true) {
+    return json({ ownerId: null, ownerSig: null, returning: false });
+  }
+  const guest = returning ?? (await newGuest(env));
+  return json(
+    { ...guest, returning: returning !== null },
+    ownPage ? { headers: { 'Set-Cookie': guestCookie(env, request, guest) } } : {},
+  );
+}
+
+async function newGuest(env: Env): Promise<ProvenGuest> {
   const ownerId = crypto.randomUUID();
-  const ownerSig = await signOwnerId(env, ownerId);
-  return json({ ownerId, ownerSig });
+  return { ownerId, ownerSig: await signOwnerId(env, ownerId) };
 }

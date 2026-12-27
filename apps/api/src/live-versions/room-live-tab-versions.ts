@@ -7,6 +7,7 @@ import type { VersionEditorDto } from '@livedoc/api-schema';
 import { VersionSnapshots } from '@livedoc/live-updates';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { fromBlob } from '../db/blob';
+import { isTabLocked } from '../db/locked-tabs';
 import type { DocumentEnv } from '../types';
 import type { LiveTabKind } from '../live-tabs/live-tab-kind';
 import { LiveTabAuthors, type VersionAuthor } from './version-authors';
@@ -25,7 +26,7 @@ import { thinningStatements } from './version-thinning-apply';
 export type VersionPlace = { readonly documentId: string; readonly tabId: string };
 
 export type VersionWriteError =
-  'version_not_found' | 'named_versions_full' | 'version_signed' | 'blob_missing';
+  'version_not_found' | 'named_versions_full' | 'version_signed' | 'blob_missing' | 'tab_locked';
 export type VersionWrite =
   | { readonly ok: true; readonly version: VersionRow }
   | { readonly ok: false; readonly error: VersionWriteError };
@@ -92,6 +93,8 @@ export type RoomVersionsDeps = {
   ) => Promise<VersionWriteError | null>;
   readonly now?: () => number;
   readonly newId?: () => string;
+  /** The room's storage, where a window's start outlives the room's memory. */
+  readonly kv?: () => Pick<SyncKvStorage, 'get' | 'put' | 'delete'> | undefined;
 };
 
 type Taking = {
@@ -105,6 +108,8 @@ type Taking = {
   readonly editors?: readonly VersionEditorDto[];
   readonly trigger: 'time' | 'updates' | 'named' | 'restore' | 'restored' | 'replaced';
 };
+
+const windowKey = (tabId: string): string => `versions:window:${tabId}`;
 
 // An encoded state vector holding nothing: what came before a term's first version.
 const NO_STATE_VECTOR = Uint8Array.of(0);
@@ -126,7 +131,7 @@ export class RoomLiveTabVersions {
     this.tag = deps.versioned.kind.tag;
     this.now = deps.now ?? Date.now;
     this.newId = deps.newId ?? (() => crypto.randomUUID());
-    this.authors = new LiveTabAuthors(deps.env, deps.versioned.tables, this.tag, this.now);
+    this.authors = new LiveTabAuthors(deps.env, deps.versioned.tables, this.now);
   }
 
   private rows(tabId: string): Promise<VersionRow[]> {
@@ -141,8 +146,18 @@ export class RoomLiveTabVersions {
     } catch (error) {
       console.warn(`${this.tag} author-record-failed ${where} error=${errorName(error)}`);
     }
+    try {
+      const trigger = this.counted(place);
+      if (trigger) await this.take(place, { kind: 'automatic', trigger });
+    } catch (error) {
+      console.warn(`${this.tag} version-failed ${where} error=${errorName(error)}`);
+    }
+  }
+
+  /** Counts an update into its tab's window; names what ends it, closing it, or null while it stays open. */
+  private counted(place: VersionPlace): 'updates' | 'time' | null {
     const now = this.now();
-    const window = this.windows.get(place.tabId) ?? { since: now, updates: 0 };
+    const window = this.windows.get(place.tabId) ?? this.openWindow(place, now);
     window.updates += 1;
     const { caps } = this.versioned;
     const trigger =
@@ -151,16 +166,9 @@ export class RoomLiveTabVersions {
         : now - window.since >= caps.everyMs
           ? 'time'
           : null;
-    if (!trigger) {
-      this.windows.set(place.tabId, window);
-      return;
-    }
-    this.windows.delete(place.tabId);
-    try {
-      await this.take(place, { kind: 'automatic', trigger });
-    } catch (error) {
-      console.warn(`${this.tag} version-failed ${where} error=${errorName(error)}`);
-    }
+    if (trigger) this.closeWindow(place.tabId);
+    else this.windows.set(place.tabId, window);
+    return trigger;
   }
 
   /**
@@ -185,7 +193,7 @@ export class RoomLiveTabVersions {
       );
       const by = opening.by;
       if (by.key !== null && !editors.some((e) => e.key === by.key)) editors.push(by);
-      this.windows.delete(place.tabId);
+      this.closeWindow(place.tabId);
       await this.take(place, {
         kind: opening.pinned ? 'named' : 'automatic',
         by,
@@ -268,6 +276,21 @@ export class RoomLiveTabVersions {
       `${this.tag} version-taken ${where} version=${sized.id} kind=${sized.kind} trigger=${taking.trigger} bytes=${sized.bytes} ms=${this.now() - started}`,
     );
     return sized;
+  }
+
+  /** The tab's window, taken up where the room slept or was deployed, else begun now and kept. */
+  private openWindow({ documentId, tabId }: VersionPlace, now: number): VersionWindow {
+    const kv = this.deps.kv?.();
+    const kept = kv?.get(windowKey(tabId));
+    if (typeof kept === 'number') return { since: kept, updates: 0 };
+    kv?.put(windowKey(tabId), now);
+    console.info(`${this.tag} version-window document=${documentId} tab=${tabId}`);
+    return { since: now, updates: 0 };
+  }
+
+  private closeWindow(tabId: string): void {
+    this.windows.delete(tabId);
+    this.deps.kv?.()?.delete(windowKey(tabId));
   }
 
   private async pendingDeletions(tabId: string): Promise<Map<string, Uint8Array>> {
@@ -370,7 +393,8 @@ export class RoomLiveTabVersions {
   /**
    * Restores a version. In the current term: an automatic version of now first, then one change by the restorer that
    * makes the state read as it, stored and relayed, then a version of the result, restored from it. In an earlier
-   * term: the kind replaces the state with its row, which opens a version restored from it.
+   * term: the kind replaces the state with its row, which opens a version restored from it. Nothing is restored over a
+   * locked tab (docs/specs/006-document/locked-tabs.md).
    */
   async restore(place: VersionPlace, versionId: string, by: VersionAuthor): Promise<VersionWrite> {
     const { env } = this.deps;
@@ -378,6 +402,12 @@ export class RoomLiveTabVersions {
     const rows = await this.rows(place.tabId);
     const index = rows.findIndex((r) => r.id === versionId);
     if (index < 0) return { ok: false, error: 'version_not_found' };
+    if (await isTabLocked(env, place.documentId, place.tabId)) {
+      console.warn(
+        `${this.tag} version-restore-refused document=${place.documentId} tab=${place.tabId} name=tab_locked`,
+      );
+      return { ok: false, error: 'tab_locked' };
+    }
     const target = rows[index]!;
     const standing = await this.versioned.standing(env, place);
     const where = `document=${place.documentId} tab=${place.tabId}`;
@@ -411,7 +441,11 @@ export class RoomLiveTabVersions {
       return { ok: true, version: current };
     }
     await this.deps.storeUpdate(place, update);
-    await this.authors.record(place, update, by).catch((error: unknown) => {
+    const recorded = async () => {
+      await this.authors.claim(place.tabId, update, by);
+      await this.authors.record(place, update, by);
+    };
+    await recorded().catch((error: unknown) => {
       console.warn(`${this.tag} author-record-failed ${where} error=${errorName(error)}`);
     });
     const result = await this.take(place, {
@@ -420,7 +454,7 @@ export class RoomLiveTabVersions {
       restoredFrom: versionId,
       trigger: 'restored',
     });
-    this.windows.delete(place.tabId);
+    this.closeWindow(place.tabId);
     const answered = result ?? (await this.rows(place.tabId)).at(-1)!;
     console.info(
       `${this.tag} version-restored ${where} from=${versionId} to=${answered.id} earlier=false bytes=${update.byteLength} ms=${this.now() - started}`,

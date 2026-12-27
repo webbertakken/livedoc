@@ -30,6 +30,9 @@ bytes.
 2. **Budgets** apply before anything inflates: `PACKAGE_MAX_BYTES` on the file, `PACKAGE_MAX_ENTRIES` entries, one
    `PACKAGE_MAX_INFLATED_BYTES` budget shared across every entry (`package_too_large`). The shared zip reader counts
    as it inflates, never trusting a header's sizes.
+   A server reads under `SERVER_PACKAGE_BUDGETS`, which also hold the elements of all markup together: a tree of them
+   takes some hundred times their bytes in memory. Whatever is no package (a flat file, an import) is held to as many
+   elements, and to 50,000 lines `(default)` (`document_too_large`).
 3. Encrypted packages are refused: ODF's `manifest:encryption-data`; an OOXML file that is an OLE compound document
    (`EncryptionInfo`, a password-protected `.docx`) (`package_encrypted`).
 4. **Which format**: an ODF package by its `mimetype` entry, else its manifest; an OOXML container by
@@ -75,6 +78,8 @@ bytes.
 - **Metadata**: one `DocumentMetadata` for both formats (ODF `meta.xml`, OOXML `docProps/core.xml` and `app.xml`),
   whose unmapped children are kept: title (the document's name), creator, creation and modification dates, language, the generator
   `LiveDoc/<version>`, statistics (pages, paragraphs, words, characters).
+- **Rewriting**: XML edited in place while it is read as a stream (`rewriteXml`): elements taken out, their text
+  replaced or attributes changed, by namespace; every other character stays as the file wrote it, and no tree is built.
 - **Styles**: font declarations, named styles and defaults, automatic styles (ODF) and direct formatting (OOXML), with
   inheritance resolved by parent (ODF `style:parent-style-name`, OOXML `w:basedOn`).
 - **Embedded files**: pictures (PNG, JPEG, GIF, SVG, WebP, EMF and WMF kept as bytes with their fallback picture),

@@ -4,6 +4,8 @@
 // `hidden-removed`, every earlier file purged. Marks removed take this document's comment threads with them; marks
 // flattened keep theirs, as Flattening does.
 import {
+  HIDDEN_LEFT,
+  HiddenInformation,
   PICTURE_UNCUT,
   PdfLiveChanges,
   PdfThreads,
@@ -20,6 +22,7 @@ export const HIDDEN_COPY = {
   title: 'Remove hidden information',
   finding: 'Looking for hidden information…',
   none: 'None found',
+  noneRead: 'None found on the pages that could be read',
   remove: 'Remove',
   flatten: 'Flatten',
   keepTitle: 'Keep the title',
@@ -39,12 +42,16 @@ export const HIDDEN_CHANGED =
 export const HIDDEN_PICTURE_UNCUT =
   "A cropped picture couldn't be cut to what shows, so nothing was removed. Untick cropped-off content to remove the rest.";
 
+/** The file written still held something of what was ticked, so it was not kept. */
+export const HIDDEN_STILL_LEFT =
+  "Some hidden information couldn't be removed, so nothing was changed. Untick hidden text and other data to remove the rest.";
+
 /** Each row's name and what removing it does, as the table says them. */
 export const HIDDEN_ROWS: Readonly<
   Record<HiddenKind, { readonly name: string; readonly does: string }>
 > = {
   metadata: {
-    name: 'Metadata: properties, XMP, the producing program',
+    name: 'Metadata: properties, XMP, the producing program, where and when photographs were taken',
     does: 'Emptied, but the title where you keep it.',
   },
   marks: {
@@ -52,36 +59,61 @@ export const HIDDEN_ROWS: Readonly<
     does: 'Removed, or flattened.',
   },
   fieldValues: { name: 'Field values, and field data stored for import', does: 'Emptied.' },
-  embeddedFiles: { name: 'Embedded files and pinned files', does: 'Removed.' },
+  embeddedFiles: {
+    name: 'Embedded files, pinned files, and files that a page or a drawing carries',
+    does: 'Removed.',
+  },
   scripts: { name: 'Scripts and actions', does: 'Removed.' },
   hiddenLayers: {
     name: 'Hidden PDF layers',
     does: 'Removed with their content; shown layers flattened.',
   },
   hiddenText: {
-    name: 'Hidden text: invisible, white on white, off the page, under a picture',
+    name: 'Hidden text: invisible, in the colour behind it, tiny, off the page, under a picture or shape',
     does: 'Removed.',
   },
   recognisedText: { name: 'Recognised text of a scan', does: 'Removed; kept unless ticked.' },
   croppedContent: {
-    name: 'Cropped-off content, and the hidden parts of cropped pictures',
+    name: 'Cropped-off content, pictures that do not show, and the hidden parts of cropped pictures',
     does: 'Removed.',
   },
   earlierSaves: {
-    name: "Content of earlier saves still in the file's bytes",
-    does: 'Removed: the file is rewritten whole.',
+    name: 'Content of earlier saves, comments in the page code, and data nothing leads to',
+    does: 'Always removed: the file is rewritten whole.',
   },
-  overlapping: { name: 'Overlapping objects', does: 'Listed only, for you to look at.' },
+  overlapping: {
+    name: 'Overlapping objects',
+    does: 'Listed only, for you to look at: this text still shows in part under something, so it stays.',
+  },
   privateData: {
-    name: 'Unreferenced data, thumbnails, private data of other software',
+    name: 'Drawings no page uses, thumbnails, private data of other software',
     does: 'Removed.',
   },
   links: { name: 'Links', does: 'Removed where ticked.' },
+  otherData: { name: 'Other data LiveDoc does not know', does: 'Removed.' },
+  accessibility: {
+    name: 'Accessibility text that repeats hidden words',
+    does: 'Stays: screen readers read it aloud. Change it in the program that made the PDF.',
+  },
+  unread: {
+    name: 'Pages that could not be read to the end',
+    does: 'What these pages hide may not be listed, and stays.',
+  },
 };
 
-/** "3 found", or that none was. */
-export const foundText = (count: number): string =>
-  count > 0 ? `${count} found` : HIDDEN_COPY.none;
+/** How many a row found, and what removing does; that none was, only as far as the file was read. */
+export function rowText(found: HiddenFound, kind: HiddenKind): string {
+  const { count, pages } = found[kind];
+  const { does } = HIDDEN_ROWS[kind];
+  if (count === 0) {
+    // What is always removed is not looked for in every place it may be.
+    if (HiddenInformation.always(kind)) return does;
+    return `${found.unread.count > 0 ? HIDDEN_COPY.noneRead : HIDDEN_COPY.none}.`;
+  }
+  const named = HiddenInformation.pagesNamed({ count, pages });
+  const where = pagesText(named.pages, named.more);
+  return `${count} found. ${where ? `${where}. ` : ''}${does}`;
+}
 
 /** "On page 2", "On pages 1, 3 and 4", "… and 6 more": the pages named, from one. */
 export function pagesText(pages: readonly number[], more: number): string | null {
@@ -101,7 +133,7 @@ export type PdfHiddenDeps = PdfRewriteDeps & {
 export const PDF_HIDDEN_ORIGIN = Symbol('pdf-hidden-information');
 
 /** How a removal ended. */
-export type HiddenOutcome = 'removed' | 'changed' | 'picture-uncut' | 'failed';
+export type HiddenOutcome = 'removed' | 'changed' | 'picture-uncut' | 'hidden-left' | 'failed';
 
 /** Logs why a search or a removal failed; answers nothing, for the caller to say. */
 const failed = (why: string): null => {
@@ -133,7 +165,7 @@ export async function removeHiddenInformation(
     failed('unwritten');
     return 'failed';
   }
-  if (removed === PICTURE_UNCUT) {
+  if (removed === PICTURE_UNCUT || removed === HIDDEN_LEFT) {
     failed(removed);
     return removed;
   }

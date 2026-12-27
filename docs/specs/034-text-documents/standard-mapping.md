@@ -230,7 +230,9 @@ shapes and text boxes, and constructs of newer versions of either standard.
   formatting of the run it sat in; **kept properties** are the file's own formatting element of a paragraph,
   run, style, list or section, written back as it was while the model's values read from it are unchanged, and
   rebuilt from the model, its unmapped children kept, once they change; **kept parts** are the package's other
-  entries (pictures, themes, settings, endnotes), written back with their relationships and media types.
+  entries (pictures, themes, settings, endnotes), written back with their relationships and media types, up to
+  `KEPT_PARTS_MAX_BYTES` together: the smallest are kept first, a larger one is emptied where it stands (a font, a
+  chart's workbook) or, when it is XML, left out with what names it, each told in the import report.
 - **Namespaces travel.** Kept XML carries the namespace bindings it needs; the document's root keeps the arriving
   root's declarations and OOXML's ignorable list, so kept content reads as it did.
 - **Relationship ids stay.** An OOXML relationship keeps its id; a new one (a link) is numbered after the highest kept
@@ -248,7 +250,24 @@ shapes and text boxes, and constructs of newer versions of either standard.
   `keptPresenceOf` and `keptShownText` in `@livedoc/text-documents`.
 - **Edited around.** Typing in a paragraph that holds a kept construct keeps it in its place among the characters.
 - **Styles and settings** the model does not read are kept whole, on the style or the document they belong to.
-- **Gone when its anchor is.** Deleting the paragraph that holds a kept construct deletes it, as any content.
+- <a id="gone-when-its-anchor-is"></a>**Gone when its anchor is.** Deleting the paragraph that holds a kept construct
+  deletes it, as any content, with every part of the file it named (`withStandingSource`):
+  - A file is written with the parts that are still reached: from the kept XML in the body, the headers, the footers and
+    the notes, along the relationships (Word) or links (OpenDocument) it names. A part reached is written whole, with
+    all it names itself: a chart with its workbook, colours and style, an OpenDocument object with its folder and the
+    picture that stands in for it.
+  - A part that holds an entry for each thing that names one keeps the entries still named: an endnote, a footnote that
+    a kept construct names, a building block that a control shows as its placeholder, a person who wrote a comment or a
+    change. The rest of the part stays as the file has it.
+  - Custom XML goes when no control is bound to it any more.
+  - **The file's own stays**: whatever nothing in the file named when it was opened (theme, settings, fonts, a
+    template's custom XML and building blocks, the versions LibreOffice saves), since nothing deleted can have been its
+    anchor. Reading a file records it (`own` in its source). A document opened before that was recorded loses what is
+    left of its objects, and keeps custom XML and building blocks, whose anchor nobody can tell (default).
+  - A file nothing was deleted from keeps every part, byte for byte.
+  - Undo and a restored version bring the construct back with its parts: they stay in the document's live state.
+  - Moved between the body, a header and a note, it keeps its parts. Pasted into another document, it is left out, and
+    the paste says so ([Clipboard](text-and-paragraphs.md#clipboard)).
 - **Never carried across formats.** Converting a text document drops its kept content, listed before the conversion
   runs ([Conversion](#conversion)).
 
@@ -342,5 +361,7 @@ Each loss by direction; each is listed in the import, conversion or download rep
 | `PACKAGE_MAX_BYTES`          | 100 MB    | (default) An import's file; past it, `package_too_large` before inflating                                                 |
 | `PACKAGE_MAX_INFLATED_BYTES` | 200 MB    | (default) The byte budget across every entry of one import, the zip-bomb guard                                            |
 | `PACKAGE_MAX_ENTRIES`        | 5,000     | (default) Entries in one package                                                                                          |
+| `SERVER_PACKAGE_BUDGETS`     | 48 MB     | (default) What a package unpacks to on a server, from a file of 32 MB and with 100,000 elements at most                   |
 | `KEPT_CONTENT_MAX_BYTES`     | 1 MB      | (default) Kept XML per text document (blocks and inlines, not package entries); past it, the rest is dropped and reported |
+| `KEPT_PARTS_MAX_BYTES`       | 6 MB      | (default) The parts of a file LiveDoc does not draw, together; past it, the largest are left out and reported             |
 | `PICTURE_MAX_PIXELS`         | 100 M     | (default) A picture's width times height, read from its header; past it, `picture_too_large`                              |

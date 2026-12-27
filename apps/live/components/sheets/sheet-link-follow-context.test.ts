@@ -4,21 +4,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { followCellLink } from './sheet-link-follow-context';
 
-vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
-
 describe('followCellLink', () => {
-  it('opens a web address in a new tab with no opener', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    expect(followCellLink({ k: 'web', href: 'https://docs.nu/' }, null)).toBe(true);
-    expect(open).toHaveBeenCalledWith('https://docs.nu/', '_blank', 'noopener,noreferrer');
-    open.mockRestore();
+  it('hands a web address to its opener as it stands', () => {
+    const open = vi.fn();
+    const link = { k: 'web' as const, href: 'https://docs.nu/', workedOut: true as const };
+    expect(followCellLink(link, null, open)).toBe(true);
+    expect(open).toHaveBeenCalledWith(link);
   });
 
   it('opens a sheet through the way given, and nothing without one', () => {
     const to = vi.fn();
     const target = { k: 'sheet' as const, sheetId: 's2' };
-    expect(followCellLink(target, to)).toBe(true);
+    expect(followCellLink(target, to, vi.fn())).toBe(true);
     expect(to).toHaveBeenCalledWith(target);
-    expect(followCellLink(target, null)).toBe(false);
+    expect(followCellLink(target, null, vi.fn())).toBe(false);
   });
 });

@@ -3,13 +3,13 @@
 // gone from the server, so the only way Settings can still say "Workshops (deleted)" is to have
 // noted the name while the folder was visible. Owner-keyed, so a shared browser never shows one
 // account's folder names to another.
+import { DEFAULT_FOLDER_NAMES_PREFIX } from '../account-keepings';
+import { accountHasLeft } from '../browser-account';
 import type {
   DefaultFolderIndex,
   PlacementDefaults,
   RememberedFolder,
 } from './default-destination';
-
-export const DEFAULT_FOLDER_NAMES_PREFIX = 'livedoc:v2:default-folder-names:';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 type Memory = Record<string, RememberedFolder>;
@@ -46,7 +46,7 @@ export function rememberDefaultFolders(
   index: DefaultFolderIndex,
   store: Store | null = browserStorage(),
 ): void {
-  if (!store) return;
+  if (!store || accountHasLeft(ownerId)) return;
   const before = read(store, ownerId);
   const next: Memory = {};
   for (const folderId of new Set(defaults.values())) {

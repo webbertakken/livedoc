@@ -1,6 +1,7 @@
 // A tab-scoped Editor's limits on its own tab (docs/specs/013-workspace/tab-scoped-share-links.md "Structure"): the
-// tab's name, the Plan elements that pull cards onto it (a Plan board, a plan view, a Plan card) and where its form's
-// responses go are structure, so the link never widens what it reaches. Pure: the api routes and the room apply it.
+// tab's name, its lock, the Plan elements that pull cards onto it (a Plan board, a plan view, a Plan card) and where
+// its form's responses go are structure, so the link never widens what it reaches, nor changes what was locked
+// (docs/specs/006-document/locked-tabs.md). Pure: the api routes and the room apply it.
 import { elementReach } from '@livedoc/items';
 
 type LooseElement = { id?: unknown };
@@ -9,7 +10,16 @@ type FormTargets = {
   sheet?: { tabId?: unknown } | undefined;
 };
 /** The parts of a tab this module reads. */
-export type StructuredTab = { name?: unknown; elements?: readonly object[]; form?: unknown };
+export type StructuredTab = {
+  name?: unknown;
+  locked?: unknown;
+  elements?: readonly object[];
+  form?: unknown;
+};
+
+type StructureWhy = 'name' | 'lock' | 'reach' | 'form';
+
+const isLocked = (tab: StructuredTab | null): boolean => tab?.locked === true;
 
 const idOf = (el: object): string | null => {
   const id = (el as LooseElement).id;
@@ -63,8 +73,9 @@ export function structureChange(
   stored: StructuredTab | null,
   next: StructuredTab,
   scope: string,
-): 'name' | 'reach' | 'form' | null {
+): StructureWhy | null {
   if (stored && next.name !== undefined && next.name !== stored.name) return 'name';
+  if (isLocked(stored) !== isLocked(next)) return 'lock';
   if (!sameReach(reachIndex(stored?.elements), reachIndex(next.elements))) return 'reach';
   if (formLeavesTab(stored?.form, next.form, scope)) return 'form';
   return null;
@@ -72,7 +83,7 @@ export function structureChange(
 
 /** The api's answer to a scoped write that would change its tab's structure, logged with what it changed. */
 export function structureRefusal(
-  why: 'name' | 'reach' | 'form',
+  why: StructureWhy,
   where: { documentId: string; tabId: string },
 ): { status: 403; body: { error: 'tab_structure'; message: string } } {
   console.info('[tabs] tab.structure.refused', { ...where, why });
@@ -81,7 +92,7 @@ export function structureRefusal(
     body: {
       error: 'tab_structure',
       message:
-        'a link to one tab can change its content, not its name, its boards, plan views and Plan cards, or where its form sends responses',
+        'a link to one tab can change its content, not its name, its lock, its boards, plan views and Plan cards, or where its form sends responses',
     },
   };
 }
@@ -101,7 +112,7 @@ function formKeepingTargets(stored: unknown, next: unknown, scope: string): unkn
 }
 
 /**
- * A scoped Editor's whole-tab save with its structure put back as stored: the stored name, every stored Plan element
+ * A scoped Editor's whole-tab save with its structure put back as stored: the stored name and lock, every stored Plan element
  * that pulls cards in (in its stored form when the save changed what it pulls in), none the save added, and the
  * form's targets as stored where the save pointed them off the tab. The rest of the save lands as sent.
  */
@@ -135,6 +146,43 @@ export function keepStoredStructure<T extends StructuredTab & { elements: readon
   for (const [id, el] of storedById) if (storedReach.has(id) && !seen.has(id)) elements.push(el);
   const out = { ...next, elements } as T;
   if (stored) out.name = stored.name;
+  if (isLocked(stored)) out.locked = true;
+  else delete out.locked;
   if ('form' in next) out.form = formKeepingTargets(stored?.form, next.form, scope);
   return out;
+}
+
+// What taking part leaves on an element, which a lock does not hold (docs/specs/006-document/locked-tabs.md "What a
+// lock leaves"): its comments and the answers people give.
+const TAKING_PART_FIELDS = [
+  'commentThread',
+  'cellComments',
+  'responses',
+  'ideaCards',
+  'ideaCardIds',
+] as const;
+
+type VotedTab = { elements: readonly object[]; vote?: { active: boolean; votes: object } };
+
+/**
+ * A scoped Editor's save of a tab that is stored locked: the tab as stored, with what taking part left on each of its
+ * elements as sent, and the dots placed in the vote that runs.
+ */
+export function keepLockedTab<T extends VotedTab>(next: T, stored: T): T {
+  const sent = new Map(next.elements.map((el) => [idOf(el), el as Record<string, unknown>]));
+  const elements = stored.elements.map((el) => {
+    const from = sent.get(idOf(el));
+    if (!from) return el;
+    const out: Record<string, unknown> = { ...el };
+    for (const field of TAKING_PART_FIELDS) {
+      if (from[field] === undefined) delete out[field];
+      else out[field] = from[field];
+    }
+    return out;
+  });
+  const vote =
+    stored.vote?.active && next.vote
+      ? { vote: { ...stored.vote, votes: next.vote.votes } }
+      : undefined;
+  return { ...stored, elements, ...vote };
 }

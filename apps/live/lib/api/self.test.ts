@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiLoadSelf, apiMintGuestId, apiSaveSelf, resetSelfForTests } from './self';
+import { apiLoadSelf, apiAskGuestId, apiSaveSelf, resetSelfForTests } from './self';
 
 // /new hands the new document to the editor in place (docs/specs/007-editor/new-document-route.md), and
 // both load the participant: the editor must reuse the one /new just read and saved rather than
@@ -92,8 +92,10 @@ describe('loading your own profile before you have saved one', () => {
 describe('a participant this page is still making', () => {
   let calls: string[];
   let saveAnswer: { resolve: () => void; reject: () => void } | null;
+  let guestAnswer: { ownerId: string; ownerSig: string; returning: boolean };
 
   beforeEach(() => {
+    guestAnswer = { ownerId: 'g-minted', ownerSig: 'sig', returning: false };
     calls = [];
     saveAnswer = null;
     resetSelfForTests();
@@ -104,7 +106,7 @@ describe('a participant this page is still making', () => {
         calls.push(`${method} ${String(url)}`);
         if (String(url).endsWith('/guest-id'))
           return Promise.resolve(
-            new Response(JSON.stringify({ ownerId: 'g-minted', ownerSig: 'sig' }), {
+            new Response(JSON.stringify(guestAnswer), {
               status: 200,
             }),
           );
@@ -129,14 +131,21 @@ describe('a participant this page is still making', () => {
   const gets = () => calls.filter((c) => c.startsWith('GET'));
 
   it('reads no row for a guest id the api minted for this page', async () => {
-    await apiMintGuestId();
+    await apiAskGuestId(null);
     expect(await apiLoadSelf('g-minted')).toBeNull();
     expect(gets()).toEqual([]);
   });
 
+  it('reads the row of a guest the api found in the cookie', async () => {
+    guestAnswer = { ownerId: 'g-back', ownerSig: 'sig', returning: true };
+    await apiAskGuestId(null);
+    await apiLoadSelf('g-back');
+    expect(gets()).toHaveLength(1);
+  });
+
   it('reads the row again once this page has saved it and the handoff window has passed', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    await apiMintGuestId();
+    await apiAskGuestId(null);
     const saved = apiSaveSelf({
       id: 'g-minted',
       name: 'Swift Otter',

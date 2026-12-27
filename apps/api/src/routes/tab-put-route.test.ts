@@ -481,3 +481,83 @@ describe('a tab-scoped save', () => {
     ]);
   });
 });
+
+// docs/specs/012-collaboration/unsigned-contributions.md "The save"
+describe('the timeline of a save that brings an idea', () => {
+  const ideas = (cards: string[], over: Partial<Element> = {}) =>
+    ({
+      ...box('ideas'),
+      shape: 'idea-box',
+      ideaCards: cards,
+      ideaCardIds: cards.map((_, i) => `card-${i}`),
+      ...over,
+    }) as Element;
+  async function told(before: Element[], after: Element[]) {
+    const db = await documentWith(before);
+    const background: Promise<unknown>[] = [];
+    const ctx = makeTestRouteContext('PUT', '/api/documents/D/tabs/t1', {
+      env: db.env,
+      owner: OWNER,
+      sessionAccountId: OWNER,
+      verifiedAccountId: OWNER,
+      body: { id: 't1', name: 'Board', elements: after },
+      waitUntil: (work) => void background.push(work),
+    });
+    db.sql.exec('DELETE FROM timeline_events');
+    expect((await handleDocuments(ctx)).status).toBe(200);
+    while (background.length > 0) await background.shift();
+    return db.sql
+      .prepare("SELECT 1 FROM timeline_events WHERE event_type = 'document_edited'")
+      .all().length;
+  }
+
+  it('says nothing: it would put a name beside the idea', async () => {
+    expect(await told([box('n1'), ideas(['a'])], [box('n1'), ideas(['a', 'b'])])).toBe(0);
+  });
+
+  it('says who worked on the document when anything else changed', async () => {
+    const before = [box('n1'), ideas(['a'])];
+    expect(await told(before, [box('n1', 'Renamed'), ideas(['a', 'b'])])).toBe(1);
+    expect(await told(before, [box('n1'), ideas(['a'], { label: 'New question' })])).toBe(1);
+  });
+});
+
+// docs/specs/012-collaboration/estimate-card.md "Who holds a pick"
+describe('the picks of an estimate card not revealed', () => {
+  const card = (values: Record<string, string>, over: Partial<Element> = {}) =>
+    ({
+      ...box('est'),
+      shape: 'estimate',
+      responses: Object.entries(values).map(([participantId, value]) => ({
+        participantId,
+        value,
+        at: 1,
+      })),
+      ...over,
+    }) as Element;
+  const picks = (el: Element | undefined) =>
+    (el as { responses: { value: string }[] }).responses.map((r) => r.value);
+  const read = async (db: SqliteD1) => {
+    const res = await call(db, 'GET', '/api/documents/D/tabs/t1');
+    return (await res.json<{ tab: Tab }>()).tab.elements[0];
+  };
+  const save = (db: SqliteD1, el: Element) =>
+    call(db, 'PUT', '/api/documents/D/tabs/t1', {
+      body: { id: 't1', name: 'Board', elements: [el] },
+    });
+
+  it('are read by nobody, the owner neither, and come through a save of what was read', async () => {
+    const db = await documentWith([card({ ann: '13', ben: '5' })]);
+    const seen = await read(db);
+    expect(picks(seen)).toEqual(['', '']);
+    expect((await save(db, seen!)).status).toBe(200);
+    expect(picks(stored(db)[0])).toEqual(['13', '5']);
+  });
+
+  it('are there for everyone once somebody who never had them reveals the card', async () => {
+    const db = await documentWith([card({ ann: '13', ben: '5' })]);
+    const seen = (await read(db))!;
+    await save(db, { ...seen, responsesRevealed: true } as Element);
+    expect(picks(await read(db))).toEqual(['13', '5']);
+  });
+});

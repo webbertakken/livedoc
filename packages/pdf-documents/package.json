@@ -14,6 +14,7 @@
     "./info": "./src/engine/info-entries.ts",
     "./blank": "./src/engine/blank-pages.ts",
     "./testing": "./src/testing/fixtures.ts",
+    "./testing/hostile": "./src/testing/hostile.ts",
     "./laid-out": "./src/engine/laid-out-pages.ts",
     "./summary": "./src/engine/summary-pages.ts",
     "./sfnt": "./src/engine/sfnt.ts",
@@ -21,6 +22,7 @@
     "./signing": "./src/engine/certificate-signing.ts",
     "./room": "./src/engine/room-bake.ts",
     "./agent-engine": "./src/engine/agent-engine.ts",
+    "./server-engine": "./src/engine/server-engine.ts",
     "./time-stamp": "./src/engine/time-stamp-query.ts",
     "./worker-harfbuzz": "./src/engine/worker-harfbuzz.ts",
     "./worker-reader": "./src/engine/worker-reader.ts",
@@ -98,6 +100,7 @@
     "asn1js": "^4.0.0",
     "bidi-js": "1.1.0",
     "harfbuzzjs": "1.6.4",
+    "pako": "^3.0.0",
     "pkijs": "^4.0.1",
     "yjs": "^13.6.33"
   },

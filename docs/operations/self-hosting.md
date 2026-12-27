@@ -57,7 +57,7 @@ What you do NOT need:
    pnpm exec wrangler r2 bucket create docs-nu-files
    ```
 
-   It is bound to `FILES`. Without it every file route answers `503 files_unavailable`, no PDF document can be made and the app offers none; remove its `[[r2_buckets]]` block from `apps/api/wrangler.toml` to deploy without it. `FILE_MAX_BYTES_PER_OWNER` (optional, a decimal byte count under `[vars]`) caps what one owner's files may count, as the image gallery caps below; unset, there is no cap. `FILE_MAX_BYTES_PER_GUEST` does the same for a guest; unset, a guest has the owner's. A file past 32 MiB is stored in parts and put together by a copy inside object storage, which needs no extra credential or bucket rule. The daily cron deletes files nothing has held for a day.
+   It is bound to `FILES`, in `apps/api/wrangler.toml` and in `apps/api/pdf-reader.toml`, the Worker that reads PDFs for agents and search ([Where the engine runs](../specs/035-pdf-documents/performance.md#where-the-engine-runs)). To run one Worker less, remove the `PDF_READER` block from `apps/api/wrangler.toml`: the api then reads PDFs itself. Without the bucket every file route answers `503 files_unavailable`, no PDF document can be made and the app offers none; remove its `[[r2_buckets]]` block from `apps/api/wrangler.toml` to deploy without it. `FILE_MAX_BYTES_PER_OWNER` (optional, a decimal byte count under `[vars]`) caps what one owner's files may count, as the image gallery caps below; unset, there is no cap. `FILE_MAX_BYTES_PER_GUEST` does the same for a guest; unset, a guest has the owner's. A file past 32 MiB is stored in parts and put together by a copy inside object storage, which needs no extra credential or bucket rule. The daily cron deletes files nothing has held for a day.
 
 5. **Get an API token + account id**:
    - Account id is at the bottom-right of any Cloudflare dashboard page.
@@ -146,8 +146,9 @@ pnpm --filter @livedoc/marketing exec wrangler deploy
 pnpm --filter @livedoc/live exec wrangler deploy
 pnpm --filter @livedoc/telemetry exec wrangler deploy
 pnpm --filter @livedoc/help exec wrangler deploy
+pnpm --filter @livedoc/api exec wrangler deploy --config pdf-reader.toml   # before the api, which binds it
 pnpm --filter @livedoc/api exec wrangler deploy
-pnpm --filter @livedoc/router exec wrangler deploy   # last, depends on the five above
+pnpm --filter @livedoc/router exec wrangler deploy   # last, binds the others
 ```
 
 Deploying by hand, give the editor build and the api the same build id so an open tab knows when a newer build is live ([Stale builds](../specs/016-platform/stale-builds.md)): `NEXT_PUBLIC_BUILD_ID=$(git rev-parse HEAD) pnpm build`, then `--var "BUILD_ID:$(git rev-parse HEAD)"` on the api's `wrangler deploy`. The workflow does this for you; leaving both unset only turns that detection off.
@@ -244,6 +245,7 @@ To turn it on, set the key as a worker secret:
 pnpm --filter @livedoc/api exec wrangler secret put GOOGLE_AI_STUDIO_API_KEY
 # or OPENAI_API_KEY, or AI_API_KEY (with AI_BASE_URL + AI_MODEL as [vars]).
 # Set both named keys to split them: the assistant on OpenAI, the reader on Google.
+# The editor tells people which company their work goes to; your own privacy policy should too.
 ```
 
 Optional knobs (all plain `[vars]` in `apps/api/wrangler.toml`, the dashboard, or `.dev.vars`):
@@ -333,7 +335,7 @@ Plan-mode Sheets ([Sheet store](../specs/029-sheets/sheet-store.md)) need no set
 
 Insert > Image > By URL in a text document fetches a picture through the api worker, and is off unless you set `IMAGES_BY_URL = "on"` under `[vars]` in `apps/api/wrangler.toml`; until then the item is absent. The same guards as the imports below apply, https only ([A picture by its address](../specs/009-elements/images.md#a-picture-by-its-address)); a host that answers its name differently between the check and the fetch (DNS rebinding) passes the check alone, so turn it on only where the worker cannot reach a private network you care about. The `IMAGE_URL_RATE_LIMITER` binding is optional.
 
-Signing a PDF with a trusted time stamp needs a time stamp authority, and is off until you name one: set `PDF_TIME_STAMP_URL` (the authority's https address, RFC 3161) and `PDF_TIME_STAMP_NAME` (its name as people will read it, "DigiCert") under `[vars]` in `apps/api/wrangler.toml`, and, where the authority asks for credentials, `wrangler secret put PDF_TIME_STAMP_AUTHORIZATION` with the whole `Authorization` header value. The api relays each signing's query to that address alone ([The relay](../specs/035-pdf-documents/signing.md#certificate-signatures)), since most authorities answer no browser; the `PDF_TIME_STAMP_RATE_LIMITER` binding is optional. With them set, verification information (B-LT) is offered too: the api fetches the OCSP reply or CRL a signer's certificate names, through `POST /api/pdf/revocation`, from public hosts alone ([The revocation relay](../specs/035-pdf-documents/signing.md#certificate-signatures)). Without both vars, signing stays at B-B with the signer's own clock, and no call is made.
+Signing a PDF with a time stamp needs a time stamp authority, and is off until you name one: set `PDF_TIME_STAMP_URL` (the authority's https address, RFC 3161) and `PDF_TIME_STAMP_NAME` (its name as people will read it, "DigiCert") under `[vars]` in `apps/api/wrangler.toml`, and, where the authority asks for credentials, `wrangler secret put PDF_TIME_STAMP_AUTHORIZATION` with the whole `Authorization` header value. The api relays each signing's query to that address alone ([The relay](../specs/035-pdf-documents/signing.md#certificate-signatures)), since most authorities answer no browser; the `PDF_TIME_STAMP_RATE_LIMITER` binding is optional. With them set, verification information (B-LT) is offered too: the api fetches the OCSP reply or CRL a signer's certificate names, through `POST /api/pdf/revocation`, from public hosts alone ([The revocation relay](../specs/035-pdf-documents/signing.md#certificate-signatures)). Without both vars, signing stays at B-B with the signer's own clock, and no call is made.
 
 A spreadsheet's `IMPORTDATA`, `IMPORTFEED`, `IMPORTHTML` and `IMPORTXML` fetch pages of the web through the api worker, and are off unless you set `SHEET_IMPORTS = "on"` under `[vars]` in `apps/api/wrangler.toml`; until then each reads "This server does not fetch from the web". Turn it on only where the worker cannot reach a private network you care about: the worker refuses private, loopback and metadata addresses and resolves every host first ([Imports from the web](../specs/029-sheets/imports.md#the-apis-guards)), but a workerd on your own network is the case those guards exist for. The `SHEET_IMPORT_RATE_LIMITER` binding is optional.
 

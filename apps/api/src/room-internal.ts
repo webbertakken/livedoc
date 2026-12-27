@@ -7,10 +7,16 @@ import {
   TEXT_DOCUMENT_STATE_VECTOR_HEADER,
   TEXT_DOCUMENT_VIEWER_COPY_HEADER,
   type AccessLevel,
+  LIVE_TAB_ID_TAKEN,
 } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { opForTheWire } from '@livedoc/document';
 import { parseAccessCloseMatch, type AccessCloseMatch } from './room-access';
+import {
+  parseAdmissionRenewal,
+  type AdmissionRenewal,
+  type RenewalOutcome,
+} from './room-admission';
 import type { LiveTabReplaced, PostedOutcome } from './live-tabs/room-live-tabs';
 import type { VersionWrite, VersionWriteError } from './live-versions/room-live-tab-versions';
 import {
@@ -25,6 +31,12 @@ import {
 } from './live-versions/version-write';
 import { wireVersion } from './live-versions/version-wire';
 
+const RENEWAL_STATUS: Record<RenewalOutcome, number> = {
+  renewed: 204,
+  unknown: 404,
+  narrowed: 409,
+};
+
 /** The room's surface the internal endpoints act on. */
 export type InternalRoom = {
   broadcastSystemOp: (op: unknown) => void;
@@ -35,6 +47,7 @@ export type InternalRoom = {
   closeAllIfTrashed: (op: unknown) => void;
   clearAgentsFor: (op: unknown) => Promise<void>;
   closeSessionsForAccessChange: (close: AccessCloseMatch) => void;
+  renewAdmission: (renewal: AdmissionRenewal) => RenewalOutcome;
   purge: () => Promise<void>;
   handleAgentPresence: (request: Request, url: URL) => Promise<Response>;
   handleQaWrite: (request: Request) => Promise<Response>;
@@ -65,6 +78,7 @@ const VERSION_ERROR_STATUS: Record<VersionWriteError, number> = {
   named_versions_full: 409,
   version_signed: 409,
   blob_missing: 409,
+  tab_locked: 409,
 };
 
 // What the door's route answers for each outcome of a live tab's update (text-document-routes.ts).
@@ -75,8 +89,10 @@ const POSTED_STATUS: Record<PostedOutcome, number> = {
   'no-store': 503,
   level: 403,
   'not-yours': 403,
+  'id-taken': 403,
   unreadable: 409,
   'stands-elsewhere': 412,
+  locked: 423,
   characters: 413,
   state: 413,
 };
@@ -131,6 +147,13 @@ export async function answerInternal(
     room.closeSessionsForAccessChange(close);
     return new Response(null, { status: 204 });
   }
+  // Internal, like /broadcast: a page the room asked to show its access again did so, through the door that minted
+  // its ticket (docs/specs/015-api/api.md "An admission has an end").
+  if (request.method === 'POST' && url.pathname === '/renew-admission') {
+    const renewal = parseAdmissionRenewal(await readBody(request));
+    if (!renewal) return new Response('not a renewal', { status: 400 });
+    return new Response(null, { status: RENEWAL_STATUS[room.renewAdmission(renewal)] });
+  }
   // Internal, like /broadcast: the document was removed for good (a Trash purge, Take Offline, account
   // deletion), so everything the room kept about it goes too (docs/specs/015-api/api.md "Purging a room").
   if (request.method === 'POST' && url.pathname === '/purge') {
@@ -172,6 +195,8 @@ export async function answerInternal(
       return Response.json({ limit: outcome }, { status: POSTED_STATUS[outcome] });
     if (outcome === 'not-yours')
       return Response.json({ name: 'not_your_mark' }, { status: POSTED_STATUS[outcome] });
+    if (outcome === 'id-taken')
+      return Response.json({ name: LIVE_TAB_ID_TAKEN }, { status: POSTED_STATUS[outcome] });
     return new Response(null, { status: POSTED_STATUS[outcome] });
   }
   // Internal: a live tab's replacement asked without a socket (docs/specs/035-pdf-documents/live-editing-and-storage.md

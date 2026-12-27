@@ -3,6 +3,7 @@
 import { PDF, PdfArray, PdfName } from '@libpdf/core';
 import type { PdfLayer } from '../engine-contract';
 import { PDF_MAX_LAYERS, PDF_NAME_MAX_CHARS } from '../limits';
+import type { Unprotect } from './signature-coverage';
 
 /**
  * A copy of the stored file opened by the writer, with the password the file was opened with; null where the writer
@@ -20,6 +21,22 @@ export async function openWriter(stored: Uint8Array, password: string | null): P
   } catch {
     return null;
   }
+}
+
+/**
+ * How a string of the file is read out of its protection: as it is where the file has none; none can be read where
+ * the writer could not open the file, or not with its password.
+ */
+export function unprotecting(pdf: PDF | null): Unprotect | null {
+  if (pdf && !pdf.context.info.isEncrypted) return null;
+  const handler = pdf?.context.info.securityHandler;
+  return (bytes, number, generation) => {
+    try {
+      return handler?.decryptString(bytes, number, generation) ?? null;
+    } catch {
+      return null;
+    }
+  };
 }
 
 /**
@@ -61,4 +78,14 @@ export function setLayers(pdf: PDF, hidden: ReadonlySet<string>): boolean {
   // A state set by how the file is used (viewing, printing) would set it again over the person's.
   settings.delete('AS');
   return true;
+}
+
+/**
+ * `pdf` written whole: a header, every object the file leads to, and where they are, and nothing else. The writer
+ * hands back the bytes it was given where nothing changed, with all that was left behind in them, so it is always told
+ * that something did.
+ */
+export async function savedWhole(pdf: PDF): Promise<Uint8Array<ArrayBuffer>> {
+  pdf.getCatalog().set('Type', PdfName.of('Catalog'));
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }

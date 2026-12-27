@@ -8,7 +8,7 @@ import { DomainModelExportPanel } from './DomainModelExportPanel';
 
 // The Export dialog's Domain Model panel (docs/specs/021-event-storming/domain-export.md "The zip").
 
-const caps = { aiEnabled: true, emailEnabled: false };
+const caps = { aiEnabled: true, aiProviders: { assistant: 'Google' }, emailEnabled: false };
 vi.mock('@/hooks/persistence/useCapabilities', () => ({ useCapabilities: () => caps }));
 
 type Lib = typeof import('@/lib/domain-export');
@@ -63,11 +63,14 @@ const exportButton = () => screen.getByRole('button', { name: 'Export .zip' });
 describe('DomainModelExportPanel', () => {
   it('says what the zip holds before the export, with and without a model', () => {
     draw();
-    expect(screen.getByText(/written from this board by the model/)).toBeTruthy();
+    expect(
+      screen.getByText(/The board, and an earlier export you add, are sent to Google\./),
+    ).toBeTruthy();
     cleanup();
     caps.aiEnabled = false;
     draw();
     expect(screen.getByText(/This deployment has no model/)).toBeTruthy();
+    expect(screen.queryByText(/sent to/)).toBeNull();
   });
 
   it('exports in the chosen language, remembers it, downloads the zip and counts it', async () => {

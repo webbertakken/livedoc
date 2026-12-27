@@ -4,11 +4,9 @@ import { lucideGlyph, PrivateDotIcon, SharedDotIcon } from '@livedoc/ui';
 import { lucideAppWindow, lucideLink, lucideLock, lucideUsers } from '@livedoc/icons/lucide';
 import type { ReactNode } from 'react';
 import { ThisBrowserIcon } from '@/components/primitives/explorer-icons';
-import {
-  THIS_BROWSER_DESCRIPTION,
-  THIS_BROWSER_LABEL,
-  THIS_BROWSER_TONE,
-} from '@/components/primitives/ThisBrowserPill';
+import { THIS_BROWSER_TONE } from '@/components/primitives/ThisBrowserPill';
+import { useThisBrowserDescription } from '@/hooks/ui/useDeletingBrowser';
+import { THIS_BROWSER_LABEL } from '@/lib/this-browser-words';
 
 // A document's visibility states (docs/specs/006-document/offline-mode.md): their
 // words and tones, shared by the pill beside the title (SharedBadge) and its legend (VisibilityLegend).
@@ -18,27 +16,21 @@ export type ShareState = 'private' | 'shared' | 'team' | 'offline';
 // Per-state pill styling, keyed by the resolved share state so the label /
 // description / badge + dot colours stay in one table rather than four
 // parallel `state === ...` ternaries. Also drives the legend rows.
-export const SHARE_STATE_META: Record<
-  ShareState,
-  { label: string; description: string; badge: string; dot: string }
-> = {
+export const SHARE_STATE_META: Record<ShareState, { label: string; badge: string; dot: string }> = {
   private: {
     label: 'Private',
-    description: 'Only visible to you.',
     badge:
       'bg-slate-100 px-2 text-supporting text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700',
     dot: 'text-slate-400',
   },
   shared: {
     label: 'Shared',
-    description: 'Anyone with a link can open it.',
     badge:
       'bg-emerald-50 px-2 text-supporting text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
     dot: 'text-emerald-500',
   },
   team: {
     label: 'Team',
-    description: 'In a team library: every member of the team can open it.',
     badge:
       'bg-brand-50 px-2 text-supporting text-brand-700 ring-1 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30',
     dot: 'text-brand-700 dark:text-brand-400',
@@ -47,11 +39,22 @@ export const SHARE_STATE_META: Record<
   // server. The This Browser pill's words, sentence and amber tone (text 4.5:1 on its fill, ring 3:1).
   offline: {
     label: THIS_BROWSER_LABEL,
-    description: THIS_BROWSER_DESCRIPTION,
     badge: `px-2 text-supporting ${THIS_BROWSER_TONE}`,
     dot: '',
   },
 };
+
+const DESCRIPTIONS: Record<Exclude<ShareState, 'offline'>, string> = {
+  private: 'Only visible to you.',
+  shared: 'Anyone with a link can open it.',
+  team: 'In a team library: every member of the team can open it.',
+};
+
+/** What a state means, in a sentence. This Browser's depends on the browser. */
+export function useShareStateDescription(state: ShareState): string {
+  const thisBrowser = useThisBrowserDescription();
+  return state === 'offline' ? thisBrowser : DESCRIPTIONS[state];
+}
 
 // The pill's rendered height, pinned: its caps label is trimmed to cap height, so padding alone would
 // shrink it (docs/specs/004-interface-design/optical-alignment.md).

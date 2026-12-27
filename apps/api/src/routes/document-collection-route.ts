@@ -14,6 +14,7 @@ import { purgeOwed, purgeRooms } from '../room-purge-client';
 import { readSeedItems } from './item-routes';
 import { readSeedSheets } from './sheet-routes';
 import { readSeedWorkbook } from './workbook-seed';
+import { settingsToMake } from './cards-document-gate';
 import {
   catalogueWithBoardTypes,
   legacyCatalogue,
@@ -82,6 +83,7 @@ import { ownsDocument, requireOwner, type RouteContext, readBody } from './conte
 import { carriedFrom, carryImages } from './carried-images';
 import { answerNotebookListing, readNotebookRecord } from './notebook-origin-route';
 import { answerRemarkableSyncedListing } from './remarkable-synced-route';
+import { refuseTokenWholeTab } from './tab-put-route';
 
 export async function handleDocumentCollection(ctx: RouteContext): Promise<Response> {
   const { request, env, segments } = ctx;
@@ -231,9 +233,8 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
       );
       if (seedWorkbook instanceof Response) return seedWorkbook;
       // Ownership guard (security): upsertDocumentMeta is INSERT ... ON
-      // CONFLICT(id) DO UPDATE owner_id = excluded.owner_id, so a POST with an
-      // id that already exists under a DIFFERENT owner would silently transfer
-      // ownership to the caller. Document ids are unguessable UUIDs but they
+      // CONFLICT(id) DO UPDATE, so a POST with an id that already exists under a
+      // DIFFERENT owner would write over that document. Document ids are unguessable UUIDs but they
       // leak to every share-link visitor / team member, so refuse the create
       // when the id is already owned by someone else (legitimate updates go
       // through PUT, which gates on edit access). Owning a team document's row is not enough: its maker re-commits
@@ -255,6 +256,9 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
             ),
           }))
         : null;
+      const rewritten = incomingTabs?.find((tab) => clash?.tabs.some((held) => held.id === tab.id));
+      const wholeTab = rewritten && refuseTokenWholeTab(ctx, body.id, rewritten.id);
+      if (wholeTab) return wholeTab;
       // An id in the Trash is taken just the same (docs/specs/013-workspace/trash.md):
       // its owner hears the deleted state, anyone else the same refusal.
       const binned = clash ? null : await getTrashedDocumentMeta(env, body.id);
@@ -358,7 +362,11 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
           sheets: seedSheetCreates,
           textDocuments: textDocumentSeeds,
           pdfDocuments: pdfSeeds,
-          workbook: seedWorkbook,
+          // The cards' document it names only when its maker may open it; a re-commit keeps the workbook it has.
+          workbook: seedWorkbook && {
+            ...seedWorkbook,
+            settings: await settingsToMake(ctx, seedWorkbook.settings),
+          },
         });
       } catch (error) {
         await discard('room_unavailable');

@@ -1,10 +1,12 @@
 // The office packages (docs/specs/020-import-export/office-packages.md): the shared, DOM-free layer every office file
 // LiveDoc reads or writes stands on, for both native formats.
 export { BudgetExceeded, ByteBudget, inflateBytes } from './zip/inflate';
+export { elementsIn } from './zip/elements';
 export { listZip, readZipEntry, type ZipRefusal } from './zip/zip-reader';
 export { crc32, writeZip } from './zip/zip-writer';
 export {
   PACKAGE_BUDGETS,
+  SERVER_PACKAGE_BUDGETS,
   PACKAGE_MAX_BYTES,
   PACKAGE_MAX_ENTRIES,
   PACKAGE_MAX_INFLATED_BYTES,
@@ -28,6 +30,7 @@ export {
   type XmlParse,
 } from './xml/xml-tree';
 export { escapeXmlAttribute, escapeXmlText, XML_DECLARATION } from './xml/xml-write';
+export { startTagsIn, type StartTag } from './xml/start-tags';
 export { isSafeEntryName } from './odf/entry-names';
 export { ODF_MEDIA_TYPES, ODF_NS, ODF_VERSION } from './odf/odf-namespaces';
 export {
@@ -48,6 +51,7 @@ export {
   startTagBindings,
   type KeptXml,
 } from './xml/kept-xml';
+export { rewriteXml, type XmlEdit, type XmlEditOf, type XmlName } from './xml/rewrite-xml';
 export { isElementNamed, textContent, type XmlBindings, type XmlParsed } from './xml/xml-tree';
 export { readPackageEntries, startsWithZip } from './zip/package-entries';
 export {

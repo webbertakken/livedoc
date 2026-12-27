@@ -11,6 +11,7 @@ import { useWorkbenchEnd } from './useWorkbenchEnd';
 import { useWorkbenchMessages } from './useWorkbenchMessages';
 import { openSearchWithPrefetch } from '@/lib/open-search';
 import { planHidesCursors } from '@/lib/plan-cursors';
+import { useTabLock } from '@/hooks/editor/useTabLock';
 import { useTourSquare } from '@/hooks/editor/useTourSquare';
 import { boardClientPoint, dropPlanCardAt, PLAN_CARD_MISSED } from '@/hooks/plan/plan-card-drop';
 import { debugLog } from '@/lib/debug-log';
@@ -75,7 +76,7 @@ import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { isMobileViewportSync } from '@/lib/responsive';
 import { useFormatConfig } from '@/hooks/editor/useFormatConfig';
 import { getTheme } from '@/lib/themes';
-import { isPdfTab, isTextDocumentTab, opensInOf } from '@livedoc/document';
+import { isPdfTab, isTabHeldByLock, isTextDocumentTab, opensInOf } from '@livedoc/document';
 import { settleCharts } from '@/hooks/editor/chart-settle-registry';
 import { settleChipsInTabs } from '@/lib/settle-tabs';
 import { lockedElementIds } from '@/lib/locked-element-ids';
@@ -163,7 +164,11 @@ import { useAutosave } from './useAutosave';
 import { useAttachPendingEditor, usePendingCreate } from './usePendingCreate';
 import { useDocumentTrashed } from './useDocumentTrashed';
 import { useDriveFollow } from './useDriveFollow';
-import { createRemoteOpJournal, type RemoteOpJournal } from './save-baseline';
+import {
+  createRemoteOpJournal,
+  foldRemoteOpIntoBaseline,
+  type RemoteOpJournal,
+} from './save-baseline';
 import { useIdeaPosts } from '@/hooks/collab/useIdeaPosts';
 import { useElementDeltas } from '@/hooks/collab/useElementDeltas';
 import { usePerTabLoad } from './usePerTabLoad';
@@ -594,6 +599,13 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tickTabs,
     roomRef,
     onRefused: (message) => toast.error(message),
+    onTaken: (op) => {
+      foldRemoteOpIntoBaseline(
+        { tabs: lastSavedTabsRef, name: lastSavedNameRef, journal: remoteOpJournalRef },
+        op,
+      );
+      countAppliedOp();
+    },
   });
   // The mention notify (useCommentMentions, below): declared first because the
   // comments hook takes it before the teams it depends on exist.
@@ -836,11 +848,17 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // `isReadOnly` stays true for a Participant: its content gestures open through `participant.can` alone.
   // Previewing as a Participant, an Editor has no adder key of its own (a room ticket carries one only for a
   // participate session), so the preview stamps what it adds with a local one and handles it as a Participant would.
+  // The autosave below knows whether an unlock is saved; asked later, never while rendering.
+  const unsavedRef = useRef<() => boolean>(() => false);
+  const askUnsaved = useCallback(() => unsavedRef.current(), []);
+  const activeTabLocked = isTabHeldByLock(tabs, activeId);
+  const tabLockHolds = useTabLock(activeId, activeTabLocked, askUnsaved);
   const participant = useParticipantSession(
     workbench?.ended ? 'view' : previewLevel,
     toast.info,
     previewLevel === 'participate' && canToggleRole ? previewAdderKey() : null,
     realtime.viewersCopyOut,
+    tabLockHolds,
   );
   // Copy out's guard (docs/specs/013-workspace/copy-out.md): the keys and clipboard events held while it is off.
   useCopyOutGuard(participant.can.copyOut);
@@ -938,7 +956,14 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     onDocumentTrashed: () => documentTrashed.setDocumentTrashed(true),
     changesetSeen: realtime.changesetSeen.seen,
     noteTabRevision: tabRevisions.noteSaved,
+    onTabStays: (tab) => {
+      tickTabs((ts) => (ts.some((t) => t.id === tab.id) ? ts : [...ts, { ...tab, locked: true }]));
+      toast.info(`“${tab.name}” was locked, so it was not deleted.`);
+    },
   });
+  useEffect(() => {
+    unsavedRef.current = hasUnsavedChanges;
+  }, [hasUnsavedChanges]);
   useAttachPendingEditor(documentId, hasUnsavedChanges);
   // Sync Document from the Share dialog, with no reload (docs/specs/006-document/offline-mode.md "Syncing
   // in place").
@@ -1260,7 +1285,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     self: itemSelf,
     // A Participant writes cells; only an Editor shapes the Sheet (docs/specs/013-workspace/share-roles.md).
     canEdit: participant.can.sheetCells,
-    canShape: canEdit,
+    canShape: participant.can.shapesTab,
     isOwner: realtime.isOwner,
     peers: livePresence,
     pushUndo: itemUndo.push,
@@ -1336,6 +1361,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readFollowing: () => followingRef.current,
     receivePoll: livePoll.receivePoll,
     receivePollAnswer: livePoll.receiveAnswer,
+    receiveOwnAnswerName: livePoll.receiveOwnAnswerName,
     receivePollEnd: livePoll.receivePollEnd,
     receiveQa: qaBoard.receiveQa,
     receiveDocumentTrashed: () => documentTrashed.setDocumentTrashed(true),
@@ -1552,7 +1578,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readSelection,
     setSelectedId,
     setMultiSelectedIds,
-    isReadOnly,
+    // A link to one tab receives no deck, so nothing is added to one from there.
+    isReadOnly: isStructureReadOnly,
+    asAudience: viewPreview,
     saveDeck: (serialised) => {
       if (!hydrated || !documentId) return;
       setDocumentPresentation(serialised);
@@ -1758,7 +1786,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // Server capabilities (docs/specs/007-editor/ai-assistance.md). Fetched once at mount; determines
   // whether the AI panel option is shown in Settings and rendered.
   const capabilities = useCapabilities(sharePasswordGate === null);
-  const { emailEnabled } = capabilities;
+  const { aiProviders, emailEnabled } = capabilities;
   // A workbench offers no AI: the person's agent sits beside it.
   const aiCapable = capabilities.aiEnabled && !workbenchMode;
 
@@ -1956,10 +1984,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     NO_INERT_IDS,
   );
 
-  // A locked tab refuses every element mutation. Commit /
-  // tick / element-add helpers all consult this early-return guard
-  // so a single check covers drag, edit, paint, delete, etc.
-  const activeTabLocked = activeTab.locked === true;
+  // A locked tab (`activeTabLocked`) refuses every element mutation. Commit / tick / element-add helpers all consult
+  // this early-return guard so a single check covers drag, edit, paint, delete, etc.
   // Lazy per-tab load gate (docs/specs/006-document/per-tab-storage.md). Until the active tab's content has
   // landed it's an empty placeholder, NOT its real server row. The canvas
   // shows a blocking overlay over this state — but that overlay only
@@ -2154,6 +2180,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tabs,
     commitTabs,
     ownerId: selfParticipant.id,
+    documentId,
     place: spreadsheetPlace,
     toast: (message) => toast.error(message),
     openTab: setActiveId,
@@ -2871,6 +2898,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // Who is in which tab, by participant id: a text document keeps a drawing someone is in (objects.md "Deleting").
     remoteTabFocus,
     aiCapable,
+    aiProviders,
     anyWelcomeOpen,
     applyImageToElement,
     autoAlignTab,

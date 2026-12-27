@@ -7,6 +7,7 @@
 // so it stays here next to the connect helper.
 import {
   ACCESS_CHANGED_CLOSE,
+  ADMISSION_LAPSED_REASON,
   DOCUMENT_MIGRATED_CLOSE,
   DOCUMENT_TRASHED_CLOSE,
   isMutationOpKind,
@@ -22,8 +23,10 @@ import {
   type RoomIncoming,
   type RoomOp,
   type RoomOutgoing,
+  type LiveTabRefusal,
 } from '@livedoc/api-schema';
 import { opForTheWire } from '@livedoc/document';
+import type { RoomRenewal } from './documents';
 import { splitPresenceFrame } from '../agent-presence-rows';
 import { noteServerBuild, noteServerDocumentFormat } from '../server-release';
 import { noteWritesPaused, noteWritesTaken } from '../writes-paused';
@@ -85,6 +88,8 @@ export type RoomHandlers = {
   onResync?: () => void;
 };
 
+export const TICKET_REFUSED = Symbol('ticket refused');
+
 // connectRoom's options: the ticket that admits the socket, and how to mint a fresh one for a reconnect.
 type RoomConnectOptions = {
   // One-time room ticket (docs/specs/015-api/api.md "Realtime model"), minted over authenticated REST via
@@ -94,7 +99,10 @@ type RoomConnectOptions = {
   ticket?: string | null;
   // A ticket is spent by the upgrade it admits (ws-tickets.ts deletes it), so a reconnect that sent the
   // first one again was refused, and the session lost the room for good. Called before every reconnect.
-  mintTicket?: () => Promise<string | null>;
+  // `TICKET_REFUSED`: the api lets this page in no more.
+  mintTicket?: () => Promise<string | null | typeof TICKET_REFUSED>;
+  // Show this page's access again when the room asks (docs/specs/015-api/api.md "An admission has an end").
+  renewAdmission?: (ask: string) => Promise<RoomRenewal>;
   // Who we follow, read at every (re)connect: the room keeps a follow on the socket, so a new socket says it again.
   readFollowing?: () => string | null;
 };
@@ -139,6 +147,24 @@ function isOutboxOp(msg: RoomOutgoing): boolean {
 // phase 6). A healthy room answers in one socket round trip, tens of milliseconds; past this the save
 // goes ahead unconfirmed rather than hold the person's work back. Safe range: 500 ms to 10 s.
 export const ROOM_SEQUENCE_ACK_TIMEOUT_MS = 2_000;
+
+/**
+ * What the room makes of one op: it took it, it refused it and why, it takes nothing under the client id it is under
+ * (null where the id is not named), or it has not said.
+ */
+export type RoomAnswer =
+  | 'taken'
+  | 'unanswered'
+  | { readonly refused: LiveTabRefusal }
+  | { readonly idTaken: number | null };
+
+/** Which of this page's ops a refusal answers, and what it says of it; null for any other op. */
+function refusalIn(op: RoomOp): { ref: number; answer: RoomAnswer } | null {
+  if (op.kind !== 'text-document-refused' && op.kind !== 'pdf-refused') return null;
+  if ('replacement' in op || op.ref === undefined) return null;
+  if ('client' in op) return { ref: op.ref, answer: { idTaken: op.client } };
+  return { ref: op.ref, answer: { refused: 'limit' in op ? op.limit : op.name } };
+}
 const RECONNECT_BASE_MS = 500;
 // The keepalive (docs/specs/012-collaboration/realtime-conflict-resolution.md "Keepalive"). A socket can die
 // without a close event (a laptop asleep, a NAT or proxy that dropped an idle connection): it reads OPEN while
@@ -175,6 +201,7 @@ export function connectRoom(
   send: (msg: RoomOutgoing) => void;
   close: () => void;
   cursor: () => { epoch: string; seq: number } | null;
+  offer: (op: RoomOp) => Promise<RoomAnswer>;
   sequence: (op: RoomOp) => Promise<boolean>;
   updateSelf: (participant: RoomSelf) => void;
 } {
@@ -201,6 +228,8 @@ export function connectRoom(
   let parked = false;
   // Turned away by a full room since we last joined, so the warning is said once (see onRoomFull).
   let roomFull = false;
+  // The room let this page go because it did not answer in time (a tab the browser froze): the gates decide again.
+  let lapsed = false;
 
   // Ordering cursor for reconnect catch-up (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 1): the last
   // epoch + seq we applied off an ordered op. On reopen we hand these to the
@@ -213,11 +242,11 @@ export function connectRoom(
   // Ops waiting for the room to say it sequenced them, by the `ref` each was sent with. A socket that
   // drops answers them all false: the room may never have read them.
   let lastRef = 0;
-  const awaitingRef = new Map<number, (sequenced: boolean) => void>();
-  const settleAll = (sequenced: boolean) => {
+  const awaitingRef = new Map<number, (answer: RoomAnswer) => void>();
+  const leaveAllUnanswered = () => {
     const waiting = [...awaitingRef.values()];
     awaitingRef.clear();
-    for (const settle of waiting) settle(sequenced);
+    for (const settle of waiting) settle('unanswered');
   };
 
   // How long the room takes to come alive, and to come back after a drop
@@ -238,6 +267,15 @@ export function connectRoom(
     if (typeof seq === 'number') lastSeq = seq;
     if (typeof epoch === 'string') lastEpoch = epoch;
     handlers.onOp(from, op);
+  };
+
+  // This page may not be here any more: stop for good, and let the caller load it again through the gates.
+  const accessEnded = () => {
+    if (closed) return;
+    closed = true;
+    settleTimings(false);
+    if (ws && isOpen()) ws.close();
+    handlers.onAccessChanged?.();
   };
 
   // The current socket's keepalive, stopped when the caller closes the connector (a dead socket may never fire close).
@@ -340,6 +378,7 @@ export function connectRoom(
           roomFull = false;
           settleTimings(true);
           const frame = splitPresenceFrame(msg);
+          lapsed = false;
           handlers.onPresence(frame.participants, frame.agents);
         } else if (msg.kind === 'facilitator') handlers.onFacilitator?.(msg);
         else if (msg.kind === 'selection-released') handlers.onSelectionReleased?.(msg);
@@ -353,8 +392,19 @@ export function connectRoom(
         else if (msg.kind === 'writes-paused') {
           if (msg.until > 0) noteWritesPaused(msg.until);
           else noteWritesTaken();
-        } else if (msg.kind === 'op') applyOp(msg.from, msg.op, msg.seq, msg.epoch);
-        else if (msg.kind === 'cursor') {
+        }
+        // Until we have shown our access again the room sends and takes nothing; it keeps both meanwhile. No answer is
+        // no answer: the room then lets us go, and we join again.
+        else if (msg.kind === 'renew') {
+          void options.renewAdmission?.(msg.ask).then((outcome) => {
+            debugLog(`[room] admission ${outcome}`);
+            if (outcome === 'refused') accessEnded();
+          });
+        } else if (msg.kind === 'op') {
+          const refusal = msg.from === 'system' ? refusalIn(msg.op) : null;
+          if (refusal) awaitingRef.get(refusal.ref)?.(refusal.answer);
+          applyOp(msg.from, msg.op, msg.seq, msg.epoch);
+        } else if (msg.kind === 'cursor') {
           // Our own op's seq, or where the stream stood when we joined. A
           // different epoch is a restarted room: leave the cursor for the
           // sync / catchup exchange to reconcile.
@@ -362,7 +412,7 @@ export function connectRoom(
             lastEpoch = msg.epoch;
             if (msg.seq > lastSeq) lastSeq = msg.seq;
           }
-          if (msg.ref !== undefined) awaitingRef.get(msg.ref)?.(true);
+          if (msg.ref !== undefined) awaitingRef.get(msg.ref)?.('taken');
         } else if (msg.kind === 'catchup') {
           if (msg.resync) {
             // Adopt the room's cursor first so we don't loop on the same
@@ -384,7 +434,7 @@ export function connectRoom(
       if (closeHandled) return;
       closeHandled = true;
       stopKeepalive();
-      settleAll(false);
+      leaveAllUnanswered();
       handlers.onClose?.();
       if (closed) {
         settleTimings(false);
@@ -396,10 +446,10 @@ export function connectRoom(
         handlers.onDocumentTrashed?.();
         return;
       }
-      if (event?.code === ACCESS_CHANGED_CLOSE) {
-        closed = true;
-        settleTimings(false);
-        handlers.onAccessChanged?.();
+      if (event?.code === ACCESS_CHANGED_CLOSE && event.reason === ADMISSION_LAPSED_REASON)
+        lapsed = true;
+      else if (event?.code === ACCESS_CHANGED_CLOSE) {
+        accessEnded();
         return;
       }
       if (event?.code === DOCUMENT_MIGRATED_CLOSE) {
@@ -448,8 +498,10 @@ export function connectRoom(
   const reopen = async () => {
     reconnectTimer = null;
     if (options.mintTicket) {
-      ticket = await options.mintTicket();
+      const minted = await options.mintTicket();
       if (closed) return;
+      if (minted === TICKET_REFUSED && lapsed) return accessEnded();
+      ticket = minted === TICKET_REFUSED ? null : minted;
     }
     open();
   };
@@ -493,35 +545,39 @@ export function connectRoom(
     else if (!closed && isOutboxOp(msg) && outbox.length < OUTBOX_MAX) outbox.push(msg);
   };
 
+  // Send one op and learn what the room makes of it: taken once its `cursor` frame echoes the op's `ref`; refused
+  // once a refusal does; unanswered when the socket is down (the op waits in the outbox, unconfirmed), drops, or the
+  // room stays silent past the timeout.
+  const offer = (op: RoomOp): Promise<RoomAnswer> => {
+    if (closed) return Promise.resolve('unanswered');
+    if (!isOpen()) {
+      send({ kind: 'op', op });
+      return Promise.resolve('unanswered');
+    }
+    const ref = ++lastRef;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        awaitingRef.delete(ref);
+        console.warn('[room] op not confirmed in time', {
+          kind: op.kind,
+          timeoutMs: ROOM_SEQUENCE_ACK_TIMEOUT_MS,
+        });
+        resolve('unanswered');
+      }, ROOM_SEQUENCE_ACK_TIMEOUT_MS);
+      awaitingRef.set(ref, (answer) => {
+        clearTimeout(timer);
+        awaitingRef.delete(ref);
+        resolve(answer);
+      });
+      send({ kind: 'op', op, ref });
+    });
+  };
+
   return {
     send,
-    // Send one op and learn whether the room sequenced it (docs/specs/012-collaboration/collab-race-hardening.md
-    // phase 6): true once the room's `cursor` frame echoes the op's `ref`; false when the socket is down
-    // (the op waits in the outbox, unconfirmed), drops, or the room stays silent past the timeout.
-    sequence: (op) => {
-      if (closed) return Promise.resolve(false);
-      if (!isOpen()) {
-        send({ kind: 'op', op });
-        return Promise.resolve(false);
-      }
-      const ref = ++lastRef;
-      return new Promise<boolean>((resolve) => {
-        const timer = setTimeout(() => {
-          awaitingRef.delete(ref);
-          console.warn('[room] op not confirmed in time', {
-            kind: op.kind,
-            timeoutMs: ROOM_SEQUENCE_ACK_TIMEOUT_MS,
-          });
-          resolve(false);
-        }, ROOM_SEQUENCE_ACK_TIMEOUT_MS);
-        awaitingRef.set(ref, (sequenced) => {
-          clearTimeout(timer);
-          awaitingRef.delete(ref);
-          resolve(sequenced);
-        });
-        send({ kind: 'op', op, ref });
-      });
-    },
+    offer,
+    // Whether the room sequenced the op (docs/specs/012-collaboration/collab-race-hardening.md phase 6).
+    sequence: async (op) => (await offer(op)) === 'taken',
     // Where this client stands in the room's ordered stream, for a save to
     // tell the api what it has seen (docs/specs/012-collaboration/collab-race-hardening.md phase 3). Null while the socket
     // is down: a save made then is not merged with the room's ledger, because
@@ -541,7 +597,7 @@ export function connectRoom(
       stopResuming();
       settleTimings(false);
       outbox = [];
-      settleAll(false);
+      leaveAllUnanswered();
       if (reconnectTimer !== null) clearTimeout(reconnectTimer);
       stopSocketKeepalive();
       ws?.close();

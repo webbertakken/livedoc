@@ -45,6 +45,7 @@ function setup(opts: { made?: MadeSpreadsheet; blocked?: boolean; tabs?: Tab[] }
         commits.push(tabs);
       },
       ownerId: 'me',
+      documentId: 'plan1',
       place: { folderId: 'f1' },
       toast,
       openTab,
@@ -65,6 +66,7 @@ describe('usePlanSpreadsheetStarts', () => {
       start: { kind: 'template', template: 'budget' },
       name: 'Budget',
       place: { folderId: 'f1' },
+      where: 'livedoc',
     });
     expect(s.commits).toHaveLength(1);
     const [tab] = s.tabs();
@@ -90,6 +92,7 @@ describe('usePlanSpreadsheetStarts', () => {
       start: { kind: 'template', template: 'threats' },
       name: 'Threat Register',
       place: { folderId: 'f1' },
+      where: 'livedoc',
     });
     const [first, linked] = s.tabs();
     expect(first).toBe(drawing);

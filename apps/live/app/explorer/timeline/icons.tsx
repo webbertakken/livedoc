@@ -63,6 +63,8 @@ const CLOUD =
   'M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z';
 const FOLDER_MINUS =
   'M9 13.5h6m5.25 5.25V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44l-2.122-2.12a1.5 1.5 0 00-1.06-.44H4.5A2.25 2.25 0 002.25 6v12.75A2.25 2.25 0 004.5 21h15a2.25 2.25 0 002.25-2.25z';
+const LINK_OFF =
+  'M13.181 8.68a4.503 4.503 0 011.903 6.405m-9.768-2.782L3.56 14.06a4.5 4.5 0 006.364 6.365l3.129-3.129m5.614-5.615l1.757-1.757a4.5 4.5 0 00-6.364-6.365l-4.5 4.5c-.258.26-.479.541-.661.84m1.903 6.405a4.495 4.495 0 01-1.242-.88 4.483 4.483 0 01-1.062-1.683m6.587 2.345l5.907 5.907m-5.907-5.907L8.898 8.898M2.991 2.99L8.898 8.9';
 const KEY_OFF = 'M3 3l18 18M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912M9.75 14.25L2.909 21.09';
 
 // Heroicons outline paths (24-unit box), one per event type that had
@@ -123,6 +125,7 @@ export const EVENT_GLYPH_PATHS: Record<KnownTimelineEventType, string | null> = 
   action_completed: CHECK,
   share_link_created: LINK,
   share_link_expiring: BELL,
+  shared_tab_parted: LINK_OFF,
   // The sidebar's own two-person team mark, so a team reads as a team
   // wherever it appears; the shield stays for role changes, which are
   // about permissions rather than the team itself.

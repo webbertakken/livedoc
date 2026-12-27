@@ -21,7 +21,7 @@ const WS_TICKET_TTL_MS = 60_000;
 //
 // `account` records that a verified session minted it, so the room knows which sessions may
 // publish a profile picture and which may receive one (docs/specs/014-identity/profile-picture.md §6).
-type WsAdmission = {
+export type WsAdmission = {
   role: ShareRole;
   tabScope: string | null;
   shareCode: string | null;
@@ -42,6 +42,8 @@ type WsAdmission = {
   // Who pays for the rows the session's changes write (docs/specs/016-platform/written-rows.md "Who pays"). Null on a
   // host that counts none.
   payer?: string | null;
+  // When what admitted the holder ends by itself (migration 0152): the room lets nobody stay past it. Null for no end.
+  endsAt?: number | null;
 };
 
 export async function createWsTicket(
@@ -50,12 +52,9 @@ export async function createWsTicket(
   admission: WsAdmission,
   now = Date.now(),
 ): Promise<string> {
-  // Opportunistic sweep so the table never accumulates: every mint
-  // clears anything already expired (volume is one row per room join).
-  await env.DB.prepare('DELETE FROM ws_tickets WHERE expires_at <= ?').bind(now).run();
   const ticket = crypto.randomUUID();
   await env.DB.prepare(
-    'INSERT INTO ws_tickets (ticket, document_id, role, expires_at, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO ws_tickets (ticket, document_id, role, expires_at, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer, ends_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
     .bind(
       ticket,
@@ -70,9 +69,18 @@ export async function createWsTicket(
       admission.adderKey,
       admission.owner ? 1 : 0,
       admission.payer ?? null,
+      admission.endsAt ?? null,
     )
     .run();
   return ticket;
+}
+
+/** Deletes every ticket that ended at `cutoff` or before, and answers how many. */
+export async function deleteExpiredWsTickets(env: Env, cutoff: number): Promise<number> {
+  const result = await env.DB.prepare('DELETE FROM ws_tickets WHERE expires_at <= ?')
+    .bind(cutoff)
+    .run();
+  return result.meta.changes;
 }
 
 // Atomic single-use consume: DELETE ... RETURNING makes replay
@@ -86,7 +94,7 @@ export async function consumeWsTicket(
   now = Date.now(),
 ): Promise<WsAdmission | null> {
   const row = await env.DB.prepare(
-    'DELETE FROM ws_tickets WHERE ticket = ? AND document_id = ? AND expires_at > ? RETURNING role, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer',
+    'DELETE FROM ws_tickets WHERE ticket = ? AND document_id = ? AND expires_at > ? RETURNING role, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer, ends_at',
   )
     .bind(ticket, documentId, now)
     .first<{
@@ -99,6 +107,7 @@ export async function consumeWsTicket(
       adder_key?: string | null;
       owner?: number | null;
       payer?: string | null;
+      ends_at?: number | null;
     }>();
   // A ticket names a level this worker knows, or admits nobody.
   if (!row || !isAccessLevel(row.role)) return null;
@@ -112,5 +121,6 @@ export async function consumeWsTicket(
     adderKey: row.adder_key ?? null,
     owner: row.owner === 1,
     payer: row.payer ?? null,
+    endsAt: row.ends_at ?? null,
   };
 }

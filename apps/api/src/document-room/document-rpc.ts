@@ -3,12 +3,15 @@
 // one document and runs it here; the tests' rooms (test-sqlite-d1.ts) run the same functions over shared tables.
 // The worker calls these only through document-client.ts.
 
+import type { PdfAsker } from '../pdf-reader/reader-time';
+import type { AccessLevel } from '@livedoc/api-schema';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import type { ImportAnswer } from '@livedoc/sheets';
 import { answerRangeRead, type RangeReadQuery } from '../routes/sheet-range-read';
 import { nestedFrom } from '../routes/sheet-range-import';
 import type { Item } from '@livedoc/items';
 import type { ContentSummary } from '../db/content-summary';
+import { recountContent } from './content-recount';
 import { contentSummaryOf } from './content-summary';
 import { readItem } from '../db';
 import { readableImages, type ImageReader } from '../db/image-holds';
@@ -44,6 +47,7 @@ import {
   type ShareMessage,
   type SharedTabCopy,
 } from './tab-shares';
+import { partFromOtherOwners } from './tab-share-owners';
 
 export type DocumentRoomRpc = {
   // One API request under /api/documents/:id/, answered by the same handlers (document-route.ts).
@@ -69,7 +73,7 @@ export type DocumentRoomRpc = {
     documentId: string,
     onlyTabId: string | null,
     redactAuthorsFor: string | null,
-    viewer?: boolean,
+    copierLevel?: AccessLevel,
     review?: CopiedReviewChoice | null,
   ): Promise<DocumentCopy | null>;
   importCopy(documentId: string, copy: DocumentCopy): Promise<ContentSummary>;
@@ -86,7 +90,7 @@ export type DocumentRoomRpc = {
   ): Promise<ImportAnswer>;
   // This PDF document baked for another's changeset to insert (docs/specs/035-pdf-documents/agents.md "pages
   // insert-from"), whose owner the asker checked; never reachable as an API path.
-  pdfInsertFile(documentId: string): Promise<PdfInsertRead>;
+  pdfInsertFile(documentId: string, asker: PdfAsker): Promise<PdfInsertRead>;
   // A form's sheet in this spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses"): whether its rows may
   // land, and one written, through the form's connection; never reachable as an API path.
   formSheetThere(documentId: string, ask: SpreadsheetFormAsk): Promise<boolean>;
@@ -104,8 +108,12 @@ export type DocumentRoomRpc = {
     seenUpdatedAt: number,
   ): Promise<boolean>;
   receiveShares(documentId: string, from: string, messages: ShareMessage[]): Promise<ShareAnswer[]>;
+  // The document changed owner: it parts from the documents that did not come with it (tab-share-owners.ts).
+  partShares(documentId: string): Promise<void>;
   // The content summary as the room would push it now (document-storage.md "Refreshing the summaries"): reads only.
   contentSummary(documentId: string): Promise<ContentSummary>;
+  // The empty clean-up's question before it moves the document (content-recount.ts).
+  recountContent(documentId: string): Promise<ContentSummary>;
 };
 
 export function documentRpc(
@@ -123,8 +131,8 @@ export function documentRpc(
     tellHolds: (documentId) => holdsTold(env, documentId),
     image: (documentId, request, identity) =>
       answerDocumentImage(documentRouteContext(env, request, identity, waitUntil), documentId),
-    exportCopy: (documentId, onlyTabId, redactAuthorsFor, viewer, review) =>
-      exportDocumentCopy(env, documentId, onlyTabId, redactAuthorsFor, viewer, review),
+    exportCopy: (documentId, onlyTabId, redactAuthorsFor, copierLevel, review) =>
+      exportDocumentCopy(env, documentId, onlyTabId, redactAuthorsFor, copierLevel, review),
     importCopy: (documentId, copy) => importDocumentCopy(env, documentId, copy),
     item: (documentId, itemId) => readItem(env, documentId, itemId),
     respondToForm: (_documentId, request, identity) =>
@@ -135,7 +143,7 @@ export function documentRpc(
       const ctx = documentRouteContext(env, request, identity, waitUntil);
       return answerRangeRead(ctx, documentId, query, nestedFrom(ctx));
     },
-    pdfInsertFile: (documentId) => readPdfForInsert(env, documentId),
+    pdfInsertFile: (documentId, asker) => readPdfForInsert(env, documentId, asker),
     formSheetThere: (documentId, ask) => spreadsheetFormSheetThere(env, documentId, ask),
     writeFormResponse: (documentId, row) =>
       writeSpreadsheetFormRow(env, waitUntil, documentId, row),
@@ -145,6 +153,8 @@ export function documentRpc(
     shareJoined: (documentId, tabId, member, seenUpdatedAt) =>
       recordShareJoin(env, documentId, tabId, member, seenUpdatedAt),
     receiveShares: (documentId, from, messages) => receiveShares(env, documentId, from, messages),
+    partShares: (documentId) => partFromOtherOwners(env, documentId),
     contentSummary: (documentId) => contentSummaryOf(env, documentId),
+    recountContent: (documentId) => recountContent(env, documentId),
   };
 }

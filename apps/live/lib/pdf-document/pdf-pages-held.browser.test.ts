@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PageName } from '@livedoc/pdf-documents';
-import { browserPagesHeld, PDF_PAGES_HELD_KEY, PDF_PAGES_TAKE_WAIT_MS } from './pdf-pages-held';
+import { PDF_PAGES_HELD_KEY } from '@/lib/account-keepings';
+import { browserPagesHeld, PDF_PAGES_TAKE_WAIT_MS } from './pdf-pages-held';
 
 // docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating": held in this browser's storage, told
 // between its tabs; a cut whose document never answers is let be after the wait.

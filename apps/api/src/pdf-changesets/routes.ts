@@ -3,7 +3,7 @@
 //   POST /api/documents/<id>/tabs/<tabId>/changesets     submit (`?dryRun=1` answers the result lines, writes nothing)
 //   GET  /api/documents/<id>/changesets/<pc_…>           one, with its result lines (as a text changeset's)
 //   POST /api/documents/<id>/changesets/<pc_…>/revert    its undo step undone, as a new changeset
-// The file is read in this Worker as a view reads it; the operations apply to the live changes as they stand, by a
+// The PDF reader (pdf-reader/) reads the file as a view does and applies the operations to the live changes, by a
 // client of their own; the room stores and relays the update as the token's owner's, judged as a person's.
 import {
   CHANGESET_SUMMARY_MAX,
@@ -15,11 +15,10 @@ import {
 } from '@livedoc/api-schema';
 import { UndoSteps } from '@livedoc/live-updates';
 import {
-  applyPdfChangeset,
   parsePdfOps,
-  PDF_SERVER_READ_MAX_BYTES,
   PDF_UPDATE_MAX_BYTES,
   PdfLiveChanges,
+  pdfThreadsAlone,
   revertPdfChangeset,
   type PdfOpError,
 } from '@livedoc/pdf-documents';
@@ -36,11 +35,13 @@ import {
   insertTextChangeset,
   type TextChangesetRecord,
 } from '../db/text-changesets';
-import { loadPdfTab, withAgentEngine } from '../pdf-documents/pdf-agent-views';
+import { pdfTabToRead, type PdfAgentReadRefusal } from '../pdf-documents/pdf-agent-views';
 import { keepInsertFiles, readInsertFiles, type InsertFromRefusal } from './insert-from';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { readLiveTabState } from '../live-tabs/live-tab-store';
 import { forbidden, json, notFound } from '../responses';
+import { askPdfReader } from '../pdf-reader/ask-reader';
+import { pdfAskerOf } from '../pdf-reader/reader-time';
 import { postLiveTabUpdate, relayPdfChangeset } from '../room-client';
 import { authorOf } from '../routes/changesets';
 import {
@@ -49,6 +50,8 @@ import {
   gateParticipate,
   type DocumentRouteContext,
 } from '../routes/context';
+import { TAB_LOCKED_MESSAGE } from '../tab-lock';
+import { isTabLocked } from '../db/locked-tabs';
 import type { DocumentDTO } from '../types';
 
 export type PdfChangesetResult = { status: number; body: unknown };
@@ -60,13 +63,11 @@ type Refusal =
   | 'invalid_body'
   | 'invalid_value'
   | 'not_found'
-  | 'pdf_too_large_for_server'
-  | 'pdf_protected'
-  | 'pdf_unreadable'
-  | 'files_unavailable'
+  | Exclude<PdfAgentReadRefusal, 'pdf_not_found'>
   | 'stored_file_changed'
   | 'live_changes_too_large'
-  | 'room_unavailable';
+  | 'room_unavailable'
+  | 'element_locked';
 
 const STATUS: Readonly<Record<Refusal, number>> = {
   invalid_operation: 400,
@@ -104,6 +105,26 @@ const STATUS: Readonly<Record<Refusal, number>> = {
   not_found: 404,
   files_unavailable: 503,
   room_unavailable: 503,
+  element_locked: 422,
+  pdf_asks_too_much: 422,
+  pdf_stops_reader: 422,
+  pdf_reader_failed: 503,
+  rate_limited: 429,
+};
+
+/** Why the PDF was not read, in words an agent acts on. */
+const NOT_READ_WORDS: Readonly<Record<Exclude<PdfAgentReadRefusal, 'pdf_not_found'>, string>> = {
+  pdf_too_large_for_server: 'the PDF is too large for the server to read',
+  pdf_protected: 'the PDF is protected with a password',
+  pdf_unreadable: 'the PDF does not open',
+  pdf_asks_too_much:
+    'the PDF draws or unpacks more than the server reads of one file; it opens in the browser',
+  pdf_stops_reader:
+    'the PDF stopped the server’s reader more than once, so it is not read here again',
+  pdf_reader_failed: 'the PDF stopped the server’s reader; nothing was changed',
+  rate_limited:
+    'the server read PDFs for you as long as it does in a minute; try again in a minute',
+  files_unavailable: 'the file is out of reach',
 };
 
 /** A refusal answered by name, logged with its fingerprint. */
@@ -209,6 +230,7 @@ async function postPdfUpdate(
       `the PDF would pass its ${limit ?? 'size'} limit`,
     );
   if (status === 404) return refuse(where, 'not_found', 'no such PDF tab');
+  if (status === 423) return refuse(where, 'element_locked', TAB_LOCKED_MESSAGE);
   return refuse(where, 'room_unavailable', `the room answered ${status}`);
 }
 
@@ -281,20 +303,27 @@ export async function submitPdfChangeset(
     gateEdit(ctx, document.id, document.ownerId, document.teamId, tabId),
     authorOf(ctx, owner),
     adderKeyFor(document.id, owner),
-    loadPdfTab(ctx.env, document.id, tabId, PDF_SERVER_READ_MAX_BYTES),
+    pdfTabToRead(ctx.env, document.id, tabId),
   ]);
   if (!loaded.ok)
     return loaded.refusal === 'pdf_not_found'
       ? refuse(where, 'not_found', 'no such PDF tab')
-      : refuse(where, loaded.refusal, `the PDF could not be read: ${loaded.refusal}`);
-  const named = PdfLiveChanges.stored(loaded.live);
+      : refuse(where, loaded.refusal, NOT_READ_WORDS[loaded.refusal]);
+  const { state } = loaded.files;
+  const named = PdfLiveChanges.stored(PdfLiveChanges.load([state]));
   if (named && named.blob !== loaded.blob)
     return refuse(
       where,
       'stored_file_changed',
       'the stored file was replaced meanwhile; read it again',
     );
-  const insertFrom = { env: ctx.env, into: { id: document.id, ownerId: document.ownerId }, owner };
+  const asker = pdfAskerOf(ctx);
+  const insertFrom = {
+    env: ctx.env,
+    into: { id: document.id, ownerId: document.ownerId },
+    owner,
+    asker,
+  };
   // Only an Editor inserts pages: a Participant's insert-from is refused level_too_low below, nothing read for it.
   const inserts = edits
     ? await readInsertFiles(insertFrom, parsed.ops)
@@ -303,37 +332,17 @@ export async function submitPdfChangeset(
     const { ok: _, error, message, line, operation } = inserts;
     return refuse(where, error, message, { line, operation });
   }
-  const read = await withAgentEngine((engine, { readPdfForChangeset }) =>
-    readPdfForChangeset(
-      engine,
-      {
-        stored: loaded.stored,
-        file: loaded.file,
-        baked: loaded.file !== loaded.stored,
-        liveChanges: loaded.live,
-      },
-      { textBoxes: parsed.ops.some(({ op }) => op.op === 'replace-text') },
-    ),
+  const tried = await askPdfReader(ctx.env, { blob: loaded.blob, asker, work: 'read' }, (reader) =>
+    reader.changeset(loaded.files, {
+      insertFiles: inserts.files,
+      ops: parsed.ops,
+      author: { key: adderKey, name: author.name, colour: author.color },
+      edits,
+      now: started,
+    }),
   );
-  if (!read.ok) return refuse(where, read.refusal, `the PDF could not be read: ${read.refusal}`);
-  const applied = applyPdfChangeset({
-    state: [loaded.state],
-    stored: { blob: loaded.blob, pages: read.reading.storedPages },
-    pages: read.reading.pages,
-    fields: read.reading.fields,
-    fileMarks: read.reading.fileMarks,
-    storedFile: read.reading.storedFile,
-    outline: read.reading.outline,
-    fileLabels: read.reading.fileLabels,
-    signed: read.reading.signed,
-    ...(read.reading.boxes ? { boxes: read.reading.boxes } : {}),
-    insertFiles: inserts.files,
-    ops: parsed.ops,
-    author: { key: adderKey, name: author.name, colour: author.color },
-    edits,
-    now: started,
-    newId: () => crypto.randomUUID(),
-  });
+  if (!tried.ok) return refuse(where, tried.refusal, NOT_READ_WORDS[tried.refusal]);
+  const { applied } = tried;
   if (!applied.ok) {
     const { ok: _, error, message, line, operation, occurrences } = applied;
     return refuse(where, error, message, {
@@ -342,6 +351,13 @@ export async function submitPdfChangeset(
       ...(occurrences ? { occurrences: [...occurrences] } : {}),
     });
   }
+  // The room judges it the same; asked here so that a dry run answers as the write would, and nothing is kept for it.
+  if (
+    applied.update &&
+    (await isTabLocked(ctx.env, document.id, tabId)) &&
+    pdfThreadsAlone([state], applied.update, loaded.blob) !== true
+  )
+    return refuse(where, 'element_locked', TAB_LOCKED_MESSAGE);
   const answer = (changeset: PdfChangesetWritten | null, dryRun = false): PdfChangesetResult => {
     const response: PdfChangesetResponse = {
       dryRun,
@@ -356,7 +372,7 @@ export async function submitPdfChangeset(
     console.info(`[pdf] changeset dry-run ${fields} ms=${Date.now() - started}`);
     return answer(null, true);
   }
-  if (!applied.update || UndoSteps.isEmpty(applied.step)) {
+  if (!applied.update || !applied.step) {
     console.info(`[pdf] changeset nothing ${fields}`);
     return answer(null);
   }
@@ -388,7 +404,7 @@ export async function submitPdfChangeset(
       createdAt: started,
       results: applied.results,
     },
-    { ops: body.text, step: UndoSteps.encode(applied.step), threads: applied.threads },
+    { ops: body.text, step: applied.step, threads: applied.threads },
   );
   console.info(
     `[pdf] changeset applied operations=${parsed.ops.length} id=${written.id} document=${document.id} tab=${tabId} bytes=${applied.update.byteLength} ms=${Date.now() - started}`,

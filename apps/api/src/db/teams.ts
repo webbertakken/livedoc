@@ -17,6 +17,7 @@ import type {
 import type { Env } from '../types';
 import { blobGiveOwnerChangeStatement, logBlobsGiven } from './blob-gives';
 import { imageGrantOwnerChangeStatement } from './image-grants';
+import { partSharedTabs } from '../room-share-client';
 
 // TEAM_COLS / JOINED_COUNT / TeamRow / rowToTeam are shared with the
 // invite machinery in team-invites.ts.
@@ -206,7 +207,12 @@ export async function updateTeam(
   }
 }
 
-export async function deleteTeam(env: Env, id: string): Promise<void> {
+// A document that went home to its owner as its team was deleted.
+export type HomedDocument = { id: string; ownerId: string };
+
+// Answers the documents that went home, the latest saved first: whoever else has one open loses it, so the caller
+// ends their sessions (closeDeletedTeamSessions, docs/specs/015-api/api.md).
+export async function deleteTeam(env: Env, id: string): Promise<HomedDocument[]> {
   // Re-home the team's documents to the root of their owners' Documents FIRST
   // (docs/specs/013-workspace/team-shared-documents.md): deleting a team must never destroy members' work. Each
   // team document already carries an owner_id (its creator, or whoever a
@@ -215,12 +221,17 @@ export async function deleteTeam(env: Env, id: string): Promise<void> {
   // (a team's folder tree doesn't map onto a personal one). Explicit
   // deletes (not FK CASCADE — SQLite enforcement is opt-in via PRAGMA),
   // mirroring deleteFolder's re-home-then-delete rationale.
-  await env.DB.prepare('UPDATE documents SET team_id = NULL, folder_id = NULL WHERE team_id = ?')
+  const homed = await env.DB.prepare(
+    'UPDATE documents SET team_id = NULL, folder_id = NULL WHERE team_id = ? RETURNING id, owner_id, saved_at',
+  )
     .bind(id)
-    .run();
+    .all<{ id: string; owner_id: string; saved_at: number }>();
   await env.DB.prepare('DELETE FROM folders WHERE team_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM team_members WHERE team_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM teams WHERE id = ?').bind(id).run();
+  return (homed.results ?? [])
+    .toSorted((a, b) => b.saved_at - a.saved_at)
+    .map((d) => ({ id: d.id, ownerId: d.owner_id }));
 }
 
 // The last-admin guard inside the write itself (docs/specs/013-workspace/teams.md): a row that is a joined admin
@@ -254,19 +265,34 @@ export async function updateTeamMemberRoleKeepingAdmin(
  * row the same user holds in that team goes with it, in the same batch and only once the guarded row
  * is gone, so a duplicate left over from before the unique (team_id, user_id) index (migration 0083)
  * cannot keep a removed person in the team.
+ *
+ * An Admin's removal of somebody inside turns the invite link off with it, since they know its address
+ * (docs/specs/013-workspace/teams.md "Shareable invite link"). Decided on the row as the batch finds it and before the
+ * row goes, so an invite accepted a moment ago counts as inside.
  */
 export async function removeTeamMemberKeepingAdmin(
   env: Env,
   member: { id: string; teamId: string; userId: string | null },
-): Promise<boolean> {
-  const [removed] = await env.DB.batch<unknown>([
+  { byAdmin }: { byAdmin: boolean },
+): Promise<{ removed: boolean; inviteLinkTurnedOff: boolean }> {
+  const now = Date.now();
+  const [link, removed] = await env.DB.batch<unknown>([
+    env.DB.prepare(
+      `UPDATE teams SET invite_link_token = NULL, invite_link_expires_at = NULL, updated_at = ?1
+        WHERE id = ?2 AND ?3 = 1 AND invite_link_token IS NOT NULL AND invite_link_expires_at > ?1
+          AND EXISTS (SELECT 1 FROM team_members
+                       WHERE id = ?4 AND team_id = ?2 AND status = 'joined' AND ${KEEPS_AN_ADMIN})`,
+    ).bind(now, member.teamId, byAdmin ? 1 : 0, member.id),
     env.DB.prepare(`DELETE FROM team_members WHERE id = ? AND ${KEEPS_AN_ADMIN}`).bind(member.id),
     env.DB.prepare(
       `DELETE FROM team_members WHERE team_id = ?1 AND user_id = ?2
           AND NOT EXISTS (SELECT 1 FROM team_members WHERE id = ?3)`,
     ).bind(member.teamId, member.userId, member.id),
   ]);
-  return (removed?.meta.changes ?? 0) > 0;
+  return {
+    removed: (removed?.meta.changes ?? 0) > 0,
+    inviteLinkTurnedOff: (link?.meta.changes ?? 0) > 0,
+  };
 }
 
 // The last-admin guard's input (docs/specs/013-workspace/teams.md): how many JOINED admin rows
@@ -322,7 +348,7 @@ export async function listTeamAdminUserIds(env: Env, teamId: string): Promise<st
 async function moveTeamWork(env: Env, teamId: string, fromUserId: string, toUserId: string) {
   // Their images in these documents keep serving once the documents are someone else's, and the files the documents
   // hold are the new owner's too, given as rows (docs/specs/006-document/blob-store.md "A row is given").
-  const [given] = await env.DB.batch([
+  const [given, , moved] = await env.DB.batch<{ id: string }>([
     blobGiveOwnerChangeStatement(
       env,
       toUserId,
@@ -336,12 +362,14 @@ async function moveTeamWork(env: Env, teamId: string, fromUserId: string, toUser
       [fromUserId, teamId],
       Date.now(),
     ),
-    env.DB.prepare('UPDATE documents SET owner_id = ? WHERE owner_id = ? AND team_id = ?').bind(
-      toUserId,
-      fromUserId,
-      teamId,
-    ),
+    env.DB.prepare(
+      'UPDATE documents SET owner_id = ? WHERE owner_id = ? AND team_id = ? RETURNING id',
+    ).bind(toUserId, fromUserId, teamId),
   ]);
+  await partSharedTabs(
+    env,
+    (moved?.results ?? []).map((d) => d.id),
+  );
   logBlobsGiven(given?.meta.changes ?? 0, 'owner', `team:${teamId}`);
   await env.DB.prepare('UPDATE folders SET owner_id = ? WHERE owner_id = ? AND team_id = ?')
     .bind(toUserId, fromUserId, teamId)
@@ -364,7 +392,15 @@ export async function handTeamWorkToHeir(env: Env, teamId: string, userId: strin
   if (heir) await moveTeamWork(env, teamId, userId, heir.user_id);
 }
 
-export async function detachUserFromTeams(env: Env, userId: string): Promise<void> {
+// What a closing account leaves open behind it: the teams it left, and those that went with it. The caller ends the
+// sessions either way (closeMemberTeamSessions, closeDeletedTeamSessions).
+export type DetachedTeams = {
+  left: string[];
+  deleted: { teamId: string; documents: HomedDocument[] }[];
+};
+
+export async function detachUserFromTeams(env: Env, userId: string): Promise<DetachedTeams> {
+  const detached: DetachedTeams = { left: [], deleted: [] };
   const memberships = await env.DB.prepare(
     'SELECT id, team_id, status FROM team_members WHERE user_id = ?',
   )
@@ -380,12 +416,13 @@ export async function detachUserFromTeams(env: Env, userId: string): Promise<voi
       .all<{ id: string; user_id: string; role: string }>();
     const remaining = others.results ?? [];
     if (m.status === 'joined' && remaining.length === 0) {
-      await deleteTeam(env, m.team_id);
+      detached.deleted.push({ teamId: m.team_id, documents: await deleteTeam(env, m.team_id) });
       continue;
     }
     const heir = remaining.find((r) => r.role === 'admin') ?? remaining[0];
     if (heir) await moveTeamWork(env, m.team_id, userId, heir.user_id);
     await env.DB.prepare('DELETE FROM team_members WHERE id = ?').bind(m.id).run();
+    if (m.status === 'joined') detached.left.push(m.team_id);
     if (heir && !remaining.some((r) => r.role === 'admin')) {
       await env.DB.prepare(`UPDATE team_members SET role = 'admin' WHERE id = ?`)
         .bind(heir.id)
@@ -398,6 +435,7 @@ export async function detachUserFromTeams(env: Env, userId: string): Promise<voi
   await env.DB.prepare('UPDATE team_members SET invited_by = NULL WHERE invited_by = ?')
     .bind(userId)
     .run();
+  return detached;
 }
 
 // The invitations a closing account turned down from the email, before it ever claimed them, are rows keyed by its

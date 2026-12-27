@@ -6,31 +6,20 @@
 /// <reference path="./worker-modules.d.ts" />
 import pdfiumBinary from '@embedpdf/pdfium/pdfium.wasm';
 import { init } from '@embedpdf/pdfium';
+import { PDF_SERVER_ENGINE_MAX_BYTES } from '../limits';
+import { startWithin } from './reader-memory';
 import type { ReaderLoad } from './text-rewrite';
-
-type Instantiated = (instance: WebAssembly.Instance, module: WebAssembly.Module) => void;
 
 let loading: ReturnType<ReaderLoad> | null = null;
 
 export const workerReader: ReaderLoad = () => {
-  if (loading) return loading;
-  let failed: (reason: unknown) => void = () => {};
-  // Emscripten waits on `done` alone: a failure is raced in beside it, or the load would wait for ever.
-  const failure = new Promise<never>((_, reject) => (failed = reject));
-  const started = init({
-    instantiateWasm(imports: WebAssembly.Imports, done: Instantiated) {
-      WebAssembly.instantiate(pdfiumBinary, imports).then(
-        (instance) => done(instance, pdfiumBinary),
-        failed,
-      );
-      return {};
-    },
-    // Emscripten hands the instance and its module to `done`; the package types the hook otherwise.
-  } as unknown as Parameters<typeof init>[0]).then((pdfium) => {
-    pdfium.PDFiumExt_Init();
-    return pdfium;
-  });
-  loading = Promise.race([started, failure]);
+  loading ??= startWithin(init, pdfiumBinary, PDF_SERVER_ENGINE_MAX_BYTES);
+  // A load that failed is tried again by the next, never held as the answer.
   loading.catch(() => (loading = null));
   return loading;
+};
+
+/** Lets go of a reader that failed inside a call: it answers nothing sound from then on, so the next one starts anew. */
+export const forgetWorkerReader = (): void => {
+  loading = null;
 };

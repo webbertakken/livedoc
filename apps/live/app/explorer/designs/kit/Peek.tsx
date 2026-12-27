@@ -2,6 +2,7 @@
 
 // Peek (docs/specs/013-workspace/explorer-designs.md "Peek"): a large picture of a document and its facts over the
 // list, the arrows moving to the next one the list shows.
+import { BAR_BUTTON } from '@/components/chrome/bar-button';
 import { useCallback, useEffect, useId } from 'react';
 import { Button, ChevronLeftIcon, ChevronRightIcon, CloseIcon, Dialog, Tooltip } from '@livedoc/ui';
 import { useLatest } from '@/hooks/ui/useLatest';
@@ -14,7 +15,6 @@ import { useExplorerDocumentsById } from '../../useDocumentEntryFor';
 import { ENTRY_ATTRIBUTE } from '../../useExplorerSelection';
 import type { PaneDocument } from '../../views';
 import { useDesignData } from './DesignData';
-import { BAR_BUTTON } from './DesignMenu';
 import { DocumentPicture } from './entry';
 import { entryOf, focusEntry } from './entry-focus';
 import { DocumentMarks } from './Marks';

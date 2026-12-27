@@ -11,6 +11,7 @@ import {
   childElements,
   type XmlElement,
 } from '@livedoc/office-packages';
+import { isObject } from '../live/live-values';
 import { Comments } from '../model/comments';
 import type { ParagraphProps, TextProps } from '../model/props';
 import {
@@ -100,9 +101,6 @@ const parsed = (json: string): unknown => {
     return undefined;
   }
 };
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The changes open where the writing is read: what each inline and paragraph read now is part of. */
 export class OdfChangeTracker {

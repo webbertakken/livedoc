@@ -15,6 +15,7 @@ import {
   ROOM_KEEPALIVE_TIMEOUT_MS,
   ROOM_SEQUENCE_ACK_TIMEOUT_MS,
   roomQueryString,
+  TICKET_REFUSED,
 } from './room';
 
 // docs/specs/015-api/api.md "Realtime model": the upgrade URL is logged, so it carries the spent-on-use
@@ -480,6 +481,30 @@ describe('connectRoom outbox (docs/specs/012-collaboration/collab-race-hardening
       expect(room.cursor()).toEqual({ epoch: 'e1', seq: 11 });
     });
 
+    it('hears at once that the room refused the op it names, and why', async () => {
+      const { room, socket } = open();
+      const change = { kind: 'text-document', tabId: 't', update: 'AAA=' } as const;
+      const first = room.offer(change);
+      const second = room.offer(change);
+      const third = room.offer(change);
+      const fourth = room.offer(change);
+      const refused = (why: object) => ({
+        kind: 'op',
+        from: 'system',
+        op: { kind: 'text-document-refused', tabId: 't', ...why },
+      });
+      answer(socket, refused({ name: 'level_too_low', ref: 2 }));
+      await expect(second).resolves.toEqual({ refused: 'level_too_low' });
+      answer(socket, refused({ limit: 'characters', ref: 3 }));
+      await expect(third).resolves.toEqual({ refused: 'characters' });
+      answer(socket, refused({ name: 'change_id_taken', client: 7, ref: 4 }));
+      await expect(fourth).resolves.toEqual({ idTaken: 7 });
+      // Only the room refuses: a peer's word for it is no answer.
+      answer(socket, { ...refused({ name: 'level_too_low', ref: 1 }), from: 'peer' });
+      answer(socket, { kind: 'cursor', epoch: 'e1', seq: 1, ref: 1 });
+      await expect(first).resolves.toBe('taken');
+    });
+
     it('gives up after ROOM_SEQUENCE_ACK_TIMEOUT_MS, and logs it', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const { room } = open();
@@ -623,6 +648,63 @@ describe('connectRoom when the document is trashed', () => {
     expect(onAccessChanged).toHaveBeenCalledTimes(1);
     expect(onDocumentTrashed).not.toHaveBeenCalled();
     expect(ClosingSocket.all).toHaveLength(1);
+  });
+
+  // docs/specs/015-api/api.md "An admission has an end": the room asks, the page shows its access again.
+  describe('when the room asks to show its access again', () => {
+    const join = (options: Parameters<typeof connectRoom>[3]) => {
+      const onAccessChanged = vi.fn();
+      const room = connectRoom(
+        'd1',
+        { id: 'me', name: 'Me', color: '#000' },
+        { onPresence() {}, onOp() {}, onAccessChanged },
+        { ticket: 'T', ...options },
+      );
+      ClosingSocket.all[0]!.fire('open');
+      return { room, onAccessChanged, socket: ClosingSocket.all[0]! };
+    };
+    const ask = { data: JSON.stringify({ kind: 'renew', ask: 'A1' }) };
+    const LAPSED = { code: 4005, reason: 'admission-lapsed' };
+
+    it('answers the ask, and goes on over the same socket', async () => {
+      const renewAdmission = vi.fn(async () => 'renewed' as const);
+      const { onAccessChanged, socket } = join({ renewAdmission });
+      socket.fire('message', ask);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(renewAdmission).toHaveBeenCalledExactlyOnceWith('A1');
+      expect(onAccessChanged).not.toHaveBeenCalled();
+      expect(ClosingSocket.all).toHaveLength(1);
+    });
+
+    it('hands over at once when the gates refuse it, and never joins again', async () => {
+      const mintTicket = vi.fn(async () => 'T2');
+      const { onAccessChanged, socket } = join({
+        renewAdmission: async () => 'refused',
+        mintTicket,
+      });
+      socket.fire('message', ask);
+      await vi.advanceTimersByTimeAsync(0);
+      socket.fire('close', LAPSED);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(onAccessChanged).toHaveBeenCalledTimes(1);
+      expect(mintTicket).not.toHaveBeenCalled();
+    });
+
+    it('joins again after a lapse, for a page the browser had frozen', async () => {
+      const { onAccessChanged, socket } = join({ mintTicket: async () => 'T2' });
+      socket.fire('close', LAPSED);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(ClosingSocket.all).toHaveLength(2);
+      expect(onAccessChanged).not.toHaveBeenCalled();
+    });
+
+    it('hands over after a lapse when the gates let it in no more', async () => {
+      const { onAccessChanged, socket } = join({ mintTicket: async () => TICKET_REFUSED });
+      socket.fire('close', LAPSED);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(ClosingSocket.all).toHaveLength(1);
+      expect(onAccessChanged).toHaveBeenCalledTimes(1);
+    });
   });
 
   // The Sheets migration changed the document, or put it back (docs/specs/029-sheets/migration.md "Open editors"):

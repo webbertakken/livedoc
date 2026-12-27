@@ -7,6 +7,7 @@ import type { ParticipantRecord, TabRecord, TabResponse } from '@livedoc/api-sch
 import { getParticipant } from '../db';
 import { askRoom, documentRoom } from '../document-room/document-client';
 import { identityOf } from '../document-room/document-route';
+import { withPictureFor } from '../profile-picture-reader';
 import type { RouteContext } from './context';
 
 export type ShareOpening = { openedTab: TabRecord | null; reader: ParticipantRecord | null };
@@ -31,9 +32,7 @@ export async function openSharedForVisitor(
       return null;
     }),
   ]);
-  // The published picture goes to a signed-in caller only, as GET /api/participants/:id hands it out.
-  const reader = row ? { ...row, pictureUrl: ctx.verifiedAccountId ? row.pictureUrl : null } : null;
-  return { openedTab, reader };
+  return { openedTab, reader: row && withPictureFor(ctx, row) };
 }
 
 async function roomTab(

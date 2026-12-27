@@ -8,10 +8,10 @@ const as = (role: unknown, over: Partial<GateSender> = {}): GateSender => ({
   key: 'me',
   ...over,
 });
-const relay = (presence: boolean, participantAnswers = false) => ({
+const relay = (presence: boolean, roomWrites = false) => ({
   kind: 'relay',
   presence,
-  participantAnswers,
+  roomWrites,
 });
 const DROP = { kind: 'drop' };
 const say = { kind: 'avatar-say', tabId: 't', id: 'a', text: 'hi', x: 0, y: 0 };
@@ -117,6 +117,16 @@ describe('gateClientOp: a tab op keeps to its tab', () => {
     expect(
       gateClientOp({ kind: 'tab-meta', tabId: 't1', patch: { theme: 'mono' } }, as('edit')),
     ).toEqual(relay(false));
+  });
+
+  // "Structure": a tab's lock is structure too, so a scoped session neither sets nor clears it.
+  it.each([
+    { kind: 'tab-meta', tabId: 't1', patch: { locked: true } },
+    { kind: 'tab-meta', tabId: 't1', patch: { locked: false } },
+    { kind: 'tab-meta', tabId: 't1', patch: {}, clear: ['locked'] },
+  ])('drops a lock or an unlock from a session scoped to one tab: %j', (op) => {
+    expect(gateClientOp(op, { ...as('edit'), tabScope: 't1' })).toEqual({ kind: 'drop' });
+    expect(gateClientOp(op, as('edit'))).toMatchObject({ kind: 'relay' });
   });
 
   // "Structure": a tab's name is structure, so a scoped session never renames its tab.

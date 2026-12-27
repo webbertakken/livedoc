@@ -92,6 +92,8 @@ test.describe('whiteboard marker widths', () => {
     await page.mouse.click(1400, 800);
     await page.keyboard.press('ControlOrMeta+a');
     const width = panel(page).getByRole('radiogroup', { name: 'Marker width', exact: true });
+    // The panel opens a moment after the selection.
+    await expect(width.getByRole('radio')).toHaveCount(WIDTHS.length);
     expect(
       await width.getByRole('radio').evaluateAll((r) => r.map((e) => e.getAttribute('aria-label'))),
     ).toEqual(WIDTHS);

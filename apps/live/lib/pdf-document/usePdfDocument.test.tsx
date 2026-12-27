@@ -22,7 +22,7 @@ import { ApiError } from '@/lib/api/core';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { PdfEngineClient, PdfEngineStop } from './pdf-engine-client';
-import type { PdfDocumentRefusal } from './pdf-document-bus';
+import type { LiveTabStop } from '@/lib/live-tab/live-tab-room-types';
 import { unboundPdfLiveChanges, type BindPdfLiveChanges } from './pdf-live-binding';
 import { PdfPasswordHandoff } from './pdf-password-handoff';
 import { pdfDocumentDeps, type PdfDocumentDeps } from './pdf-document-deps';
@@ -138,13 +138,13 @@ const marksOf = (o: ReturnType<typeof opening>) =>
 function refusable(
   carried: { unconfirmed?: UnconfirmedChange[]; left?: UnconfirmedChange[] }[] = [],
 ) {
-  const made: { refuse: (refusal: PdfDocumentRefusal) => void; move: () => void }[] = [];
+  const made: { refuse: (why: LiveTabStop) => void; move: () => void }[] = [];
   const discard = vi.fn(async () => {});
   const close = vi.fn();
   const unconfirmed = vi.fn((at: number) => carried[at]?.unconfirmed ?? []);
   const bind: BindPdfLiveChanges = async (state) => {
     const at = made.length;
-    const listeners = new Set<(refusal: PdfDocumentRefusal) => void>();
+    const listeners = new Set<(why: LiveTabStop) => void>();
     const movers = new Set<() => void>();
     made.push({
       refuse: (refusal) => [...listeners].forEach((listener) => listener(refusal)),
@@ -595,6 +595,21 @@ describe('usePdfDocument', () => {
     await waitFor(() => expect(o.deps.loadState).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(live.made).toHaveLength(3));
     expect(dropped).toHaveBeenCalledTimes(1);
+  });
+
+  // kinds-outside-the-canvas.md "Whose id a change is under": nothing of theirs is lost, so nobody is told.
+  it('binds again and says nothing when only the client id was refused', async () => {
+    const live = refusable([{ unconfirmed: [] }]);
+    const o = opening({ bind: live.bind });
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    const dropped = vi.fn();
+    const first = readyOf(o);
+    first.onDropped(dropped);
+    act(() => live.made[0]!.refuse('change_id_taken'));
+    await waitFor(() => expect(readyOf(o).binding).not.toBe(first.binding));
+    expect(o.deps.loadState).toHaveBeenCalledTimes(2);
+    expect(o.deps.readBlob).toHaveBeenCalledTimes(1);
+    expect(dropped).not.toHaveBeenCalled();
   });
 
   it('fails, to be tried again, when the state cannot be read after a refusal', async () => {

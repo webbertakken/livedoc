@@ -432,7 +432,9 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 - **Reading it**: `GET /api/documents/:id/pdf-documents/:tabId/state` answers the whole state as one Yjs update, with
   the tab's `blob` in `X-Stored-File` and the tab's [revision](../006-document/kinds-outside-the-canvas.md#the-revision)
   as its `ETag`, read with the state; with `since` (a state vector) only what lies beyond it. `404 pdf_not_found`
-  when the tab is absent or another kind; `400 state_vector_invalid`.
+  when the tab is absent or another kind; `400 state_vector_invalid`. An Editor alone reads it whole: a Participant's
+  holds no deleted comment, a Viewer's nothing that was deleted
+  ([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
 - **Every change names the stored file it was made on**: a `pdf` op in `on`, a posted update in `X-Stored-File`.
 - **Sending**: a change goes to the room as one `pdf` op while the room is open and it fits a frame; a larger one (a
   pasted picture's reference, a catch-up after a long time offline) goes by
@@ -471,6 +473,12 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   before and after; any other is refused whole with `not_your_mark` ([Marks](marks.md#share-roles)); one that adds,
   changes or deletes a redaction mark, theirs or not, asks an Editor
   ([Redaction](redaction-and-protection.md#a-redaction-mark)).
+- **An entry is judged as the map it is**: one taken out and written again with the same values is another one, so it
+  counts as changed; a change on its way to the old one is lost with it, and values that stand in no map are read by
+  nobody.
+- **An entry is judged by its reader**: what a Participant leaves in `marks`, `fieldValues` or `recognised` reads,
+  under its own name, as a mark, a field's value or a page's words; anything else is refused whole with
+  `level_too_low`. Every reader passes over an entry that is none, so one never keeps a document from being read.
 - **`stored`**: a Participant's update may name the stored file once, where the state names none: its `blob` must
   be the tab's own and its `pages` a page count; after that, `stored` must read as it did.
 - **An update that stands on changes the room lacks** (a change sent after one that was refused, before its sender
@@ -582,23 +590,26 @@ The api's engine reads a PDF where no reader is; a picture for a list and a bake
   never read back into the document. A browser never uploads search text (Webber, 2026-12-22): the room reads the file.
 - The engine in the Worker is a module of its own, loaded on first use, so it adds nothing to the api's start-up for
   any other request ([Web performance](../016-platform/web-performance.md)).
-- The room runs the engine only off its write path: for an agent's read, and to read a stored file for search once.
+- The engine runs in the PDF reader's own Worker, and a room only waits for its words
+  ([Performance](performance.md#where-the-engine-runs)).
 - **Search text** is read when the outbox drains a PDF tab ([Content search](../013-workspace/content-search.md)): the
   stored file's text, page by page, read by the engine once and kept by the room in `pdf_file_readings` under the
   stored file's key, since a stored file never changes; with it, whether the file is signed or protected
   (`pdf-search-text.ts`).
-  - **A drain reads at most `PDF_SEARCH_READ_PAGES_A_DRAIN` pages** (50 `(default)`), since a room answers one thing
-    at a time: a 1,008-page file read whole held its room 19 s, and the document's own open waited on it. A file
-    with more is kept as `reading`, its texts so far and the page to read next, and its tab stays owed, so the next
+  - **A drain reads a slice**: `PDF_SEARCH_READ_PAGES_BY_WORKER` pages (250 `(default)`) by the PDF reader, or
+    `PDF_SEARCH_READ_PAGES_A_DRAIN` (50 `(default)`) on a host whose rooms run the engine, since a room answers one
+    thing at a time and a 1,008-page file read whole held one 19 s. A file with more is kept as `reading`, its texts so far and the page to read next, and its tab stays owed, so the next
     drain reads on from there; its search text meanwhile holds the pages read.
   - Between two pages of a slice the room answers what waits, so an open of the document waits a page, never the
     slice.
   - The next drain comes at the room's own pace, at most once a minute
     ([Document storage](../006-document/document-storage.md#the-outbox)), so a 1,000-page file is searchable whole
-    in about 20 minutes and its first 50 pages after the first drain `(default)`: draining it straight after would
+    in about 4 minutes and its first 250 pages after the first drain `(default)`: draining it straight after would
     let each person's edit during a drain bring on another.
   - A file past `PDF_SERVER_READ_MAX_BYTES` is kept as `too-large`, one that needs a password as `protected`, one
-    the engine cannot open as `unreadable`; none is read again.
+    the engine cannot open as `unreadable`; none is read again. One that asks too much of the engine, or stopped
+    it twice, is kept as `left-alone` until a new version of the engine
+    ([Performance](performance.md#a-try-leaves-a-mark)).
   - One that cannot be reached now (no file storage, its bytes not found, the engine failing) is not kept, so the next
     drain tries again; each is logged `[pdf] file-read-failed blob=<8> reason=<missing|engine>`, and each reading
     kept `[pdf] file-read blob=<8> state=<state> pages=<n> ms=<n>`, `pages` the pages read so far.
@@ -768,7 +779,8 @@ Comments on a branch are the branch's own, as for every kind. This Browser has n
     the room serves them `(default)`.
   - **What Copy comments keeps** `(default)`: off, the copy holds no thread of LiveDoc's; on without Include
     resolved, the open threads alone. The marks always come, and the file's own comments stay as its bytes have
-    them. A thread left out is gone from the copy's bytes, never only hidden (`PdfThreads.copied`).
+    them. A thread left out, and anything deleted before, is gone from the copy's bytes, never only hidden
+    (`PdfThreads.copied`).
   - **A signed file** (the document's facts say `signed`) adds "The copy keeps the file’s signatures, and they stay
     valid." under the choices `(default)`. Counted as `Document · Duplicated · PdfDocument`.
   - **A copy of one's own document** is made by the editor: the new document's PDF tab names the same `blob`, and
@@ -830,10 +842,10 @@ A change past a limit is refused whole and named: `pdf_too_many_marks`, `pdf_too
 someone who can edit it to open it." for a Participant on a file only an Editor's rewrite can replace).
 
 The room's refusal of a frame reaches its sender alone, as `pdf-refused` with the limit passed or the refusal's
-name. The surface then drops its live changes and reads them again from the room, in place: the pages stay drawn, and
-what it shows is what everyone holds `(default)`. Nothing of the refused change stays in this browser, so it is
-never sent again; a change made in the moment before the refusal was heard goes with it, as the room would have
-refused it too. It says "This PDF has more unsaved changes than fit." `(default)` for a limit, the level's line
+name. The surface then drops the change and reads the live changes again from the room, in place: the pages stay drawn,
+and what it shows is what everyone holds `(default)`. Nothing of the refused change stays in this browser, so it is
+never sent again; what was made after it is settled on the state as it is read
+([A change the room refuses](../006-document/kinds-outside-the-canvas.md#a-change-the-room-refuses)). It says "This PDF has more unsaved changes than fit." `(default)` for a limit, the level's line
 of [Editing modes](editing-modes.md#errors), or "You can change your own marks." for `not_your_mark`
 ([Marks](marks.md#errors)), logging `[pdf] change-dropped`. Undo's steps before it end
 ([Undo](#undo)).

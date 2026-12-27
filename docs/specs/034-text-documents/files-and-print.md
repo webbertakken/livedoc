@@ -59,7 +59,10 @@ Both ODF and OOXML are native (fork C1, ruled): a file keeps the format it arriv
   picture limit is left out and reported (default). A password-protected PDF, or one the engine refuses, is refused with
   the PDF document's words; past `TEXT_DOCUMENT_MAX_CHARS` it refuses `document_too_large`.
 - An import that drops something a reader would miss shows the **import report** once ([below](#import-report)).
-- An opened file rides the new document's create (default): `POST /api/documents` names the text document tab and its
+- **Where it is stored**: [What is made from a document](../006-document/offline-mode.md#what-is-made-from-a-document).
+  In This Browser the file is read in the browser, under the same guards and refused in the same words, and no request
+  carries it.
+- On LiveDoc, an opened file rides the new document's create (default): `POST /api/documents` names the text document tab and its
   file (`textDocuments: [{ tabId, file }]`, base64; a copy's `{ tabId, state }` carries a live state instead,
   [Copies](live-editing-and-storage.md#copies)); the room reads it with the package's guards and stores its body as
   the tab's first update (an import names its `type`, `txt`, `md`, `html` or `rtf`), or answers the package's rejection (413 `package_too_large`, 415 `package_wrong_type`, 400
@@ -151,8 +154,8 @@ What a file held that the text document does not, kept in the document itself so
 (director, 2026-11-28):
 
 - **Opened**: what reading the file dropped (macros, signatures, scripts, frames and objects, fields that run things,
-  unsafe links, external links and remote pictures not followed, pictures of formats LiveDoc does not draw, parts of
-  tables, headers, footers, comments and suggestions it could not place) and what it kept untouched (content LiveDoc
+  unsafe links, external links and remote pictures not followed, pictures of formats LiveDoc does not draw, parts of the
+  file past their [size limit](standard-mapping.md#limits), parts of tables, headers, footers, comments and suggestions it could not place) and what it kept untouched (content LiveDoc
   does not edit, written back as it came), a line a kind, counted, naming up to three of what it was. The room writes
   it when it reads the file, so every copy and every person sees the same report.
 - **Converted**: each conversion between ODF and OOXML that the other format could not hold everything of, with the
@@ -232,11 +235,15 @@ dialog, for every level. The copy is the person's own and keeps the format.
 - **Folder**: where the copy goes, **Change** opening the folder picker Move uses, the person's own folders alone (a
   copy is theirs, never a team's): the source's folder for its owner, else Documents. A document in This Browser
   is copied in This Browser, and has no folder row.
-- **Copy comments and suggestions**, off (Google's): off, the copy holds no comment thread and every pending
-  suggestion rejected; on, both as they are. Not offered to a Viewer, who receives neither
+- **Copy comments and suggestions**, off (Google's): off, the copy holds no comment thread, every pending
+  suggestion rejected, and no comment or writer's name in what it keeps undrawn
+  ([Undrawn content](review.md#undrawn-content)); on, all as they are. Not offered to a Viewer, who receives neither
   ([What a Viewer receives](review.md#what-a-viewer-receives)).
 - **Include resolved comments and suggestions**, off, shown only while the one above is on: off, resolved threads are
   left out. A settled suggestion is not kept, so only threads are resolved.
+- **What was deleted** in the document, a comment or a word, is in no copy, whatever is chosen: a copy starts without
+  versions and without what they are drawn from
+  ([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
 - **Make a copy** (primary) and Cancel. While the copy is made the primary reads "Making a copy…" and the dialog stays;
   made, the copy opens in a new browser tab (opened at the press, so no pop-up blocker stops it, and closed again on a
   refusal) and the dialog closes. A refusal is said in the dialog: "The copy

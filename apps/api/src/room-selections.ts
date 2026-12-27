@@ -1,6 +1,7 @@
 import { MAX_SELECTION_IDS } from '@livedoc/api-schema';
 import type { RoomSelection } from './room-client';
 import { ROOM_GATHERS_MS } from './live-tabs/gathered-updates';
+import type { RoomTimer } from './written-rows/room-rows';
 
 // The room's record of what each open editor has selected (docs/specs/024-agents/agent-changesets.md
 // "What the room does", CS38): the api's held check asks for a tab's selections before it applies an
@@ -54,27 +55,27 @@ export class RoomSelectionStore {
   private readonly storage: SelectionStorage;
   // Noted and not stored yet: a person dragging a selection writes the one it ends on.
   private readonly waiting = new Map<string, StoredSelection | null>();
-  private storing: ReturnType<typeof setTimeout> | null = null;
+  private callOff: (() => void) | null = null;
+  private readonly after: RoomTimer;
 
-  constructor(storage: SelectionStorage) {
+  constructor(storage: SelectionStorage, after: RoomTimer) {
     this.storage = storage;
+    this.after = after;
   }
 
   note(presenceId: string, selection: StoredSelection | null): void {
     this.waiting.set(presenceId, selection);
-    this.storing ??= setTimeout(
-      () =>
-        void this.settle().catch((error: unknown) =>
-          console.warn('[room-selections] not stored', { error: String(error) }),
-        ),
-      ROOM_GATHERS_MS,
-    );
+    this.callOff ??= this.after(ROOM_GATHERS_MS, () => {
+      void this.settle().catch((error: unknown) =>
+        console.warn('[room-selections] not stored', { error: String(error) }),
+      );
+    });
   }
 
   /** Stores each person's last selection now. */
   async settle(): Promise<void> {
-    if (this.storing !== null) clearTimeout(this.storing);
-    this.storing = null;
+    this.callOff?.();
+    this.callOff = null;
     const noted = [...this.waiting];
     this.waiting.clear();
     for (const [presenceId, selection] of noted) {
@@ -85,13 +86,15 @@ export class RoomSelectionStore {
 
   async drop(presenceId: string): Promise<void> {
     this.waiting.delete(presenceId);
-    await this.storage.delete(KEY_PREFIX + presenceId);
+    // Looked up first: a delete is charged as a row, and most people leave with nothing selected.
+    const key = KEY_PREFIX + presenceId;
+    if ((await this.storage.list({ prefix: key })).size > 0) await this.storage.delete(key);
   }
 
   /** The room holds nothing any more: nothing noted is stored. */
   forget(): void {
-    if (this.storing !== null) clearTimeout(this.storing);
-    this.storing = null;
+    this.callOff?.();
+    this.callOff = null;
     this.waiting.clear();
   }
 

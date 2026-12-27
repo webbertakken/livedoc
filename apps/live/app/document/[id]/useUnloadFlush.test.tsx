@@ -12,6 +12,8 @@ vi.mock('@/lib/api-client', () => ({
 vi.mock('@/lib/document-tombstones', () => ({ isDocumentDeleted: () => false }));
 
 const { useUnloadFlush, shouldWarnOnLeave } = await import('./useUnloadFlush');
+const { createRemoteOpJournal } = await import('./save-baseline');
+const { createUnsettledSaves } = await import('./unsettled-saves');
 const { noteSaveFailing, noteTabTooLarge } = await import('@/lib/save-health');
 const { useCommitOnLeave } = await import('@/hooks/ui/useCommitOnLeave');
 
@@ -33,6 +35,8 @@ const options = (tabs: Tab[], participant = false, send = vi.fn()) => ({
   lastSavedTabsRef: { current: [tab('saved')] },
   lastSavedNameRef: { current: 'Doc' },
   loadedTabIdsRef: { current: new Set(['t1']) },
+  unsettledRef: { current: createUnsettledSaves() },
+  remoteOpJournalRef: { current: createRemoteOpJournal() },
   changesetSeen: new Map(),
   writesForbiddenRef: { current: false },
   roomRef: { current: { send } as never },
@@ -95,6 +99,29 @@ describe('useUnloadFlush', () => {
     mount([tab('saved')]);
     window.dispatchEvent(new Event('pagehide'));
     expect(commit).not.toHaveBeenCalled();
+  });
+
+  // docs/specs/012-collaboration/collab-race-hardening.md "Undone while its save is on the wire".
+  it('sends what was undone while its save is on the wire', () => {
+    const given = options([tab('saved')]);
+    const copy = { ...tab('copy'), id: 't2' };
+    given.unsettledRef.current.sent.add({
+      gen: 1,
+      tabs: [tab('typed'), copy],
+      name: 'Doc',
+      mark: 0,
+      tabIds: new Set(['t1', 't2']),
+      meta: true,
+    });
+    const view = renderHook(() => useUnloadFlush(given));
+    window.dispatchEvent(new Event('pagehide'));
+    expect(flush).toHaveBeenCalledOnce();
+    expect(flush.mock.calls[0]![0]).toMatchObject({
+      changedTabs: [tab('saved')],
+      deletedIds: ['t2'],
+      orderChanged: true,
+    });
+    view.unmount();
   });
 
   it('sends nothing when everything is saved', () => {

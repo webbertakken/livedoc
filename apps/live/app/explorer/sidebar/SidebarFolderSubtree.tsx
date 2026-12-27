@@ -7,7 +7,8 @@ import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerBu
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { FolderSolidIcon } from '@/components/primitives/explorer-icons';
 import type { FolderActions } from '../explorer-view-props';
-import { folderMenuHandlers, type SelectedNode } from '../views';
+import { menuHandlers as folderMenuHandlers } from '../folder-menu-handlers';
+import type { SelectedNode } from '../pane-document';
 import { FolderActionsMenu } from '../folder-actions-menu';
 import { SidebarRow } from './SidebarRow';
 import { useExplorerDropTarget } from '../useExplorerDropTarget';

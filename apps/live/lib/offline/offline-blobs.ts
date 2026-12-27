@@ -6,6 +6,7 @@ import { indexedDbBlobBytes, indexedDbBlobIndex } from '../blob-store/local-blob
 import { opfsBlobBytes } from '../blob-store/local-blob-opfs';
 import { localBlobStore, type LocalBlobBytes } from '../blob-store/local-blob-store';
 import { localBlobs, type LocalBlobs } from '../blob-store/local-blobs';
+import { askToKeepStorage } from '../browser-storage/ask-to-keep';
 import type { OfflineDocumentRecord } from './offline-store';
 
 /**
@@ -21,17 +22,18 @@ export async function blobKeysOfRecord(
   return [...rec.tabs.flatMap((tab) => pdfTabOf(tab)?.blob ?? []), ...pictures];
 }
 
-/** Every key a This Browser document names, in the local Trash too. The records' code loads when it is asked. */
+/** Every key a This Browser document names, in the local Trash too, or a stamp kept here does. The records' code loads when it is asked. */
 export async function offlineNamedBlobKeys(): Promise<Set<BlobKey>> {
-  const { offlineBackend } = await import('./offline-store');
+  const [{ offlineBackend }, { offlineStamps }] = await Promise.all([
+    import('./offline-store'),
+    import('./offline-stamps'),
+  ]);
   const records = await offlineBackend().all();
-  return new Set((await Promise.all(records.map(blobKeysOfRecord))).flat());
+  return new Set([
+    ...(await Promise.all(records.map(blobKeysOfRecord))).flat(),
+    ...offlineStamps().map((stamp) => stamp.picture.key),
+  ]);
 }
-
-const persist = async (): Promise<boolean> => {
-  const storage = typeof navigator === 'undefined' ? undefined : navigator.storage;
-  return typeof storage?.persist === 'function' ? storage.persist() : false;
-};
 
 let blobs: LocalBlobs | null = null;
 
@@ -45,7 +47,7 @@ export function thisBrowserBlobs(): LocalBlobs {
       index: indexedDbBlobIndex(),
     }),
     named: offlineNamedBlobKeys,
-    persist,
+    persist: askToKeepStorage,
   });
   return blobs;
 }

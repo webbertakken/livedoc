@@ -188,6 +188,7 @@ export {
   type PdfStoredAsking,
   type PdfStoredRoom,
 } from './replace-stored-file';
+export { WHOLE_REVIEW } from '@livedoc/live-updates';
 export { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread, type PdfThreadBody } from './threads';
 export {
   PDF_REVIEW_STATES,
@@ -206,6 +207,7 @@ export {
 } from './comments-summary';
 export { SigningCover } from './signing-cover';
 export { PDF_REVIEWING_ROOTS, pdfLevelAsked, type PdfLevelAsked } from './level-asked';
+export { pdfThreadsAlone } from './threads-alone';
 export { pdfDigest, type PdfDigest } from './digest';
 export {
   PDF_SEARCH_PAGE_BREAK,
@@ -349,7 +351,7 @@ export {
   type Certification,
   type SignatureCheck,
   type SignatureTimeStamp,
-  type SignatureRead,
+  type SignatureSaid,
   type SignerCertificate,
 } from './file-signature';
 export {
@@ -425,6 +427,7 @@ export {
 } from './made-marks';
 export { PdfPermissions } from './permissions';
 export * from './protection';
+export * from './comments-taken';
 export * from './hidden-information';
 export * from './redactions-applied';
 export { LinkTarget, type PdfActionKind } from './link-target';

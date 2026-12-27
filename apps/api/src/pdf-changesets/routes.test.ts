@@ -17,6 +17,7 @@ import { makePdfDocument, storeBlob } from '../pdf-documents/pdf-room-test-kit';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { handleDocuments } from '../routes/documents';
 import { makeTestRouteContext } from '../routes/test-route-context';
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { pdfCountsOf } from './routes';
 
@@ -59,11 +60,12 @@ function withRoom() {
             status: 403,
           });
         if (outcome === 'stands-elsewhere') return new Response(null, { status: 412 });
+        if (outcome === 'locked') return new Response(null, { status: 423 });
         return new Response(null, { status: outcome === 'stored' ? 204 : 404 });
       },
       // Another document's room answers as its RPC does: one SQLite holds every document here.
-      pdfInsertFile: (documentId: string) =>
-        documentRpc(db.env, undefined).pdfInsertFile(documentId),
+      pdfInsertFile: (documentId: string, asker: PdfAsker) =>
+        documentRpc(db.env, undefined).pdfInsertFile(documentId, asker),
     }),
   };
 }
@@ -239,7 +241,7 @@ describe('submitting a PDF changeset', () => {
         token: true,
       });
       expect(retitled.status).toBe(200);
-      const read = await documentRpc(db.env, undefined).pdfInsertFile('E');
+      const read = await documentRpc(db.env, undefined).pdfInsertFile('E', 'network:test');
       if (!read.ok) throw new Error(read.refusal);
       expect(read.pages).toBe(3);
       expect(read.key).not.toBe(other);
@@ -350,6 +352,15 @@ describe('submitting a PDF changeset', () => {
     expect(allowed.status).toBe(200);
   });
 
+  // A PDF document's Viewer reads its comments (docs/specs/035-pdf-documents/comments.md "Roles"), so its changes too.
+  it('is listed for a Viewer, and read by its id', async () => {
+    const { changeset } = await (await submit({ ops: 'highlight "Page 2"' })).json<Answer>();
+    const list = await call('GET', '/api/documents/D/changesets', { code: 'VIEWCODE' });
+    expect(await list.json()).toMatchObject({ changesets: [{ id: changeset!.id }] });
+    const one = `/api/documents/D/changesets/${changeset!.id}`;
+    expect((await call('GET', one, { code: 'VIEWCODE' })).status).toBe(200);
+  });
+
   it('refuses a Viewer', async () => {
     expect((await submit({ ops: 'highlight "Page 2"' }, { code: 'VIEWCODE' })).status).toBe(403);
   });
@@ -416,5 +427,40 @@ describe('pdfCountsOf', () => {
         'filled "name"',
       ]),
     ).toEqual({ added: 3, changed: 2, removed: 0 });
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md: a locked PDF takes comments on its marks and nothing else, by any door.
+describe('a changeset on a locked PDF', () => {
+  const lock = () =>
+    db.sql
+      .prepare(
+        "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1 WHERE id = 't1'",
+      )
+      .run();
+
+  it.each([
+    ['written', ''],
+    ['run dry', '?dryRun=1'],
+  ])('is refused by the canvas’s name, %s', async (_how, query) => {
+    lock();
+    const res = await submit({ ops: 'highlight "Page 2"' }, { query });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({
+      error: 'element_locked',
+      message: 'the tab is locked; unlock it in the editor',
+    });
+    expect(await storedUpdates(db.env, PDF_LIVE_TAB, 't1')).toEqual([]);
+  });
+
+  it('still answers a comment, and is not reverted', async () => {
+    const made = await (await submit({ ops: 'comment "Page 1" "Check this"' })).json<Answer>();
+    lock();
+    const thread = PdfThreads.read(await live())[0]!;
+    expect((await submit({ ops: `resolve ${thread.mark}` })).status).toBe(200);
+    const revert = await call('POST', `/api/documents/D/changesets/${made.changeset!.id}/revert`, {
+      body: {},
+    });
+    expect(revert.status).toBe(422);
   });
 });

@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import type { Tab } from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
+import { useOfficeLock } from '@/hooks/editor/useOfficeLock';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { commenterOf } from '@/lib/office/review/office-commenter';
 import { SURFACE_CODE } from '@/lib/surface-code';
@@ -24,6 +25,10 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
   const office = useEditorLines()?.office ?? null;
   const local = useIsOfflineDocument(documentId);
   const canReview = !readOnly && can.pdfReviews;
+  // A locked tab is read and its marks commented on (docs/specs/006-document/locked-tabs.md): `can` lets nothing else
+  // through.
+  const lock = useOfficeLock(readOnly);
+  const comments = canReview || lock !== null;
   // Who comments here (comments.md "How a thread is kept"): one value while the person and their key stay.
   const commenter = useMemo(
     () =>
@@ -32,9 +37,9 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
         level: can.level,
         self: selfParticipant,
         local,
-        readOnly: !canReview,
+        readOnly: !comments,
       }),
-    [can.commentKey, can.level, selfParticipant, local, canReview],
+    [can.commentKey, can.level, selfParticipant, local, comments],
   );
   // Who reads the comments, the emails a comment asks for (comments.md "Notifications"), and an Inbox row's thread on
   // this tab, for the editor's pane alone (inbox.md §1.8).
@@ -72,6 +77,7 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
       // A session that may not change a PDF is drawn as a Viewer's (editing-modes.md "Share roles").
       level={canReview ? can.level : 'view'}
       canReview={canReview}
+      lock={lock}
       author={selfParticipant.name}
       authorKey={authorKey}
       commenter={commenter}
@@ -82,6 +88,7 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
       // A person is on one tab: the other pane of a split says nothing of where they are ("Presence").
       present={!readOnly}
       sequence={(op) => roomRef.current?.sequence(op) ?? Promise.resolve(false)}
+      offer={(op) => roomRef.current?.offer(op) ?? Promise.resolve('unanswered')}
       documents={ctx.documentList}
     />
   );

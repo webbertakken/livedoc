@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { RECENT_ERRORS_STORAGE_KEY } from '../account-keepings';
 import {
-  RECENT_ERRORS_STORAGE_KEY,
   clearRecentClientErrors,
   installRecentErrorCapture,
   recentClientErrors,

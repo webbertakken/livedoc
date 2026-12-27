@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PdfReplacementRefusalName } from '@livedoc/api-schema';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
+  COMMENTS_LEFT,
+  type CommentsLeft,
   PdfLiveChanges,
   PdfThreads,
   type BakeResult,
@@ -21,7 +23,10 @@ const BAKED = Uint8Array.from([37, 80, 68, 70, 1]);
 const FLAT = Uint8Array.from([37, 80, 68, 70, 2]);
 const author = { key: 'k-ada', name: 'Ada', colour: '#112233' };
 
-function flattening(over: Partial<PdfFlattenDeps> = {}, flattened: Flattened | null = null) {
+function flattening(
+  over: Partial<PdfFlattenDeps> = {},
+  flattened: Flattened | CommentsLeft | null = null,
+) {
   const doc = PdfLiveChanges.load();
   PdfThreads.begin(doc, 'm1', { id: 'c1', text: 'Why?', at: 1, author }, null);
   PdfThreads.begin(doc, 'm2', { id: 'c2', text: 'Here', at: 2, author }, null);
@@ -36,7 +41,7 @@ function flattening(over: Partial<PdfFlattenDeps> = {}, flattened: Flattened | n
       boxFaces: [],
     })),
     flatten: vi.fn(
-      async (): Promise<Flattened | null> =>
+      async (): Promise<Flattened | CommentsLeft | null> =>
         flattened ?? { bytes: FLAT, marks: 1, fields: 2, markIds: ['m1'] },
     ),
   };
@@ -64,6 +69,14 @@ function flattening(over: Partial<PdfFlattenDeps> = {}, flattened: Flattened | n
 }
 
 describe('flattenStoredFile', () => {
+  // files-print-and-sync.md "Taken out of the file"
+  it('replaces nothing where the flattened file still said a comment', async () => {
+    const { deps } = flattening({}, COMMENTS_LEFT);
+    expect(await flattenStoredFile(deps, 'both')).toBe('comments-left');
+    expect(deps.store).not.toHaveBeenCalled();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] flatten-failed', 'comments-left');
+  });
+
   it('flattens the bake, marks the flattened marks’ threads, and asks the room to store it', async () => {
     const { doc, deps, engine } = flattening();
     const origins: unknown[] = [];

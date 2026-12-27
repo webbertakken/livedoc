@@ -1,27 +1,20 @@
 // What an agent reads of a PDF tab (docs/specs/035-pdf-documents/agents.md "What a view reads"): the stored file and
-// the live changes the room holds, baked as Download bakes them where the room can, read by the engine in this Worker
-// with LiveDoc's own marks, threads, field values and recognised words from the live changes. The engine, the writer
-// and the reader load only on this path.
-import { blobKeyOf, type BlobKey } from '@livedoc/document';
-import {
-  PDF_SERVER_READ_MAX_BYTES,
-  PdfLiveChanges,
-  type PdfAgentReading,
-  type PdfEngine,
-} from '@livedoc/pdf-documents';
+// the live changes the room holds, baked as Download bakes them where the reader can, with LiveDoc's own marks,
+// threads, field values and recognised words from the live changes. The PDF reader does the reading (pdf-reader/).
+import type { BlobKey } from '@livedoc/document';
+import { PDF_SERVER_READ_MAX_BYTES, type PdfAgentReading } from '@livedoc/pdf-documents';
+import { documentOwnerBlob } from '../db/blobs';
 import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
+import { askPdfReader, objectOfBlob, type ReaderRefusal } from '../pdf-reader/ask-reader';
+import type { PdfReadRefusal, PdfTabFiles } from '../pdf-reader/pdf-reader';
+import type { PdfAsker } from '../pdf-reader/reader-time';
 import type { DocumentEnv } from '../types';
 import { storedPdfTab } from './pdf-document-store';
 import { PDF_LIVE_TAB } from './pdf-live-tab';
-import { bakeInRoom, documentBlobBytes } from './pdf-room-bake';
 
 /** Why an agent's view of a PDF tab was not read, each answered by name. */
 export type PdfAgentReadRefusal =
-  | 'pdf_not_found'
-  | 'pdf_too_large_for_server'
-  | 'pdf_protected'
-  | 'pdf_unreadable'
-  | 'files_unavailable';
+  'pdf_not_found' | 'pdf_too_large_for_server' | PdfReadRefusal | ReaderRefusal;
 
 export type PdfAgentReadAnswer =
   | {
@@ -33,24 +26,17 @@ export type PdfAgentReadAnswer =
     }
   | { readonly ok: false; readonly refusal: PdfAgentReadRefusal };
 
-export type FilesEnv = DocumentEnv & { readonly FILES?: R2Bucket };
-
-/** What an agent's read stands on: the stored file, the file read (the bake, or the stored file), and why not baked. */
-export type LoadedPdfTab = {
+/** A PDF tab as the reader is handed it, and the revision its live changes stand at. */
+export type PdfTabToRead = {
   readonly ok: true;
   /** The stored file's key, as the tab's row names it. */
   readonly blob: BlobKey;
-  /** The live changes as the room holds them. */
-  readonly state: Uint8Array;
-  readonly stored: Uint8Array<ArrayBuffer>;
-  readonly file: Uint8Array<ArrayBuffer>;
-  readonly live: ReturnType<typeof PdfLiveChanges.load>;
-  readonly notBaked: string | null;
+  readonly files: PdfTabFiles;
   readonly rev: number;
 };
 
 /** Logs a refusal of an agent's read, by name, with what was found. */
-export function refusedRead<T extends PdfAgentReadRefusal | 'page_not_found'>(
+export function refusedRead<T extends string>(
   refusal: T,
   found: string,
 ): { readonly ok: false; readonly refusal: T } {
@@ -58,66 +44,43 @@ export function refusedRead<T extends PdfAgentReadRefusal | 'page_not_found'>(
   return { ok: false, refusal };
 }
 
-/** The PDF tab's stored file and the file an agent reads of it, held to the server's cap; or why not. */
-export async function loadPdfTab(
-  env: FilesEnv,
+/** The PDF tab's stored file and live changes, held to the server's cap; or why not. No byte of the file is read. */
+export async function pdfTabToRead(
+  env: DocumentEnv,
   documentId: string,
   tabId: string,
-  most: number,
-): Promise<LoadedPdfTab | { readonly ok: false; readonly refusal: PdfAgentReadRefusal }> {
+  most = PDF_SERVER_READ_MAX_BYTES,
+): Promise<PdfTabToRead | { readonly ok: false; readonly refusal: PdfAgentReadRefusal }> {
   const tab = await storedPdfTab(env, documentId, tabId);
   if (!tab) return refusedRead('pdf_not_found', 'tab');
   if (tab.size > most) return refusedRead('pdf_too_large_for_server', `bytes-${tab.size}`);
-  const { FILES } = env;
-  if (!FILES) return refusedRead('files_unavailable', 'binding');
-  const withFiles = { ...env, FILES };
-  const stored = await documentBlobBytes(withFiles, documentId, tab.blob);
-  if (!stored || (await blobKeyOf(stored)) !== tab.blob)
-    return refusedRead('pdf_unreadable', 'stored-file-missing');
+  const held = await documentOwnerBlob(env, documentId, tab.blob);
+  if (!held) return refusedRead('pdf_unreadable', 'stored-file-missing');
   const { state, rev } = await readLiveTabStateAt(env, PDF_LIVE_TAB, tabId);
-  const live = PdfLiveChanges.load([state]);
-  let file = stored;
-  let notBaked: string | null = null;
-  if (!PdfLiveChanges.isEmpty(live)) {
-    const baked = await bakeInRoom(withFiles, documentId, stored, live);
-    if (baked.ok) file = baked.bytes;
-    else notBaked = baked.refusal;
-  }
-  return { ok: true, blob: tab.blob, state, stored, file, live, notBaked, rev };
-}
-
-/** Runs `work` on an engine started over the Worker's reader, closed after. */
-export async function withAgentEngine<T>(
-  work: (
-    engine: PdfEngine,
-    entry: typeof import('@livedoc/pdf-documents/agent-engine'),
-  ) => Promise<T>,
-): Promise<T> {
-  const { workerReader: reader } = await import('@livedoc/pdf-documents/worker-reader');
-  const entry = await import('@livedoc/pdf-documents/agent-engine');
-  const engine = await entry.agentEngine(reader);
-  try {
-    return await work(engine, entry);
-  } finally {
-    await engine.close();
-  }
+  const stored = { blob: tab.blob, object: held.object };
+  return {
+    ok: true,
+    blob: tab.blob,
+    files: { stored, state, objectOf: objectOfBlob(env, documentId) },
+    rev,
+  };
 }
 
 /** The PDF tab as an agent reads it, or why not. */
 export async function readPdfTabForAgent(
-  env: FilesEnv,
+  env: DocumentEnv,
   documentId: string,
   tabId: string,
+  asker: PdfAsker,
   most = PDF_SERVER_READ_MAX_BYTES,
 ): Promise<PdfAgentReadAnswer> {
-  const loaded = await loadPdfTab(env, documentId, tabId, most);
-  if (!loaded.ok) return loaded;
-  const { stored, file, live, notBaked, rev } = loaded;
-  const read = await withAgentEngine((engine, { readPdfForAgents }) =>
-    readPdfForAgents(engine, { stored, file, baked: file !== stored, liveChanges: live }),
+  const tab = await pdfTabToRead(env, documentId, tabId, most);
+  if (!tab.ok) return tab;
+  const read = await askPdfReader(env, { blob: tab.blob, asker, work: 'read' }, (reader) =>
+    reader.view(tab.files),
   );
-  if (!read.ok) return refusedRead(read.refusal, 'engine');
-  return { ok: true, reading: read.reading, notBaked, rev };
+  if (!read.ok) return refusedRead(read.refusal, read.found);
+  return { ok: true, reading: read.reading, notBaked: read.notBaked, rev: tab.rev };
 }
 
 export type PdfPreviewAnswer =
@@ -135,21 +98,21 @@ export type PdfPreviewAnswer =
 
 /** One page of the PDF tab as an agent sees it: drawn from the file as Download writes it, at `width` pixels. */
 export async function previewPdfTabPage(
-  env: FilesEnv,
+  env: DocumentEnv,
   documentId: string,
   tabId: string,
-  page: number,
-  width: number,
+  asker: PdfAsker,
+  { page, width }: { readonly page: number; readonly width: number },
   most = PDF_SERVER_READ_MAX_BYTES,
 ): Promise<PdfPreviewAnswer> {
-  const loaded = await loadPdfTab(env, documentId, tabId, most);
-  if (!loaded.ok) return loaded;
-  const drawn = await withAgentEngine((engine, { previewPdfPage }) =>
-    previewPdfPage(engine, loaded.file, page, width),
+  const tab = await pdfTabToRead(env, documentId, tabId, most);
+  if (!tab.ok) return tab;
+  const drawn = await askPdfReader(env, { blob: tab.blob, asker, work: 'draw' }, (reader) =>
+    reader.page(tab.files, page, width),
   );
-  if (!drawn.ok) {
-    const refused = refusedRead(drawn.refusal, 'engine');
-    return drawn.pages === undefined ? refused : { ...refused, pages: drawn.pages };
-  }
-  return { ok: true, png: drawn.png, pages: drawn.pages, rev: loaded.rev };
+  if (drawn.ok) return { ok: true, png: drawn.png, pages: drawn.pages, rev: tab.rev };
+  const refused = refusedRead(drawn.refusal, drawn.found);
+  return 'pages' in drawn && drawn.pages !== undefined
+    ? { ...refused, pages: drawn.pages }
+    : refused;
 }

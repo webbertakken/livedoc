@@ -181,7 +181,7 @@ describe('DocumentRoom, a Viewer of a text document', () => {
       ).map((p) => p.text),
     ).toEqual(['One', 'Two']);
   });
-  it('replays a Viewer its copy’s ops on catch-up, never the document’s', async () => {
+  it('replays a Viewer the tab’s stale on catch-up, never the document’s ops', async () => {
     const { handle, join, send, viewerState } = await setup();
     const ada = join('edit', 'Ada');
     const viewer = join('view', 'Vi');
@@ -200,7 +200,7 @@ describe('DocumentRoom, a Viewer of a text document', () => {
       (JSON.parse(socket.sent.at(-1)!) as { ops: { op: Record<string, unknown> }[] }).ops.map(
         (o) => o.op,
       );
-    expect(catchup(viewer)).toEqual([expect.objectContaining({ viewerCopy: expect.any(String) })]);
+    expect(catchup(viewer)).toEqual([{ kind: 'text-document', tabId: 't1', stale: true }]);
     expect(catchup(editor)).toHaveLength(2);
     for (const leak of LEAKS) expect(received(viewer), leak).not.toContain(leak);
     expect(received(editor)).toContain(SECRET);
@@ -286,6 +286,75 @@ describe('DocumentRoom, a Viewer of a text document', () => {
       }),
     );
     expect(read.status).toBe(400);
+  });
+});
+
+// docs/specs/006-document/kinds-outside-the-canvas.md "What a reader receives of the past": words typed and deleted while
+// a reader was away, or offline by their writer, reach Editors alone.
+describe('DocumentRoom, what a Participant receives of what was deleted', () => {
+  const TAKEN_BACK = 'TAKEN BACK';
+  type Run = {
+    insert: (at: number, text: string) => void;
+    delete: (at: number, n: number) => void;
+  };
+  const run = () =>
+    (TextDocumentState.body(browser).get(0) as unknown as { get: (i: number) => Run }).get(0);
+  const vector = () => TextDocumentState.stateVectorOf(TextDocumentState.encode(browser));
+  /** What the changes made, as one update: what a page sends that was offline meanwhile. */
+  const frameOf = (...changes: (() => void)[]) => {
+    const before = vector();
+    for (const change of changes) browser.transact(change);
+    const update = TextDocumentState.since(TextDocumentState.encode(browser), before);
+    return { kind: 'text-document', tabId: 't1', update: base64OfBytes(update) };
+  };
+  const read = (ops: Record<string, unknown>[]) =>
+    TextDocumentState.paragraphs(
+      TextDocumentState.load(ops.map((op) => bytesOfBase64(op.update as string)!)),
+    ).map((p) => p.text);
+
+  it('leaves out what an update made offline typed and took back', async () => {
+    const { join, send } = await setup();
+    const ada = join('edit', 'Ada');
+    const editor = join('edit', 'Bo');
+    const participant = join('participate', 'Pat');
+    await send(ada, adasFrame('One'));
+    await send(
+      ada,
+      frameOf(
+        () => run().insert(3, ` more ${TAKEN_BACK}`),
+        () => run().delete(9, TAKEN_BACK.length),
+      ),
+    );
+
+    expect(received(editor)).toContain(TAKEN_BACK);
+    expect(received(participant)).not.toContain(TAKEN_BACK);
+    expect(read(textOps(participant))).toEqual(['One more ']);
+  });
+
+  it('replays an Editor every op, a Participant the tab’s stale once', async () => {
+    const { handle, join, send } = await setup();
+    const ada = join('edit', 'Ada');
+    await send(ada, adasFrame('One'));
+    await send(
+      ada,
+      frameOf(() => run().insert(3, TAKEN_BACK)),
+    );
+    await send(
+      ada,
+      frameOf(() => run().delete(3, TAKEN_BACK.length)),
+    );
+    const editor = join('edit', 'Bo');
+    const participant = join('participate', 'Pat');
+    for (const socket of [editor, participant])
+      handle.room.webSocketMessage(
+        socket.ws,
+        JSON.stringify({ kind: 'sync', epoch: null, lastSeq: 0 }),
+      );
+
+    expect(received(editor)).toContain(TAKEN_BACK);
+    expect(received(participant)).not.toContain(TAKEN_BACK);
+    const { ops } = JSON.parse(participant.sent.at(-1)!) as { ops: { op: unknown }[] };
+    expect(ops.map((o) => o.op)).toEqual([{ kind: 'text-document', tabId: 't1', stale: true }]);
   });
 });
 

@@ -439,3 +439,26 @@ export async function withDocumentsOpen(page: Page): Promise<void> {
     if (localStorage.getItem(key) === null) localStorage.setItem(key, '["space:my-documents"]');
   });
 }
+
+/** Has Classic draw the Explorer, for a screen only Classic has
+ *  (docs/specs/013-workspace/explorer-designs.md "Choosing one"). */
+export async function inClassic(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('livedoc:v2:explorer-design', 'classic'));
+}
+
+/** Opens one of the Explorer's imports by its tool's name: More, Import From, the tool. */
+export async function openImport(page: Page, tool: string): Promise<void> {
+  // Split, whatever an earlier page of the test picked.
+  await page.goto('/explorer/recent?design=split');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const more = page.getByRole('menu', { name: 'More' });
+  await more.getByText('Import From', { exact: true }).click();
+  await more.getByText(tool, { exact: true }).click();
+}
+
+/** Shows the list's filter chips, behind its own button in a drawn design until asked for. */
+export async function showFilters(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'Filter', exact: true });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(page.getByRole('group', { name: 'Filters' })).toBeVisible();
+}

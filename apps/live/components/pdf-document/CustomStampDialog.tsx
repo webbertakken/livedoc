@@ -12,6 +12,7 @@ import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { browserPictureDrawing } from '@/lib/pdf-document/custom-stamp-drawing';
 import type { PictureDrawing } from '@/lib/pdf-document/custom-stamp-picture';
 import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
+import { KEPT_WHERE_COPY } from '@/lib/pdf-document/keep-stamp';
 import type { CustomStampDialogProps } from '@/lib/pdf-document/usePdfCustomStamps';
 import { useCustomStampForm } from '@/lib/pdf-document/useCustomStampForm';
 
@@ -33,6 +34,7 @@ export function CustomStampDialog({
 
 function CustomStampForm({
   ownerId,
+  keeps,
   categories,
   onClose,
   onMade,
@@ -43,7 +45,7 @@ function CustomStampForm({
     () => drawing ?? (browserPictureDrawing(startPdfEngineWorker) as PictureDrawing<unknown>),
     [drawing],
   );
-  const form = useCustomStampForm({ ownerId, drawing: browser, onMade });
+  const form = useCustomStampForm({ ownerId, keeps, drawing: browser, onMade });
   const [over, setOver] = useState(false);
   const onDrop = (e: DragEvent<HTMLLabelElement>) => {
     e.preventDefault();
@@ -151,6 +153,7 @@ function CustomStampForm({
           />
           Show who and when
         </label>
+        <p className="text-supporting text-(--office-muted)">{KEPT_WHERE_COPY[keeps]}</p>
         {form.problem ? (
           <p role="alert" className="text-body text-(--office-error)">
             {form.problem}

@@ -131,8 +131,13 @@ export function idTaken(
 
 const UNLOCK_HINT = 'unlock it in the editor, or leave it out of the changeset';
 
+/** The refusal of every change to a locked tab, its deletion too (docs/specs/006-document/locked-tabs.md). */
 export function tabLocked(): EditRejection {
-  return { code: 'element_locked', details: ['the tab is locked'], hint: UNLOCK_HINT };
+  return {
+    code: 'element_locked',
+    details: ['the tab is locked'],
+    hint: 'unlock it in the editor',
+  };
 }
 
 /** A replace scoped to a layer the person locked: what they locked is theirs to keep. */

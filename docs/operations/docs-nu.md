@@ -4,7 +4,7 @@ LiveDoc runs at [docs.nu](https://docs.nu) on its own Cloudflare account. The to
 
 ## Shape
 
-- Workers: `docs-nu-api`, `docs-nu-marketing`, `docs-nu-live`, `docs-nu-telemetry`, `docs-nu-help`, `docs-nu-router` and `docs-nu-mcp` (production deploys it: `deploy_mcp: true`). `mcp.docs.nu` is attached to `docs-nu-mcp` as a custom domain in the Cloudflare dashboard (Workers → docs-nu-mcp → Domains & Routes), not by the deploy.
+- Workers: `docs-nu-pdf-reader` (`apps/api/pdf-reader.toml`, deployed before the api, which binds it), `docs-nu-api`, `docs-nu-marketing`, `docs-nu-live`, `docs-nu-telemetry`, `docs-nu-help`, `docs-nu-router` and `docs-nu-mcp` (production deploys it: `deploy_mcp: true`). `mcp.docs.nu` is attached to `docs-nu-mcp` as a custom domain in the Cloudflare dashboard (Workers → docs-nu-mcp → Domains & Routes), not by the deploy.
 - Resources: D1 `docs-nu`, R2 `docs-nu-images`, `docs-nu-files` and `docs-nu-bug-screenshots` (western Europe), and the KV namespace `docs-nu-mcp-oauth` for the MCP worker.
 - Rate limiters use namespace ids `7001`-`7099`, each once: the ids are account-wide. The apps' `wrangler.toml` files say
   which are taken. Previews take the same ids at `71xx`, and other workers on the account hold `1001` onwards.
@@ -287,6 +287,19 @@ The script mirrors `deploy.yml`: it builds with the hosted profile's build-time 
 The first deploy of a brand-new worker can fail with `This Worker does not exist on your account. [code: 10007]`: wrangler reads the worker's workers.dev state a moment after creating it, before Cloudflare shows it. A retry while it is still invisible fails with `Actor migration tag precondition failed, got tag '' ... [code: 10079]` for a worker with Durable Objects: the first upload stored its tag, which wrangler cannot read yet. Run the script again after a minute or two; a worker that exists never hits this. The preview script retries both answers on its own. It also retries a failed static asset upload (`A request to the Cloudflare API (/accounts/.../workers/assets/upload?base64=true) failed.`), Cloudflare's side, which a later try resumes.
 
 The token needs, on the account: Workers Scripts, D1, Workers R2 Storage and Workers KV Storage edit, plus Account Settings read. On the `docs.nu` zone: DNS and Workers Routes edit, for the custom domains.
+
+### The AI key and the privacy policy
+
+The AI key on `docs-nu-api` decides which company is sent people's work, and the
+[privacy policy](../../apps/help/app/policies/privacy-policy/page.mdx) names that company. docs.nu holds
+`GOOGLE_AI_STUDIO_API_KEY` alone, so every AI feature goes to Google.
+
+- **Before another AI key is set**, change the policy: the company in each use's line under "AI features", the list under
+  "Service providers", and the date at its top. An `OPENAI_API_KEY` beside Google's moves the assistant and the domain
+  model's writing to OpenAI.
+- **The deploy checks it**: `hosted-vars.mjs verify` reads the names of the live worker's secrets, never their values,
+  and fails with `sends "The AI assistant" to OpenAI, and the privacy policy says Google`.
+- A key set by hand between deploys is noticed at the next one, so the policy goes first.
 
 ### The keys at GitHub
 

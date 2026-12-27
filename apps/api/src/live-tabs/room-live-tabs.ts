@@ -3,11 +3,14 @@
 // no limit is passed) and sequenced to everyone else at once. An Editor's are gathered for a moment and appended to the
 // tab's log as one row, on the room's write queue, and only then confirmed to their senders: a page sends again what was
 // not confirmed. Updates commute, so the order the queue keeps is for storage, not for merging.
-// An Editor's update is stored as it is; anyone else's is judged by what it changes ("The level an update asks").
+// An update under a client id that is somebody else's is refused, and so is one the room holds otherwise ("Whose id a
+// change is under"). An Editor's update is then stored as it is; anyone else's is judged by what it changes ("The level
+// an update asks").
 // A kind whose state stands on something its tab's row names refuses a frame made on anything else, and may have
 // the state replaced together with its row ("Replacing a state with its row").
 import {
   isRoomOpRef,
+  LIVE_TAB_ID_TAKEN,
   type AccessLevel,
   type LiveTabRefusalName,
   type ServerMessage,
@@ -17,6 +20,9 @@ import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
 import { isTabRevStale, tabWriteStatements } from '../db/tabs';
 import { imageRefAddStatements } from '../db/image-refs';
 import type { DocumentEnv } from '../types';
+import type { ForReaders } from '../document-room/room-reader-ops';
+import { frameForReaders } from './live-tab-past';
+import type { RoomTimer } from '../written-rows/room-rows';
 import type { LiveTabCaps, LiveTabKind, LiveTabLimit, LiveTabOpening } from './live-tab-kind';
 import {
   changesNothing,
@@ -35,18 +41,21 @@ import {
   storedLiveTabRow,
   storedUpdates,
 } from './live-tab-store';
+import { LiveTabWriters, type LiveTabSending } from './live-tab-writers';
 
 export type RoomLiveTabHooks = {
   env: DocumentEnv | undefined;
   enqueue: <T>(step: () => Promise<T>) => Promise<T>;
   // The same queue for a step that only gathers, or stores what was: any other step first has the gathered stored, so
-  // it reads the tab whole.
+  // it reads the tab whole. And the room's timer, for what is stored a moment later.
   // None: every update is stored as it comes.
-  enqueueGathering?: <T>(step: () => Promise<T>) => Promise<T>;
-  // `forViewers`: what Viewers receive in place of the op, where the kind keeps a Viewer's copy (null for nothing).
-  sequence: (from: string, op: unknown, except?: WebSocket, forViewers?: unknown) => number;
+  gathering?: { enqueue: <T>(step: () => Promise<T>) => Promise<T>; after: RoomTimer };
+  // `forReaders`: what everybody but an Editor receives in place of the op (room-reader-ops.ts).
+  sequence: (from: string, op: unknown, except?: WebSocket, forReaders?: ForReaders) => number;
   sendTo: (ws: WebSocket, payload: ServerMessage) => void;
   position: () => { epoch: string; seq: number };
+  // Whether a socket is still open; one that was heard counts as open where the room does not say.
+  isHere?: (ws: WebSocket) => boolean;
   // The limits checked; the kind's unless a test sizes them.
   caps?: LiveTabCaps;
   // Told of each update stored from a socket or the door, after it is relayed, on the write queue: who wrote it
@@ -89,7 +98,10 @@ export type LiveTabSender = {
   author?: { name: string | null; color: string | null };
 };
 
-type LiveTabFrame = { kind: string; tabId: string; update: string; on?: string };
+export type LiveTabFrame = { kind: string; tabId: string; update: string; on?: string };
+
+/** A frame, or its tab's word that the reader has to read the state again. */
+export type LiveTabOp = LiveTabFrame | { kind: string; tabId: string; stale: true };
 
 /** Who asks a replacement: their document and level, and, where known, their key and their presence's label. */
 export type LiveTabAsker = Pick<LiveTabSender, 'documentId' | 'level'> &
@@ -97,28 +109,45 @@ export type LiveTabAsker = Pick<LiveTabSender, 'documentId' | 'level'> &
 
 const NO_LABEL = { name: null, color: null };
 
+/**
+ * How long after a lock is stored the tab still takes what was on its way (ms, (default)): an editor stops at once as
+ * the lock reaches it, so what it sent until then arrives within this (locked-tabs.md "Somebody who is typing").
+ */
+export const LOCK_SETTLES_MS = 10_000;
+
 // How often a replacement reads the tab's row again when a save moved it in between.
 const REPLACE_ATTEMPTS = 3;
 
 /** Why a frame was refused, for the log's fingerprint. */
 export type LiveTabRefusal =
-  'shape' | 'decode' | 'wrong-kind' | 'no-store' | 'unreadable' | 'stands-elsewhere';
+  'shape' | 'decode' | 'wrong-kind' | 'no-store' | 'unreadable' | 'stands-elsewhere' | 'locked';
 
 /**
  * Why an update that reached a tab of the kind was kept out: its sender's level asks more, it changes what is not its
- * sender's own, it cannot be read yet, or it was made on something the tab's row no longer names.
+ * sender's own, it cannot be read yet, it was made on something the tab's row no longer names, the tab is locked, or it
+ * is under a client id that is somebody else's or that the room holds other changes under.
  */
-type StandingRefusal = 'level' | 'not-yours' | 'unreadable' | 'stands-elsewhere';
+type StandingRefusal =
+  | 'level'
+  | 'not-yours'
+  | 'unreadable'
+  | 'stands-elsewhere'
+  | 'locked'
+  | { readonly client: number };
 
 /** What became of an update sent by the door: stored (and relayed), or why it was refused. */
 export type PostedOutcome =
-  'stored' | 'level' | 'not-yours' | Exclude<LiveTabRefusal, 'shape'> | LiveTabLimit;
+  'stored' | 'level' | 'not-yours' | 'id-taken' | Exclude<LiveTabRefusal, 'shape'> | LiveTabLimit;
 
 /** What a standing refusal told to its sender is named. */
-const REFUSAL_NAMES: Record<Exclude<StandingRefusal, 'unreadable'>, LiveTabRefusalName> = {
+const REFUSAL_NAMES: Record<
+  Exclude<StandingRefusal, 'unreadable' | { client: number }>,
+  LiveTabRefusalName
+> = {
   level: 'level_too_low',
   'not-yours': 'not_your_mark',
   'stands-elsewhere': 'stored_file_changed',
+  locked: 'tab_locked',
 };
 
 /** The frame, when the op is one of the kind's; else null. */
@@ -150,10 +179,39 @@ export class RoomLiveTabs {
   private readonly hooks: RoomLiveTabHooks;
   // Each tab's updates relayed and not stored yet, by tab id.
   private readonly gathered = new Map<string, GatheredUpdates>();
+  // When each tab's lock was stored, while what was on its way may still arrive.
+  private readonly lockedAt = new Map<string, number>();
+  // Whose id each change is under; none for a kind whose updates are not Yjs's, or a room without storage.
+  private readonly writers: LiveTabWriters | null;
 
   constructor(kind: LiveTabKind, hooks: RoomLiveTabHooks) {
     this.kind = kind;
     this.hooks = hooks;
+    this.writers =
+      kind.writers && hooks.env
+        ? new LiveTabWriters(
+            kind,
+            kind.writers,
+            hooks.env,
+            (tabId) => this.gathered.get(tabId)?.update ?? null,
+            hooks.isHere ?? (() => true),
+          )
+        : null;
+  }
+
+  /** The save that locks the tab has just been stored; everyone hears of it next. */
+  lockStored(tabId: string): void {
+    this.lockedAt.set(tabId, Date.now());
+  }
+
+  /** Whether the lock its row holds keeps changes out of the tab now. */
+  private isHeldByLock(tabId: string, tab: Readonly<Record<string, unknown>>): boolean {
+    if (tab.locked !== true) return false;
+    const at = this.lockedAt.get(tabId);
+    if (at === undefined) return true;
+    if (Date.now() - at < LOCK_SETTLES_MS) return false;
+    this.lockedAt.delete(tabId);
+    return true;
   }
 
   private refused(documentId: string | null, tabId: string | null, reason: LiveTabRefusal): void {
@@ -169,33 +227,45 @@ export class RoomLiveTabs {
   }
 
   /**
-   * Whether this update is kept out of a tab of the kind. One made on anything but what the tab's row names is
-   * refused first. Then the sender's level: an Editor's is never read; a Viewer's is refused unread; a
-   * Participant's is judged by what the kind says it asks.
+   * Whether this update is kept out of a tab of the kind: the refusal, or what is to be done once it is taken. One made
+   * on anything but what the tab's row names is refused first, and a Viewer's unread. Then, on a locked tab, one that
+   * changes more than comments, whoever sends it. Then one under an id that is taken, before its level is judged: the
+   * judge reads what an update changes, and one passed over changes nothing. Then a Participant's by what the kind says
+   * it asks.
    */
   private async standingRefusal(
     env: DocumentEnv,
     where: { documentId: string; tabId: string; tab: Record<string, unknown> },
-    sent: {
-      update: Uint8Array;
-      on: string | undefined;
-      level: AccessLevel;
-      adderKey: string | null;
-    },
-  ): Promise<StandingRefusal | null> {
+    sent: LiveTabSending & { readonly on: string | undefined },
+  ): Promise<StandingRefusal | { take: () => Promise<void> }> {
     const { kind } = this;
     const { documentId, tabId, tab } = where;
-    const { update, level, adderKey } = sent;
+    const { update, level, key: adderKey } = sent;
     if (kind.standsOn && sent.on !== (kind.standsOn(tab) ?? undefined)) {
       this.refused(documentId, tabId, 'stands-elsewhere');
       return 'stands-elsewhere';
     }
-    if (level === 'edit') return null;
+    if (level !== 'view' && this.isHeldByLock(tabId, tab)) {
+      // Judged against the state as it stands, so what was gathered is stored first.
+      await this.storeGathered();
+      const alone = kind.state.threadsAlone(await storedUpdates(env, kind, tabId), update, tab);
+      if (alone !== true) {
+        const reason = alone === false ? 'locked' : alone;
+        this.refused(documentId, tabId, reason);
+        return reason;
+      }
+    }
+    const { writers } = this;
+    const place = { documentId, tabId };
+    const read = level === 'view' ? null : ((await writers?.read(place, sent)) ?? null);
+    if (read && 'client' in read) return read;
+    const taken = { take: async () => void (read && (await writers?.take(place, sent, read))) };
+    if (level === 'edit') return taken;
     const reads = level === 'participate' ? kind.state.asks : undefined;
     const asks = reads
       ? reads(await storedUpdates(env, kind, tabId), update, tab, { adderKey })
       : 'edit';
-    if (asks === 'participate') return null;
+    if (asks === 'participate') return taken;
     if (asks === 'unreadable') {
       this.refused(documentId, tabId, 'unreadable');
       return 'unreadable';
@@ -206,13 +276,21 @@ export class RoomLiveTabs {
     return asks === 'not_your_mark' ? 'not-yours' : 'level';
   }
 
-  /** What Viewers receive for a stored update: the copy's answer, or undefined for a kind that keeps no copy. */
-  private async forViewers(
+  /**
+   * What everybody but an Editor receives for an update: the frame without what it deletes of its own writing, and a
+   * Viewer their copy's answer (null for nothing), where the kind keeps one.
+   */
+  private async forReaders(
     place: { documentId: string; tabId: string },
     update: Uint8Array,
-  ): Promise<unknown> {
+    frame: LiveTabOp,
+  ): Promise<ForReaders> {
+    const cleared = frameForReaders(this.kind, frame, update);
     const viewers = this.hooks.viewers;
-    return viewers ? ((await viewers.relay(place, update)) ?? null) : undefined;
+    return {
+      participate: cleared,
+      view: viewers ? ((await viewers.relay(place, update)) ?? null) : cleared,
+    };
   }
 
   /** One op from the room to one socket. */
@@ -285,6 +363,11 @@ export class RoomLiveTabs {
           this.refused(documentId, tabId, 'wrong-kind');
           return { ok: false, judged: false, tabId, refusal: 'wrong-kind' };
         }
+        // Its stored file is the tab's content, whatever the replacement is made for (locked-tabs.md).
+        if (this.isHeldByLock(tabId, row.body)) {
+          console.warn(`${kind.tag} replacement-refused ${where} name=${REFUSAL_NAMES.locked}`);
+          return { ok: false, judged: true, tabId, refusal: REFUSAL_NAMES.locked };
+        }
         const now = Date.now();
         const before = await storedUpdates(env, kind, tabId);
         const judged = await replace.judge({
@@ -294,6 +377,7 @@ export class RoomLiveTabs {
           op,
           tab: row.body,
           stored: before,
+          adderKey: asker.adderKey ?? null,
           level: asker.level,
           now,
         });
@@ -352,17 +436,35 @@ export class RoomLiveTabs {
     }
     // An Editor's is stored as it is, so it may be gathered. Anyone else's is judged against the state, which has to be
     // whole for that.
-    const gathering = sender.level === 'edit' ? this.hooks.enqueueGathering : undefined;
-    return (gathering ?? this.hooks.enqueue)(async () => {
+    const gathering = sender.level === 'edit' ? this.hooks.gathering : undefined;
+    return (gathering?.enqueue ?? this.hooks.enqueue)(async () => {
       const tab = await storedLiveTab(env, kind, documentId, frame.tabId);
       if (!tab) {
         this.refused(documentId, frame.tabId, 'wrong-kind');
         return false;
       }
       const where = { documentId, tabId: frame.tabId, tab };
-      const sent = { update, on: frame.on, level: sender.level, adderKey: sender.adderKey };
+      const author = {
+        key: sender.adderKey,
+        name: sender.author?.name ?? null,
+        color: sender.author?.color ?? null,
+      };
+      const sent = { update, on: frame.on, level: sender.level, ws: sender.ws, ...author };
+      // Every answer names the op it answers, so its sender knows which of its changes was refused.
+      const echo = isRoomOpRef(ref) ? { ref } : {};
       const standing = await this.standingRefusal(env, where, sent);
-      if (standing) {
+      if (typeof standing !== 'string' && 'client' in standing) {
+        // The sender makes the change again under a fresh id, so it is told which one it cannot write under.
+        this.tell(sender.ws, {
+          kind: `${kind.frame}-refused`,
+          tabId: frame.tabId,
+          name: LIVE_TAB_ID_TAKEN,
+          client: standing.client,
+          ...echo,
+        });
+        return false;
+      }
+      if (typeof standing === 'string') {
         // Refused whole, and told to the sender alone by name; an update that cannot be read follows one the
         // sender has been told of already.
         if (standing !== 'unreadable')
@@ -370,11 +472,11 @@ export class RoomLiveTabs {
             kind: `${kind.frame}-refused`,
             tabId: frame.tabId,
             name: REFUSAL_NAMES[standing],
+            ...echo,
           });
         return false;
       }
       const place = { documentId, tabId: frame.tabId };
-      const echo = isRoomOpRef(ref) ? { ref } : {};
       const confirm = (seq: number) =>
         this.hooks.sendTo(sender.ws, {
           kind: 'cursor',
@@ -399,7 +501,7 @@ export class RoomLiveTabs {
       if (limit) {
         // Refused whole: nothing stored or relayed; the sender alone is told which limit.
         this.refusedEdit(documentId, frame.tabId, limit);
-        this.tell(sender.ws, { kind: `${kind.frame}-refused`, tabId: frame.tabId, limit });
+        this.tell(sender.ws, { kind: `${kind.frame}-refused`, tabId: frame.tabId, limit, ...echo });
         return false;
       }
       // Before the first of them, while what is stored is still what the tab held.
@@ -407,14 +509,10 @@ export class RoomLiveTabs {
         await this.hooks.viewers?.ready(place);
         await this.hooks.notices?.ready(place);
       }
+      await standing.take();
       await indexPlacedImages(env, kind, frame.tabId, update);
-      const forViewers = await this.forViewers(place, update);
-      const seq = this.hooks.sequence(sender.presenceId, frame, sender.ws, forViewers);
-      const author = {
-        key: sender.adderKey,
-        name: sender.author?.name ?? null,
-        color: sender.author?.color ?? null,
-      };
+      const forReaders = await this.forReaders(place, update, frame);
+      const seq = this.hooks.sequence(sender.presenceId, frame, sender.ws, forReaders);
       gathered.add(update, author, () => confirm(seq));
       this.gathered.set(frame.tabId, gathered);
       if (gathering && gathered.update.byteLength < ROOM_GATHERS_BYTES) this.storeSoon(gathering);
@@ -423,11 +521,11 @@ export class RoomLiveTabs {
     });
   }
 
-  private storing: ReturnType<typeof setTimeout> | null = null;
+  private callOff: (() => void) | null = null;
 
   // Counted from the first gathered, not the last, so steady typing is stored as it goes.
-  private storeSoon(enqueue: NonNullable<RoomLiveTabHooks['enqueueGathering']>): void {
-    this.storing ??= setTimeout(() => void enqueue(() => this.storeGathered()), ROOM_GATHERS_MS);
+  private storeSoon({ enqueue, after }: NonNullable<RoomLiveTabHooks['gathering']>): void {
+    this.callOff ??= after(ROOM_GATHERS_MS, () => void enqueue(() => this.storeGathered()));
   }
 
   /** Whether updates were relayed that are not stored yet. */
@@ -435,11 +533,17 @@ export class RoomLiveTabs {
     return this.gathered.size > 0;
   }
 
-  /** The room holds no document any more: nothing gathered is stored. */
-  letGathered(): void {
-    if (this.storing !== null) clearTimeout(this.storing);
-    this.storing = null;
+  // Nothing gathered waits any more.
+  private letGathered(): void {
+    this.callOff?.();
+    this.callOff = null;
     this.gathered.clear();
+  }
+
+  /** The room holds no document any more: nothing of it is remembered. */
+  forget(): void {
+    this.letGathered();
+    this.writers?.forget();
   }
 
   /**
@@ -462,6 +566,7 @@ export class RoomLiveTabs {
           `${this.kind.tag} persisted document=${documentId} tab=${tabId} gathered=${confirm.length} bytes=${update.byteLength} ${log} ms=${Date.now() - started}`,
         );
       } catch (error) {
+        this.writers?.notStored(tabId);
         console.error(
           `${this.kind.tag} gathered-not-stored document=${documentId} tab=${tabId} gathered=${confirm.length} error=${String(error)}`,
         );
@@ -481,9 +586,11 @@ export class RoomLiveTabs {
     const { kind } = this;
     if (update.byteLength > kind.sizes.chunkBytes) {
       await compactLiveTab(env, kind, tabId, update);
+      await this.writers?.stored(tabId, update);
       return 'folded=true';
     }
     const log = await appendLiveTabUpdate(env, kind, tabId, update);
+    await this.writers?.stored(tabId, update);
     if (compactionDue(kind, log)) {
       const chunks = await compactLiveTab(env, kind, tabId);
       console.info(`${kind.tag} compacted document=${documentId} tab=${tabId} chunks=${chunks}`);
@@ -525,20 +632,19 @@ export class RoomLiveTabs {
         this.refused(documentId, tabId, 'wrong-kind');
         return 'wrong-kind';
       }
-      const sent = { update, on, level, adderKey };
-      const refusal = await this.standingRefusal(env, { documentId, tabId, tab }, sent);
-      if (refusal) return refusal;
+      const author = { key: adderKey, ...NO_LABEL };
+      const sent = { update, on, level, ...author };
+      const standing = await this.standingRefusal(env, { documentId, tabId, tab }, sent);
+      if (typeof standing === 'string') return standing;
+      if ('client' in standing) return 'id-taken';
       const limit = await liveTabLimitOf(env, kind, tabId, update, this.hooks.caps);
       if (limit) {
         this.refusedEdit(documentId, tabId, limit);
         return limit;
       }
+      await standing.take();
       await this.storeAndRelay(documentId, tabId, update, 'door');
-      await this.hooks.stored?.({ documentId, tabId }, update, {
-        key: adderKey,
-        name: null,
-        color: null,
-      });
+      await this.hooks.stored?.({ documentId, tabId }, update, author);
       return 'stored';
     });
   }
@@ -568,7 +674,7 @@ export class RoomLiveTabs {
       encoded.length <= kind.sizes.frameChars
         ? { kind: kind.frame, tabId, update: encoded }
         : { kind: kind.frame, tabId, stale: true as const };
-    this.hooks.sequence('system', op, undefined, await this.forViewers(place, update));
+    this.hooks.sequence('system', op, undefined, await this.forReaders(place, update, op));
     console.info(
       `${kind.tag} persisted document=${documentId} tab=${tabId} bytes=${update.byteLength} via=${via} ${log} relay=${'stale' in op ? 'stale' : 'op'} ms=${Date.now() - started}`,
     );

@@ -98,7 +98,8 @@ Viewer's screen leaves the Viewer out too rather than reading 3/5 where everyone
 else reads 3/4.
 
 `ShapeElement.responsesRevealed?: boolean` is the shared "values are out" flag.
-The estimate card uses it; the temperature check deliberately does not.
+The estimate card uses it, and holds its picks until then ([Estimate card](estimate-card.md#who-holds-a-pick)); the
+temperature check deliberately does not.
 
 ## Rules it inherits, and the one it breaks
 

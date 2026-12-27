@@ -12,19 +12,22 @@ type Room = ReturnType<typeof connectRoom>;
 // (docs/specs/012-collaboration/collab-race-hardening.md), and re-arms on the render that carries it. The
 // count of ops a render includes is state (react-state-and-effects.md), never a ref read during render.
 const apiSaveTab = vi.fn((): Promise<number | null> => Promise.resolve(null));
+const apiDeleteTab = vi.fn((): Promise<void> => Promise.resolve());
 const apiSaveDocumentMeta = vi.fn((): Promise<void> => Promise.resolve());
 vi.mock('@/lib/api-client', () => ({
   apiSaveTab: (...a: unknown[]) => apiSaveTab(...(a as [])),
-  apiDeleteTab: vi.fn(() => Promise.resolve()),
+  apiDeleteTab: (...a: unknown[]) => apiDeleteTab(...(a as [])),
   apiSaveDocumentMeta: (...a: unknown[]) => apiSaveDocumentMeta(...(a as [])),
   flushDocumentSavesBeacon: vi.fn(),
   reportSaveFailure: vi.fn(),
   connectRoom: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number;
-    constructor(action: string, status: number) {
+    code: string | null;
+    constructor(action: string, status: number, code: string | null = null) {
       super(`${action} failed: ${status}`);
       this.status = status;
+      this.code = code;
     }
   },
   SessionTokenUnavailableError: class SessionTokenUnavailableError extends Error {},
@@ -51,6 +54,7 @@ const tab = (label: string): Tab =>
 beforeEach(() => {
   vi.useFakeTimers();
   apiSaveTab.mockClear();
+  apiDeleteTab.mockClear();
   apiSaveDocumentMeta.mockClear();
 });
 afterEach(() => vi.useRealTimers());
@@ -67,7 +71,12 @@ function setup() {
   };
   // Stable, as the real state setters are: a fresh function each render would re-run the save
   // effect on every render and hide whether it re-runs for the right reason.
-  const setters = { setSaveStatus: vi.fn(), setSavedAt: vi.fn(), setDocumentList: vi.fn() };
+  const setters = {
+    setSaveStatus: vi.fn(),
+    setSavedAt: vi.fn(),
+    setDocumentList: vi.fn(),
+    onTabStays: vi.fn(),
+  };
   const noneSeen: ReadonlyMap<string, number> = new Map();
   const useSubject = (
     tabs: Tab[],
@@ -75,6 +84,7 @@ function setup() {
     onDocumentTrashed: () => void = () => {},
     changesetSeen: ReadonlyMap<string, number> = noneSeen,
     noteTabRevision?: (tabId: string, rev: number) => void,
+    participant = false,
   ) =>
     useAutosave({
       hydrated: true,
@@ -90,8 +100,9 @@ function setup() {
       onDocumentTrashed,
       changesetSeen,
       noteTabRevision,
+      participant,
     });
-  return { journal, refs, useSubject };
+  return { journal, refs, setters, useSubject };
 }
 
 // The selection reference names the revision the editor knows (docs/specs/013-workspace/workbench-embeds.md
@@ -110,6 +121,56 @@ describe('useAutosave and tab revisions', () => {
     rerender({ tabs: [tab('again')] });
     await act(async () => vi.advanceTimersByTime(600));
     expect(noted).toHaveBeenCalledTimes(1);
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md "Deleting".
+describe('useAutosave and a tab locked as it is deleted here', () => {
+  it('hands the tab back once, and calls the rest saved', async () => {
+    const { ApiError } = await import('@/lib/api-client');
+    const { refs, useSubject, setters } = setup();
+    const agreed = { ...tab('Agreed'), id: 't2' };
+    refs.lastSavedTabsRef.current = [tab('saved'), agreed];
+    apiDeleteTab.mockRejectedValueOnce(new ApiError('delete tab', 422, 'element_locked'));
+    renderHook(() => useSubject([tab('saved')], 0));
+    await act(async () => vi.advanceTimersByTime(600));
+    expect(setters.onTabStays).toHaveBeenCalledExactlyOnceWith(agreed);
+    expect(setters.setSaveStatus).toHaveBeenLastCalledWith('saved');
+  });
+
+  it('does not ask for the deletion again once the tab is back', async () => {
+    const { ApiError } = await import('@/lib/api-client');
+    const { refs, useSubject } = setup();
+    refs.loadedTabIdsRef.current.add('t2');
+    const agreed = { ...tab('Agreed'), id: 't2' };
+    refs.lastSavedTabsRef.current = [tab('saved'), agreed];
+    apiDeleteTab.mockRejectedValueOnce(new ApiError('delete tab', 422, 'element_locked'));
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('saved')] },
+    });
+    await act(async () => vi.advanceTimersByTime(600));
+    rerender({ tabs: [tab('saved'), { ...agreed, locked: true }] });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(120_000)));
+    expect(apiDeleteTab).toHaveBeenCalledTimes(1);
+    expect(isSaveFailing()).toBe(false);
+  });
+
+  it('hands back a tab only a failed save had sent', async () => {
+    const { ApiError } = await import('@/lib/api-client');
+    const { refs, useSubject, setters } = setup();
+    refs.loadedTabIdsRef.current.add('t2');
+    const added = { ...tab('Agreed'), id: 't2' };
+    // The tab itself lands; the tab order beside it does not.
+    apiSaveDocumentMeta.mockRejectedValueOnce(new ApiError('save document', 500, null));
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('saved'), added] },
+    });
+    await act(async () => vi.advanceTimersByTime(600));
+    apiDeleteTab.mockRejectedValueOnce(new ApiError('delete tab', 422, 'element_locked'));
+    rerender({ tabs: [tab('saved')] });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600)));
+    expect(setters.onTabStays).toHaveBeenCalledExactlyOnceWith(added);
+    expect(setters.setSaveStatus).toHaveBeenLastCalledWith('saved');
   });
 });
 
@@ -407,6 +468,7 @@ describe('useAutosave and changesets', () => {
       vi.advanceTimersByTime(600);
       await vi.runAllTimersAsync();
     });
+    await act(async () => void (await vi.runAllTimersAsync()));
     expect(apiSaveTab).toHaveBeenLastCalledWith(
       'me',
       'd1',
@@ -436,11 +498,206 @@ describe('useAutosave ordering', () => {
       await Promise.resolve();
     });
     expect(apiSaveTab).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      land(1);
-      await vi.runAllTimersAsync();
-    });
+    await act(async () => land(1));
+    // It has had its debounce: it goes the moment the older one has landed.
+    await act(async () => void vi.advanceTimersByTime(0));
     expect(apiSaveTab).toHaveBeenCalledTimes(2);
+  });
+});
+
+// docs/specs/012-collaboration/collab-race-hardening.md "Undone while its save is on the wire": until a save lands the
+// baseline does not know what it sent, and after one failed what it sent may be there all the same.
+describe('useAutosave and what is undone while its save is on the wire', () => {
+  const second = (label: string): Tab => ({ ...tab(label), id: 't2', name: 'B' });
+  const label = (t: Tab) => (t.elements[0] as { label: string }).label;
+  // The server as the writes leave it, each landing when told to (`slow`) or at once.
+  function server(start: Tab[]) {
+    const rows = new Map(start.map((t) => [t.id, label(t)]));
+    const landings: (() => void)[] = [];
+    let slow = false;
+    const land = <T,>(write: () => void, answer: T): Promise<T> => {
+      if (!slow) {
+        write();
+        return Promise.resolve(answer);
+      }
+      return new Promise((resolve) => {
+        landings.push(() => {
+          write();
+          resolve(answer);
+        });
+      });
+    };
+    apiSaveTab.mockImplementation((...a: unknown[]) => {
+      const t = a[2] as Tab;
+      return land(() => rows.set(t.id, label(t)), null);
+    });
+    apiDeleteTab.mockImplementation((...a: unknown[]) =>
+      land(() => void rows.delete(a[2] as string), undefined),
+    );
+    return {
+      holds: () => Object.fromEntries(rows),
+      slowDown: () => (slow = true),
+      speedUp: () => (slow = false),
+      landNext: () => act(async () => landings.shift()!()),
+    };
+  }
+  const debounce = () => act(async () => void vi.advanceTimersByTime(600));
+  const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(3_000)));
+
+  afterEach(() => {
+    apiSaveTab.mockReset().mockImplementation(() => Promise.resolve(null));
+    apiDeleteTab.mockReset().mockImplementation(() => Promise.resolve());
+    apiSaveDocumentMeta.mockReset().mockImplementation(() => Promise.resolve());
+  });
+
+  it('deletes a tab removed while the save that adds it is on the wire', async () => {
+    const { useSubject, refs } = setup();
+    refs.loadedTabIdsRef.current.add('t2');
+    const { holds, slowDown, speedUp, landNext } = server([tab('saved')]);
+    slowDown();
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('saved'), second('copy')] },
+    });
+    await debounce();
+    rerender({ tabs: [tab('saved')] });
+    await debounce();
+    speedUp();
+    await landNext();
+    await settle();
+    expect(holds()).toEqual({ t1: 'saved' });
+  });
+
+  it('writes back an edit undone while its save is on the wire', async () => {
+    const { useSubject } = setup();
+    const { holds, slowDown, speedUp, landNext } = server([tab('saved')]);
+    slowDown();
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('edit')] },
+    });
+    await debounce();
+    rerender({ tabs: [tab('saved')] });
+    await debounce();
+    speedUp();
+    await landNext();
+    await settle();
+    expect(holds()).toEqual({ t1: 'saved' });
+  });
+
+  it('writes back what was undone when another tab was edited meanwhile', async () => {
+    const { useSubject, refs } = setup();
+    refs.lastSavedTabsRef.current = [tab('saved'), second('saved')];
+    refs.loadedTabIdsRef.current.add('t2');
+    const { holds, slowDown, speedUp, landNext } = server([tab('saved'), second('saved')]);
+    slowDown();
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('edit'), second('saved')] },
+    });
+    await debounce();
+    rerender({ tabs: [tab('saved'), second('other edit')] });
+    await debounce();
+    speedUp();
+    await landNext();
+    await settle();
+    expect(holds()).toEqual({ t1: 'saved', t2: 'other edit' });
+  });
+
+  it('saves another tab at once, the first still on the wire', async () => {
+    const { useSubject, refs } = setup();
+    refs.lastSavedTabsRef.current = [tab('saved'), second('saved')];
+    refs.loadedTabIdsRef.current.add('t2');
+    const { holds, slowDown, speedUp } = server([tab('saved'), second('saved')]);
+    slowDown();
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('edit'), second('saved')] },
+    });
+    await debounce();
+    speedUp();
+    rerender({ tabs: [tab('edit'), second('other edit')] });
+    await debounce();
+    expect(holds()).toEqual({ t1: 'saved', t2: 'other edit' });
+  });
+
+  it('writes back what a failed save had already landed, once undone', async () => {
+    const { useSubject, refs } = setup();
+    refs.loadedTabIdsRef.current.add('t2');
+    const { holds } = server([tab('saved')]);
+    apiSaveDocumentMeta.mockImplementationOnce(() =>
+      Promise.reject(new TypeError('Failed to fetch')),
+    );
+    const { rerender, result } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('edit'), second('copy')] },
+    });
+    await debounce();
+    expect(holds()).toEqual({ t1: 'edit', t2: 'copy' });
+    rerender({ tabs: [tab('saved')] });
+    expect(result.current.hasUnsavedChanges()).toBe(true);
+    await debounce();
+    await settle();
+    expect(holds()).toEqual({ t1: 'saved' });
+    expect(result.current.hasUnsavedChanges()).toBe(false);
+  });
+
+  // A save says it failed at its first refusal, its other writes still on the wire.
+  it('writes a new tab order over one a failed save still had on the wire', async () => {
+    const { useSubject, refs } = setup();
+    refs.lastSavedTabsRef.current = [tab('saved'), second('saved')];
+    refs.loadedTabIdsRef.current.add('t2');
+    let order = '';
+    const landings: (() => void)[] = [];
+    apiSaveDocumentMeta.mockImplementation((...a: unknown[]) => {
+      const ids = (a[1] as { tabs: { id: string }[] }).tabs.map((t) => t.id).join();
+      return new Promise((resolve) => {
+        landings.push(() => {
+          order = ids;
+          resolve();
+        });
+      });
+    });
+    apiSaveTab.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [second('saved'), tab('edit')] },
+    });
+    await debounce();
+    rerender({ tabs: [tab('edit'), second('saved')] });
+    await debounce();
+    expect(landings).toHaveLength(1);
+    await act(async () => landings.shift()!());
+    await settle();
+    await act(async () => landings.shift()!());
+    expect(order).toBe('t1,t2');
+  });
+
+  // Their changes go to the room as ops, so a failed one sent nothing.
+  it("says saved again once a Participant's failed edit is undone, writing nothing", async () => {
+    const { useSubject, setters } = setup();
+    const { rerender } = renderHook(
+      ({ tabs }) => useSubject(tabs, 0, undefined, undefined, undefined, true),
+      {
+        initialProps: { tabs: [tab('edit')] },
+      },
+    );
+    await debounce();
+    expect(isSaveFailing()).toBe(true);
+    rerender({ tabs: [tab('saved')] });
+    await debounce();
+    expect(isSaveFailing()).toBe(false);
+    expect(setters.setSaveStatus).toHaveBeenLastCalledWith('saved');
+    expect(apiSaveTab).not.toHaveBeenCalled();
+  });
+
+  it('says saved again once a failed edit is undone', async () => {
+    const { useSubject, setters } = setup();
+    apiSaveTab.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { rerender } = renderHook(({ tabs }) => useSubject(tabs, 0), {
+      initialProps: { tabs: [tab('edit')] },
+    });
+    await debounce();
+    expect(isSaveFailing()).toBe(true);
+    rerender({ tabs: [tab('saved')] });
+    await debounce();
+    await settle();
+    expect(isSaveFailing()).toBe(false);
+    expect(setters.setSaveStatus).toHaveBeenLastCalledWith('saved');
   });
 });
 
@@ -598,6 +855,7 @@ describe('useAutosave held for a create', () => {
         ...refs,
         ...setters,
         onDocumentTrashed: () => {},
+        onTabStays: () => {},
         changesetSeen: noneSeen,
       });
   }

@@ -1,6 +1,7 @@
 // Which client ops a session may relay (docs/specs/013-workspace/share-roles.md "The level ladder"): the room's
 // role gate as one pure decision, so every rule is testable without a socket. The room acts on the answer.
 import {
+  isIdeaPost,
   isParticipationOp,
   isPresenceOpKind,
   isSystemOpKind,
@@ -10,7 +11,7 @@ import {
 } from '@livedoc/api-schema';
 import { answersAsSelf } from './document-room-rules';
 import { liveTabKindOfFrame, liveTabKindOfReplacement } from './live-tabs/live-tab-kinds';
-import { scopedRenames, scopedSenderMayRelay, type DrawingOf } from './room-scope';
+import { scopedRenamesOrLocks, scopedSenderMayRelay, type DrawingOf } from './room-scope';
 
 type OpGate =
   /** Never relayed, never answered. */
@@ -19,8 +20,12 @@ type OpGate =
   | { kind: 'live-tab'; level: AccessLevel }
   /** A Participant's `el` op: through the participant content rule, never relayed as sent. */
   | { kind: 'participant-content' }
-  /** Relayed: unordered when `presence`; a Participant's answers also schedule their write. */
-  | { kind: 'relay'; presence: boolean; participantAnswers: boolean };
+  /**
+   * Relayed: unordered when `presence`. `roomWrites`: the room stores it from its ledger, since no save of its
+   * sender may carry it: a Participant saves no tab, and an idea is nobody's
+   * (docs/specs/012-collaboration/unsigned-contributions.md "The save").
+   */
+  | { kind: 'relay'; presence: boolean; roomWrites: boolean };
 
 const DROP: OpGate = { kind: 'drop' };
 
@@ -85,7 +90,7 @@ export function gateClientOp(op: unknown, sender: GateSender): OpGate {
   if (!scopedSenderMayRelay(op, sender.tabScope, sender.tabShowsAll ?? false, sender.drawingOf))
     return DROP;
   // Nor its tab's name, which is structure too.
-  if (scopedRenames(op, sender.tabScope)) return DROP;
+  if (scopedRenamesOrLocks(op, sender.tabScope)) return DROP;
   if (!keepsToItsTab(op)) return DROP;
   if (opKind === 'el' && isRoomsOwnPatch(op)) return DROP;
   const presence = isPresenceOpKind(opKind);
@@ -109,15 +114,15 @@ export function gateClientOp(op: unknown, sender: GateSender): OpGate {
   // Bring Focus moves everyone's view (docs/specs/012-collaboration/bring-focus.md): running the session, so an
   // Editor's alone.
   if (opKind === 'focus-here' && level !== 'edit') return DROP;
-  let participantAnswers = false;
+  let roomWrites = isIdeaPost(op);
   if (!presence && level !== 'edit') {
     if (level !== 'participate') return DROP;
     if (opKind === 'el') return { kind: 'participant-content' };
     if (!isParticipationOp(op) || !answersAsSelf(op, sender.key)) return DROP;
-    participantAnswers = true;
+    roomWrites = true;
   }
   // A drag preview (docs/specs/008-canvas/drag-preview.md) is presence, but shows elements moving: only
   // an editor's may reach anyone, so a viewer can never make others' elements appear to move.
   if (opKind === 'drag-preview' && sender.role !== 'edit') return DROP;
-  return { kind: 'relay', presence, participantAnswers };
+  return { kind: 'relay', presence, roomWrites };
 }

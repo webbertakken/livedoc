@@ -1,5 +1,6 @@
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "Storage", "The digest"; the room's side is every live tab
 // kind's (docs/specs/006-document/kinds-outside-the-canvas.md "Live state").
+import '../test-pdf-engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PDF_STORED_FILE_HEADER, TEXT_DOCUMENT_STATE_VECTOR_HEADER } from '@livedoc/api-schema';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
@@ -179,6 +180,8 @@ describe('the PDF document as a live tab kind', () => {
     });
     // Its live changes are bounded by their bytes, never by characters.
     expect(PDF_LIVE_TAB.state.insertedCharacters(highlightUpdate('m1'))).toBe(0);
+    // Its stored file is its content, so the empty document clean-up never takes it.
+    expect(PDF_LIVE_TAB.state.everWritten([])).toBe(true);
   });
 
   it('reads the stored file a PDF tab names, and none from another kind', async () => {
@@ -371,6 +374,32 @@ describe('share roles', () => {
     expect(unreadable.status).toBe(409);
     expect(await unreadable.json()).toEqual({ error: 'update_unreadable' });
     expect(await storedUpdates(db.env, PDF_LIVE_TAB, 't1')).toHaveLength(1);
+  });
+
+  // docs/specs/006-document/locked-tabs.md
+  it('refuses by name an Editor’s posted change to a locked tab, and stores nothing', async () => {
+    db.sql.exec(
+      "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1 WHERE id = 't1'",
+    );
+    const res = await call('POST', UPDATES, 'guest', turnUpdate(), 'EDITCODE');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'tab_locked' });
+    expect(await storedUpdates(db.env, PDF_LIVE_TAB, 't1')).toEqual([]);
+  });
+
+  // kinds-outside-the-canvas.md "Whose id a change is under".
+  it('refuses by name a change under a client id the room holds others under', async () => {
+    const turned = (degrees: 90 | 180) => {
+      const doc = PdfLiveChanges.load();
+      doc.clientID = 1111;
+      PdfChange.apply(doc, PdfChange.turnPage(PageName.ofObject(4), null, degrees)!);
+      return PdfLiveChanges.encode(doc);
+    };
+    expect((await call('POST', UPDATES, 'ada', turned(90))).status).toBe(204);
+    expect((await call('POST', UPDATES, 'ada', turned(90))).status).toBe(204);
+    const otherwise = await call('POST', UPDATES, 'guest', turned(180), 'EDITCODE');
+    expect(otherwise.status).toBe(409);
+    expect(await otherwise.json()).toEqual({ error: 'change_id_taken' });
   });
 
   it('refuses a Participant’s posted mark that is not their own by name', async () => {
@@ -575,6 +604,21 @@ describe('a frame from a Participant’s or a Viewer’s socket', () => {
         { adderKey: null },
       ),
     ).toBe('edit');
+  });
+
+  // docs/specs/006-document/locked-tabs.md "What a lock leaves".
+  it.each([
+    ['takes', 'the file a locked tab names', true],
+    ['refuses', 'a file for a locked tab that names none', false],
+  ])('%s a first change that names %s', (_answer, _file, taken) => {
+    const named = PdfLiveChanges.load();
+    PdfLiveChanges.setStored(named, { blob: key, pages: 2 });
+    const tab = {
+      kind: 'pdf',
+      locked: true,
+      ...(taken ? { blob: key, size: PDF.byteLength } : {}),
+    };
+    expect(PDF_LIVE_TAB.state.threadsAlone([], PdfLiveChanges.encode(named), tab)).toBe(taken);
   });
 
   it('holds a Participant to the stored file the tab names', async () => {

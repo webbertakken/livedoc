@@ -1,24 +1,14 @@
 // The Microsoft Whiteboard import end to end (docs/specs/020-import-export/whiteboard-import.md
 // "Importing"), on a synthesised export: list, import, report, one document per board.
-import type { Page } from '@playwright/test';
-import { test, expect, expectNoPageErrors, startBlankDocument } from './fixtures';
+import { test, expect, expectNoPageErrors, startBlankDocument, openImport } from './fixtures';
 import { syntheticExportZip } from './ms-whiteboard-board';
-
-// The Explorer page header's "Import from" toolbar opens the import.
-async function openMsWhiteboardImport(page: Page): Promise<void> {
-  await page.goto('/explorer/recent');
-  await page
-    .getByRole('toolbar', { name: 'Import from' })
-    .getByRole('button', { name: 'Import from Microsoft Whiteboard' })
-    .click();
-}
 
 test('Microsoft Whiteboard boards open as their own documents with a report', async ({
   page,
   pageErrors,
 }) => {
   await startBlankDocument(page);
-  await openMsWhiteboardImport(page);
+  await openImport(page, 'Microsoft Whiteboard');
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose a .zip' }).click();
   await (

@@ -36,6 +36,9 @@ export const SHEET_WRITE_BYTES_MAX = 1024 * 1024;
 
 // The evaluator's budgets: a hostile sheet costs at most this much per recalculation.
 export const RECALC_READS_MAX = 5_000_000;
+// What one request to a server works out of a workbook, all its cells together (docs/specs/029-sheets/performance.md
+// "On a server"): two to three seconds of a processor. A reader's own browser has no such budget.
+export const SERVER_READS_MAX = 3_000_000;
 
 // Formula shapes whose parse is kept (formula/stored.ts), shared by every workbook open: a workbook holds far fewer
 // distinct shapes than formulas (a filled column is one). Past it the oldest shape is parsed again when next read;

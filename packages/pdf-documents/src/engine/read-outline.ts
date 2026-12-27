@@ -27,12 +27,12 @@ const ACTIONS: Readonly<Record<number, PdfActionKind>> = { 4: 'launch', 5: 'embe
  * What an action of the file asks: read and named, never performed (security.md "Links and actions"). An action is
  * read before any destination: the reader answers the place another file's link names as a place in this one.
  */
-function targetOf(file: ReaderFile, action: number): LinkTarget | null {
+function targetOf(file: ReaderFile, action: number, among?: number): LinkTarget | null {
   const { p } = file;
   const kind = p.FPDFAction_GetType(action);
   if (kind === ACTION_GO_TO) {
     const destination = p.FPDFAction_GetDest(file.doc, action);
-    return destination ? placeOf(file, destination) : null;
+    return destination ? placeOf(file, destination, among) : null;
   }
   if (kind === ACTION_ADDRESS) {
     // One past the limit, so an address too long is seen to be.
@@ -87,7 +87,10 @@ export function readOutline(file: ReaderFile, most = PDF_OUTLINE_MAX_ITEMS): Out
   return { items, cut };
 }
 
-/** The links on a page, at most `most`, each with its box and where it leads. */
+/**
+ * The links on a page, at most `most`, each with its box and where it leads. One to a page deleted stays, naming that
+ * page, so it is shown as going nowhere (organising-pages.md "Deleting, extracting and replacing").
+ */
 export function readLinks(
   file: ReaderFile,
   index: number,
@@ -96,6 +99,7 @@ export function readLinks(
   const { p } = file;
   const links: PageLink[] = [];
   file.withPage(index, (page) => {
+    const withDeleted = p.FPDF_GetPageCount(file.doc);
     // Where the walk is, the link it found, then the link's box: left, top, right, bottom.
     const out = file.alloc(24);
     file.heap.fill(0, out, out + 24);
@@ -107,9 +111,9 @@ export function readLinks(
       const action = p.FPDFLink_GetAction(link);
       const destination = action ? 0 : p.FPDFLink_GetDest(file.doc, link);
       const target = destination
-        ? placeOf(file, destination)
+        ? placeOf(file, destination, withDeleted)
         : action
-          ? targetOf(file, action)
+          ? targetOf(file, action, withDeleted)
           : null;
       if (!target) continue;
       // Named as a mark is, so a change to it names the annotation the bake takes out.

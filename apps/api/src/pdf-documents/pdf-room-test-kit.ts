@@ -1,5 +1,6 @@
 // What the PDF room's tests share: a blob stored for an owner, a room over the PDF tab kind that records what it tells,
 // a document with one PDF tab, and how a refusal reaches its sender.
+import '../test-pdf-engine';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { handleBlobStoreRoutes } from '../routes/blob-store-routes';

@@ -2,6 +2,7 @@
 // timestamps) plus the copy operation. Tab content lives in tabs.ts;
 // the read DTO joins owner display info from participants.
 
+import type { DocumentCopy } from '../document-room/document-content';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import { readItemTypeCatalogue, type ItemTypeCatalogue } from '@livedoc/items';
 import { snapshotKeys } from './snapshot-keys';
@@ -17,6 +18,7 @@ import {
 import { imageGrantCopyStatements, imageGrantOwnerChangeStatement } from './image-grants';
 import { documentRemovalStatements } from './document-removal';
 import { purgeRooms } from '../room-purge-client';
+import { partSharedTabs } from '../room-share-client';
 import {
   docStatsSql,
   spreadsheetSql,
@@ -28,7 +30,7 @@ import {
 } from './content-summary';
 import { readDocumentStats } from './tab-stats';
 import { documentRoom } from '../document-room/document-client';
-import type { PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
+import type { AccessLevel, PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
 import { readRecordedIntent, type RecordedIntentRow } from '../document-intent-row';
 import {
   NOTEBOOK_COLS,
@@ -357,6 +359,8 @@ export async function upsertDocumentMeta(
   // `shareCode` is intentionally absent from the INSERT — it now
   // lives only in share_links. The DTO field is read-only (derived
   // via subquery on selects).
+  // `owner_id` is written by the INSERT alone: a rename that read the document before it changed hands would give it
+  // back. Changing it is setDocumentFolder's, the team's (db/teams.ts) and the sign-in's (db/account.ts).
   // `source` (provenance, docs/specs/013-workspace/folders.md) is written on INSERT but deliberately
   // absent from the DO UPDATE SET, so it's set once at create time and
   // never rewritten by a later metadata upsert (rename / autosave / move).
@@ -373,7 +377,6 @@ export async function upsertDocumentMeta(
     `INSERT INTO documents (id, owner_id, name, shareable, folder_id, team_id, source, content_summary, saved_at, created_at, opens_in, tab_kind, template_family, notebook_origin, notebook_notes, room_bytes)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
-       owner_id = excluded.owner_id,
        name = excluded.name,
        content_summary = COALESCE(excluded.content_summary, content_summary),
        saved_at = excluded.saved_at`,
@@ -486,7 +489,9 @@ export async function setDocumentFolder(
     update,
   ]);
   logBlobsGiven(given?.meta.changes ?? 0, 'owner', id);
-  return (res?.meta.changes ?? 0) > 0;
+  if ((res?.meta.changes ?? 0) === 0) return false;
+  await partSharedTabs(env, [id]);
+  return true;
 }
 
 // Toggle the shareable flag on a document. The actual codes live in
@@ -594,6 +599,20 @@ export class CopyUsageExceeded extends Error {
   }
 }
 
+// The copy's content, its spreadsheet naming the cards' document only when the copier may.
+async function withCardsNamed(
+  copy: DocumentCopy,
+  mayName: (cardsDocument: string) => Promise<boolean>,
+): Promise<DocumentCopy> {
+  if (!copy.workbook) return copy;
+  const { cardsDocument, ...settings } = JSON.parse(String(copy.workbook.settings)) as Record<
+    string,
+    unknown
+  >;
+  if (typeof cardsDocument !== 'string' || (await mayName(cardsDocument))) return copy;
+  return { ...copy, workbook: { ...copy.workbook, settings: JSON.stringify(settings) } };
+}
+
 export async function copyDocument(
   env: Env,
   sourceId: string,
@@ -606,18 +625,23 @@ export async function copyDocument(
   // the tab read serves them (redactCommentAuthorIds). An author id is a guest's credential.
   redactAuthorsFor: string | null = null,
   // A Viewer's copy: its text documents carry no comment and no suggestion's author (review.md "What a Viewer receives").
-  viewer = false,
+  // Below Editor, a copy leaves hidden layers out (layers.md "Who takes a hidden layer").
+  copierLevel: AccessLevel = 'edit',
   // The Copy document dialog's choices (docs/specs/034-text-documents/files-and-print.md "Make a copy"): the copier's
   // own folder (any other files the copy at the root), and what a text document keeps of its review (null: all).
   chosen: { folderId?: string | null; review?: CopiedReviewChoice | null } = {},
+  // Whether the copier may open the cards' document a spreadsheet's copy would name (docs/specs/029-sheets/plan-links.md
+  // "Who names the cards' document"); not asked, the copy names none.
+  mayNameCards: (cardsDocument: string) => Promise<boolean> = async () => false,
 ): Promise<DocumentDTO | null> {
-  const content = await documentRoom(env, sourceId).exportCopy(
+  const exported = await documentRoom(env, sourceId).exportCopy(
     onlyTabId,
     redactAuthorsFor,
-    viewer,
+    copierLevel,
     chosen.review ?? null,
   );
-  if (!content) return null;
+  if (!exported) return null;
+  const content = await withCardsNamed(exported, mayNameCards);
   const now = Date.now();
   // The files the copy's tabs name are the copier's too, given as rows, never bytes
   // (docs/specs/006-document/blob-store.md "A row is given"); refused before anything is made when they would pass

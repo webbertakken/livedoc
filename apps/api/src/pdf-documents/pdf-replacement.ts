@@ -196,8 +196,9 @@ async function judgeAsked(
     if (!PdfLiveChanges.rewrites(before) && !(await isAdditionTo(files, held, file)))
       return refused('not_an_addition');
     const checked = await checkParticipantSignature({
-      env: { ...env, FILES: files },
+      env,
       documentId,
+      asker: `person:${asking.adderKey ?? documentId}`,
       stored: file,
       signed: held,
       liveChanges: before,

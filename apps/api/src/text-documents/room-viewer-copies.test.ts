@@ -119,6 +119,16 @@ const viewerText = (...updates: Uint8Array[]) =>
   TextDocumentState.paragraphs(TextDocumentState.load(updates)).map((p) => p.text);
 afterEach(() => vi.restoreAllMocks());
 
+type LiveDoc = ReturnType<typeof TextDocumentState.load>;
+
+/** An image watermark with its media under `m1`: media the document names nowhere is in no Viewer's copy. */
+function placePicture(doc: LiveDoc, media: Record<string, unknown>): void {
+  doc.getMap('media').set('m1', media);
+  doc
+    .getMap('document')
+    .set('watermark', { kind: 'image', media: 'm1', width: 9, height: 9, scale: 1, faded: true });
+}
+
 describe('RoomViewerCopies', () => {
   it('answers a Viewer from a copy without threads or authors, made once and kept', async () => {
     const r = await room();
@@ -213,6 +223,45 @@ describe('RoomViewerCopies', () => {
     expect(r.closeViewers).not.toHaveBeenCalled();
     // A Viewer's catch-up names the same copy.
     expect((await woken.state(PLACE, { vector: read.vector, copy: 'copy-1' })).ok).toBe(true);
+  });
+
+  // A file's kept parts run past what one row of the room's store holds.
+  it('keeps a copy longer than a row over several, and takes it up again whole', async () => {
+    const r = await room({ rowBytes: 1000 });
+    const bytes = new Uint8Array(4500).map((_, i) => (i * 7) % 251);
+    await r.store(() => placePicture(r.browser, { mediaType: 'image/png', bytes, part: 'p' }));
+    const read = await r.make().state(PLACE);
+    if (!read.ok) throw new Error('no copy');
+    expect(await r.rows()).toBeGreaterThan(4);
+
+    const woken = r.make();
+    const again = await woken.state(PLACE);
+    expect(again.ok && again.id).toBe(read.id);
+    expect(again.ok && TextDocumentState.load([again.state]).getMap('media').get('m1')).toEqual({
+      mediaType: 'image/png',
+      bytes,
+      part: 'p',
+    });
+    // An update longer than a row is kept so too.
+    const update = await writeSecrets(r, 'x'.repeat(3000));
+    expect(await woken.relay(PLACE, update)).not.toBeNull();
+    const last = await r.make().state(PLACE);
+    expect(last.ok && viewerText(last.state)).toEqual(['x'.repeat(3000)]);
+    expect(r.closeViewers).not.toHaveBeenCalled();
+  });
+
+  it('weighs what is not drawn by a limit of its own', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const withPicture = async (limits: Partial<ViewerCopyLimits>) => {
+      const r = await room(limits);
+      await r.store(() =>
+        placePicture(r.browser, { mediaType: 'image/png', bytes: new Uint8Array(9000) }),
+      );
+      return (await r.make().state(PLACE)).ok;
+    };
+    expect(await withPicture({ stateMaxBytes: 2000, undrawnMaxBytes: 9000 })).toBe(true);
+    expect(await withPicture({ stateMaxBytes: 2000, undrawnMaxBytes: 8999 })).toBe(false);
+    expect(warn.mock.calls.flat().join('\n')).toMatch(/reason=too-large state=\d+ undrawn=9000/);
   });
 
   it('makes nothing before a stored update when no Viewer is connected', async () => {

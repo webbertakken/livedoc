@@ -8,6 +8,7 @@
 import { appBase } from './tool-helpers';
 import {
   randomBase64Url,
+  clientNetwork,
   DEVICE_CODE_TTL_S,
   DEVICE_POLL_INTERVAL_S,
   DEVICE_SLOW_DOWN_S,
@@ -50,14 +51,14 @@ const userCodeKey = (code: string) => `usercode:${code}`;
 const log = (event: string, fields: Record<string, unknown> = {}) =>
   console.info(`[oauth] device ${event}`, fields);
 
-// A per-IP counter in KV over a fixed window, as registration counts; true when the caller is over it.
+// A network's counter in KV over a fixed window, as registration counts; true when the caller is over it.
 async function overLimit(
   env: Env,
   name: string,
-  ip: string,
+  network: string,
   limit: { max: number; windowS: number },
 ): Promise<boolean> {
-  const key = `${name}:${ip}`;
+  const key = `${name}:${network}`;
   const count = Number((await env.OAUTH_KV.get(key)) ?? '0');
   if (count >= limit.max) {
     console.warn(
@@ -69,7 +70,8 @@ async function overLimit(
   return false;
 }
 
-const ipOf = (c: Context<{ Bindings: Env }>) => c.req.header('CF-Connecting-IP') ?? 'unknown';
+const networkOf = (c: Context<{ Bindings: Env }>) =>
+  clientNetwork(c.req.header('CF-Connecting-IP') ?? 'unknown');
 
 const ttlUntil = (endsAt: number) =>
   Math.max(KV_MIN_TTL_S, Math.ceil((endsAt - Date.now()) / 1000));
@@ -120,7 +122,7 @@ export function registerDeviceRoutes(app: Hono<{ Bindings: Env }>): void {
     const clientId = formText(form, 'client_id');
     const client = BUILT_IN_CLIENTS[clientId];
     if (!client) return c.json({ error: 'invalid_client' }, 400);
-    if (await overLimit(c.env, 'device-start', ipOf(c), START_LIMIT))
+    if (await overLimit(c.env, 'device-start', networkOf(c), START_LIMIT))
       return c.json({ error: 'rate_limited' }, 429);
     const deviceCode = randomBase64Url(32);
     const userCode = newUserCode(randomBytes);
@@ -150,7 +152,7 @@ export function registerDeviceRoutes(app: Hono<{ Bindings: Env }>): void {
 
   // What the device page shows before approval: which client asks. The user code is the read capability.
   app.get('/oauth/device/session/:userCode', async (c) => {
-    if (await overLimit(c.env, 'device-lookup', ipOf(c), LOOKUP_LIMIT))
+    if (await overLimit(c.env, 'device-lookup', networkOf(c), LOOKUP_LIMIT))
       return c.json({ error: 'rate_limited' }, 429);
     const found = await pendingByUserCode(c.env, c.req.param('userCode'));
     if (!found) return c.json({ error: 'invalid_code' }, 404);
@@ -160,7 +162,7 @@ export function registerDeviceRoutes(app: Hono<{ Bindings: Env }>): void {
   // The signed-in device page posts the token it minted for this code.
   app.post('/oauth/device/complete', async (c) => {
     // A user code is guessable only slowly: the same budget as a lookup, shared with it and with Deny.
-    if (await overLimit(c.env, 'device-lookup', ipOf(c), LOOKUP_LIMIT))
+    if (await overLimit(c.env, 'device-lookup', networkOf(c), LOOKUP_LIMIT))
       return c.json({ error: 'rate_limited' }, 429);
     const body = objectOrEmpty(await c.req.json().catch(() => null)) as {
       userCode?: unknown;
@@ -183,7 +185,7 @@ export function registerDeviceRoutes(app: Hono<{ Bindings: Env }>): void {
   });
 
   app.post('/oauth/device/deny', async (c) => {
-    if (await overLimit(c.env, 'device-lookup', ipOf(c), LOOKUP_LIMIT))
+    if (await overLimit(c.env, 'device-lookup', networkOf(c), LOOKUP_LIMIT))
       return c.json({ error: 'rate_limited' }, 429);
     const body = objectOrEmpty(await c.req.json().catch(() => null)) as { userCode?: unknown };
     const found = await pendingByUserCode(c.env, body.userCode);

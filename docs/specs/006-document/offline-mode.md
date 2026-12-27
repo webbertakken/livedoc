@@ -34,6 +34,42 @@ Nobody is asked when creating a document; the default decides:
 No global "offline mode" switch: the choice is **per document**, so a person can
 have cloud documents and offline documents side by side.
 
+## What is made from a document
+
+Someone working in This Browser is never shown a server on the way, so nothing they bring or make there goes to one.
+One rule says where a document made while another is open is stored:
+
+- **What a person brings** (a file opened from the computer, a signature or stamp they keep): in This Browser when the
+  open document is there, whoever they are, since a signed-in person took it offline on purpose. Else where a new
+  document of theirs starts ([Save Locations](save-locations.md#the-default-depends-on-who-is-creating)): a guest's
+  stays in This Browser, also when the open document is on LiveDoc; a signed-in person's lands in their account.
+- **What is made of a document's own content** (a sheet copied out, a Plan's spreadsheet, a comparison, a version's
+  copy): with that document.
+- **An import on the Explorer** (a board, a drawing, a notebook) is a new document of theirs, stored as one: a guest's
+  in This Browser, unless it goes into a folder, a place on the server.
+
+| Made by                                                         | From a document in This Browser                                |
+| --------------------------------------------------------------- | -------------------------------------------------------------- |
+| File > Open in a text document, a spreadsheet or a PDF document | A document in This Browser, its file read here                 |
+| File > Import, **Create New Spreadsheet**                       | A spreadsheet in This Browser                                  |
+| **Copy To > New Spreadsheet**                                   | A spreadsheet in This Browser                                  |
+| **Copy To > Existing Spreadsheet**                              | Goes to LiveDoc: the picker says so before one is picked       |
+| Plan's spreadsheet starts, a `.csv` dropped on a Plan tab       | A spreadsheet in This Browser, which the Plan reads from there |
+| A form's responses spreadsheet, **Create a New Form**           | Not offered: a form in This Browser takes no responses         |
+| **Open as a text document** in a PDF document                   | Not offered ([PDF][pdf-as-text])                               |
+| A PDF's attachment opened, its pages extracted or split         | PDF documents in This Browser                                  |
+
+- **A file is read in the browser** under the guards the api reads it with, and refused in the same words. A
+  spreadsheet in This Browser holds no pictures and no comments, so a file's are left out and named in the import
+  report. A text document's pictures stay in its state.
+- **One maker** stores what is made (`makeDocument` in `apps/live/lib/new-document/make-document.ts`), and its location
+  is an argument no caller can leave out. Only the location `livedoc` sends; one that went missing keeps the document
+  here. `make-document.guard.test.ts` names the few modules that may call the api's create.
+- **Linked documents** keep their ids through a Sync Document, so a Plan and its spreadsheet still find each other once
+  both are synced; until the spreadsheet is, only this browser reads it.
+
+[pdf-as-text]: ../035-pdf-documents/files-print-and-sync.md#other-kinds-meeting-a-pdf
+
 ## Where offline documents live
 
 - Stored in **IndexedDB** in the browser (roomy + async; `localStorage`'s ~5 MB
@@ -147,12 +183,58 @@ have cloud documents and offline documents side by side.
     refused): an edit it makes after another tab upgraded fails to save, stays on
     screen with the save-failure banner, and leaving asks first.
 - **Durability honesty (important).** An offline document has **no backup**:
-  clearing site data, some private-browsing sessions, and browser
-  storage-pressure eviction can delete it. We request
-  `navigator.storage.persist()` to reduce eviction risk, and we surface the
-  trade-off plainly — on the document (see the badge, and its legend), in the Share dialog before a Sync, and in
+  clearing site data, some private-browsing sessions, browser
+  storage-pressure eviction and, in WebKit, seven days without a visit
+  ([What WebKit deletes](#what-webkit-deletes)) can delete it. We request
+  `navigator.storage.persist()` to reduce eviction risk, once a page (`askToKeepStorage`), as the first
+  document that holds something is stored: something drawn, written, filed or filled in, never an empty page.
+  The store itself asks, so every way of writing a document does, and the write never waits for the answer:
+  Firefox puts the question to the person, who is asked again after 30 days at the earliest `(default)`.
+  We surface the trade-off plainly — on the document (see the badge, and its legend), in the Share dialog before a Sync, and in
   the help article. "Offline" means _yours only_, with the responsibility that
   implies.
+
+### What WebKit deletes
+
+WebKit deletes what a page's scripts stored, IndexedDB and `localStorage` alike, once the browser was used on seven
+days without a click, a tap or a key press on the site: its
+["7-Day Cap on All Script-Writeable Storage"](https://webkit.org/tracking-prevention/#7-day-cap-on-all-script-writeable-storage).
+A document in This Browser is gone with it, and nothing here can prevent that.
+
+- **Where.** Safari, and every other browser on an iPhone or iPad: they are all WebKit, and its tracking prevention is
+  [on by default in every app that shows web pages](https://webkit.org/blog/10882/app-bound-domains/), counting the
+  days that app was used. A person may switch it off; a page cannot tell.
+- **Days of use, not of the calendar.** A browser nobody opened deletes nothing. The words here say "seven days without
+  a visit", the soonest it can be.
+- **A web app is left alone.** WebKit
+  [skips the site of a Home Screen web app](https://webkit.org/tracking-prevention/#home-screen-web-application-domain-exempt-from-itp)
+  and one in the Mac's Dock. It keeps storage of its own, apart from Safari's, so it starts without the documents made
+  in Safari: adding one saves nothing that is already there. Only the help says so.
+- **`persist()` prevents nothing here.** WebKit grants it to a site it already leaves alone and to no other
+  (`NetworkStorageManager::persistOrigin` in its source asks for the very list its deletion skips), so a grant is not a
+  protection but a sign that the site needs none.
+- **What the server set stays.** A cookie from an answer of the site's own host is not script-writeable storage, which
+  is how a guest stays the owner of what is on the server
+  ([The guest cookie](../014-identity/auth-and-guest-access.md#the-guest-cookie)).
+
+So a document in This Browser says it, in WebKit alone, and beside it what keeps the document:
+
+- **The sentence.** "Safari also deletes it after seven days without a visit. Sync Document keeps it on LiveDoc." follows
+  the [pill's sentence](#this-browser-pill) wherever that is said: the pill, the badge and its legend, the Explorer's
+  marks and rows, and the save status. A browser that is not Safari reads "This browser also deletes it …". No other
+  colour, no banner and no announcement: it is a fact about the place, said where the place is named.
+- **Sync Document beside it.** The legend's button reads **Sync Document** instead of Change Who Can See This, and the
+  save status's details have the same as a link. Both open Share on
+  [its gate](#sharing-a-document-in-this-browser), for a guest and a signed-in person alike.
+- **Before it matters.** The list of This Browser, the move prompt after signing in and the question before Take Offline
+  each add "Safari also deletes them after seven days without a visit." (or "it").
+- **Nowhere else.** Chromium and Firefox keep a site's storage however long it goes unvisited, so nothing is said there,
+  nor in a web app, nor where WebKit granted persistent storage. Which browser it is, is read from the user agent
+  (`apps/live/lib/browser-storage/unvisited-deletion.ts`): no feature tells WebKit apart on every system.
+- **The help says it to everybody**, in
+  [Offline Mode](../../../apps/help/app/privacy-and-security/offline-mode/page.mdx),
+  [Guest vs Account](../../../apps/help/app/getting-started/guest-vs-account/page.mdx) and
+  [How Guest Identity Works](../../../apps/help/app/account-and-data/guest-identity/page.mdx).
 
 <!-- /legacy-names -->
 
@@ -164,18 +246,20 @@ API. The full editor works: shapes, arrows, sketches, layers, tabs, links,
 templates, themes, undo/redo, export. What changes are the features that
 _require the server_, which are hidden or gated (not broken) for an offline document:
 
-| Feature                                                                   | Offline behaviour                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Share links / embeds                                                      | The header **Share** button stays visible, but for an offline document it opens a gate prompting you to sync to your account first (nothing lives on a server to share yet). Read-only embeds are unavailable for the same reason ([Live app](../007-editor/live-app.md), /54). |
-| Live presence / realtime                                                  | N/A — a private document never opens the room anyway ([Realtime conflict resolution](../012-collaboration/realtime-conflict-resolution.md)).                                                                                                                                    |
-| Teams / shared library                                                    | Hidden — a team library is server-side ([Teams](../013-workspace/teams.md), /35).                                                                                                                                                                                               |
-| Comments                                                                  | Local-only (just you), stored in the document; no cross-user.                                                                                                                                                                                                                   |
-| AI assistance                                                             | Works online — it reads the current canvas, not the stored document ([AI Assistance](../007-editor/ai-assistance.md)); only a lost connection stops it.                                                                                                                         |
-| Duplicate                                                                 | Makes **another offline document** — a copy never uploads what the user chose to keep local.                                                                                                                                                                                    |
-| Folders                                                                   | Personal-tree placement stored in the record; team moves are impossible (the shared library is server-side).                                                                                                                                                                    |
-| Tab linking ([Tab ↔ document many-to-many](tab-document-many-to-many.md)) | Unavailable in either direction — linked tabs are one shared server row.                                                                                                                                                                                                        |
-| Thumbnails                                                                | A fixed **offline illustration** in the Explorer — there's no server snapshot ([Live image share link](../013-workspace/live-image-share.md)).                                                                                                                                  |
-| Images                                                                    | **Embedded locally** — see below.                                                                                                                                                                                                                                               |
+| Feature                                                                        | Offline behaviour                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Share links / embeds                                                           | The header **Share** button stays visible, but for an offline document it opens a gate prompting you to sync to your account first (nothing lives on a server to share yet). Read-only embeds are unavailable for the same reason ([Live app](../007-editor/live-app.md), /54). |
+| Live presence / realtime                                                       | N/A — a private document never opens the room anyway ([Realtime conflict resolution](../012-collaboration/realtime-conflict-resolution.md)).                                                                                                                                    |
+| Teams / shared library                                                         | Hidden — a team library is server-side ([Teams](../013-workspace/teams.md), /35).                                                                                                                                                                                               |
+| Comments                                                                       | Local-only (just you), stored in the document; no cross-user.                                                                                                                                                                                                                   |
+| AI assistance                                                                  | Works online — it reads the current canvas, not the stored document ([AI Assistance](../007-editor/ai-assistance.md)); only a lost connection stops it.                                                                                                                         |
+| Link card previews                                                             | None is fetched by itself, for that would send the address to the server; **Fetch Preview** on the card does it on purpose ([Link cards](../009-elements/link-cards.md#fetching-the-preview--get-apiunfurl)).                                                                   |
+| Custom themes, shape libraries, header and footer presets, redaction code sets | Work, and are saved with LiveDoc when made, not in the document: they are the person's for every document. The help names them.                                                                                                                                                 |
+| Duplicate                                                                      | Makes **another offline document** — a copy never uploads what the user chose to keep local.                                                                                                                                                                                    |
+| Folders                                                                        | Personal-tree placement stored in the record; team moves are impossible (the shared library is server-side).                                                                                                                                                                    |
+| Tab linking ([Tab ↔ document many-to-many](tab-document-many-to-many.md))      | Unavailable in either direction — linked tabs are one shared server row.                                                                                                                                                                                                        |
+| Thumbnails                                                                     | A fixed **offline illustration** in the Explorer — there's no server snapshot ([Live image share link](../013-workspace/live-image-share.md)).                                                                                                                                  |
+| Images                                                                         | **Embedded locally** — see below.                                                                                                                                                                                                                                               |
 
 **Images embed locally ([Image element + per-owner gallery](../009-elements/images.md)).** In a cloud document, an added image uploads
 to R2 and is referenced by URL. In an offline document it can't — so an image is
@@ -242,7 +326,8 @@ Explorer lists follow after the paint.
   assistive technology as the badge's description. It stays a status, not a
   link: the legend explains it in place.
 - **The visibility legend** (`VisibilityLegend`, on the badge's hover and focus, closing 120 ms after the
-  pointer leaves): a hero in the current state's tone, eyebrow **Who Can See This**, the state's icon and
+  pointer leaves; below the badge in the window's upper half, above it in the lower, where the bottom line has it, and
+  always whole within the window): a hero in the current state's tone, eyebrow **Who Can See This**, the state's icon and
   name, its sentence, and its **reach** drawn as rings around you, lit out to how far the document goes
   (Private: none; Shared: one, with people on it; Team: both); the words sit level with the
   rings, centred, and the hero keeps one height whichever audience it shows. Under it, the audiences on one
@@ -250,10 +335,13 @@ Explorer lists follow after the paint.
   bold. Hovering a stop shows that audience in the hero, eyebrow **If It Were**, and tints the stop;
   leaving the scale puts the current state back. **This Browser** (its browser-window icon, amber) stands
   apart below as "Or This Browser: never leaves this browser." (when current: "This Browser: saved only here,
-  never on our servers.", tinted amber). For someone who may share, **Change Who Can See This** at the
-  foot opens Share, and the badge itself is a button that opens Share; for anyone else it is a focusable
+  never on our servers.", tinted amber).
+  Between the hero and the scale, each tab somebody else can open in another document of the owner's
+  ([Who else can open a tab](tab-document-many-to-many.md#who-else-can-open-a-tab)).
+  For someone who may share, **Change Who Can See This** at the
+  foot opens Share (it reads **Sync Document** where [WebKit deletes](#what-webkit-deletes) the document), and the badge itself is a button that opens Share; for anyone else it is a focusable
   pill and the legend has no button. For the eye only: the badge carries the current state's words for
-  assistive technology.
+  assistive technology, and a status region those tabs.
 - **Explorer.** Offline documents appear in Recent (and the other lists)
   alongside cloud documents, each with the **This Browser** pill (below) and the
   fixed offline thumbnail, so a document in This Browser is recognisable at a glance.
@@ -287,8 +375,8 @@ rows and its Current Document card, and the Trash.
   "This Browser", in an amber tone whose text meets 4.5:1 on its fill in light and
   dark mode; the ring meets 3:1 against the row.
 - **What it means, on hover and focus.** Its hover card reads "This Browser" over
-  "Lives only in this browser. Clearing this browser's site data deletes it."
-  The same sentence is the pill's accessible description (`aria-describedby`),
+  "Lives only in this browser. Clearing this browser's site data deletes it.", in WebKit with
+  [what it does there](#what-webkit-deletes). The same sentence is the pill's accessible description (`aria-describedby`),
   so a screen reader hears it without hovering.
 - **The guide is one click away.** The pill is a link to the Offline Mode help
   article (new tab, the editor's help-link telemetry), with its own focus ring.
@@ -527,7 +615,8 @@ target:
 - **Create is the one caller-decided branch**, because there is no registered id
   to dispatch on yet: the New Document wizard calls `offlineCreateDocument`
   directly when the location is This Browser (picked, or a guest's default), and
-  that call is what registers the id every later operation routes on.
+  that call is what registers the id every later operation routes on. What is made from
+  another document goes through `makeDocument` ([above](#what-is-made-from-a-document)).
 - Only the document/tab CRUD path needs the local store; server-only endpoints
   (share, teams, room ticket, thumbnails) are simply never called for an offline
   document (the UI gates them).

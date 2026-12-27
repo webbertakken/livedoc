@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { LivePoll, RoomOutgoing } from '@livedoc/api-schema';
+import { ACCOUNT_ID_PREFIX, type LivePoll, type RoomOutgoing } from '@livedoc/api-schema';
+import { markBrowserAccount } from '@/lib/browser-account';
+import { forgetAccount } from '@/lib/forget-account';
+import { ownAnswerName } from '@/lib/poll-own-answer';
 
 const trackMock = vi.fn<typeof import('@/lib/telemetry').track>();
 vi.mock('@/lib/telemetry', () => ({
@@ -9,6 +12,8 @@ vi.mock('@/lib/telemetry', () => ({
 }));
 
 const { pollHostFor, useLivePoll } = await import('./useLivePoll');
+
+const ALICE = `${ACCOUNT_ID_PREFIX}alice`;
 
 const poll = (id: string): LivePoll => ({
   id,
@@ -119,6 +124,9 @@ describe('starting a collaborators poll (docs/specs/012-collaboration/live-poll.
 });
 
 describe('surviving reconnects and refreshes (docs/specs/012-collaboration/collab-race-hardening.md)', () => {
+  // The name of our own answer is kept there, and every poll here has the same id.
+  beforeEach(() => sessionStorage.clear());
+
   function withKey(key: string) {
     const send = vi.fn<(msg: RoomOutgoing) => void>();
     const hook = renderHook(() =>
@@ -130,25 +138,120 @@ describe('surviving reconnects and refreshes (docs/specs/012-collaboration/colla
   it("a replayed poll-start for the poll on screen keeps everyone's answers", () => {
     const { result } = withKey('me');
     act(() => result.current.receivePoll(poll('p1')));
-    act(() => result.current.receiveAnswer('socket-1', 'p1', 'pizza', 'ada'));
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-ada'));
     act(() => result.current.receivePoll(poll('p1')));
-    expect(result.current.answers.get('ada')).toBe('pizza');
+    expect(result.current.answers.get('n-ada')).toBe('pizza');
   });
 
-  it('keys an answer by who gave it, so a reconnect re-answer replaces it', () => {
+  it('takes an answer under a name it has for a change of mind', () => {
     const { result } = withKey('me');
     act(() => result.current.receivePoll(poll('p1')));
-    act(() => result.current.receiveAnswer('socket-1', 'p1', 'pizza', 'ada'));
-    act(() => result.current.receiveAnswer('socket-2', 'p1', 'sushi', 'ada'));
-    expect([...result.current.answers.entries()]).toEqual([['ada', 'sushi']]);
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-ada'));
+    act(() => result.current.receiveAnswer('p1', 'sushi', 'n-ada'));
+    expect([...result.current.answers.entries()]).toEqual([['n-ada', 'sushi']]);
   });
 
   it('knows its own answer and its own poll after a refresh', () => {
+    const before = withKey('me');
+    act(() => before.result.current.receivePoll({ ...poll('p1'), hostKey: 'me' }));
+    act(() => before.result.current.answerPoll('pizza'));
+    act(() => before.result.current.receiveOwnAnswerName('p1', 'n-me'));
+    before.unmount();
+
     const { result } = withKey('me');
     act(() => result.current.receivePoll({ ...poll('p1'), hostKey: 'me' }));
-    act(() => result.current.receiveAnswer('system', 'p1', 'pizza', 'me'));
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-me'));
     expect(result.current.isHost).toBe(true);
     expect(result.current.myAnswer).toEqual({ value: 'pizza' });
+    expect(result.current.answers.size).toBe(1);
+  });
+
+  // docs/specs/012-collaboration/live-poll.md "Anonymity"
+  it('counts its own answer once, before the room has named it and after', () => {
+    const { result } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.answerPoll('pizza'));
+    expect([...result.current.answers.values()]).toEqual(['pizza']);
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-me'));
+    act(() => result.current.answerPoll('sushi'));
+    act(() => result.current.receiveAnswer('p1', 'sushi', 'n-me'));
+    expect([...result.current.answers.entries()]).toEqual([['n-me', 'sushi']]);
+  });
+
+  it('is told the answer its account gave on another device', () => {
+    const { result } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.receiveAnswer('p1', 'pizza', 'n-account'));
+    expect(result.current.myAnswer).toBeNull();
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-account'));
+    expect(result.current.myAnswer).toEqual({ value: 'pizza' });
+  });
+
+  it('answers again when it comes back before the room named its answer', () => {
+    const { result, send } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.answerPoll('pizza'));
+    act(() => result.current.receivePoll(poll('p1')));
+    expect(sentOps(send).map((op) => op?.kind)).toEqual(['poll-answer', 'poll-answer']);
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-me'));
+    act(() => result.current.receivePoll(poll('p1')));
+    expect(sentOps(send)).toHaveLength(2);
+  });
+
+  // docs/specs/014-identity/what-a-browser-keeps.md "What goes"
+  describe('as the browser changes hands', () => {
+    const answeredBy = (account: string | null) => {
+      markBrowserAccount(account);
+      const hook = withKey('me');
+      act(() => hook.result.current.receivePoll(poll('p1')));
+      act(() => hook.result.current.answerPoll('pizza'));
+      return hook;
+    };
+    afterEach(() => localStorage.clear());
+
+    it('does not give the answer of an account that left again as the next person’s', () => {
+      const { result, send } = answeredBy(ALICE);
+      act(() => result.current.receiveOwnAnswerName('p1', 'n-alice'));
+      forgetAccount(ALICE, { deleted: false });
+      act(() => result.current.receivePoll(poll('p1')));
+      act(() => result.current.receiveAnswer('p1', 'pizza', 'n-alice'));
+      expect(sentOps(send)).toHaveLength(1);
+      expect(result.current.myAnswer).toBeNull();
+      expect([...result.current.answers.entries()]).toEqual([['n-alice', 'pizza']]);
+    });
+
+    it('counts it once when the room had not named it before the account left', () => {
+      const { result, send } = answeredBy(ALICE);
+      forgetAccount(ALICE, { deleted: false });
+      act(() => result.current.receivePoll(poll('p1')));
+      act(() => result.current.receiveAnswer('p1', 'pizza', 'n-alice'));
+      expect(sentOps(send)).toHaveLength(1);
+      expect([...result.current.answers.entries()]).toEqual([['n-alice', 'pizza']]);
+    });
+
+    it('takes no name for it once the account has left', () => {
+      const { result } = answeredBy(ALICE);
+      forgetAccount(ALICE, { deleted: false });
+      act(() => result.current.receiveOwnAnswerName('p1', 'n-alice'));
+      expect(ownAnswerName('p1')).toBeNull();
+    });
+
+    it('keeps a guest’s answer as they sign in', () => {
+      const { result, send } = answeredBy(null);
+      markBrowserAccount(ALICE);
+      act(() => result.current.receivePoll(poll('p1')));
+      expect(sentOps(send)).toHaveLength(2);
+      expect(result.current.myAnswer).toEqual({ value: 'pizza' });
+    });
+  });
+
+  it('keeps nothing of its answer once the poll ends', () => {
+    const { result } = withKey('me');
+    act(() => result.current.receivePoll(poll('p1')));
+    act(() => result.current.answerPoll('pizza'));
+    act(() => result.current.receiveOwnAnswerName('p1', 'n-me'));
+    act(() => result.current.receivePollEnd('p1'));
+    expect(sessionStorage).toHaveLength(0);
   });
 
   it('sends its key with a start and an answer', () => {

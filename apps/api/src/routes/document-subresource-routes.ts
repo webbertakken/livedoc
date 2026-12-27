@@ -13,7 +13,7 @@ import { handleDocumentShareRoutes } from './document-share-routes';
 import { handleQaBoardRoute } from './qa-board-routes';
 import { handleFormLinkRoutes } from './form-link-routes';
 import { handleCommentPicturesRoute } from './comment-pictures-routes';
-import { handleTabPut, refuseTokenTabPut } from './tab-put-route';
+import { handleTabPut, refuseTokenWholeTab } from './tab-put-route';
 import { handleTabLink } from './tab-link-route';
 import { handleTabRename } from './tab-name-route';
 import { handleTabForm } from './tab-form-route';
@@ -110,7 +110,7 @@ export async function handleDocumentSubresources(
     const id = segments[2]!;
     const tabId = segments[4]!;
     if (request.method === 'PUT') {
-      const refused = refuseTokenTabPut(ctx, id, tabId);
+      const refused = refuseTokenWholeTab(ctx, id, tabId);
       if (refused) return refused;
     }
     const owner = requireOwner(ctx);
@@ -187,16 +187,10 @@ export async function handleDocumentSubresources(
             : null;
         if (guarded) return protectedRefusal(guarded, id);
       }
-      await removeDocumentTab(ctx, id, tabId);
       // Its drawing tabs go with a text document tab (objects.md "Deleting"); an editor's own later delete of each
       // is a 404 its client lets through.
       const drawings = drawingTabIdsOf(existing.tabs, tabId);
-      for (const drawing of drawings) await removeDocumentTab(ctx, id, drawing);
-      if (drawings.length > 0)
-        console.log(
-          `[tab-removal] drawing tabs removed id=${id} tab=${tabId} count=${drawings.length}`,
-        );
-      return noContent();
+      return (await removeDocumentTab(ctx, id, tabId, drawings)) ?? noContent();
     }
   }
 

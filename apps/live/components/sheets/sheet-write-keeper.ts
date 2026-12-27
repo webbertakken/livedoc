@@ -2,11 +2,14 @@
 // kept in this browser as they are made (one copy per document, every sheet's writes in order, the newest copy
 // written last), handed back by sheet when the document opens again, and the page's going watched: what is gathered
 // is sent at once, and while anything is unsent the browser asks before the page goes.
-import { liveTabCopies, type LiveTabCopyStore } from '@/lib/live-tab/live-tab-copies';
+import { browserAccount } from '@/lib/browser-account';
+import {
+  LIVE_TAB_COPY_DATABASES,
+  liveTabCopies,
+  type LiveTabCopyStore,
+} from '@/lib/live-tab/live-tab-copies';
 import type { PendingWrite } from './sheet-send-batch';
 
-/** The database the unsent writes are kept in, apart from every other. */
-export const SHEET_WRITES_DATABASE = 'livedoc-sheet-writes';
 // Every sheet's writes are one copy, in the slot a live tab kind's copy keeps its tab in.
 const ALL_SHEETS = 'sheets';
 
@@ -63,7 +66,7 @@ export class SheetWriteKeeper {
     leaving?: Leaving;
   }) {
     this.documentId = opts.documentId;
-    this.copies = opts.copies ?? liveTabCopies(SHEET_WRITES_DATABASE);
+    this.copies = opts.copies ?? liveTabCopies(LIVE_TAB_COPY_DATABASES.sheets, browserAccount());
     this.ready = this.copies
       .read({ documentId: this.documentId, tabId: ALL_SHEETS })
       .then((copy) => {

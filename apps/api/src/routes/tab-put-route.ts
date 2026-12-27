@@ -16,11 +16,19 @@ import {
   migrateIncomingTab,
   preferNewerQaAll,
   tabMixRefusal,
+  withPicksGivenBack,
   type Tab,
 } from '@livedoc/document';
 import { mergeChangesetsIntoSave } from '../changesets/merge-on-save';
 import { ANONYMOUS_AUTHOR, hasNewComments, rewriteCommentAuthors } from '../comments';
-import { changesetMergePages, getParticipant, getTab, isTabRevStale, upsertTabAtRev } from '../db';
+import {
+  changesetMergePages,
+  getParticipant,
+  getTab,
+  isTabLocked,
+  isTabRevStale,
+  upsertTabAtRev,
+} from '../db';
 import { emailEnabled } from '../email/client';
 import { notifyNewComment } from '../email/notifications';
 import { MAX_TAB_BYTES, bodyExceedsCap, storeTab } from '../limits';
@@ -28,8 +36,9 @@ import { capStoredName } from '../names';
 import { badRequest, conflict, forbidden, json, payloadTooLarge } from '../responses';
 import { applyRoomLedger, fetchRoomLedger } from '../room-client';
 import { recordTabSave } from '../timeline';
+import { bringsOnlyIdeas } from '../timeline/ideas-only';
 import type { TabSaveDocument } from '../db/tab-save-document';
-import { keepStoredStructure } from '../tab-structure';
+import { keepLockedTab, keepStoredStructure } from '../tab-structure';
 import { keepStoredFile, TAB_BLOB_STATUS, tabBlobRefusal } from '../blob-store/tab-blobs';
 import { readBody, viaOf, type DocumentRouteContext } from './context';
 
@@ -37,9 +46,10 @@ import { readBody, viaOf, type DocumentRouteContext } from './context';
 // (CS32).
 const RECORD_FIELDS = ['rev', 'documentId', 'orderIndex', 'updatedAt'] as const;
 
-// A token never does a whole-tab save (CS45): answered before anything is read.
-export function refuseTokenTabPut(
-  ctx: DocumentRouteContext,
+// A token never does a whole-tab save (CS45), neither by the tab's PUT nor by making its document again: answered
+// before the tab is read.
+export function refuseTokenWholeTab(
+  ctx: Pick<DocumentRouteContext, 'token'>,
   documentId: string,
   tabId: string,
 ): Response | null {
@@ -102,14 +112,31 @@ export async function handleTabPut(
       mergeUnseenChangesets(ctx, incoming, seen),
       fetchRoomLedger(env, id, tabId, request.headers.get('X-Room-Cursor')),
     ]);
-    const ledger = applyRoomLedger(merge.tab, fetchedLedger);
+    const merged = applyRoomLedger(merge.tab, fetchedLedger);
+    // The saver was never told what others picked on a card not revealed: the store and the room were.
+    const ledger = {
+      ...merged,
+      tab: {
+        ...merged.tab,
+        elements: withPicksGivenBack(
+          merged.tab.elements,
+          existingTab?.elements ?? [],
+          fetchedLedger?.ledger.elements,
+        ),
+      },
+    };
     const commentAuthors = ledger.commentAuthors;
     // A copy: each attempt starts again from the save as sent.
     // A tab-scoped link's save keeps its tab's structure (docs/specs/013-workspace/tab-scoped-share-links.md
     // "Structure"): the stored name, Plan elements and form targets, so it can neither rename its tab nor widen
     // what it reaches; the rest lands.
-    const kept =
-      scope && existingTab ? keepStoredStructure(ledger.tab, existingTab, scope) : ledger.tab;
+    // Once the tab is locked, all of it stays but what taking part left on its elements
+    // (docs/specs/006-document/locked-tabs.md "A right, not a reminder").
+    const kept = !(scope && existingTab)
+      ? ledger.tab
+      : (await isTabLocked(env, id, tabId))
+        ? keepLockedTab<Tab>(ledger.tab, withoutRecordFields(existingTab))
+        : keepStoredStructure(ledger.tab, existingTab, scope);
     if (kept !== ledger.tab) console.info('[tabs] tab.structure.kept', { documentId: id, tabId });
     // A PDF tab's stored file is the room's to replace, never a save's ("Replacing the stored file").
     const filed = keepStoredFile(kept, existingTab);
@@ -186,17 +213,23 @@ export async function handleTabPut(
     }
     logMerge(id, tabId, merge);
     // docs/specs/013-workspace/timeline.md: the coalesced "worked on" event plus anything the save
-    // added that the feed cares about. Off the response path: this fires on every autosave.
-    ctx.waitUntil?.(
-      recordTabSave(
-        env,
-        existing,
-        owner,
-        sanitised.elements,
-        existingTab?.elements ?? [],
-        viaOf(ctx),
-      ),
-    );
+    // added that the feed cares about. Off the response path: this fires on every autosave. A save that only
+    // brings ideas says nothing: the feed would put its sender beside them
+    // (docs/specs/012-collaboration/unsigned-contributions.md "The save").
+    if (existingTab && bringsOnlyIdeas(sanitised, existingTab)) {
+      console.info('[timeline] save-not-told', { documentId: id, tabId, reason: 'ideas-only' });
+    } else {
+      ctx.waitUntil?.(
+        recordTabSave(
+          env,
+          existing,
+          owner,
+          sanitised.elements,
+          existingTab?.elements ?? [],
+          viaOf(ctx),
+        ),
+      );
+    }
     // docs/specs/014-identity/transactional-email.md (#1): an edit-role visitor adding a comment
     // notifies the owner. Their own comment only, read from the authors the server just set.
     if (

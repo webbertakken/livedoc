@@ -28,7 +28,8 @@ import {
 } from './live-stories';
 import { liveTabIds } from './live-tabs';
 import { writeLiveDocument } from './live-write';
-import { canonical, syncWriting } from './writing-sync';
+import { sameValue } from './live-values';
+import { syncWriting } from './writing-sync';
 
 /** The root maps a conversion makes read as the converted document's; the threads map is never among them. */
 const CONVERTED_MAPS = [DOCUMENT_MAP, STYLES_MAP, LISTS_MAP, SOURCE_MAP, MEDIA_MAP, TABS_MAP];
@@ -126,31 +127,6 @@ function renameStories(scratch: Y.Doc, ids: Map<string, string>): void {
       }
   });
 }
-
-/** Whether two values a root map holds are equal: bytes compared as bytes (kept fonts run to megabytes), the rest as
- *  canonical JSON. */
-export function sameValue(a: unknown, b: unknown): boolean {
-  if (a instanceof Uint8Array || b instanceof Uint8Array)
-    return (
-      a instanceof Uint8Array &&
-      b instanceof Uint8Array &&
-      a.length === b.length &&
-      a.every((byte, i) => byte === b[i])
-    );
-  if (Array.isArray(a) && Array.isArray(b))
-    return a.length === b.length && a.every((item, i) => sameValue(item, b[i]));
-  if (isPlainObject(a) && isPlainObject(b)) {
-    const keys = Object.keys(a);
-    return (
-      keys.length === Object.keys(b).length &&
-      keys.every((key) => key in b && sameValue(a[key], b[key]))
-    );
-  }
-  return canonical(a) === canonical(b);
-}
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 
 /** Makes one root map read as another's, key by key: equal values kept, others set, keys gone deleted. */
 function syncMap(source: Y.Map<unknown>, target: Y.Map<unknown>): void {

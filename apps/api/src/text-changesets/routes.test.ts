@@ -1,13 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { withoutDeletedContent } from '@livedoc/live-updates';
 import {
   LiveSuggestions,
   LiveThreads,
   TextDocumentState,
   bytesOfBase64,
+  base64OfBytes,
 } from '@livedoc/text-documents';
 import { adderKeyFor } from '../adder-key';
 import { createShareLink } from '../db/share';
-import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
+import {
+  appendLiveTabUpdate,
+  readLiveTabState,
+  replaceStateStatements,
+  storedUpdates,
+} from '../live-tabs/live-tab-store';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { handleDocuments } from '../routes/documents';
 import { makeTestRouteContext } from '../routes/test-route-context';
@@ -57,6 +64,7 @@ function withRoom() {
           return Response.json({ limit: outcome }, { status: 413 });
         if (outcome === 'not-yours')
           return Response.json({ name: 'not_your_mark' }, { status: 403 });
+        if (outcome === 'locked') return new Response(null, { status: 423 });
         return new Response(null, { status: outcome === 'stored' ? 204 : 404 });
       },
     }),
@@ -247,6 +255,24 @@ describe('a text document changeset', () => {
     expect(LiveSuggestions.read(doc).map((s) => s.author.key)).toEqual([key]);
   });
 
+  // docs/specs/034-text-documents/review.md "What a Viewer receives", "Nothing else carries them".
+  it('tells a Viewer of none, in the list and by its id, and a Participant of each', async () => {
+    const res = await submit({ ops: 'suggest edit "Hello" "Hi"', summary: 'as the boss said' });
+    const { changeset } = await res.json<{ changeset: { id: string } }>();
+    const listed = async (code: string, query = '') =>
+      (
+        await (
+          await call('GET', `/api/documents/D/changesets${query}`, { code })
+        ).json<{ changesets: { id: string }[] }>()
+      ).changesets.map((c) => c.id);
+    expect(await listed('VIEWCODE')).toEqual([]);
+    expect(await listed('VIEWCODE', '?tab=t1')).toEqual([]);
+    expect(await listed('PARTCODE')).toEqual([changeset.id]);
+    const one = `/api/documents/D/changesets/${changeset.id}`;
+    expect((await call('GET', one, { code: 'VIEWCODE' })).status).toBe(404);
+    expect((await call('GET', one, { code: 'PARTCODE' })).status).toBe(200);
+  });
+
   it('refuses a Viewer', async () => {
     expect((await submit({ ops: 'comment "Hello" "Hm"' }, { code: 'VIEWCODE' })).status).toBe(403);
   });
@@ -271,6 +297,30 @@ describe('a text document changeset', () => {
 });
 
 describe('reverting a text document changeset', () => {
+  // live-editing-and-storage.md "Thinning": text thinned away cannot be written again, and the revert says so.
+  it('changes nothing once the deleted text is no longer kept', async () => {
+    const { changeset } = await (
+      await submit({ ops: 'edit "Hello world" "Hi"' })
+    ).json<{ changeset: { id: string } }>();
+    const state = await readLiveTabState(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
+    await db.env.DOCUMENT_DB.batch(
+      replaceStateStatements(
+        db.env,
+        TEXT_DOCUMENT_LIVE_TAB,
+        't1',
+        withoutDeletedContent(state),
+        Date.now(),
+      ),
+    );
+
+    const revert = await call('POST', `/api/documents/D/changesets/${changeset.id}/revert`, {
+      token: true,
+    });
+
+    expect(await revert.json()).toMatchObject({ changeset: null });
+    expect(await texts()).toEqual(['Hi', 'Second line']);
+  });
+
   it('undoes exactly that changeset, once, and keeps what was written since', async () => {
     const first = await (
       await submit({ ops: 'edit "Hello" "Hi"\ncomment "Second" "Why?"' })
@@ -326,5 +376,63 @@ describe('countsOf', () => {
       changed: 2,
       removed: 0,
     });
+  });
+});
+
+// docs/specs/006-document/locked-tabs.md: a locked text document takes comments and nothing else, by any door.
+describe('a changeset on a locked text document', () => {
+  const lock = () =>
+    db.sql
+      .prepare(
+        "UPDATE tabs SET data = json_set(data, '$.locked', json('true')), rev = rev + 1 WHERE id = 't1'",
+      )
+      .run();
+  const refused = {
+    error: 'element_locked',
+    message: 'the tab is locked; unlock it in the editor',
+  };
+
+  it.each([
+    ['written', ''],
+    ['run dry', '?dryRun=1'],
+  ])('is refused by the canvas’s name, %s', async (_how, query) => {
+    lock();
+    const res = await submit({ ops: 'edit "Hello" "Hi"' }, { query });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject(refused);
+    expect(await texts()).toEqual(['Hello world', 'Second line']);
+    expect(relayed).toEqual([]);
+  });
+
+  it('is refused as a suggestion too, for a Participant', async () => {
+    lock();
+    const res = await submit({ ops: 'suggest edit "Hello" "Hi"' }, { code: 'PARTCODE' });
+    expect(res.status).toBe(422);
+    expect(relayed).toEqual([]);
+  });
+
+  it('is refused as a file sent back whole', async () => {
+    lock();
+    const res = await submit({ file: base64OfBytes(new Uint8Array([1])), baseRev: 1 });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject(refused);
+  });
+
+  it('is taken when it only comments', async () => {
+    lock();
+    expect((await submit({ ops: 'comment "Hello" "Why this?"' })).status).toBe(200);
+    expect(await texts()).toEqual(['Hello world', 'Second line']);
+  });
+
+  it('is not reverted once the tab is locked', async () => {
+    const made = await (
+      await submit({ ops: 'edit "Hello" "Hi"' })
+    ).json<{ changeset: { id: string } }>();
+    lock();
+    const res = await call('POST', `/api/documents/D/changesets/${made.changeset.id}/revert`, {
+      body: {},
+    });
+    expect(res.status).toBe(422);
+    expect((await texts())[0]).toBe('Hi world');
   });
 });

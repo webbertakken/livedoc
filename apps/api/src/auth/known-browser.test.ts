@@ -14,11 +14,11 @@ const carrying = (cookie?: string) =>
   new Request('https://docs.test/api/auth/x', { headers: cookie ? { Cookie: cookie } : {} });
 
 const cookiePair = async (host: Env = env) =>
-  (await knownBrowserCookie(host, ANN, NOW))!.split(';')[0]!;
+  (await knownBrowserCookie(carrying(), host, ANN, NOW))!.split(';')[0]!;
 
 describe('knownBrowserCookie', () => {
   it('is out of a script\u2019s reach, sent to sign-in alone, and names no address', async () => {
-    const cookie = await knownBrowserCookie(env, ANN, NOW);
+    const cookie = await knownBrowserCookie(carrying(), env, ANN, NOW);
 
     expect(cookie).toMatch(/^__Secure-livedoc\.known_browser=/);
     expect(cookie).toContain('; Path=/api/auth; HttpOnly; SameSite=Lax; Secure');
@@ -27,7 +27,7 @@ describe('knownBrowserCookie', () => {
 
   it('works on a local host without https', async () => {
     const local = hostAt('http://localhost:4000');
-    const cookie = await knownBrowserCookie(local, ANN, NOW);
+    const cookie = await knownBrowserCookie(carrying(), local, ANN, NOW);
 
     expect(cookie).toMatch(/^livedoc\.known_browser=/);
     expect(cookie).not.toContain('Secure');
@@ -37,7 +37,7 @@ describe('knownBrowserCookie', () => {
   it('is none on a host without a secret, where no cookie is believed either', async () => {
     const guestOnly = hostAt('https://docs.test', '');
 
-    expect(await knownBrowserCookie(guestOnly, ANN, NOW)).toBeNull();
+    expect(await knownBrowserCookie(carrying(), guestOnly, ANN, NOW)).toBeNull();
     expect(await isKnownBrowser(carrying(await cookiePair()), guestOnly, ANN, NOW)).toBe(false);
   });
 });

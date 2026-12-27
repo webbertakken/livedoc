@@ -10,10 +10,11 @@
 //   - Vocabulary: the literals each segment's route code compares a path
 //     position against, read from the source, plus a placeholder standing in
 //     for every path parameter.
-//   - Probe: every (method, path) built from that vocabulary, one level deeper
-//     than anything known, is sent through `worker.fetch` against an env whose
-//     storage bindings (D1, R2, Durable Objects) and outbound `fetch` are
-//     TRAPS: touching one records the fact and throws.
+//   - Probe: every (method, path) built from that vocabulary that the dispatch
+//     can tell apart (told-apart.ts), one level deeper than anything known, is
+//     sent through `worker.fetch` against an env whose storage bindings (D1, R2,
+//     Durable Objects) and outbound `fetch` are TRAPS: touching one records the
+//     fact and throws.
 //
 // Each probe lands in one of three outcomes:
 //   - `not-routed`: a clean 404 (`not_found`) / 405 without touching storage. Nothing serves
@@ -30,12 +31,13 @@ import { fileURLToPath } from 'node:url';
 import worker from '../index';
 import { withTestDocumentRooms } from '../test-document-room';
 import type { Env } from '../types';
+import { askEachToldApart } from './told-apart';
 
 export const PROBE_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] as const;
 export type ProbeMethod = (typeof PROBE_METHODS)[number];
 
 /** Stands in for every path parameter. Matches no literal the dispatch compares against. */
-const PARAM = 'probe-param';
+export const PARAM = 'probe-param';
 
 // The `error` a JSON answer names; null for any other body.
 async function errorOf(res: Response): Promise<string | null> {
@@ -154,12 +156,10 @@ export function instantiate(template: string): string[] {
 
 class StorageTrap extends Error {}
 
-/** Probes the real worker. `candidates` lists the paths to try; every path is
- *  tried with every method in PROBE_METHODS unless `methods` narrows it. */
-export async function probeDispatch(
-  candidates: readonly (readonly string[])[],
-  methods: readonly ProbeMethod[] = PROBE_METHODS,
-): Promise<ProbeResult[]> {
+type Probe = (method: ProbeMethod, path: readonly string[]) => Promise<ProbeResult>;
+
+/** Runs `probing` with the real worker to send requests to, its storage and its `fetch` trapped. */
+async function withProbe(probing: (probe: Probe) => Promise<void>): Promise<void> {
   // Set by any trap; cleared before each request.
   const state = { touched: false };
   const trap = (binding: string) =>
@@ -207,52 +207,68 @@ export async function probeDispatch(
     state.touched = true;
     return Promise.reject(new StorageTrap('probe touched fetch'));
   };
-  const results: ProbeResult[] = [];
+  const probe: Probe = async (method, path) => {
+    state.touched = false;
+    const res = await worker.fetch(
+      new Request(`https://probe.test/api/${path.join('/')}`, {
+        method,
+        // A session bearer, so the caller's test can sign the probe in (it mocks the verifier).
+        headers: {
+          Authorization: 'Bearer probe-session',
+          'X-Owner-Id': 'probe-owner',
+          'Content-Type': 'application/json',
+        },
+      }),
+      env,
+      executionCtx,
+    );
+    await Promise.all(pending.splice(0));
+    const clean =
+      res.status === 405 || (res.status === 404 && (await errorOf(res)) === 'not_found');
+    const outcome: ProbeOutcome = state.touched ? 'storage' : clean ? 'not-routed' : 'routed';
+    return { method, path: [...path], outcome, status: res.status };
+  };
   try {
-    for (const path of candidates) {
-      for (const method of methods) {
-        state.touched = false;
-        const res = await worker.fetch(
-          new Request(`https://probe.test/api/${path.join('/')}`, {
-            method,
-            // A session bearer, so the caller's test can sign the probe in (it mocks the verifier).
-            headers: {
-              Authorization: 'Bearer probe-session',
-              'X-Owner-Id': 'probe-owner',
-              'Content-Type': 'application/json',
-            },
-          }),
-          env,
-          executionCtx,
-        );
-        await Promise.all(pending.splice(0));
-        const clean =
-          res.status === 405 || (res.status === 404 && (await errorOf(res)) === 'not_found');
-        const outcome: ProbeOutcome = state.touched ? 'storage' : clean ? 'not-routed' : 'routed';
-        results.push({ method, path: [...path], outcome, status: res.status });
-      }
-    }
+    await probing(probe);
   } finally {
     globalThis.fetch = realFetch;
   }
-  return results;
 }
 
-/** Every path under `segment` built from its vocabulary, up to `maxLength`
- *  path segments (the resource segment included). */
-export function candidatePaths(
+/** Sends one request to the real worker. */
+export async function probeDispatch(
+  method: ProbeMethod,
+  path: readonly string[],
+): Promise<ProbeResult> {
+  let result: ProbeResult | undefined;
+  await withProbe(async (probe) => {
+    result = await probe(method, path);
+  });
+  return result!;
+}
+
+/**
+ * Sends the real worker every path under `segment` it can tell apart for `method`, up to `maxLength` path segments (the
+ * resource segment included). `reads` notes the positions the worker reads of a request's path: the caller's test
+ * watches them (told-apart.ts `watchReads`).
+ */
+export async function probeSegment(
+  method: ProbeMethod,
   segment: string,
-  vocabulary: Map<number, Set<string>>,
+  vocabulary: ReadonlyMap<number, ReadonlySet<string>>,
   maxLength: number,
-): string[][] {
-  const out: string[][] = [[segment]];
-  let frontier: string[][] = [[segment]];
-  for (let length = 2; length <= maxLength; length++) {
-    // Path position `length - 1` is segments[length] (segments[0] is `api`).
-    const options = [PARAM, ...(vocabulary.get(length) ?? [])];
-    frontier = frontier.flatMap((prefix) => options.map((option) => [...prefix, option]));
-    // One by one: a layer this large passed as arguments runs the stack out.
-    for (const path of frontier) out.push(path);
-  }
-  return out;
+  reads: Set<number>,
+): Promise<ProbeResult[]> {
+  const results: ProbeResult[] = [];
+  await withProbe(async (probe) => {
+    for (let length = 1; length <= maxLength; length++) {
+      const path = ['api', segment, ...Array.from({ length: length - 1 }, () => PARAM)];
+      await askEachToldApart(path, vocabulary, async (asked) => {
+        reads.clear();
+        results.push(await probe(method, asked.slice(1)));
+        return [...reads];
+      });
+    }
+  });
+  return results;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { AiProviderNames } from '@livedoc/api-schema';
 import { apiGetCapabilities } from '@/lib/api-client';
 
 // Fetches GET /api/capabilities once at mount and returns which
@@ -11,6 +12,8 @@ import { apiGetCapabilities } from '@/lib/api-client';
 // state.
 export function useCapabilities(enabled = true): {
   aiEnabled: boolean;
+  // The company each AI feature sends a person's work to (docs/specs/007-editor/ai-assistance.md "Said where it goes").
+  aiProviders: AiProviderNames;
   emailEnabled: boolean;
   // The host stores files (docs/specs/006-document/blob-store.md "Without object storage"); false until it says so.
   filesEnabled: boolean;
@@ -20,6 +23,7 @@ export function useCapabilities(enabled = true): {
   abuseReports: boolean;
 } {
   const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiProviders, setAiProviders] = useState<AiProviderNames>({});
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [filesEnabled, setFilesEnabled] = useState(false);
   const [imagesByUrl, setImagesByUrl] = useState(false);
@@ -29,6 +33,7 @@ export function useCapabilities(enabled = true): {
     if (!enabled) return;
     void apiGetCapabilities().then((caps) => {
       setAiEnabled(caps.aiEnabled);
+      setAiProviders(caps.aiProviders ?? {});
       setEmailEnabled(caps.emailEnabled ?? false);
       setFilesEnabled(caps.filesEnabled ?? false);
       setImagesByUrl(caps.imagesByUrl ?? false);
@@ -36,5 +41,5 @@ export function useCapabilities(enabled = true): {
     });
   }, [enabled]);
 
-  return { aiEnabled, emailEnabled, filesEnabled, imagesByUrl, abuseReports };
+  return { aiEnabled, aiProviders, emailEnabled, filesEnabled, imagesByUrl, abuseReports };
 }

@@ -20,6 +20,7 @@ import { ShareIdentity } from './ShareIdentity';
 import { ShareOfflineGate } from './ShareOfflineGate';
 import { SharePasswordSection } from './SharePasswordSection';
 import { ShareStatus } from './ShareStatus';
+import { useSharedTabsReach } from '@/hooks/editor/useSharedTabsReach';
 import { SECTION_LABEL } from './share-dialog-parts';
 import { ShareShowMeButton, ShareTourStage, useShareTour } from '@/components/tour/ShareTour';
 
@@ -68,6 +69,10 @@ export function ShareDialog({
   const highlightTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(highlightTimer.current), []);
   const multiTab = tabs.length > 1;
+  const reach = useSharedTabsReach(
+    documentId ? { ownerId: participant.id, documentId } : null,
+    !offline,
+  );
   // Show Me: the tour of issuing and managing passes, run on this dialog (docs/specs/007-editor/live-app.md).
   const { tour, freeze: freezeTour } = useShareTour(multiTab);
   // Which tab the Live image renders (docs/specs/013-workspace/live-image-share.md). null = the first tab,
@@ -172,6 +177,7 @@ export function ShareDialog({
             passes={activeLinks.length}
             password={sharePasswordSet}
             team={teamDocument}
+            reach={reach}
           />
         }
       >
@@ -199,7 +205,7 @@ export function ShareDialog({
           {activeLinks.length === 0 ? (
             <p className="rounded-surface border-2 border-dashed border-slate-200 px-4 py-5 text-center text-supporting text-slate-500 dark:border-slate-700 dark:text-slate-400">
               {links.length === 0
-                ? 'No passes yet. Only you can open this document.'
+                ? 'No passes yet.'
                 : 'Every pass has expired. Extend one below or issue a new one.'}
             </p>
           ) : (

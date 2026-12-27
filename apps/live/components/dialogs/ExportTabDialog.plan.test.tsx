@@ -45,7 +45,7 @@ const plan = {
 const open = () =>
   render(
     <PlanProvider value={plan}>
-      <ExportTabDialog tab={tab} documentName="Doc" onClose={vi.fn()} />
+      <ExportTabDialog mayTakeHiddenLayers tab={tab} documentName="Doc" onClose={vi.fn()} />
     </PlanProvider>,
   );
 

@@ -1,5 +1,6 @@
 // docs/specs/006-document/blob-store.md "Holds and retention" (each document tells what it holds; the sweep keeps
 // bytes whenever in doubt), "Getting bytes in" (an unfinished upload is forgotten), "Where the bytes live".
+import '../test-pdf-engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   blobKeyOf,

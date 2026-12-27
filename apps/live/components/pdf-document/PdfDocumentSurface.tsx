@@ -18,6 +18,7 @@ import {
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
+import { useOfficeLockNotice } from '@/components/office/useOfficeLockNotice';
 import { useOfficeAbusePlace } from '@/components/office/useOfficeAbusePlace';
 import { debugLog } from '@/lib/debug-log';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
@@ -53,6 +54,7 @@ import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
 import { pdfBlobSendOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
+import { useSaveLocationOfNew } from '@/hooks/persistence/useSaveLocationOfNew';
 import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { marksOnPage, pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
@@ -144,7 +146,6 @@ import {
   type PdfVersionChangesDrawing,
 } from '@/lib/pdf-document/usePdfVersionChangeSteps';
 import { PdfSignatureChip } from './PdfSignatureChip';
-import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { isSingleKey, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { editingKeyItem, editTextActions } from '@/lib/pdf-document/pdf-edit-text';
 import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
@@ -169,7 +170,7 @@ import { usePdfRecognition } from '@/lib/pdf-document/usePdfRecognition';
 import { withRecognisedText } from '@/lib/pdf-document/pdf-recognised-text';
 import { usePdfThumbnail } from '@/lib/pdf-document/usePdfThumbnail';
 import { usePdfDocument } from '@/lib/pdf-document/usePdfDocument';
-import { usePdfSurfaceBinding } from '@/lib/pdf-document/usePdfSurfaceBinding';
+import { usePdfSurfaceBinding, type PdfOffer } from '@/lib/pdf-document/usePdfSurfaceBinding';
 import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
@@ -233,6 +234,7 @@ import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
 import { PdfAreaBox } from './PdfAreaBox';
+import type { OfficeLock } from '@/lib/office/office-lock';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
@@ -253,8 +255,11 @@ import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panel-specs';
 
 const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
+// A PDF drops what the room refused, so nothing waits for an unlock.
+const nothingKept = () => {};
 // A version shown read-only sends nothing to a room.
 const NO_ROOM = () => Promise.resolve(false);
+const NO_ANSWER = () => Promise.resolve('unanswered' as const);
 const NO_DOCUMENTS: readonly LinkDocument[] = [];
 
 const typesText = (target: EventTarget | null): boolean =>
@@ -267,6 +272,7 @@ export function PdfDocumentSurface({
   tabName = '',
   level,
   canReview,
+  lock = null,
   author,
   authorKey,
   commenter = null,
@@ -276,6 +282,7 @@ export function PdfDocumentSurface({
   chrome,
   present,
   sequence,
+  offer,
   home = 'room',
   version = null,
   early = null,
@@ -291,6 +298,8 @@ export function PdfDocumentSurface({
   level: AccessLevel;
   // Whether this session may change what Reviewing changes (`can.pdfReviews`).
   canReview: boolean;
+  // The tab's lock, where it holds this session back (docs/specs/006-document/locked-tabs.md "In the editor").
+  lock?: OfficeLock | null;
   // The display name a mark made here carries.
   author: string;
   // The key a mark made here carries, which makes it this person's own (marks.md "Share roles"); none for no key.
@@ -308,7 +317,8 @@ export function PdfDocumentSurface({
   // Whether this is the tab the person is on: the other pane of a split says nothing of where they are.
   present: boolean;
   // One frame, or one replacement of the stored file, to the document's room; true once the room has stored it.
-  sequence: (op: PdfFrame | PdfStoredAsking) => Promise<boolean>;
+  sequence: (op: PdfStoredAsking) => Promise<boolean>;
+  offer: PdfOffer;
   // Where the PDF is: its document's room, or This Browser ("Offline and This Browser"). A surface is keyed by it.
   home?: PdfHome;
   // A version read in place of the tab's state and stored file, shown read-only (signing.md "View signed version").
@@ -330,21 +340,29 @@ export function PdfDocumentSurface({
   // Where its live changes and stored file come from, and what reads them.
   const { bind, deps, live } = usePdfSurfaceBinding({
     ...{ scope, home, version, early },
-    ...{ canReview, sequence, level },
+    // On a locked tab the comments still go to the room.
+    ...{ canReview: canReview || lock !== null, sequence, offer, level },
   });
   useZoomablePage('pdf');
   const open = usePdfDocument(scope, bind, attempt, deps);
   // A file that forbids changes is drawn for Viewing until its permissions password is given (opening.md).
   const drawnLevel = pdfLimitedLevel(level, open.phase === 'ready' ? open.permissions : null);
   const {
-    mode,
+    mode: heldIn,
     choice,
     actions: modeActions,
-  } = useOfficeMode(drawnLevel, PDF_MODES, 'PdfDocumentMode');
+  } = useOfficeMode(drawnLevel, PDF_MODES, 'PdfDocumentMode', undefined, lock);
+  // Locked is drawn as Viewing is, but for the comments (`speaker`).
+  const mode = heldIn === 'locked' ? 'viewing' : heldIn;
+  // Said as a lock arrives; a change it kept out is said as any the room refused is (droppedChangeCopy).
+  const { notice: lockNotice } = useOfficeLockNotice(lock, nothingKept);
   const [problem, setProblem] = useState<string | null>(null);
   const ready = open.phase === 'ready' ? open : null;
   // Marks are Reviewing's: in Viewing a tool that marks is neither offered nor in hand (editing-modes.md).
   const marking = canReview && mode !== 'viewing' && ready !== null;
+  // Threads are Reviewing's too, but a lock leaves them: what stands on the pages is still talked about, nothing new is
+  // put on them (docs/specs/006-document/locked-tabs.md "What a lock leaves").
+  const speaker = marking || (heldIn === 'locked' && ready !== null) ? commenter : null;
   const marks = useMemo(() => (ready ? pdfMarksStore(ready.binding.doc) : null), [ready]);
   // "Changing a mark": the marks a person may change, the file's own among them, and those the pages are drawn without.
   const changeable = useMemo(
@@ -523,16 +541,18 @@ export function PdfDocumentSurface({
   // custom-stamps.md "Where they are kept": a person's own stamps, where the deployment stores
   // files; and a PDF inserted (organising-pages.md "Inserting"), kept as the stamps' pictures are.
   const { filesEnabled } = useCapabilities();
+  const keeps = useSaveLocationOfNew(ownerId, home === 'this-browser');
   const customStamps = useMemo(
     () =>
       filesEnabled
         ? {
             ownerId,
+            keeps,
             send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) =>
               pdfBlobSendOf(home)({ ownerId, documentId, tabId, shareCode }, key, bytes),
           }
         : null,
-    [filesEnabled, home, ownerId, documentId, tabId, shareCode],
+    [filesEnabled, home, ownerId, keeps, documentId, tabId, shareCode],
   );
   const organising = mode === 'editing' && drawnLevel === 'edit';
   // document-tools.md "Properties": everyone reads them; an Editor in Editing changes them.
@@ -686,6 +706,7 @@ export function PdfDocumentSurface({
         chrome={null}
         present={false}
         sequence={NO_ROOM}
+        offer={NO_ANSWER}
         home={home}
         version={shown}
         titleRow={false}
@@ -1112,14 +1133,14 @@ export function PdfDocumentSurface({
   // comments.md: the threads, Comment on the selection, the margin's card and the comments panel's rows.
   const threads = usePdfThreads({
     ready,
-    commenter: marking ? commenter : null,
+    commenter: speaker,
     marks: changeable,
-    selectedText: textSelection.selected,
+    selectedText: marking ? textSelection.selected : null,
     clearSelection: textSelection.clear,
     chosen: markSelection.chosen?.ids ?? NO_IDS,
     showPage,
     onProblem: setProblem,
-    tools: placingTools,
+    tools: marking ? placingTools : null,
     texts: textSelection.texts,
     notify,
   });
@@ -1128,7 +1149,7 @@ export function PdfDocumentSurface({
     documentId,
     threads: threads.threads,
     selected: threads.selected,
-    selfKey: marking ? (commenter?.key ?? '') : '',
+    selfKey: speaker?.key ?? '',
     letGo: threads.letGo,
   });
   usePdfThreadArrival({
@@ -1151,7 +1172,7 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
   });
   const { threads: threadList, selected: threadSelected, press: pressThread } = threads;
-  const commenting = marking && commenter !== null;
+  const commenting = speaker !== null;
   const pageThreads = useMemo(
     () => ({
       counts: openThreadCounts(threadList),
@@ -1458,6 +1479,7 @@ export function PdfDocumentSurface({
           chip={chipWords ? <PdfSignatureChip words={chipWords} onOpen={revealSignatures} /> : null}
         />
       ) : null}
+      {lockNotice}
       {ready ? (
         <PdfFileNotices
           permissions={ready.permissions}
@@ -1547,10 +1569,10 @@ export function PdfDocumentSurface({
                           choosing={markSelection.choosing}
                           doc={ready.binding.doc}
                           pages={ready.pages}
-                          commenter={marking ? commenter : null}
+                          commenter={speaker}
                           selfUserId={selfUserId}
                           summary={panelSummary}
-                          onImport={panelImport}
+                          onImport={marking ? panelImport : null}
                         />
                       ) : findListShown ? (
                         <PdfFindResults
@@ -1645,7 +1667,7 @@ export function PdfDocumentSurface({
                         <PdfThreadMargin
                           threads={threads}
                           reading={threadReading}
-                          commenter={marking ? commenter : null}
+                          commenter={speaker}
                           selfUserId={selfUserId}
                           pages={pagesElement}
                           view={viewer.viewStore}
@@ -1809,6 +1831,7 @@ export function PdfDocumentSurface({
             chrome={null}
             present={false}
             sequence={NO_ROOM}
+            offer={NO_ANSWER}
             home={home}
             version={shown}
           />

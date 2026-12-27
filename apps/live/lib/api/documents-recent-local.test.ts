@@ -10,7 +10,11 @@ const remembered = vi.hoisted(() => ({
   fetcher: null as ((id: string, savedAt: number) => Promise<string | null>) | null,
 }));
 vi.mock('../recent-diagrams-snapshot', () => ({
-  rememberRecentDiagrams: (_docs: unknown, fetcher: typeof remembered.fetcher) => {
+  rememberRecentDiagrams: (
+    _ownerId: string,
+    _docs: unknown,
+    fetcher: typeof remembered.fetcher,
+  ) => {
     remembered.fetcher = fetcher;
   },
 }));

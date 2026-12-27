@@ -24,6 +24,7 @@ import { apiConvertWorkbook } from '@/lib/api/workbook';
 import { postSheetThreadsFromFile } from '@/lib/api/sheet-threads';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import { saveLocationOfNewFrom } from '@/lib/new-document/new-document-location';
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import {
   keepImportedReport,
@@ -87,6 +88,7 @@ export function useSpreadsheetImport({
     const opened = await openSpreadsheetFile(
       scope.ownerId,
       file,
+      await saveLocationOfNewFrom(scope.ownerId, scope.documentId),
       (share) => say({ busy: importingNotice(name, share) }),
       { text: choice.text },
     );

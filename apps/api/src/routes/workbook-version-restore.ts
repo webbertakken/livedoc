@@ -23,15 +23,22 @@ import { documentTabOrder, readWorkbook, tabOrderStatements } from '../db/workbo
 import { json } from '../responses';
 import { relayDocumentMeta, relaySheetVersions, relayWorkbook } from '../room-client';
 import { readVersionMark, type VersionShapeSheet } from '../sheet-history/read';
-import { restoredTabOrder, versionRestoreStatements } from '../sheet-history/restore';
+import {
+  cardsDocumentAt,
+  restoredTabOrder,
+  versionRestoreStatements,
+} from '../sheet-history/restore';
 import { historyStamp, takeVersionStatements } from '../sheet-history/stamp';
 import { maintainSheetHistory } from '../sheet-history/trim';
 import { readVersionRecord } from '../sheet-history/versions';
 import type { DocumentRouteContext } from './context';
 import { writer } from './item-route-kit';
+import { mayNameCardsDocument } from './cards-document-gate';
 import { protectionCallerOf } from './sheet-protection';
 import { relaySheet, type SheetCaller } from './sheet-route-kit';
 import { settleRemovedTab } from './tab-removal';
+import { lockedTabIds } from '../db';
+import { tabLockedResponse } from '../tab-lock';
 import { versionDto } from './workbook-version-dto';
 
 const refused = (error: SheetVersionError, status: number) => {
@@ -58,6 +65,19 @@ async function changedSheets(
   return { sheets: new Set(ids.filter(Boolean)), workbook: ids.includes('') };
 }
 
+// The version's cards' document comes back only for a restorer who may open it (plan-links.md "Who names the cards'
+// document"); for anyone else the one named now stays.
+async function cardsDocumentKept(
+  ctx: DocumentRouteContext,
+  documentId: string,
+  mark: number,
+): Promise<{ cardsDocument?: string | null }> {
+  const then = await cardsDocumentAt(ctx.env, documentId, mark);
+  if (!then) return {};
+  const now = (await readWorkbook(ctx.env, documentId))?.settings.cardsDocument ?? null;
+  return then === now || (await mayNameCardsDocument(ctx, then)) ? {} : { cardsDocument: now };
+}
+
 export async function restoreVersion(
   ctx: DocumentRouteContext,
   caller: SheetCaller,
@@ -79,6 +99,10 @@ export async function restoreVersion(
   const who = await protectionCallerOf(ctx, caller, caller.owner);
   if (live.some((h) => (h.layout.protections ?? []).some((p) => !Protection.admits(p, who))))
     return refused('restore_protected', 409);
+  // Nor does a restore write over a locked tab (docs/specs/006-document/locked-tabs.md).
+  const locked = await lockedTabIds(env, documentId);
+  const held = live.find((h) => locked.has(h.tabId));
+  if (held) return tabLockedResponse({ documentId, tabId: held.tabId }, 'restore');
   const stored = new Map(heads.map((h) => [h.id, h]));
   // The version's sheets still stored, in its order: a sheet deleted for good since is left out.
   const kept = shape.filter((s) => stored.has(s.id)).map((s) => stored.get(s.id)!);
@@ -105,6 +129,7 @@ export async function restoreVersion(
     new Set(removed.map((h) => h.tabId)),
     kept.map((h) => h.tabId),
   );
+  const cardsKept = await cardsDocumentKept(ctx, documentId, mark.seq);
   const statements = [
     ...before.start,
     ...takeVersionStatements(env, documentId, {
@@ -138,6 +163,7 @@ export async function restoreVersion(
       nonce: crypto.randomUUID(),
       now,
       by,
+      ...cardsKept,
     }),
     sheetTabsNamedStatement(
       env,

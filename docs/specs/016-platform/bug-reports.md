@@ -97,7 +97,7 @@ moves to the confirmation; "Done" closes the form and clears it.
 reloading or leaving the page loses nothing: the next opening, from any entry or `/report-a-bug`, continues it. The
 title and details are saved as they are typed; the screenshot (captured, uploaded, pasted or dropped) once it is
 attached, and forgotten when it is removed. A report sent (filed or stored) clears the draft, and so does emptying both
-fields with no screenshot attached; a failed send keeps it. One draft per browser, shared by its tabs: the last write
+fields with no screenshot attached; a failed send keeps it. One draft per person in a browser, shared by its tabs: the last write
 wins. When the browser cannot keep the screenshot (its storage is full or refused), the words are still kept and the
 screenshot lasts only while the form is open.
 
@@ -224,8 +224,7 @@ unknown or expired key, or an unconfigured host, gets the same `404` `screenshot
 default-src 'none'`. Agents read it with their token the same way.
 
 The bucket expires every object 90 days after upload (an R2 lifecycle rule). Deleting an account deletes its stored
-reports and its screenshots (the objects under its reporter tag). A screenshot sent as a guest who later signed up stays
-under the guest's tag until it expires.
+reports and every screenshot its owner sent, filed or not, also those sent as a guest before signing up.
 
 ## Self-hosting
 
@@ -237,7 +236,9 @@ limits.
 ## Privacy
 
 - A screenshot is opt-in per report, shown before sending, kept 90 days, and served only to the Bug Tracker's owner.
-- An unsent draft, its screenshot included, stays in the reporter's browser only, until it is sent or emptied.
+- An unsent draft, its screenshot included, stays in the reporter's browser only, until it is sent or emptied. It is the
+  reporter's: nobody else who signs in there is shown it
+  ([What a browser keeps](../014-identity/what-a-browser-keeps.md#unsent-work)).
 - The context names no document, share code, query, email or person; error messages are redacted.
 - The reporter is an id with its kind, never an email or a name.
 - The privacy policy says so under what we store; the terms name the 90 days.

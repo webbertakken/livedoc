@@ -73,6 +73,9 @@ export const TIMELINE_EVENT_TYPES = [
   'action_completed',
   'share_link_created',
   'share_link_expiring',
+  // A shared tab stopped following a document that somebody else owns
+  // (docs/specs/006-document/tab-document-many-to-many.md "One owner").
+  'shared_tab_parted',
   // Teams + invites (§4.4)
   'team_created',
   'team_invite_received',

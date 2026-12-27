@@ -4,6 +4,7 @@ export { Body, type Paragraph as BodyParagraph } from './body';
 export { odfSectionRegion } from './odf/odf-region';
 export {
   KEPT_CONTENT_MAX_BYTES,
+  KEPT_PARTS_MAX_BYTES,
   TEXT_DOCUMENT_CHUNK_BYTES,
   TEXT_DOCUMENT_FRAME_CHARS,
   TEXT_DOCUMENT_LOCAL_SAVE_MS,
@@ -34,6 +35,7 @@ export {
   VIEWER_COPY_SOURCE_MAX_BYTES,
   VIEWER_COPY_LOG_UPDATES,
   VIEWER_COPY_STATE_MAX_BYTES,
+  VIEWER_COPY_UNDRAWN_MAX_BYTES,
 } from './limits';
 export { textDocumentDigest, type TextDocumentDigest } from './digest';
 export {
@@ -46,6 +48,7 @@ export {
   type LiveHeaders,
   type LiveStory,
 } from './live/live-stories';
+export { DroppedTextChanges } from './live/dropped-changes';
 export { textDocumentPageSvg } from './art/page-svg';
 export { BODY_FRAGMENT, TEXT_DOCUMENT_SEED_CLIENT, TextDocumentState } from './text-document-state';
 export {
@@ -318,6 +321,7 @@ export {
   type TextDocumentRead,
   type TextDocumentWrite,
 } from './files';
+export { TextDocumentPast } from './live/text-document-past';
 export { conversionLosses, convertTextDocument, type ConversionLoss } from './convert';
 export {
   CONVERSION_LINES,
@@ -415,6 +419,7 @@ export {
 } from './model/document-tabs';
 export { TAB_FRAGMENT_PREFIX, tabFragment, tabFragmentName } from './live/live-root';
 export { TABS_MAP } from './live/live-names';
+export { LiveShape } from './live/live-shape';
 export {
   LiveThreads,
   TEXT_DOCUMENT_COMMENT_TEXT_MAX,
@@ -469,6 +474,7 @@ export {
   type MergedCellWriting,
 } from './live/live-cell-reshapes';
 export { textDocumentLevelAsked, type TextDocumentLevelAsked } from './level-asked';
+export { textDocumentThreadsAlone } from './threads-alone';
 export {
   addLiveTab,
   copyLiveTabBody,
@@ -508,7 +514,7 @@ export {
 } from './viewer/viewer-copy';
 export { syncWriting } from './live/writing-sync';
 export { SettledWriting } from './live/settled-writing';
-export { CopiedReview, type CopiedReviewChoice } from './live/copied-review';
+export { CopiedReview, WHOLE_REVIEW, type CopiedReviewChoice } from './live/copied-review';
 export {
   looksLikeMarkdown,
   markdownInline,

@@ -35,6 +35,7 @@ import { base64OfBytes } from '@livedoc/text-documents';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { getTab } from '../db';
 import { storedUpdates } from '../live-tabs/live-tab-store';
+import type { PdfReader } from '../pdf-reader/pdf-reader';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { PDF_LIVE_TAB } from './pdf-live-tab';
 import { inRoom, makePdfDocument, pdfRoom, refusedBy, storeBlob } from './pdf-room-test-kit';
@@ -284,6 +285,30 @@ describe('a Participant’s signed file', () => {
     });
     expect((await askSigned(from, signed, pages)).told).toEqual([refusedBy('not_a_signature')]);
     loggedRefusal('not_a_signature', 'tail-missing');
+  });
+
+  it('is refused where the document’s owner no longer holds the stored file', async () => {
+    const stored = await textPdf(1);
+    const { blob: from, pages } = await documentOf(stored);
+    const { signed } = await signedBake(stored, from, []);
+    await db.env.DB.prepare('DELETE FROM blobs WHERE key = ?').bind(from).run();
+    expect((await askSigned(from, signed, pages)).told).toEqual([refusedBy('not_the_bake')]);
+    loggedRefusal('not_the_bake', 'stored-file-missing');
+  });
+
+  // performance.md "Where the engine runs": a file that ends the reader is no signed file that was checked.
+  it('is refused, saying an Editor can sign it, where the check ends the reader', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const stored = await textPdf(1);
+    const { blob: from, pages } = await documentOf(stored);
+    const { signed } = await signedBake(stored, from, []);
+    db.env.PDF_READER = {
+      signature: () => Promise.reject(new Error('the reader ended')),
+    } as unknown as PdfReader;
+    const asked = await askSigned(from, signed, pages);
+    expect(asked.replaced).toBe(false);
+    expect(asked.told).toEqual([refusedBy('cannot_check_size')]);
+    loggedRefusal('cannot_check_size', 'pdf_reader_failed');
   });
 
   it('is refused where more than PDF_SIGNATURE_ADDITION_MAX_BYTES follows the bake', async () => {

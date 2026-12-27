@@ -15,6 +15,7 @@ import {
   textPdf,
 } from '../testing/fixtures';
 import { REDACTABLE as R, redactablePdf } from '../testing/redaction-fixtures';
+import { redactionWays, WAY_BOX } from '../testing/redaction-ways';
 import { applyRedactions } from './apply-redactions';
 import { createPdfEngine } from './index';
 import { startReader, type Pdfium } from './reader';
@@ -262,6 +263,44 @@ describe('applyRedactions', () => {
       why: 'text-left',
       textLeft: R.secret.length,
     });
+  });
+
+  it('refuses the file where the reader left the pixels of a picture under a mark', async () => {
+    const { pdf } = redactionWays(WAY_BOX)['picture on the page']!;
+    vi.spyOn(pdfium, 'EPDFPage_ApplyRedactions').mockReturnValue(true);
+    const log = vi.fn();
+    const refused = await applyRedactions(pdfium, pdf, null, log);
+    expect(refused).toEqual({ ok: false, why: 'content-left' });
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/^\[pdf\] redaction-left .*picture=1/));
+  });
+
+  it('counts a character its font maps to a code that is no character’s', async () => {
+    const baked = await bakedWith(redactablePdf(), [LOOKS[0]]);
+    const read = pdfium.FPDFText_GetUnicode.bind(pdfium);
+    for (const code of [0xdf_ff_e0, -257382528]) {
+      vi.spyOn(pdfium, 'FPDFText_GetUnicode').mockImplementation((text, at) =>
+        at === 0 ? code : read(text, at),
+      );
+      expect(await applyRedactions(pdfium, baked, null)).toMatchObject({ ok: true });
+    }
+  });
+
+  it('refuses the file where a page would no longer draw what stands beside a mark', async () => {
+    const baked = await bakedWith(redactablePdf(), [LOOKS[0]]);
+    // The reader writes the page without its last object: what it lost is seen, whatever it is.
+    const generate = pdfium.FPDFPage_GenerateContent.bind(pdfium);
+    vi.spyOn(pdfium, 'FPDFPage_GenerateContent').mockImplementation((page) => {
+      pdfium.FPDFPage_RemoveObject(page, pdfium.FPDFPage_GetObject(page, 0));
+      return generate(page);
+    });
+    const log = vi.fn();
+    expect(await applyRedactions(pdfium, baked, null, log)).toEqual({
+      ok: false,
+      why: 'drawing-lost',
+    });
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[pdf\] page-lost page=1 share=0\.\d+$/),
+    );
   });
 
   it('answers unwritten where the reader cannot apply a page', async () => {

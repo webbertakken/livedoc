@@ -11,6 +11,7 @@ import {
   PdfThreads,
   type BakeResult,
   type HiddenRemoved,
+  type HiddenRemovalRefusal,
   type PdfStoredAsking,
   type RedactionsApplied,
 } from '@livedoc/pdf-documents';
@@ -50,13 +51,14 @@ function redacting(over: Partial<PdfRedactDeps> = {}) {
       applied: 14,
       pages: 6,
       widened: 2,
+      names: 3,
       markIds: ['r1', 'under'],
     })),
     findHidden: vi.fn(async () => ({
       ...HiddenInformation.none(),
       metadata: { count: 1, pages: [] },
     })),
-    removeHidden: vi.fn(async (): Promise<HiddenRemoved | 'picture-uncut' | null> => ({
+    removeHidden: vi.fn(async (): Promise<HiddenRemoved | HiddenRemovalRefusal | null> => ({
       bytes: CLEAN,
       kinds: ['metadata', 'earlierSaves'],
       flattened: [],
@@ -93,6 +95,12 @@ describe('the dialog’s words', () => {
     expect(COPY.question(1, 1)).toBe('Apply 1 redaction on 1 page?');
     expect(COPY.widened(2)).toBe('2 redactions remove more than was marked, to be safe.');
     expect(COPY.widened(1)).toBe('1 redaction removes more than was marked, to be safe.');
+    expect(COPY.names(2)).toBe(
+      '2 names that repeat the marked text are changed too, like bookmarks and layers.',
+    );
+    expect(COPY.names(1)).toBe(
+      '1 name that repeats the marked text is changed too, like bookmarks and layers.',
+    );
     expect(COPY.copyName('Lease')).toBe('Lease (redacted)');
   });
 });
@@ -100,7 +108,13 @@ describe('the dialog’s words', () => {
 describe('checkRedactions', () => {
   it('applies every redaction to the bake of everything made here and says what it would do', async () => {
     const { deps, engine } = redacting();
-    expect(await checkRedactions(deps)).toEqual({ ok: true, applied: 14, pages: 6, widened: 2 });
+    expect(await checkRedactions(deps)).toEqual({
+      ok: true,
+      applied: 14,
+      pages: 6,
+      widened: 2,
+      names: 3,
+    });
     expect(engine.applyRedactions).toHaveBeenCalledWith(BAKED);
     expect(deps.ask).not.toHaveBeenCalled();
   });
@@ -113,6 +127,11 @@ describe('checkRedactions', () => {
     left.engine.applyRedactions.mockResolvedValueOnce({ ok: false, why: 'text-left', textLeft: 3 });
     expect(await checkRedactions(left.deps)).toEqual({ ok: false, problem: COPY.unsafe });
     expect(debugLog).toHaveBeenCalledWith('[pdf] redactions-refused why=text-left');
+    for (const why of ['content-left', 'too-much'] as const) {
+      const unsure = redacting();
+      unsure.engine.applyRedactions.mockResolvedValueOnce({ ok: false, why });
+      expect(await checkRedactions(unsure.deps)).toEqual({ ok: false, problem: COPY.unsafe });
+    }
     const unsaved = redacting({ isSaved: () => false });
     expect(await checkRedactions(unsaved.deps)).toEqual({ ok: false, problem: COPY.unsaved });
     const unbaked = redacting();
@@ -151,7 +170,7 @@ describe('applyRedactionsAs', () => {
     await applyRedactionsAs(deps, 'copy', true);
     expect(engine.findHidden).toHaveBeenCalledWith(REDACTED);
     expect(engine.removeHidden).toHaveBeenCalledWith(REDACTED, {
-      kinds: new Set(['metadata']),
+      kinds: new Set(['metadata', 'earlierSaves']),
       marks: 'remove',
       keepTitle: true,
     });
@@ -207,6 +226,20 @@ describe('applyRedactionsAs', () => {
       problem: COPY.pictureUncut,
     });
     expect(uncut.deps.storeCopy).not.toHaveBeenCalled();
+    const left = redacting();
+    left.engine.removeHidden.mockResolvedValueOnce('hidden-left');
+    const unread = redacting();
+    unread.engine.findHidden.mockResolvedValueOnce({
+      ...HiddenInformation.none(),
+      unread: { count: 1, pages: [0] },
+    } as never);
+    for (const each of [left, unread]) {
+      expect(await applyRedactionsAs(each.deps, 'copy', true)).toEqual({
+        outcome: 'refused',
+        problem: COPY.hiddenLeft,
+      });
+      expect(each.deps.storeCopy).not.toHaveBeenCalled();
+    }
     let saves = 0;
     const unsaved = redacting({ isSaved: () => (saves += 1) === 1 });
     expect(await applyRedactionsAs(unsaved.deps, 'in-place', false)).toEqual({

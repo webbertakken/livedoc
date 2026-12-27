@@ -694,7 +694,8 @@ for a moment at most ([Maximised board](#maximised-board)).
 - **Elements added to a Board tab** (a collaborator or their agent, a paste) are **hidden, not blocked**: kept in the
   tab under the board, unseen and unreachable. Blocking would need every add path (the api, agents, paste) to know
   the rule; hiding needs none, and nothing is silently lost.
-- **A locked tab**: its edits are refused as every edit there is. **Read-only viewers and share links** see the board
+- **A locked tab**: nothing on it adds, changes or moves a card, nor its set-up
+  ([Locked tabs](../006-document/locked-tabs.md#cards)): an Editor sees the board as a Viewer does. **Read-only viewers and share links** see the board
   filled.
 - **Slides and presenting**: a slide of the board shows the board as a slide does; presenting covers the screen with
   the slide anyway.

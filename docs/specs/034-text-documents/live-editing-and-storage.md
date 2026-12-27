@@ -67,8 +67,27 @@ api, agents) reads and writes one shape (default):
 - **Both ways**: a model written as a state reads back as the same model. A state without the maps beside the body
   (a new text document's) reads them as a blank text document of the tab's format has them, and a paragraph without a
   style is in Normal text.
-- **The editor's schema** has a node or mark for every element and attribute here, so binding the editor never drops
-  what it cannot show.
+- **One closed list** (`LiveShape`) names every element with what stands in it, every attribute and every mark, each
+  with the shape of its value. The editor's schema has exactly these: a test walks both, so a node, a mark or an
+  attribute added to one of them fails until the other has it.
+
+### What a page cannot draw
+
+A page left open over a release meets what a newer build writes, and a state may hold a broken element. **The page never
+sends a deletion that nobody made**: what it cannot draw stays in the live state as it is, and the changes beside it
+leave it alone (`patches/y-prosemirror@1.3.7.patch`).
+
+- **An element** the schema has not, one whose content or place the schema refuses, and anything that is no element: a
+  grey placeholder stands where it is, "Content this page can't show". It is selected, moved and deleted whole; a
+  paragraph split before it takes it along as it was; pasting leaves it out. A broken row or cell shows as its whole
+  table does.
+- **An element that two people emptied together**: a cell shows an empty paragraph, a table without rows shows nothing.
+- **A mark** the schema has not, or one that lacks what it needs: its text is drawn without it, and keeps it through
+  typing and other formatting. **An attribute** the schema has not stays on its element.
+- **An object in a text** takes one place there, drawn as one replacement character.
+- It is drawn as soon as a change makes that possible. Each name is logged once
+  (`[text-document] cannot draw`), and where another build is live the [new version
+  prompt](../016-platform/new-version-prompt.md) offers a reload.
 
 ## Presence
 
@@ -98,6 +117,10 @@ changes ([Text and paragraphs](text-and-paragraphs.md#update-to-match)).
 - A step of the editor that changes no writing (a highlight, a decoration, a selection) never ends the undo step being
   gathered, though it is kept out of undo: `patches/y-prosemirror@1.3.7.patch` ends it only for a change to the
   writing, so typing stays one step while comments, pages and peers redraw between keys.
+- **A step others reached into ends** for somebody who may only suggest, with the steps before it: a change from the
+  room took out something the step put in (an Editor accepted or rejected it) or wrote inside it. Undoing it would take
+  the others' words along, which the room refuses.
+- **A refused change ends undo and redo**: neither brings back what the room refused ([Refused edits](#refused-edits)).
 
 ### Kept across tab switches
 
@@ -115,7 +138,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 - **Released**, closing the binding (an unconfirmed edit kept in the local copy first, as any close), when: the visit
   ends (another document opened, the Explorer, the page left); the tab is deleted; the surface opens it again for a
   reason the held state cannot serve (a Viewer's copy changed, a failed opening tried again, This Browser and the
-  room swapped, a different share code or reader); or more than `TEXT_DOCUMENT_HELD_TABS` (4, `(default)`) are held,
+  room swapped, a different share code or reader; the room refused a change of theirs, [Refused edits](#refused-edits));
+  or more than `TEXT_DOCUMENT_HELD_TABS` (4, `(default)`) are held,
   the one hidden longest going first.
 - **The undo manager outlives the editor**: y-prosemirror's undo plugin destroys the undo manager it makes when its
   editor goes; one handed to it is the caller's to destroy, and the plugin removes only its own listeners
@@ -135,9 +159,16 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 - **Chunked under the row cap**: the encoded state is split into rows of at most `TEXT_DOCUMENT_CHUNK_BYTES` in a table
   of its own (`text_document_chunks`: tab, revision, index, bytes), with an update log since the last compaction
   (`text_document_updates`: tab, sequence, bytes); both go with their tab. Compaction folds the log into the chunks,
-  as one transaction, when the log passes `TEXT_DOCUMENT_LOG_BYTES` or holds more than `TEXT_DOCUMENT_LOG_UPDATES`
-  updates (every read of the state and every digest merges the log, and merging many small updates costs more than
-  their count), or on the room's idle alarm.
+  as one transaction, when a write leaves the log past `TEXT_DOCUMENT_LOG_BYTES` or holding more than
+  `TEXT_DOCUMENT_LOG_UPDATES` updates (every read of the state and every digest merges the log, and merging many small
+  updates costs more than their count). Nothing compacts a log that is not written to.
+- <a id="thinning"></a>**Thinning**: a compaction of a state of `TEXT_DOCUMENT_THIN_FROM_BYTES` or more drops, for good,
+  the deleted text nothing can show again, so a much rewritten document stops growing without end.
+  It keeps the content of everything a kept version shows, of everything deleted since the compaction before, and of
+  everything deleted since an open notification window began; the rest keeps its id and its length alone.
+  So an agent's changeset stays revertible for at least one compaction cycle; past that, a revert of a changeset whose
+  deleted text is gone changes nothing and says so.
+  A smaller state keeps every deleted item. Logged `[text-document] thinned` (bytes before and after).
 - <a id="what-the-room-loads"></a>**What the room loads**: the stored state keeps every deleted item's content, as
   versions need it, and the room and the api never build a document from it whole.
   They drop the deleted content first, unread, so their memory follows what the document holds, not how often it was
@@ -145,18 +176,21 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   Every id, the state vector and the delete set stay, so an edit made on what was read applies to the whole state.
   Three keep what was deleted after their own starting point: a version's restore (since the version), a changeset's
   revert (what that changeset deleted) and the edit notification (since its window opened).
-  A browser holds the whole state, since it draws versions.
+  An Editor's browser holds the whole state, since it draws versions.
 - **Reading it**: `GET /api/documents/:id/text-documents/:tabId/state` answers the whole state as one Yjs update
   (read access, a tab-scoped link on its own tab); `404 text_document_not_found` when the tab is absent or another kind.
   With `since` (a state vector, base64) it answers only what the state holds beyond it, `400 state_vector_invalid`
   when that is no state vector; either way the state's own vector rides `X-State-Vector`, so a reader learns what
-  the room lacks.
+  the room lacks. An Editor alone reads the state whole; a Participant's holds nothing that was deleted
+  ([What a reader receives of the past](../006-document/kinds-outside-the-canvas.md#what-a-reader-receives-of-the-past)).
 - <a id="sending"></a>**Sending**: an edit goes to the room as one `text-document` op while the room is open and its
   update's base64 is at most `TEXT_DOCUMENT_FRAME_CHARS`; a larger one (a long paste, a catch-up after a long time
   offline) goes by `POST /api/documents/:id/text-documents/:tabId/updates`, the update's bytes as the body.
   - The door asks edit access (a tab-scoped link on its own tab only) and answers `204` once the room has stored it;
     `400 update_invalid` when the bytes are no Yjs update, `413 update_too_large` past
-    `TEXT_DOCUMENT_UPDATE_MAX_BYTES`, `404 text_document_not_found` when the tab is absent or another kind.
+    `TEXT_DOCUMENT_UPDATE_MAX_BYTES`, `409 change_id_taken` for one under
+    [a client id that is taken](../006-document/kinds-outside-the-canvas.md#whose-id), `404 text_document_not_found`
+    when the tab is absent or another kind.
   - The room applies it on the same write queue as the ops, so compaction never folds the log under it; an update
     past `TEXT_DOCUMENT_CHUNK_BYTES` is folded into the chunks at once, since no row of the log may hold it.
   - Everyone else hears it as a `text-document` op when it fits a frame, else as the tab's `stale` op
@@ -166,7 +200,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   [local copy](#the-local-copy).
   - Each time the room opens and the surface may have missed something (it loaded while the room was closed, or the
     room closed since), and when the room tells it to re-hydrate, the surface reads what the state holds beyond its
-    own (`since`), merges it, and sends what it holds that the state lacks, by op or by the door by size:
+    own (`since`), merges it, and sends what it holds that the state lacks, and what was written here and never
+    confirmed, by op or by the door by size:
     `[text-document] caught-up`.
   - Updates from the room that arrive while the state is being read are held and applied after it, so none fall
     between the read and the binding. Yjs makes all of it harmless to repeat.
@@ -178,7 +213,8 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
   can say how old it is.
 - <a id="the-digest"></a>**The digest** is what the room knows of a text document without reading its state: its
   characters, words, pages (estimated without layout: `TEXT_DOCUMENT_WORDS_PER_PAGE` words a page), whether it has
-  content (any character or object in a body), its search text (the body's paragraphs, then each header and footer a
+  content (anything but empty paragraphs, as the
+  [empty document clean-up](../013-workspace/empty-document-cleanup.md#which-documents) says), its search text (the body's paragraphs, then each header and footer a
   section names, each once, in section order; the counts stay the body's, as Google's word count), and the stored
   state's bytes. It is kept beside the
   tab (`text_document_digest`), rebuilt from the state when the outbox drains the tab, which every stored update
@@ -223,8 +259,12 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
 - <a id="the-local-copy"></a>**The local copy**: a cloud text document edited while the room cannot confirm it (the
   network gone, the room closed, a confirmation late) keeps going, and this browser keeps what the room has not
   confirmed, so closing the tab or a crash loses nothing (default):
-  - It lives in IndexedDB, in the `livedoc-text-documents` database's `copies` store, one record per document and tab:
-    the update since the state the room last confirmed, and when it was saved.
+  - It is the person's who made the edits: no other account in this browser reads or sends it
+    ([What a browser keeps](../014-identity/what-a-browser-keeps.md#unsent-work)).
+  - It lives in IndexedDB, in the `livedoc-text-documents` database's `copies` store, one record per person, document
+    and tab:
+    the update since the state the room last confirmed, the same changes one by one, when it was saved, and what the
+    room refused that its author has not put away ([Refused edits](#refused-edits)).
   - It is written `TEXT_DOCUMENT_LOCAL_SAVE_MS` after an edit the room has not confirmed by then, and at once when the
     page is hidden or left with one unconfirmed; an edit confirmed in time writes nothing.
   - It is deleted once the room has confirmed every edit (each op's cursor, or a catch-up that finds nothing
@@ -272,7 +312,7 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
 - **A version** is a Yjs snapshot of the tab's state, stored as two parts: its **state vector** (what the state held,
   client by client) and its **deletions**, the delete set it adds over the version before it. A version reads as its
   state vector with the union of its deletions and every earlier kept version's. Garbage collection is off in the room
-  and every browser, so every deleted item stays in the state and any version is drawn from the state alone, with no
+  and every browser, so every deleted item stays in the state, [thinning](#thinning) aside, and any version is drawn from the state alone, with no
   stored copy of it.
 - Each version also holds its kind (automatic or named), its name, when it was taken, who took it (the restorer, the
   namer; none for an automatic one), the version it was restored from, if any, and its **editors**.
@@ -291,9 +331,9 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
 
 - An **automatic** version is taken on the room's write queue, right after storing the update that ends a window:
   `TEXT_DOCUMENT_VERSION_EVERY_MS` since the window's first update, or `TEXT_DOCUMENT_VERSION_EVERY_UPDATES` updates
-  in it. The window lives in the room's memory, so an edit writes nothing more; a room woken anew starts one at its
-  first update. A quiet tab takes no version, and none is ever missing: the history's **Current version** is the
-  state itself.
+  in it. The window's start is kept in the room's storage, written once a window, so a room that slept or was
+  deployed finishes it; the count of its updates stays in memory, so an edit writes nothing more.
+  A quiet tab takes no version, and none is ever missing: the history's **Current version** is the state itself.
 - A **named** version: naming the current version names the newest version when no update was stored since it, else
   takes a version of now with the name; naming an automatic one makes it named. A named version is kept forever.
 - **Thinning**, each time a version is taken: automatic versions older than `TEXT_DOCUMENT_VERSION_KEEP_ALL_DAYS`
@@ -311,15 +351,18 @@ visitor's copy) and a branch start with none, as Google's copies do (default).
 - The room records, per tab, each Yjs client id an update writes with, under its sender's adder key and the name and
   colour their session presents, as a comment's author is kept ([How a comment is kept](review.md#how-a-comment-is-kept)):
   the key says whose without saying who, guests and share-link people alike. The first sender of a client id keeps
-  it; another key's update with it is stored and logged `[text-document] author-conflict`.
+  it, and the room refuses others a change under it
+  ([Whose id a change is under](../006-document/kinds-outside-the-canvas.md#whose-id)); what an Editor hands in for
+  somebody who is not here is stored and logged `[text-document] author-conflict`.
 - It records the deletions each sender's updates make, per key, until the next version takes them.
 - A version's **editors** are the keys whose client ids wrote between it and the version before it, and those whose
-  deletions it holds. A sender without an adder key, and an update posted by the door without one, are recorded as
-  none: an unrecorded editor, drawn in the neutral grey.
+  deletions it holds. A sender without an adder key is recorded as none: an unrecorded editor, drawn in the neutral
+  grey.
 - The tab's **last edit** is kept too: when the newest update was stored and its sender (key, name and colour as
   above; none for a sender without a key), one row per tab, replaced with each update.
-- The record is written after the update is stored, outside its transaction: writing it never delays, refuses or
-  fails an edit. A failed write is logged `[text-document] author-record-failed` and its edits read as unrecorded.
+- Whose a new client id is, is written before its first update is relayed. Everything else of the record is written
+  after the update is stored, outside its transaction: writing it never delays, refuses or fails an edit. A failed write
+  is logged `[text-document] author-record-failed` and its edits read as unrecorded.
 
 ### Restoring a version
 
@@ -382,6 +425,13 @@ copy** while it has Viewers (`ViewerCopy` in `@livedoc/text-documents`, `RoomVie
   suggestion mark's author replaced by `{ key: 'viewer:<suggestion id>', name: 'Someone', colour: '#5f6368' }`
   (default), made from the suggestion's id alone. No item, client id, comment key or author of the real state is in
   it, so nothing of them can be read back from its bytes.
+- **What is named now**: of the file's parts, the media and the stories, the copy holds what the document names
+  ([What the document no longer names](review.md#no-longer-named)). It is read again only after a change that may name
+  something or stop naming it; typing and new paragraphs do neither.
+- **Bytes are one value**: a kept part or a picture not yet in the gallery is taken over as it is and compared as
+  bytes, never walked or spelt out as text, so the copy weighs what the document weighs. They have a limit of their
+  own beside the state's, and an update longer than a row of the log goes on in the next one. The `source` map is read as
+  one and copied without its comments and names ([Undrawn content](review.md#undrawn-content)).
 - **How it follows**: each update the room stores is applied to a mirror of the real state; the types it changed are
   copied over, and Viewers receive only what the copy gained, as the same `text-document` op with its `viewerCopy`
   id. A Viewer never writes to it. A Viewer's catch-up replay gets the tab's `stale` in place of the real updates.
@@ -409,8 +459,9 @@ viewer_copy_unavailable`, and the Viewer sees the error state, never the real do
 | -------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `TEXT_DOCUMENT_CHUNK_BYTES`            | 1,900,000 | Under the room's 2,000,000-byte row cap with room for the row's other columns                                                         |
 | `TEXT_DOCUMENT_LOG_BYTES`              | 4,000,000 | (default) Compaction keeps the log to a couple of chunks                                                                              |
+| `TEXT_DOCUMENT_THIN_FROM_BYTES`        | 4 MB      | (default) Below it the whole history loads in a fraction of the room's memory; past it compaction thins                               |
 | `TEXT_DOCUMENT_LOG_UPDATES`            | 500       | (default) A log of keystrokes merges in about 10 ms at 500 updates, 0.3 s at 5,000 and 5 s at 20,000                                  |
-| `TEXT_DOCUMENT_MAX_STATE_BYTES`        | 64 MB     | (default) The encoded state with every deleted item kept (versions need them); past it, edits are refused with `document_too_large`   |
+| `TEXT_DOCUMENT_MAX_STATE_BYTES`        | 64 MB     | (default) The encoded state with what thinning keeps of the deleted items; past it, edits are refused with `document_too_large`       |
 | `TEXT_DOCUMENT_CARET_MAX_CHARS`        | 256       | (default) A relative position's base64 is a few dozen characters; anything longer is no caret                                         |
 | `TEXT_DOCUMENT_CARET_FRESH_MS`         | 1,500     | (default) As long as an article's caret shows its name                                                                                |
 | `TEXT_DOCUMENT_WORDS_PER_PAGE`         | 500       | (default) A page of 11 pt Arial at single spacing, for counts that need no layout                                                     |
@@ -429,7 +480,8 @@ viewer_copy_unavailable`, and the Viewer sees the error state, never the real do
 | `TEXT_DOCUMENT_VERSION_NAME_MAX_CHARS` | 100       | (default) A name fits the panel's row in two lines                                                                                    |
 | `VIEWER_COPY_BUILD_BUDGET_MS`          | 1,000     | CPU to make a copy of the largest state: nine times the 111 ms measured on a 1.2 MB state with 1,600 suggestions                      |
 | `VIEWER_COPY_APPLY_BUDGET_MS`          | 25        | CPU to copy one update over: thirty times the slowest measured (0.84 ms)                                                              |
-| `VIEWER_COPY_STATE_MAX_BYTES`          | 1,900,000 | A copy past it is let go: about 60 MB of heap, and it compacts into one row under the row cap                                         |
+| `VIEWER_COPY_STATE_MAX_BYTES`          | 1,900,000 | A copy whose state, its undrawn bytes aside, passes it is let go: about 60 MB of heap                                                 |
+| `VIEWER_COPY_UNDRAWN_MAX_BYTES`        | 6 MB      | (default) The kept parts and pictures not yet in the gallery a copy holds beside it: `KEPT_PARTS_MAX_BYTES`                           |
 | `VIEWER_COPY_SOURCE_MAX_BYTES`         | 16 MB     | A stored state past it, history included, is not copied, before any of it is decoded                                                  |
 | `VIEWER_COPY_LOG_UPDATES`              | 500       | (default) The copy's log compacts into one row past it, as the state's does                                                           |
 
@@ -441,16 +493,29 @@ A refused edit names its limit; nothing is half applied.
   and the characters the update inserts, deletions not counted, so it never lets one through that it should refuse)
   or its stored state past `TEXT_DOCUMENT_MAX_STATE_BYTES`; nothing of it is stored or relayed, and it logs
   `[text-document] edit-refused` with the limit (`characters` or `state`).
-- The sender alone hears `{ kind: 'text-document-refused', tabId, limit }`; the door answers
+- The sender alone hears `{ kind: 'text-document-refused', tabId, limit, ref }`; the door answers
   `413 document_too_large` with the `limit`.
+- A Participant's update that asks for more than their level is refused the same way, with `name: 'level_too_low'`
+  ([How a suggestion is kept](review.md#how-a-suggestion-is-kept)). The editor lets nobody ask for more, so an honest person meets it only where
+  the page wrote something they did not mean.
+- **The refused change leaves the page and this browser's copy**, and what was written after it is saved
+  ([A change the room refuses](../006-document/kinds-outside-the-canvas.md#a-change-the-room-refuses)). The editor is
+  made again on the state as the room holds it, in place and before the next key: the caret stays with its words, the
+  page where it was scrolled to, the document tab shown. A page whose every new state is refused in its turn waits
+  longer each time: a second after the third within a minute, then twice as long, 30 seconds at most `(default)`.
+- **Its author is told once**, above the writing, as a status a screen reader hears, until they dismiss it: "Something
+  you wrote couldn't be saved, so it's no longer in the document. Copy it if you want to keep it." with the words under
+  it (the writing's, then a comment's) and **Copy**; or, where no words went, "Something you changed couldn't be saved,
+  so it's back as it was." A limit's sentence comes first (default copy). Dismiss puts the caret back in the writing.
+  Not dismissed, it is there again at the next visit in this browser.
 - The editor refuses typing or a paste that would pass `TEXT_DOCUMENT_MAX_CHARS` itself, before anything is sent, and
   says, as a status beside the title: "This text document has reached its limit of 1,020,000 characters." A refusal from
   the room says the same, or "This text document has reached its size limit." for the state's.
-- Versions never make room: thinning them frees their own rows, never the state's deleted items ([Versions](#versions)).
+- Thinning versions frees their rows, and lets the next [thinning](#thinning) of the state drop what only they showed ([Versions](#versions)).
 
 ## Observability
 
 Fingerprints, each with the document and tab ids and never text: `[text-document] persisted` (revision, bytes,
 chunks, ms), `[text-document] compacted`, `[text-document] digest` (characters, words, ms), `[text-document] merge-offline` (updates, bytes), `[text-document]
-edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window's version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
-(bytes sent), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap), `[text-document] parting-copy written|skipped|joined|unreadable|kept` (chars, reason, count, error).
+edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-window` (a window begins), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window not counted or its version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
+(bytes sent), `[text-document] change-refused` (refusal, changes), `[text-document] change-dropped` (name, words, as a count), `[text-document] renewed` (whether shown), `[text-document] renewal waits` (ms), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap), `[text-document] parting-copy written|skipped|joined|unreadable|kept` (chars, reason, count, error).

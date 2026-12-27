@@ -86,7 +86,7 @@ describe('the deploy workflow', () => {
     const deploys = workflow
       .split('\n')
       .filter((line) => line.includes('pnpm exec wrangler deploy'));
-    expect(deploys).toHaveLength(7);
+    expect(deploys).toHaveLength(8);
     for (const line of deploys) {
       expect(line).toContain(
         'node "$GITHUB_WORKSPACE/.workflow-tools/scripts/wrangler-retry.mjs" pnpm exec',
