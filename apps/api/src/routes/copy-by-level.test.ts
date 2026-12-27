@@ -97,6 +97,54 @@ describe('a copy of a tab with a hidden layer', () => {
   });
 });
 
+// What the copy may serve is what it took (docs/specs/009-elements/images.md "Carried by a copy").
+describe('the pictures a copy may serve', () => {
+  const picture = (id: string, imageId: string, layerId: string) => ({
+    id,
+    type: 'image',
+    imageId,
+    layerId,
+  });
+
+  beforeEach(async () => {
+    const tab = JSON.parse(TAB) as { elements: unknown[] };
+    tab.elements.push(
+      picture('p1', 'on-both', 'l1'),
+      picture('p2', 'on-both', 'l2'),
+      picture('p3', 'hidden', 'l2'),
+    );
+    db.sql
+      .prepare("UPDATE tabs SET data = ?, rev = rev + 1 WHERE id = 't1'")
+      .run(JSON.stringify(tab));
+    db.sql.exec(`
+      INSERT INTO image_refs (tab_id, image_id) VALUES ('t1', 'on-both'), ('t1', 'hidden');
+      INSERT INTO images (id, owner_id, content_type, byte_size, width, height, sha256, created_at) VALUES
+        ('on-both', 'owner', 'image/png', 1, 1, 1, 'a', 1), ('hidden', 'owner', 'image/png', 1, 1, 1, 'b', 1);
+    `);
+    await db.flush();
+  });
+
+  const grantedTo = async (code: string) => {
+    const { id } = await copyOf(code);
+    return (
+      db.sql
+        .prepare('SELECT image_id FROM image_grants WHERE document_id = ? ORDER BY image_id')
+        .all(id) as { image_id: string }[]
+    ).map((row) => row.image_id);
+  };
+
+  it.each(['VIEW', 'PART'])(
+    'leave out what only a hidden layer shows on a %s link',
+    async (code) => {
+      expect(await grantedTo(code)).toEqual(['on-both']);
+    },
+  );
+
+  it('are all of them for an Editor', async () => {
+    expect(await grantedTo('EDIT')).toEqual(['hidden', 'on-both']);
+  });
+});
+
 describe('a copy of a tab with a closed idea box and an unrevealed estimate card', () => {
   it.each(['VIEW', 'PART'])('leaves both empty on a %s link', async (code) => {
     const tab = await storedTab(code);
