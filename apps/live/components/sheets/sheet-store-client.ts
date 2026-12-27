@@ -839,7 +839,8 @@ export class SheetStore {
     opts: WriteOpts = {},
   ): StoreRejection | null {
     // A write reaching cells not loaded yet waits for them: its undo and its readers' shrinks would miss them.
-    if (asMadeEdits.some(({ sheetId, write }) => this.pages.holds(sheetId, write))) {
+    const takesBack = opts.undo ?? false;
+    if (asMadeEdits.some(({ sheetId, write }) => this.pages.holds(sheetId, write, { takesBack }))) {
       debugLog('[sheets] sheets.write.loading', {});
       this.deps.toast(sheetRefusalMessage('sheet_loading'));
       return 'sheet_loading';
@@ -912,21 +913,28 @@ export class SheetStore {
       const alongside = opts.alongside;
       this.deps.pushUndo({
         undo: () => {
-          this.writeAll(this.undoWrites(inverses), { undoable: false, undo: true });
+          const refused = this.writeAll(this.undoWrites(inverses), {
+            undoable: false,
+            undo: true,
+          });
+          if (refused === 'sheet_loading') return 'later';
           alongside?.undo();
           // The definitions the deletion shrank come back once it has landed, unless edited since (D301).
           if (shrink)
             void this.settle().then(() =>
               this.deps.changeFunctions?.((now) => restoreShrunkFunctions(now, shrink.shrunk)),
             );
+          return undefined;
         },
         redo: () => {
           // The writes as made (each value as its rule took it).
           const made = plan.map(({ sheetId, write }) => ({ sheetId, write }));
           const again = shrink && this.functionsShrink(made);
-          this.writeAll(made, { undoable: false, undo: true });
+          const refused = this.writeAll(made, { undoable: false, undo: true });
+          if (refused === 'sheet_loading') return 'later';
           alongside?.redo();
           if (again) this.deps.changeFunctions?.(again.apply);
+          return undefined;
         },
       });
     }

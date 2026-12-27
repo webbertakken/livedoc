@@ -129,6 +129,9 @@ by viewport, the limits, the workbook's doors, offline and copies; in Phase 7, u
   - While a sheet loads, a change that reaches rows not loaded yet (cells past them, inserting, deleting, moving or
     sorting its rows or columns, or deleting rows or columns of any sheet) waits, saying "This sheet is still
     loading" (default); changing loaded cells and renaming go as ever.
+  - So do changing and removing a chart or an image, and taking either back: it sits over the cells and writes none.
+    A new one waits, as a chart finds its data in the cells (default).
+  - An undo or a redo that has to wait keeps its place, so the next press takes it (default).
   - An offline spreadsheet loads whole from this browser.
 - **Limits**: the spreadsheet's ([Spreadsheet](spreadsheet.md#limits)): 20 million cells a workbook (S7),
   1 million rows over every sheet, 18,278 columns, 200 sheets, 1 GiB of stored cells (default); up to 100,000 rows or columns with their own size a

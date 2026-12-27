@@ -79,6 +79,27 @@ describe('useItemUndo', () => {
     expect(history.redo).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a step that has to wait, for the next press', () => {
+    const { history, view } = setup();
+    const step = {
+      undo: vi.fn<() => void | 'later'>().mockReturnValueOnce('later'),
+      redo: vi.fn<() => void | 'later'>().mockReturnValueOnce('later'),
+    };
+    act(() => view.result.current.pushAside(step));
+
+    for (const presses of [1, 2]) {
+      act(() => void view.result.current.undo());
+      expect(step.undo).toHaveBeenCalledTimes(presses);
+    }
+    for (const presses of [1, 2]) {
+      act(() => void view.result.current.redo());
+      expect(step.redo).toHaveBeenCalledTimes(presses);
+    }
+
+    expect(history.undo).not.toHaveBeenCalled();
+    expect(history.redo).not.toHaveBeenCalled();
+  });
+
   it('clears the redo side for an item change', () => {
     const { history, view } = setup();
     act(() => view.result.current.push({ undo: vi.fn(), redo: vi.fn() }));
