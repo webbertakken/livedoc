@@ -3,40 +3,34 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hooksPathAction } from '../../../scripts/git-hooks/install.mjs';
 import {
+  NEAR_TESTS_MOST,
+  READS_FILES,
+  READS_ONLY,
+  testsFor,
+  testSteps,
+} from '../../../scripts/git-hooks/near-tests.mjs';
+import {
   prePushPlan,
-  pushedShas,
+  pushedCommits,
   secretScanStep,
   withoutGitsOwn,
 } from '../../../scripts/git-hooks/pre-push.mjs';
-import {
-  READS_FILES,
-  READS_ONLY,
-  reachedTestsStep,
-  relatedFiles,
-} from '../../../scripts/git-hooks/reached-tests.mjs';
 
 // The pre-push hook (docs/specs/003-system-architecture/testing.md "Before a push") checks what a push changes, and
-// runs the tests that reach it. It lives with the other repo-wide guards because scripts/ belongs to no workspace.
-const LIVE = { name: '@livedoc/live', path: 'apps/live' };
-const HELP = { name: '@livedoc/help', path: 'apps/help' };
-const READERS = ['apps/live/look.test.ts', 'packages/tailwind-config/src/sizing-guard.ts'];
-const plan = (changed: string[], affected = [LIVE]) =>
-  prePushPlan(changed, { affected, readers: READERS, help: HELP });
-const labels = (files: string[], affected = [LIVE]) => plan(files, affected).map((s) => s.label);
+// runs the tests nearest to it. It lives with the other repo-wide guards because scripts/ belongs to no workspace.
+const labels = (files: string[], tests: string[] = []) =>
+  prePushPlan(files, tests).map((s) => s.label);
 
 describe('prePushPlan', () => {
   it('plans nothing when nothing changed', () => {
-    expect(plan([])).toEqual([]);
+    expect(prePushPlan([], [])).toEqual([]);
   });
 
   it('checks formatting of only the changed files prettier formats', () => {
-    const [format] = plan([
-      'apps/live/a.tsx',
-      'docs/b.md',
-      '.github/workflows/c.yml',
-      'apps/live/d.png',
-      'e.mjs',
-    ]);
+    const [format] = prePushPlan(
+      ['apps/live/a.tsx', 'docs/b.md', '.github/workflows/c.yml', 'apps/live/d.png', 'e.mjs'],
+      [],
+    );
     expect(format!.args).toEqual([
       'exec',
       'prettier',
@@ -47,79 +41,203 @@ describe('prePushPlan', () => {
     ]);
   });
 
-  it('lints the affected workspaces, checks every type, then runs the tests each workspace has for it', () => {
-    const steps = plan(['apps/live/a.png'], [LIVE, { name: '@livedoc/ui', path: 'packages/ui' }]);
-    expect(steps.map((s) => s.args.slice(0, 5).join(' '))).toEqual([
-      'exec turbo run lint --affected',
+  it('lints the affected workspaces, checks every type, then runs the tests it was given', () => {
+    expect(labels(['apps/live/a.png'], ['apps/live/a.test.ts', 'packages/ui/b.test.ts'])).toEqual([
+      'lint',
       'typecheck',
-      '--dir apps/live exec vitest related',
-      '--dir packages/ui exec vitest related',
+      'tests of apps/live (1)',
+      'tests of packages/ui (1)',
     ]);
-  });
-
-  it('runs the help guards when a file outside apps/ and packages/ changed, once', () => {
-    expect(labels(['docs/README.md'])).toContain('tests of apps/help');
-    expect(labels(['README.md'], [LIVE, HELP]).filter((l) => l === 'tests of apps/help')).toEqual([
-      'tests of apps/help',
-    ]);
-    expect(labels(['apps/live/a.ts', 'packages/ui/b.ts'])).not.toContain('tests of apps/help');
   });
 
   it('runs every step through pnpm', () => {
-    const steps = plan(['docs/x.md', 'apps/live/a.ts']);
+    const steps = prePushPlan(['docs/x.md', 'apps/live/a.ts'], ['apps/live/a.test.ts']);
     expect(steps.map((s) => s.command)).toEqual(steps.map(() => 'pnpm'));
   });
 });
 
-describe('relatedFiles', () => {
-  it('names the changed files and every file that reads files, from the workspace', () => {
-    expect(relatedFiles('apps/live', ['apps/live/a.ts', 'packages/ui/b.ts'], READERS)).toEqual([
-      'a.ts',
-      '../../packages/ui/b.ts',
-      'look.test.ts',
-      '../../packages/tailwind-config/src/sizing-guard.ts',
+describe('testsFor', () => {
+  /** A repository of these files, by what each holds. */
+  const near = (changed: string[], files: Record<string, string>) =>
+    testsFor(changed, { files: Object.keys(files), read: (file) => files[file] ?? '' });
+  const imports = (...from: string[]) => from.map((f) => `import { x } from '${f}';`).join('\n');
+  const GUARD = "import { readFileSync } from 'node:fs';";
+
+  it('runs the tests a change adds or edits, and those that import what it changes', () => {
+    const { tests, left } = near(['apps/api/src/a.ts', 'apps/api/src/new.test.ts'], {
+      'apps/api/src/a.ts': '',
+      'apps/api/src/a.test.ts': imports('./a'),
+      'apps/api/src/new.test.ts': '',
+      'apps/api/src/routes/r.test.ts': imports('../a'),
+      'apps/api/src/other.test.ts': imports('./other'),
+    });
+    expect(tests).toEqual([
+      'apps/api/src/new.test.ts',
+      'apps/api/src/a.test.ts',
+      'apps/api/src/routes/r.test.ts',
+    ]);
+    expect(left).toBe(1);
+  });
+
+  it('goes one file further: a test of a list finds what one entry of it breaks', () => {
+    const files = {
+      'packages/verbs/src/guides/pdf.ts': '',
+      'packages/verbs/src/guides/index.ts': "export { PDF } from './pdf';",
+      'packages/verbs/src/catalogue.test.ts': imports('./guides'),
+      'packages/verbs/src/server.ts': imports('./guides'),
+      'packages/verbs/src/server.test.ts': imports('./server'),
+    };
+    expect(near(['packages/verbs/src/guides/pdf.ts'], files).tests).toEqual([
+      'packages/verbs/src/catalogue.test.ts',
     ]);
   });
 
-  it('names a changed file that reads files once', () => {
-    expect(relatedFiles('apps/live', ['apps/live/look.test.ts'], READERS)).toEqual([
-      'look.test.ts',
-      '../../packages/tailwind-config/src/sizing-guard.ts',
-    ]);
+  it('follows the alias of an app, an extension, a lazy import and a mock', () => {
+    const files = {
+      'apps/live/lib/a.ts': '',
+      'apps/live/one.test.tsx': imports('@/lib/a'),
+      'apps/live/two.test.ts': "const { x } = await import('./lib/a.js');",
+      'apps/live/three.test.ts': "vi.mock('./lib/a', () => ({}));",
+      'apps/live/four.test.ts': "import './lib/a.ts';",
+      'apps/live/five.test.ts': imports('a', '@livedoc/a', './lib/ab'),
+    };
+    expect(near(['apps/live/lib/a.ts'], files).tests).toHaveLength(4);
   });
 
-  it('names a helper that reads one place only when something there changed', () => {
-    const database = 'apps/api/src/test-sqlite-d1.ts';
-    expect(relatedFiles('apps/api', ['apps/api/src/a.ts'], [database])).toEqual(['src/a.ts']);
-    expect(relatedFiles('apps/api', ['apps/api/migrations/0200_a.sql'], [database])).toEqual([
-      'migrations/0200_a.sql',
-      'src/test-sqlite-d1.ts',
+  it('runs every guard of a workspace the change touches, whatever it is that changed', () => {
+    const files = {
+      'apps/api/migrations/0200_a.sql': '',
+      'apps/api/src/auth/identity-schema.test.ts': GUARD,
+      'apps/live/sizing-guard.test.ts':
+        "import { sizingFaults } from '@livedoc/tailwind-config/sizing-guard';",
+      'apps/live/a.css': '',
+    };
+    expect(near(['apps/api/migrations/0200_a.sql'], files).tests).toEqual([
+      'apps/api/src/auth/identity-schema.test.ts',
     ]);
-    expect(relatedFiles('apps/api', [database], [database])).toEqual(['src/test-sqlite-d1.ts']);
+    expect(near(['apps/live/a.css'], files).tests).toEqual(['apps/live/sizing-guard.test.ts']);
   });
 
-  it("leaves out another workspace's manifest and test config, which would run the whole suite here", () => {
-    const changed = [
-      'package.json',
-      'packages/ui/package.json',
-      'packages/ui/vitest.config.ts',
-      'apps/live/package.json',
-      'apps/live/vitest.config.ts',
+  it('leaves a workspace that only imports the changed one to CI', () => {
+    const files = {
+      'packages/document/src/a.ts': '',
+      'apps/live/a.test.ts': imports('@livedoc/document'),
+      'apps/live/guard.test.ts': GUARD,
+    };
+    expect(near(['packages/document/src/a.ts'], files)).toEqual({ tests: [], left: 2 });
+  });
+
+  it('counts a helper that reads one place as changed only when something there did', () => {
+    const files = {
+      'apps/api/src/test-sqlite-d1.ts': GUARD,
+      'apps/api/src/db.test.ts': imports('./test-sqlite-d1'),
+      'apps/api/src/a.ts': '',
+      'apps/api/migrations/0200_a.sql': '',
+    };
+    expect(near(['apps/api/migrations/0200_a.sql'], files).tests).toEqual([
+      'apps/api/src/db.test.ts',
+    ]);
+    expect(near(['apps/api/src/a.ts'], files).tests).toEqual([]);
+  });
+
+  it('runs every test of a workspace that watches the others, whatever changed', () => {
+    const files = {
+      'docs/README.md': '',
+      'apps/api/src/a.ts': '',
+      'apps/help/lib/links.test.ts': '',
+      'apps/telemetry/app/metric-emitters.test.ts': imports('./emitter-scan'),
+      'packages/source-ast/src/names.test.ts': '',
+      'packages/ui/src/a.test.ts': '',
+    };
+    const watchers = [
+      'apps/help/lib/links.test.ts',
+      'apps/telemetry/app/metric-emitters.test.ts',
+      'packages/source-ast/src/names.test.ts',
     ];
-    expect(relatedFiles('apps/live', changed, [])).toEqual(['package.json', 'vitest.config.ts']);
+    expect(near(['docs/README.md'], files).tests).toEqual(watchers);
+    expect(near(['apps/api/src/a.ts'], files).tests).toEqual(watchers);
+    expect(near([], files)).toEqual({ tests: [], left: 4 });
+  });
+
+  it('runs a guard of any workspace that names a changed file', () => {
+    const files = {
+      'apps/live/office/save-status.ts': '',
+      'apps/marketing/notices.test.ts': `${GUARD} read('../live/office/save-status.ts')`,
+      'apps/marketing/other.test.ts': `${GUARD} read('../live/office/old-save-status.ts')`,
+      'apps/marketing/no-guard.test.ts': "'/save-status.ts'",
+    };
+    expect(near(['apps/live/office/save-status.ts'], files).tests).toEqual([
+      'apps/marketing/notices.test.ts',
+    ]);
+  });
+
+  describe('of a change that very many tests are near to', () => {
+    const many = (folder: string, count: number, text: string) =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, n) => [
+          `${folder}/t${String(n).padStart(3, '0')}.test.ts`,
+          text,
+        ]),
+      );
+
+    it('stops at the most a push runs, and says how many it leaves', () => {
+      const { tests, left } = near(['apps/api/src/types.ts'], {
+        'apps/api/src/types.ts': '',
+        ...many('apps/api/src', NEAR_TESTS_MOST + 40, imports('./types')),
+      });
+      expect([tests.length, left]).toEqual([NEAR_TESTS_MOST, 40]);
+    });
+
+    it('takes the fewest imports first, then the nearest folder', () => {
+      const { tests } = near(['apps/api/src/rooms/room.ts'], {
+        'apps/api/src/rooms/room.ts': '',
+        'apps/api/src/rooms/z.test.ts': imports('./room'),
+        'apps/api/src/rooms/list.ts': imports('./room'),
+        'apps/api/src/rooms/list.test.ts': imports('./list'),
+        ...many('apps/api/src/far', NEAR_TESTS_MOST - 1, imports('../rooms/room')),
+      });
+      expect(tests[0]).toBe('apps/api/src/rooms/z.test.ts');
+      expect(tests).toHaveLength(NEAR_TESTS_MOST);
+      expect(tests).not.toContain('apps/api/src/rooms/list.test.ts');
+    });
+
+    it('gives each changed file its nearest test in turn, so one that all import crowds out none', () => {
+      const { tests } = near(['packages/verbs/src/all.ts', 'packages/verbs/src/guides/pdf.ts'], {
+        'packages/verbs/src/all.ts': '',
+        ...many('packages/verbs/src', NEAR_TESTS_MOST * 2, imports('./all')),
+        'packages/verbs/src/guides/pdf.ts': '',
+        'packages/verbs/src/guides/index.ts': "export { PDF } from './pdf';",
+        'packages/verbs/src/catalogue.test.ts': imports('./guides'),
+      });
+      expect(tests.indexOf('packages/verbs/src/catalogue.test.ts')).toBe(1);
+      expect(tests).toHaveLength(NEAR_TESTS_MOST);
+    });
+
+    it('never leaves out a test of the change itself, or a guard', () => {
+      const own = many('apps/api/src/own', NEAR_TESTS_MOST + 5, '');
+      const guards = many('apps/api/src/guards', 3, GUARD);
+      const { tests } = near(Object.keys(own), { ...own, ...guards });
+      expect(tests).toHaveLength(NEAR_TESTS_MOST + 8);
+    });
   });
 });
 
-describe('reachedTestsStep', () => {
-  it('asks Vitest for the tests that reach a file, and passes when none does', () => {
-    expect(reachedTestsStep('apps/live', ['a.ts'])).toEqual({
-      label: 'tests of apps/live',
-      command: 'pnpm',
-      args: [
-        ...['--dir', 'apps/live', 'exec', 'vitest', 'related'],
-        ...['--run', '--passWithNoTests', 'a.ts'],
-      ],
-    });
+describe('testSteps', () => {
+  it('runs the tests of each workspace by themselves, named from there', () => {
+    expect(
+      testSteps(['apps/live/a.test.ts', 'packages/ui/b.test.tsx', 'apps/live/c.test.ts']),
+    ).toEqual([
+      {
+        label: 'tests of apps/live (2)',
+        command: 'pnpm',
+        args: ['--dir', 'apps/live', 'exec', 'vitest', 'run', 'a.test.ts', 'c.test.ts'],
+      },
+      {
+        label: 'tests of packages/ui (1)',
+        command: 'pnpm',
+        args: ['--dir', 'packages/ui', 'exec', 'vitest', 'run', 'b.test.tsx'],
+      },
+    ]);
   });
 });
 
@@ -133,13 +251,16 @@ describe('READS_ONLY', () => {
 });
 
 describe('READS_FILES', () => {
-  const reads = (line: string) => new RegExp(READS_FILES).test(line);
+  const reads = (line: string) => READS_FILES.test(line);
 
   it('knows a file that reads files, or starts a program that may', () => {
     expect(reads("import { readFileSync } from 'node:fs';")).toBe(true);
     expect(reads("import { readFile } from 'fs/promises';")).toBe(true);
     expect(reads("import { execFileSync } from 'node:child_process';")).toBe(true);
     expect(reads("const pages = import.meta.glob('./**/*.mdx');")).toBe(true);
+    expect(reads("import { sizingFaults } from '@livedoc/tailwind-config/sizing-guard';")).toBe(
+      true,
+    );
   });
 
   it('leaves every other import alone', () => {
@@ -174,20 +295,26 @@ describe('withoutGitsOwn', () => {
   });
 });
 
-describe('pushedShas', () => {
+describe('pushedCommits', () => {
   const ZERO = '0'.repeat(40);
+  const [ONE, FOUR] = ['1'.repeat(40), '4'.repeat(40)];
 
-  it('reads the local sha of each pushed branch', () => {
-    const input = `refs/heads/a ${'1'.repeat(40)} refs/heads/a ${ZERO}\n`;
-    expect(pushedShas(input)).toEqual(['1'.repeat(40)]);
+  it('reads what each branch gets, and nothing from before for a new one', () => {
+    expect(pushedCommits(`refs/heads/a ${ONE} refs/heads/a ${ZERO}\n`)).toEqual([
+      { sha: ONE, before: null },
+    ]);
+  });
+
+  it('reads where a branch stood before', () => {
+    expect(pushedCommits(`refs/heads/a ${ONE} refs/heads/a ${FOUR}`)).toEqual([
+      { sha: ONE, before: FOUR },
+    ]);
   });
 
   it('reads what lands on a branch, however the push names it', () => {
     // `git push origin HEAD`, and a push of a bare sha.
-    const input = ['HEAD', '4'.repeat(40)]
-      .map((local) => `${local} ${'4'.repeat(40)} refs/heads/a ${ZERO}`)
-      .join('\n');
-    expect(pushedShas(input)).toEqual(['4'.repeat(40), '4'.repeat(40)]);
+    const input = ['HEAD', FOUR].map((local) => `${local} ${FOUR} refs/heads/a ${ZERO}`).join('\n');
+    expect(pushedCommits(input).map(({ sha }) => sha)).toEqual([FOUR, FOUR]);
   });
 
   it('skips deletions and tags', () => {
@@ -196,7 +323,7 @@ describe('pushedShas', () => {
       `refs/tags/v1 ${'3'.repeat(40)} refs/tags/v1 ${ZERO}`,
       '',
     ].join('\n');
-    expect(pushedShas(input)).toEqual([]);
+    expect(pushedCommits(input)).toEqual([]);
   });
 });
 

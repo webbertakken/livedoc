@@ -276,16 +276,27 @@ rather than minutes later on CI.
      leaving the gate to CI's Secrets job;
   2. `prettier --check` on the changed files Prettier formats;
   3. `turbo run lint --affected` against that merge base, and `pnpm typecheck`, which checks every type;
-  4. the tests that reach the change, in each workspace the change touches and its dependants.
-- **The tests that reach a change** (`scripts/git-hooks/reached-tests.mjs`) are the ones `vitest related` finds for:
-  - the changed files: a test runs when its imports lead to one, through other workspaces too;
-  - every file that reads files or starts a program: what such a test depends on is in no import. These are the guards
-    over a site's whole source and the tests of fixtures, and they run on every push of their workspace;
-  - save the helpers most of a suite imports that read one place alone (`READS_ONLY`: the test database reads the
-    migrations), which count when something in that place changed.
-- A workspace runs its whole suite when its own `package.json` or Vitest config changed.
-- The help app's tests run too whenever a changed file sits outside `apps/` and `packages/`, since its guards (repo
-  paths and spec links in docs and code) read the whole repository and `--affected` assigns a root file to no workspace.
+  4. the tests nearest to the change.
+- **The nearest tests** (`scripts/git-hooks/near-tests.mjs`) are:
+  - the tests the change adds or edits, all of them;
+  - the **guards**: the tests that read files, whose subject no import names. All those of a workspace the change
+    touches run, and those elsewhere that name a changed file. They are quick: the editor's 71 take 11 seconds;
+  - every test of the workspaces that watch all the others (`WATCHERS`): `apps/help` reads the repository's paths and
+    links, `apps/telemetry` every event that is sent, `packages/source-ast` the names in the source;
+  - for each changed file in turn, the next nearest of its tests, 150 in all at most (`NEAR_TESTS_MOST`).
+    Nearest are the tests of its workspace that import it, then those that import a file that does, the ones in the
+    nearest folder first. In turn, so that a file nearly every test imports leaves room for the tests of the others.
+  - A helper that reads one place counts as changed when something in that place did (`READS_ONLY`: the test database
+    reads the migrations).
+- **A push after the first one looks at what is new since the last**, for the tests alone: what was there already had
+  its turn. What a merge brought in from `main` is not the branch's, so it counts for nothing.
+- **Everything further away is CI's**, and the hook says how many tests that are: a workspace that only imports the
+  changed one, a new version of a dependency, a test config.
+  A package has one entry that names all it holds, so by its imports nearly every test reaches nearly every file: a push
+  that followed them all ran 3,063 of 5,955 test files (median of 45 changes).
+- **What it finds**, replayed over the pull requests of October to December 2026: 35 unit tests failed on CI for
+  something other than a time limit, in code the branch had, and this runs 32 of them. The other three failed by chance.
+  So a change to these rules is judged by that number too, not by its speed alone.
 - Coverage is not measured: a part of a suite says nothing about its thresholds.
 - Nothing changed since the merge base: it prints that, runs only the secret scan, and passes.
 - On a machine where the `spinner` command shares out the work, the hook takes one turn in its `gate` line, and its test
