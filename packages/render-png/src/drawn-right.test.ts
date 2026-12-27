@@ -40,6 +40,11 @@ describe('drawnRight', () => {
     expect(drawnRight(text('a\u200d\ufe0f\u00a0\nb'), 1, covers)).toBe(true);
   });
 
+  it('reads the words of a text, never its markup', () => {
+    const named = '<text font-size="16" font-family="明朝"><tspan data-x="🚀">plain</tspan></text>';
+    expect(drawnRight(named, 1, covers)).toBe(true);
+  });
+
   it('ends at a text that never closes', () => {
     expect(drawnRight('<text font-size="16">🚀', 1, covers)).toBe(true);
   });

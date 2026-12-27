@@ -34,5 +34,8 @@ describe('pictureFit', () => {
   it('answers nothing for a root that names no size', () => {
     expect(pictureFit('<svg viewBox="0 0 9 9"></svg>', 'small')).toBeNull();
     expect(pictureFit(svg(0, 5), 'small')).toBeNull();
+    expect(pictureFit('<svg stroke-width="9" height="9"></svg>', 'small')).toBeNull();
+    // An element's size inside is never the drawing's.
+    expect(pictureFit('<svg><rect width="9" height="9"/></svg>', 'small')).toBeNull();
   });
 });

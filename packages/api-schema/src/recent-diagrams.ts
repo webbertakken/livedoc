@@ -125,7 +125,7 @@ export function scalableSnapshotSvg(svg: string): string {
 }
 
 // The first `<name ...>` opening tag in the markup (up to, not including, its `>`), or null.
-function openingTag(svg: string, open: string): string | null {
+export function openingTag(svg: string, open: string): string | null {
   const start = svg.indexOf(open);
   if (start < 0) return null;
   const end = svg.indexOf('>', start);

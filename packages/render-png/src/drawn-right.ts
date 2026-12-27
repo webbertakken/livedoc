@@ -19,7 +19,15 @@ function tallest(block: string): number {
   return sizes.length > 0 ? Math.max(...sizes) : Infinity;
 }
 
-const wordsOf = (block: string) => block.replace(/<[^>]*>/g, '');
+/** The characters a block draws: what stands outside its tags. */
+function* charactersOf(block: string): Generator<string> {
+  let inTag = false;
+  for (const character of block) {
+    if (character === '<') inTag = true;
+    else if (character === '>') inTag = false;
+    else if (!inTag) yield character;
+  }
+}
 
 function lacksCharacter(svg: string, scale: number, covers: (code: number) => boolean): boolean {
   let from = svg.indexOf(TEXT_START);
@@ -28,7 +36,7 @@ function lacksCharacter(svg: string, scale: number, covers: (code: number) => bo
     if (end < 0) return false;
     const block = svg.slice(from, end);
     if (tallest(block) * scale >= LEGIBLE_PX)
-      for (const character of wordsOf(block))
+      for (const character of charactersOf(block))
         if (!covers(character.codePointAt(0)!) && !DRAWS_NOTHING.test(character)) return true;
     from = svg.indexOf(TEXT_START, end);
   }
