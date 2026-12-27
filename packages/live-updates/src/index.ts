@@ -14,7 +14,13 @@ export {
 export { ownComment, ownThreadChange, ownThreadStart } from './comment-thread-owners';
 export { ThreadPlaces } from './thread-places';
 export { deleteRange, VersionSnapshots, type DeleteSet } from './versions/version-snapshots';
-export { deletionsOfUpdate, withoutDeletedContent } from './without-deleted-content';
+export {
+  deletedShare,
+  deletionsOfUpdate,
+  structsOf,
+  withoutDeletedContent,
+  type Struct,
+} from './without-deleted-content';
 export { STACK_ITEM_FIELDS, UndoSteps, type UndoStep } from './versions/undo-step';
 export { LivePast } from './live-past';
 export { CopiedThreads, WHOLE_REVIEW, type CopiedReviewChoice } from './copied-threads';
