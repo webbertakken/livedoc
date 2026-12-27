@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 45
     # The e2e image: Chromium and its libraries, the locked Playwright version (checked below).
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001 --ipc=host
     steps:
       - name: Check out
