@@ -117,15 +117,21 @@ and belong to an owner's gallery, never held exactly.
   picture added or put in another's place), the PDFs its inserted pages come from, and the PDFs and pictures its replaced pages take, read from its digest, for as
   long as a mark, a value, an object or a page entry names them
   ([Storage](../035-pdf-documents/live-editing-and-storage.md#storage)).
+- **A PDF tab's versions hold what they name**, automatic and named, in the term they were taken in: a picture or a PDF
+  taken off the pages is kept while a version that a restore can bring back names it. Each version says what it holds on
+  its own row, read once ([What holds an image](../009-elements/images.md#what-holds-an-image)). Who may read the
+  versions is served it by its key; a Viewer is not.
 - **Each document tells what it holds.** Its room pushes, with each changed tab, the keys that tab holds
   (`document_blobs` in D1, through the [outbox](document-storage.md#the-outbox)): the tab's own bytes for as long as
   the tab names them, a previous version until its day. A purged document's holds go with it.
 - **Previous versions** are held for `FILE_PREVIOUS_VERSION_DAYS` after they stopped being a tab's bytes, as the
   [file tab](file-tab.md#changing-it) says, or for as long as a named version points at them.
-- A blob no longer held is deleted by the retention sweep after `FILE_UNHELD_GRACE_HOURS`, so an upload finished
-  moments before its tab names it is never swept.
+- A blob no longer held is deleted by the retention sweep after `FILE_UNHELD_GRACE_HOURS`, counted from its upload and
+  from when something last let go of it (`blobs.let_go_at`, noted by D1 as a hold is deleted, or a previous version's
+  day), so an upload finished moments before its tab names it, and a picture just taken off, are never swept.
 - **The sweep keeps bytes whenever in doubt**, as the [images'](../009-elements/images.md) does: it runs daily,
-  reads only what the rooms pushed, waits while any document has not pushed yet, deletes a row only by a statement
+  reads only what the rooms pushed, waits for the owner's files while a document of theirs is
+  [untold](../009-elements/images.md#asking-the-rooms), deletes a row only by a statement
   that checks its holds again at that instant, and a run that would delete more than half of the old blobs, and
   more than `FILE_SWEEP_TRIPWIRE_MIN` of them, deletes at most `FILE_SWEEP_TRIPPED_MAX`, oldest first, and logs an
   error. A gap in what the rooms pushed looks exactly like that.

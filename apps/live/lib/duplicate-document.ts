@@ -293,6 +293,7 @@ export async function duplicateDocument(
       ...(src.workbook ? { workbook: src.workbook } : {}),
       ...(textDocuments.length ? { textDocuments } : {}),
       ...(pdfDocuments.length ? { pdfDocuments } : {}),
+      imagesFrom: [src.id],
     });
   // Beside the source, or at the root of Documents where the person may not file there.
   try {

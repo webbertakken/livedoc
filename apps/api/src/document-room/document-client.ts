@@ -23,6 +23,7 @@ import type { ContentSummary } from '../db/content-summary';
 import type { PagesRoomPlan } from '../pages-migration/pages-migration-count';
 import type { Env } from '../types';
 import type { MoveOutcome } from './content-move';
+import type { ImageReader } from '../db/image-holds';
 import type { DocumentCopy, DocumentOutline } from './document-content';
 import type { CreateOutcome, DocumentSeed } from './document-create';
 import { roomUnavailable, type RouteIdentity } from './document-route';
@@ -48,7 +49,9 @@ export type DocumentRoomClient = {
   create(seed: DocumentSeed): Promise<CreateOutcome>;
   outline(): Promise<DocumentOutline>;
   hasTab(tabId: string): Promise<boolean>;
-  placesImage(imageId: string, onlyTabId: string | null): Promise<boolean>;
+  readableImages(imageIds: readonly string[], reader: ImageReader): Promise<string[]>;
+  // Whether D1 has everything the document holds; when not, the room tells it now (holds/untold-holds.ts).
+  tellHolds(): Promise<boolean>;
   image(request: Request, identity: RouteIdentity): Promise<Response>;
   // `copierLevel`: a Viewer takes a text document as a Viewer's copy (review.md "What a Viewer receives"), and nobody
   // below Editor takes a hidden layer (layers.md "Who takes a hidden layer").
@@ -178,7 +181,8 @@ export function documentRoom(
     create: (seed) => room.create(documentId, seed),
     outline: () => room.outline(documentId),
     hasTab: (tabId) => room.hasTab(documentId, tabId),
-    placesImage: (imageId, onlyTabId) => room.placesImage(documentId, imageId, onlyTabId),
+    readableImages: (imageIds, reader) => room.readableImages(documentId, imageIds, reader),
+    tellHolds: () => room.tellHolds(documentId),
     image: at('image'),
     exportCopy: (onlyTabId, redact, copierLevel, review) =>
       room.exportCopy(documentId, onlyTabId, redact, copierLevel, review),

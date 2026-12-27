@@ -3,6 +3,7 @@
 // reference index (db/image-refs.ts), never from a tab body.
 
 import { imageRowToSummary, type ImageRow } from '../image-row';
+import type { ImageUse } from '@livedoc/api-schema';
 import type { Env, ImageSummary } from '../types';
 
 export async function listImagesByOwner(env: Env, ownerId: string): Promise<ImageSummary[]> {
@@ -25,6 +26,11 @@ export async function findImageBySha(
     .bind(ownerId, sha256)
     .first<ImageRow>();
   return row ? imageRowToSummary(row) : null;
+}
+
+/** Counts the image as let go of at `now`, so the retention sweep leaves it its whole grace from then. */
+export async function renewImageGrace(env: Env, id: string, now: number): Promise<void> {
+  await env.DB.prepare('UPDATE images SET let_go_at = ?2 WHERE id = ?1').bind(id, now).run();
 }
 
 export async function getImage(env: Env, id: string): Promise<{ ownerId: string } | null> {
@@ -117,27 +123,32 @@ export async function imageTotalsByOwner(
   };
 }
 
-// Map of imageId → the owner's documents that place it, each document once,
-// ordered by name. Drives the Explorer Image Gallery's "Used in N documents"
-// badge, so an image with no entry reads as unused. One query over the
-// placed images each document's room pushes (document_images); a shared tab
+// Map of imageId → the owner's documents that hold it, each document once,
+// ordered by name, `inVersions` when only something it can restore still shows
+// it. Drives the Explorer Image Gallery's "Used in N documents" badge, so an
+// image with no entry reads as unused. One query over the
+// images each document's room says it holds (document_images); a shared tab
 // (docs/specs/006-document/tab-document-many-to-many.md) places its images in every document holding it.
 export async function imageUsageByOwner(
   env: Env,
   ownerId: string,
-): Promise<Record<string, { id: string; name: string }[]>> {
+): Promise<Record<string, ImageUse[]>> {
   const rows = await env.DB.prepare(
-    `SELECT DISTINCT r.image_id, d.id AS document_id, d.name AS document_name
+    `SELECT DISTINCT r.image_id, d.id AS document_id, d.name AS document_name, r.shown
        FROM documents d
        JOIN document_images r ON r.document_id = d.id
       WHERE d.owner_id = ?
       ORDER BY d.name, d.id`,
   )
     .bind(ownerId)
-    .all<{ image_id: string; document_id: string; document_name: string }>();
-  const usage: Record<string, { id: string; name: string }[]> = {};
+    .all<{ image_id: string; document_id: string; document_name: string; shown: number }>();
+  const usage: Record<string, ImageUse[]> = {};
   for (const row of rows.results ?? []) {
-    (usage[row.image_id] ??= []).push({ id: row.document_id, name: row.document_name });
+    (usage[row.image_id] ??= []).push({
+      id: row.document_id,
+      name: row.document_name,
+      ...(row.shown ? {} : { inVersions: true as const }),
+    });
   }
   return usage;
 }

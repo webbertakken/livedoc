@@ -53,7 +53,7 @@ describe('documentRoom', () => {
       'create',
       'outline',
       'hasTab',
-      'placesImage',
+      'readableImages',
       'exportCopy',
       'importCopy',
       'item',
@@ -63,7 +63,7 @@ describe('documentRoom', () => {
     await room.create({} as never);
     await room.outline();
     await room.hasTab('t1');
-    await room.placesImage('img', null);
+    await room.readableImages(['img'], { onlyTabId: null, versions: false });
     await room.exportCopy('t1', 'me');
     await room.importCopy({} as never);
     await room.item('i1');

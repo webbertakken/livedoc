@@ -136,6 +136,8 @@ export type DocumentCopy = {
   // Each copied live tab's whole state, by its source id (docs/specs/006-document/kinds-outside-the-canvas.md
   // "Live state").
   liveStates: { tabId: string; state: Uint8Array }[];
+  // Every gallery image the copied tabs place: in their bodies as they are copied, their live states and their sheets.
+  images: string[];
 };
 
 const ITEM_COLUMNS =
@@ -181,6 +183,13 @@ function tabDataWithoutWhatIsClosed(data: string): string {
     // The copy of a body nobody can read is as unreadable as its source.
     return data;
   }
+}
+
+// The images a tab's body shows that its copied body does not.
+function imageIdsLeftOut(data: string, copied: string): ReadonlySet<string> {
+  if (data === copied) return new Set();
+  const taken = new Set(imageRefIdsFromData(copied));
+  return new Set(imageRefIdsFromData(data).filter((id) => !taken.has(id)));
 }
 
 // The source's half: every tab (or a tab-scoped visitor's one tab), its comments redacted for a copier other than the
@@ -293,8 +302,24 @@ export async function exportDocumentCopy(
         : [];
     }),
   );
+  const placed = await db
+    .prepare(
+      'SELECT tab_id, image_id FROM placed_images WHERE tab_id IN (SELECT value FROM json_each(?))',
+    )
+    .bind(tabIds)
+    .all<{ tab_id: string; image_id: string }>();
+  const leftOut = new Map(
+    tabs.map((tab, i) => [tab.id, imageIdsLeftOut(tabRows[i]!.data, tab.data)]),
+  );
   const copiedSheets = new Set(((sheets?.results ?? []) as Row[]).map((s) => String(s.id)));
   return {
+    images: [
+      ...new Set(
+        placed.results
+          .filter((row) => !leftOut.get(row.tab_id)?.has(row.image_id))
+          .map((row) => row.image_id),
+      ),
+    ],
     liveStates: (viewer
       ? liveStates.map((s) => asViewersState(s, tabs, documentId))
       : liveStates

@@ -80,6 +80,7 @@ import { intentRejected, placementRejected } from '../placement/placement-respon
 import { withoutShareCodes } from '../auth/read-only-caller';
 import type { DocumentDTO } from '../types';
 import { ownsDocument, requireOwner, type RouteContext, readBody } from './context';
+import { carriedFrom, carryImages } from './carried-images';
 import { answerNotebookListing, readNotebookRecord } from './notebook-origin-route';
 import { answerRemarkableSyncedListing } from './remarkable-synced-route';
 import { refuseTokenWholeTab } from './tab-put-route';
@@ -128,6 +129,8 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         workbook?: unknown;
         notebookOrigin?: unknown;
         notebookNotes?: unknown;
+        // The documents its pictures come from (docs/specs/009-elements/images.md "Carried by a create").
+        imagesFrom?: unknown;
       };
       const owner = requireOwner(ctx);
       if (owner instanceof Response) return owner;
@@ -403,6 +406,12 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         await discard('d1_failed');
         throw error;
       }
+      if (!clash)
+        await carryImages(ctx, documentId, carriedFrom(body.imagesFrom), {
+          tabs: incomingTabs,
+          sheets: body.sheets,
+          textDocuments: textDocumentSeeds,
+        });
       const liveDoc = await getDocument(env, body.id);
       // docs/specs/013-workspace/timeline.md §4.2: only a GENUINE create earns a timeline event. A
       // POST that resolved to an existing row is the editor re-committing

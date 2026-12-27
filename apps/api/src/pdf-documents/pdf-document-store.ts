@@ -7,7 +7,9 @@ import type { DocumentEnv } from '../types';
 import { pdfDigest, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { documentOwnerBlobSize } from '../db/blobs';
 import { storedUpdates } from '../live-tabs/live-tab-store';
+import { versionHolds, versionsTold } from '../live-versions/version-holds';
 import { PDF_LIVE_TAB } from './pdf-live-tab';
+import { PDF_VERSION_HOLDS } from './pdf-version-holds';
 
 /** The stored file a PDF tab names; null when the document lacks the tab, it is another kind, or it names none. */
 export async function storedPdfTab(
@@ -23,13 +25,14 @@ export async function storedPdfTab(
  * out"): the tab naming it, keeping it as a previous version whose day has not come or a named version keeps, or a
  * mark of it naming it as its picture (a custom stamp's, custom-stamps.md "Placing one") where the document's owner
  * holds its bytes, with its size; or null.
+ * `versions`: the reader may read the document's versions, so what one of them names is held for them too.
  * `tabScope` narrows the answer to one tab, for a tab-scoped link.
  */
 export async function documentBlobHold(
   env: DocumentEnv,
   documentId: string,
   key: BlobKey,
-  tabScope: string | null,
+  { tabScope, versions }: { tabScope: string | null; versions: boolean },
   now = Date.now(),
 ): Promise<{ tabId: string; size: number } | null> {
   const rows = await env.DOCUMENT_DB.prepare(
@@ -57,7 +60,7 @@ export async function documentBlobHold(
         Infinity) > now,
   );
   if (version) return { tabId: version.id, size: version.size };
-  return markedHold(env, documentId, key, tabScope);
+  return markedHold(env, documentId, key, { tabScope, versions });
 }
 
 /** The document's PDF tabs, in its order. */
@@ -71,21 +74,32 @@ export async function pdfTabIdsOf(env: DocumentEnv, documentId: string): Promise
   return tabs.results.map(({ id }) => id);
 }
 
+/** Whether a version of the tab names the key, which a restore brings back. */
+async function versionsName(env: DocumentEnv, tabId: string, key: BlobKey): Promise<boolean> {
+  await versionsTold(env, PDF_VERSION_HOLDS, tabId);
+  return (await versionHolds(env, PDF_VERSION_HOLDS.tables, tabId)).includes(key);
+}
+
 /**
  * The PDF tab whose marks name the key as a picture, read from its live changes as they stand (never a digest that
- * trails them), with the size of the bytes the document's owner holds; null where no mark names it or the owner
+ * trails them), with the size of the bytes the document's owner holds; null where no mark names it, nor for a
+ * reader of its versions one of them, or the owner
  * holds no bytes of it. Read only for a key no tab row names: a picture is fetched once and cached for good.
  */
 async function markedHold(
   env: DocumentEnv,
   documentId: string,
   key: BlobKey,
-  tabScope: string | null,
+  { tabScope, versions }: { tabScope: string | null; versions: boolean },
 ): Promise<{ tabId: string; size: number } | null> {
   for (const id of await pdfTabIdsOf(env, documentId)) {
     if (tabScope !== null && id !== tabScope) continue;
     const changes = PdfLiveChanges.load(await storedUpdates(env, PDF_LIVE_TAB, id));
-    if (!pdfDigest(changes).blobKeys.includes(key)) continue;
+    if (
+      !pdfDigest(changes).blobKeys.includes(key) &&
+      !(versions && (await versionsName(env, id, key)))
+    )
+      continue;
     const size = await documentOwnerBlobSize(env, documentId, key);
     return size === null ? null : { tabId: id, size };
   }

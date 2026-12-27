@@ -27,6 +27,7 @@ const MAY_READ_WHOLE: Readonly<Record<string, string>> = {
   'pdf-documents/pdf-document-store.ts': 'what stands, as the tab’s own row says it',
   'pdf-documents/pdf-replacement.ts': 'restoring an earlier term’s version',
   'pdf-documents/pdf-terms.ts': 'the earlier terms’ store itself',
+  'pdf-documents/pdf-version-holds.ts': 'which files its versions name',
   'pdf-documents/pdf-version-restore.ts': 'restoring an earlier term’s version',
   'routes/live-tab-version-routes.ts': 'an earlier term’s version, by versionStateForLevel',
   'routes/text-document-views-route.ts': 'an agent’s view of what stands',
@@ -35,6 +36,7 @@ const MAY_READ_WHOLE: Readonly<Record<string, string>> = {
   'text-changesets/routes.ts': 'an agent’s changeset, applied or undone',
   'text-documents/room-text-document-notices.ts': 'what a notification’s window changed',
   'text-documents/room-viewer-copies.ts': 'the Viewer’s copy',
+  'text-documents/text-document-versions.ts': 'which images its versions show',
   'thumbnail.ts': 'a page’s picture',
 };
 

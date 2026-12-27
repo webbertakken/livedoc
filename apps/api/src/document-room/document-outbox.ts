@@ -10,6 +10,7 @@
 import type { CollabAnchor } from '@livedoc/api-schema';
 import {
   collabIndexRowsFromElements,
+  isBlobKey,
   pdfTabOf,
   type BlobKey,
   type CollabIndexRows,
@@ -26,11 +27,13 @@ import {
 } from '../db/content-search';
 import { listItems } from '../db/items';
 import { readSheetSearchInputs } from '../db/sheet-search-inputs';
+import { HOLDS_RETRY_MS } from '../holds/untold';
+import { versionHolds, versionsTold } from '../live-versions/version-holds';
 import { refreshLiveTabDigest } from '../live-tabs/live-tab-digest';
 import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
 import { liveTabKindOfTab } from '../live-tabs/live-tab-kinds';
 import type { LiveTabDigest } from '../live-tabs/live-tab-kind';
-import { documentImageIds } from '../db/image-refs';
+import { documentHeldImages } from '../db/image-holds';
 import { imageGrantPlacementStatements } from '../db/image-grants';
 import { formLinkShown } from '../forms/form-link-shown';
 import {
@@ -119,24 +122,35 @@ async function summaryStatements(
   ];
 }
 
-// The document's whole set of placed images (docs/specs/009-elements/images.md "Reference index"), then the grants
-// its images' owners are entitled to now ("Placement grants").
+// Something the document's versions hold could not be read: what it told before stands, the sweeps wait for its owner's
+// images and files, and its room is asked again (untold-holds.ts).
+const untoldStatement = (env: DocumentEnv, documentId: string, now: number): D1PreparedStatement =>
+  env.DB.prepare('UPDATE documents SET holds_ask_at = ?2 WHERE id = ?1').bind(
+    documentId,
+    now + HOLDS_RETRY_MS,
+  );
+
+// Everything the document holds of the image store (docs/specs/009-elements/images.md "What holds an image"), each
+// image with whether it is shown now, then the grants its images' owners are entitled to now ("Placement grants").
 async function imagesStatements(
   env: DocumentEnv,
   documentId: string,
   now: number,
 ): Promise<D1PreparedStatement[]> {
-  const ids = await documentImageIds(env, documentId);
-  const set = JSON.stringify(ids);
+  const { images, whole } = await documentHeldImages(env, documentId);
+  const ids = images.map((image) => image.id);
   return [
-    env.DB.prepare(
-      `DELETE FROM document_images
-        WHERE document_id = ?1 AND image_id NOT IN (SELECT value FROM json_each(?2))`,
-    ).bind(documentId, set),
-    ...jsonChunks(ids).map((chunk) =>
+    whole
+      ? env.DB.prepare(
+          `DELETE FROM document_images
+            WHERE document_id = ?1 AND image_id NOT IN (SELECT value FROM json_each(?2))`,
+        ).bind(documentId, JSON.stringify(ids))
+      : untoldStatement(env, documentId, now),
+    ...jsonChunks(images).map((chunk) =>
       env.DB.prepare(
-        `INSERT OR IGNORE INTO document_images (document_id, image_id)
-         SELECT ?1, value FROM json_each(?2) WHERE ${EXISTS_DOCUMENT}`,
+        `INSERT INTO document_images (document_id, image_id, shown)
+         SELECT ?1, value ->> '$.id', value ->> '$.shown' FROM json_each(?2) WHERE ${EXISTS_DOCUMENT}
+         ON CONFLICT (document_id, image_id) DO UPDATE SET shown = excluded.shown WHERE shown <> excluded.shown`,
       ).bind(documentId, chunk),
     ),
     ...imageGrantPlacementStatements(env, documentId, ids, now),
@@ -205,6 +219,8 @@ type TabUnitInput = {
   readonly previous: readonly PreviousStoredFile[];
   /** The blobs a live tab's state names besides its row's, from its digest (a PDF's marks' pictures). */
   readonly marked: readonly BlobKey[];
+  /** Whether everything its versions name could be read into `marked`. */
+  readonly versionsTold: boolean;
   readonly collab: TabCollab;
 };
 
@@ -316,21 +332,27 @@ function blobHoldStatements({
   body,
   previous,
   marked,
+  versionsTold: told,
 }: TabUnitInput): Telling {
   const holds = tab ? tabBlobHolds(body, previous, marked) : [];
   if (holds === null) return telling([]);
+  // Only what the tab let go of is deleted: the row's end is when it was last held (blob-retention.ts).
   const stmts = [
-    env.DB.prepare('DELETE FROM document_blobs WHERE document_id = ?1 AND tab_id = ?2').bind(
-      documentId,
-      tabId,
-    ),
+    told
+      ? env.DB.prepare(
+          `DELETE FROM document_blobs WHERE document_id = ?1 AND tab_id = ?2
+             AND key NOT IN (SELECT value ->> '$.key' FROM json_each(?3))`,
+        ).bind(documentId, tabId, JSON.stringify(holds))
+      : untoldStatement(env, documentId, Date.now()),
   ];
   if (holds.length > 0)
     stmts.push(
       env.DB.prepare(
         `INSERT INTO document_blobs (document_id, tab_id, key, until)
          SELECT ?1, ?2, value ->> '$.key', value ->> '$.until' FROM json_each(?3)
-          WHERE ${EXISTS_DOCUMENT}`,
+          WHERE ${EXISTS_DOCUMENT}
+         ON CONFLICT (document_id, tab_id, key) DO UPDATE SET until = excluded.until
+          WHERE until IS NOT excluded.until`,
       ).bind(documentId, tabId, JSON.stringify(holds)),
     );
   // Never refused: a file nothing holds is swept.
@@ -426,6 +448,17 @@ async function drawingSearchTexts(
   });
 }
 
+// The blobs a PDF tab's versions name, which a restore brings back; the module loaded only for a PDF tab.
+async function pdfVersionHolds(
+  env: DocumentEnv,
+  tabId: string,
+): Promise<{ keys: readonly BlobKey[]; told: boolean }> {
+  const { PDF_VERSION_HOLDS } = await import('../pdf-documents/pdf-version-holds');
+  const told = await versionsTold(env, PDF_VERSION_HOLDS, tabId);
+  const keys = await versionHolds(env, PDF_VERSION_HOLDS.tables, tabId);
+  return { keys: keys.filter(isBlobKey), told };
+}
+
 async function tabStatements(
   env: DocumentEnv,
   documentId: string,
@@ -440,8 +473,20 @@ async function tabStatements(
   // A PDF tab's previous versions, whose bytes it holds until their day.
   const previous = tab && body.kind === 'pdf' ? await previousStoredFiles(env, tabId) : [];
   const collab = await tabCollab(env, documentId, tabId, body, digest);
-  const marked = digest?.blobKeys ?? [];
-  const input = { env, documentId, tabId, tab, body, storedTexts: texts, previous, marked, collab };
+  const versions =
+    tab && body.kind === 'pdf' ? await pdfVersionHolds(env, tabId) : { keys: [], told: true };
+  const input = {
+    env,
+    documentId,
+    tabId,
+    tab,
+    body,
+    storedTexts: texts,
+    previous,
+    marked: [...(digest?.blobKeys ?? []), ...versions.keys],
+    versionsTold: versions.told,
+    collab,
+  };
   const unit = TAB_UNIT_PARTS.map((part) => part(input));
   if (!tab?.drawing_of) return allTold(unit);
   return allTold([...unit, await textDocumentSearchStatements(env, documentId, tab.drawing_of)]);

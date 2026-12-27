@@ -124,7 +124,7 @@ export function imageGrantRemovalStatement(
 // ---------- Readers ---------------------------------------------------
 
 // The byte endpoint's share check, its D1 half: document `documentId` may serve image `imageId`. Whether it
-// places the image (on a tab-scoped visitor's tab only) is its room's half (the `placesImage` RPC). One query.
+// places the image (on a tab-scoped visitor's tab only) is its room's half (the `readableImages` RPC). One query.
 export async function documentMayServeImage(
   env: Env,
   documentId: string,

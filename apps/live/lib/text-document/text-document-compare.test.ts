@@ -89,6 +89,7 @@ describe('makeComparison', () => {
     const made = fake.created[0] as { name: string; teamId: string; folderId: string; tabs: Tab[] };
     expect(made.name).toBe('Comparison of Mine and Other');
     expect([made.teamId, made.folderId]).toEqual(['team', 'f']);
+    expect(made).toMatchObject({ imagesFrom: ['pri', 'sel'] });
     expect(made.tabs[0]).toMatchObject({
       kind: 'text-document',
       name: 'Comparison of Mine and Other',

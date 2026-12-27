@@ -108,13 +108,15 @@ describe('the room schema', () => {
   // docs/specs/016-platform/written-rows.md "What one cell costs".
   it('gives every outbox trigger of a room from before the body that queues a key once', () => {
     const { db, run } = room();
+    const current = room();
+    migrateDocumentSchema(current.run);
     const before = DOCUMENT_SCHEMA_STEPS.indexOf(OUTBOX_TAKEN);
     for (const step of DOCUMENT_SCHEMA_STEPS.slice(0, before)) db.exec(step);
     db.exec(
       `CREATE TABLE _document_schema (version INTEGER NOT NULL); INSERT INTO _document_schema VALUES (${before})`,
     );
-    const triggers = () =>
-      db
+    const triggers = (of = db) =>
+      of
         .prepare(
           `SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'outbox%'`,
         )
@@ -128,7 +130,12 @@ describe('the room schema', () => {
       triggers()
         .map((t) => t.name)
         .sort(),
-    ).toEqual(names.sort());
+    ).toEqual(
+      triggers(current.db)
+        .map((t) => t.name)
+        .sort(),
+    );
+    expect(triggers().map((t) => t.name)).toEqual(expect.arrayContaining(names));
     for (const { name, sql } of triggers()) expect(sql, name).toContain('EXCEPT SELECT');
     expect(settleOutboxTriggers(run)).toBe(0);
   });

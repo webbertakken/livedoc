@@ -93,7 +93,9 @@ describe('deleteOldUnusedImages', () => {
     await upsertTab(db.env, 'A', tabWith('t1', 'img'), 0);
     expect(await deleteOldUnusedImages(db.env, CUTOFF)).toBe(0);
     await deleteDocument(db.env, 'A');
-    expect(await deleteOldUnusedImages(db.env, CUTOFF)).toBe(1);
+    // Let go of now: its grace runs from here, not from its upload.
+    expect(await deleteOldUnusedImages(db.env, Date.now() - DAY)).toBe(0);
+    expect(await deleteOldUnusedImages(db.env, Date.now() + DAY)).toBe(1);
   });
 
   it('keeps an image placed after it was counted', async () => {

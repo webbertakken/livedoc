@@ -29,7 +29,6 @@ import {
   type ContentSummary,
 } from './content-summary';
 import { readDocumentStats } from './tab-stats';
-import { imageRefIdsFromData } from '../image-refs/extract';
 import { documentRoom } from '../document-room/document-client';
 import type { AccessLevel, PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
 import { readRecordedIntent, type RecordedIntentRow } from '../document-intent-row';
@@ -644,7 +643,6 @@ export async function copyDocument(
   if (!exported) return null;
   const content = await withCardsNamed(exported, mayNameCards);
   const now = Date.now();
-  const images = [...new Set(content.tabs.flatMap((t) => imageRefIdsFromData(t.data)))];
   // The files the copy's tabs name are the copier's too, given as rows, never bytes
   // (docs/specs/006-document/blob-store.md "A row is given"); refused before anything is made when they would pass
   // the copier's allowance.
@@ -669,7 +667,7 @@ export async function copyDocument(
       chosen.folderId ?? null,
       content.tabs.reduce((sum, tab) => sum + tab.data.length, 0),
     ),
-    ...imageGrantCopyStatements(env, sourceId, newId, images, now),
+    ...imageGrantCopyStatements(env, sourceId, newId, content.images, now),
     ...blobGiveCopyStatements(env, sourceId, newOwnerId, blobs, now),
   ]);
   if ((inserted?.meta?.changes ?? 0) === 0) return null;

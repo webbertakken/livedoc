@@ -71,6 +71,7 @@ describe('version copies', () => {
       textDocuments: { state: string }[];
     };
     expect(request).toMatchObject({ id, name: 'Copy of Plan', teamId: 'team', folderId: 'folder' });
+    expect(request).toMatchObject({ imagesFrom: ['D'] });
     expect(request.tabs[0]!.format).toBe('ooxml');
     expect(api.loadDocument).toHaveBeenCalledWith('me', 'D');
   });

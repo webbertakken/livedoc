@@ -2,6 +2,7 @@
 // unfinished uploads and claims never stored, and deletes blobs nothing has held for the grace. It reads only what
 // the rooms pushed (document_blobs) and keeps bytes whenever in doubt.
 import { FILE_UNHELD_GRACE_HOURS, FILE_UPLOAD_ABANDON_HOURS } from '@livedoc/document';
+import { UNTOLD_DOCUMENT } from '../holds/untold';
 import type { Env } from '../types';
 import { abandonParts } from './blob-parts';
 
@@ -20,18 +21,19 @@ const FILE_SWEEP_TRIPWIRE_RATIO = 0.5;
 export const blobSweepTripped = (old: number, unheld: number): boolean =>
   unheld > FILE_SWEEP_TRIPWIRE_MIN && unheld / old > FILE_SWEEP_TRIPWIRE_RATIO;
 
-// A hold of the blob's owner that stands at ?1 (now): a tab naming the key, a previous version before its day, or a
-// custom stamp of theirs whose picture it is (custom-stamps.md "Where they are kept").
+// A hold of the blob's owner that stands, or ended after ?1 (the grace's start): a tab or a version of it naming the
+// key, a previous version until its day, whatever let go of it since (`let_go_at`, migration 0156), or a custom stamp of theirs whose picture it is (custom-stamps.md "Where they are kept").
 //
-// A document whose room has never pushed has unknown holds, and it can only hold its owner's blobs: theirs wait for it,
+// A document whose room has not told all it holds has unknown holds, and it can only hold its owner's blobs: theirs wait for it,
 // and nobody else's do.
 const HELD = `(EXISTS (SELECT 1 FROM document_blobs h JOIN documents d ON d.id = h.document_id
                 WHERE h.key = blobs.key AND d.owner_id = blobs.owner_id
                   AND (h.until IS NULL OR h.until > ?1))
             OR EXISTS (SELECT 1 FROM custom_stamps s
                 WHERE s.owner_id = blobs.owner_id AND s.picture_key = blobs.key)
-            OR EXISTS (SELECT 1 FROM documents untold
-                WHERE untold.owner_id = blobs.owner_id AND untold.content_summary IS NULL))`;
+            OR COALESCE(let_go_at, 0) >= ?1
+            OR EXISTS (SELECT 1 FROM documents d
+                WHERE d.owner_id = blobs.owner_id AND ${UNTOLD_DOCUMENT}))`;
 
 /** Deletes the objects no row names. A row moved to another owner, or given to one, names its object still. */
 export async function deleteUnnamedObjects(
@@ -99,7 +101,7 @@ type Candidate = { owner_id: string; key: string };
 async function reapPage(
   env: SweepEnv,
   bucket: R2Bucket,
-  now: number,
+  cutoff: number,
   page: readonly Candidate[],
 ): Promise<number> {
   const gone = await env.DB.prepare(
@@ -108,7 +110,7 @@ async function reapPage(
         AND stored_at IS NOT NULL AND NOT ${HELD}
       RETURNING object`,
   )
-    .bind(now, JSON.stringify(page))
+    .bind(cutoff, JSON.stringify(page))
     .all<{ object: string }>();
   await deleteUnnamedObjects(
     env,
@@ -118,14 +120,14 @@ async function reapPage(
   return gone.results.length;
 }
 
-// Blobs stored before the grace that nothing holds now.
+// Blobs stored before the grace that nothing has held within it.
 async function reapUnheld(env: SweepEnv, bucket: R2Bucket, now: number): Promise<number> {
   const cutoff = now - FILE_UNHELD_GRACE_HOURS * HOUR_MS;
   const { old, unheld } = (await env.DB.prepare(
     `SELECT COUNT(*) AS old, COALESCE(SUM(NOT ${HELD}), 0) AS unheld
-       FROM blobs WHERE stored_at < ?2`,
+       FROM blobs WHERE stored_at < ?1`,
   )
-    .bind(now, cutoff)
+    .bind(cutoff)
     .first<{ old: number; unheld: number }>())!;
   if (unheld === 0) return 0;
   const tripped = blobSweepTripped(old, unheld);
@@ -138,12 +140,12 @@ async function reapUnheld(env: SweepEnv, bucket: R2Bucket, now: number): Promise
   for (;;) {
     const page = await env.DB.prepare(
       `SELECT owner_id, key FROM blobs
-        WHERE stored_at < ?2 AND NOT ${HELD}
-        ORDER BY stored_at, owner_id, key LIMIT ?3`,
+        WHERE stored_at < ?1 AND NOT ${HELD}
+        ORDER BY stored_at, owner_id, key LIMIT ?2`,
     )
-      .bind(now, cutoff, limit)
+      .bind(cutoff, limit)
       .all<Candidate>();
-    const reaped = await reapPage(env, bucket, now, page.results);
+    const reaped = await reapPage(env, bucket, cutoff, page.results);
     deleted += reaped;
     // A tripped run is one page, and so is the last; a page of candidates all held again deletes nothing and ends
     // the run, never repeats it.

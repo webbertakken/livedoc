@@ -24,7 +24,7 @@ const { db, canReadDocument, resolveDocumentGrant } = vi.hoisted(() => ({
   resolveDocumentGrant: vi.fn(),
 }));
 vi.mock('../db', () => db);
-// Whether the document places the image is its room's to say (the placesImage RPC).
+// Whether the document places the image is its room's to say (the readableImages RPC).
 const { documentPlacesImage } = vi.hoisted(() => ({ documentPlacesImage: vi.fn() }));
 vi.mock('../db/image-refs', () => ({ documentPlacesImage }));
 vi.mock('../auth/document-access', () => ({

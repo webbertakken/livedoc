@@ -24,6 +24,7 @@ export type MadeDocument = Pick<
   | 'teamId'
   | 'folderId'
   | 'intent'
+  | 'imagesFrom'
 >;
 
 /** Makes the document `where` it is stored; a refusal is an ApiError by its name, from either store. */

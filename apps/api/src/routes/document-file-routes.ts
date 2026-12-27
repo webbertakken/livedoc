@@ -1,6 +1,7 @@
 // The blob store's door out (docs/specs/006-document/blob-store.md "Getting bytes out"):
 //   GET /api/documents/<id>/files/<key>  a blob the document holds, whole or by range, gated as its content is
 // Answered inside the document's room. A self-host without the `FILES` bucket answers `503 files_unavailable`.
+import { levelAtLeast, parseStoredLevel } from '@livedoc/api-schema';
 import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { byteRangeOf, readBlob } from '../blob-store/blob-store';
 import { getDocumentMeta, heldBlob } from '../db';
@@ -44,7 +45,11 @@ export async function handleDocumentFileRoutes(
   if (!grant) return deniedOnTab(ctx, meta);
   if (!env.FILES) return refusedBlob('files_unavailable', { documentId });
   // A key the document does not hold opens nothing, whoever asks; a tab-scoped link reads its own tab's alone.
-  const hold = await documentBlobHold(env, documentId, key, grant.tabScope);
+  const hold = await documentBlobHold(env, documentId, key, {
+    tabScope: grant.tabScope,
+    // Who may read a PDF document's versions (version-history.md "Share roles").
+    versions: levelAtLeast(parseStoredLevel(grant.role), 'participate'),
+  });
   if (!hold) return refusedBlob('blob_not_held', { documentId, key });
   const headers = blobHeaders(key);
   if (request.headers.get('If-None-Match') === headers.ETag)
