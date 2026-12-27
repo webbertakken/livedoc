@@ -11,7 +11,7 @@ import {
 } from '@livedoc/templates';
 import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { useModalGuard } from '@/hooks/ui/useModalGuard';
-import { takeEarlyModeChoice } from '@/app/new/early-mode-choice';
+import { replayEarlyModeChoice } from '@/app/new/early-mode-choice';
 import { CanvasModalCard } from './CanvasModalCard';
 import {
   NewDocumentModeStep,
@@ -62,13 +62,8 @@ export function NewDocumentWizard({
     if (next && isNewDocumentKind(next)) return onCreateKind(next, source);
     onCreate(BLANK_TEMPLATE_FOR_OPENING[next ?? 'diagram']);
   };
-  // A card clicked before hydration is chosen now, before the browser can hand React another event.
-  useLayoutEffect(() => {
-    const early = takeEarlyModeChoice();
-    if (early) create(early);
-    // Once, as the wizard mounts.
-    // oxlint-disable-next-line react/exhaustive-deps
-  }, []);
+  // A card clicked before hydration is clicked again now, before the browser can hand React another event.
+  useLayoutEffect(() => replayEarlyModeChoice(), []);
   useEscape(() => {
     if (!busy) onBackOut();
   });
