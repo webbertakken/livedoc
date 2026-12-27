@@ -2,7 +2,15 @@
 // what the store's own tests reach (sheet-store-viewport.test.ts).
 import { describe, expect, it, vi } from 'vitest';
 import type { SheetCellsResponse } from '@livedoc/api-schema';
-import { emptyLayout, sheetFromJson, type RowSpan, type Sheet } from '@livedoc/sheets';
+import {
+  emptyLayout,
+  sheetFromJson,
+  type LayoutChange,
+  type RowSpan,
+  type Sheet,
+  type SheetObject,
+  type SheetWrite,
+} from '@livedoc/sheets';
 import { RowPages, type RowPagesHost } from './sheet-row-pages';
 
 let seq = 9;
@@ -97,6 +105,62 @@ describe('RowPages', () => {
     expect(pages.holds('sheetA00', { kind: 'cells', cells: [{ r, c: 'x', i: { n: 1 } }] })).toBe(
       true,
     );
+  });
+
+  describe('a write of what sits over the cells, while its sheet loads', () => {
+    const at = (sheet: Sheet) => ({
+      r: sheet.layout.rows[0]!,
+      c: sheet.layout.cols[0]!,
+      dx: 0,
+      dy: 0,
+    });
+    const objectOf = (sheet: Sheet, kind: SheetObject['kind']) =>
+      ({ id: 'object01', kind, at: at(sheet), width: 300, height: 200 }) as unknown as SheetObject;
+    const set = (object: SheetObject | null): SheetWrite => ({
+      kind: 'layout',
+      changes: [{ k: 'object', id: 'object01', object }],
+    });
+    function partly(kind: SheetObject['kind'], drawn: boolean) {
+      const bare = sheetOf(3);
+      const object = objectOf(bare, kind);
+      const sheet = drawn ? { ...bare, layout: { ...bare.layout, objects: [object] } } : bare;
+      const pages = new RowPages(host(sheet));
+      pages.arrived('sheetA00', sheet.layout.rows, 1);
+      return { pages, object, sheet };
+    }
+
+    it.each(['chart', 'image'] as const)('lets a change and a removal of a drawn %s go', (kind) => {
+      const { pages, object } = partly(kind, true);
+      expect(pages.holds('sheetA00', set({ ...object, width: 400 } as SheetObject))).toBe(false);
+      expect(pages.holds('sheetA00', set(null))).toBe(false);
+    });
+
+    it('holds a new chart, which finds its data in the cells, but not one taken back', () => {
+      const { pages, object } = partly('chart', false);
+      expect(pages.holds('sheetA00', set(object))).toBe(true);
+      expect(pages.holds('sheetA00', set(object), { takesBack: true })).toBe(false);
+    });
+
+    it.each(['pivot', 'slicer'] as const)('holds a %s, which works on the cells', (kind) => {
+      const { pages, object } = partly(kind, true);
+      expect(pages.holds('sheetA00', set(object))).toBe(true);
+      expect(pages.holds('sheetA00', set(null), { takesBack: true })).toBe(true);
+    });
+
+    it('holds one that also changes the rows, or a cell past those loaded', () => {
+      const { pages, sheet } = partly('image', true);
+      const removal: LayoutChange = { k: 'object', id: 'object01', object: null };
+      const last = { r: sheet.layout.rows[2]!, c: sheet.layout.cols[0]!, i: { n: 1 } };
+      const first = { ...last, r: sheet.layout.rows[0]! };
+      const rows: LayoutChange = { k: 'insertRows', after: null, ids: ['rowNew01'] };
+      expect(pages.holds('sheetA00', { kind: 'layout', changes: [removal, rows] })).toBe(true);
+      expect(pages.holds('sheetA00', { kind: 'layout', changes: [removal], cells: [last] })).toBe(
+        true,
+      );
+      expect(pages.holds('sheetA00', { kind: 'layout', changes: [removal], cells: [first] })).toBe(
+        false,
+      );
+    });
   });
 
   it('lets an earlier run go when a later one starts', async () => {

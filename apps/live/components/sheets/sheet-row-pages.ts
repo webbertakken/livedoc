@@ -6,7 +6,13 @@
 // row's position at the rev the sheet is confirmed at, and lands only if the page and the sheet are both still at that
 // rev: equal revs mean equal orders, so the page's positions are the sheet's own.
 import type { SheetCellDto, SheetCellsResponse } from '@livedoc/api-schema';
-import { RowSpan, layoutIndex, type Sheet, type SheetWrite } from '@livedoc/sheets';
+import {
+  RowSpan,
+  layoutIndex,
+  type LayoutChange,
+  type Sheet,
+  type SheetWrite,
+} from '@livedoc/sheets';
 import { debugLog } from '@/lib/debug-log';
 
 // A page at another rev than the sheet's is asked again this many times, then the whole sheet is fetched. 1 to 6.
@@ -25,6 +31,15 @@ export type RowPagesHost = {
   wait: (ms: number) => Promise<void>;
   retryMs: number;
 };
+
+// Whether a change is of a chart or an image alone: one drawn already, or one an undo or redo brings back. It sits over
+// the cells and writes none. A new chart finds its data in the cells, and a pivot table and a slicer work on them.
+function overCells(change: LayoutChange, view: Sheet, takesBack: boolean): boolean {
+  if (change.k !== 'object') return false;
+  const drawn = view.layout.objects?.find((x) => x.id === change.id);
+  const kind = (change.object ?? drawn)?.kind;
+  return (kind === 'chart' || kind === 'image') && (takesBack || drawn !== undefined);
+}
 
 export class RowPages {
   // Each partly loaded sheet's first row not loaded.
@@ -108,8 +123,11 @@ export class RowPages {
     }
   }
 
-  /** Whether a write must wait for the sheets to load: it would read or undo cells not loaded yet. */
-  holds(sheetId: string, write: SheetWrite): boolean {
+  /**
+   * Whether a write must wait for the sheets to load: it would read or undo cells not loaded yet. An undo or a redo
+   * `takesBack` what was there.
+   */
+  holds(sheetId: string, write: SheetWrite, { takesBack = false } = {}): boolean {
     if (this.next.size === 0) return false;
     // A deletion shrinks the ranges every other sheet's formulas hold into it.
     if (
@@ -119,13 +137,14 @@ export class RowPages {
       return true;
     const nextRow = this.next.get(sheetId);
     if (nextRow === undefined || write.kind === 'title') return false;
-    if (write.kind === 'layout') return true;
     const view = this.host.view(sheetId);
     if (!view) return false;
+    if (write.kind === 'layout' && !write.changes.every((c) => overCells(c, view, takesBack)))
+      return true;
     const rowPos = layoutIndex(view.layout).rowPos;
     const loadedTo = rowPos.get(nextRow);
     if (loadedTo === undefined) return true;
-    return write.cells.some((c) => {
+    return (write.cells ?? []).some((c) => {
       const at = rowPos.get(c.r);
       return at === undefined || at >= loadedTo;
     });

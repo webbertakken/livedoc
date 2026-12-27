@@ -6,10 +6,11 @@
 // Pure, so the interleaving is tested without React.
 
 // A step returns false when it found nothing left to take back or bring back (a deselect whose elements are gone):
-// the timeline then passes over it to the step before, so undo always undoes something.
+// the timeline then passes over it to the step before, so undo always undoes something. One that has to wait (a sheet
+// still loading) returns 'later' and has said so: it keeps its place, and the next press takes it.
 export type ItemUndoStep = {
-  undo: () => void | boolean;
-  redo: () => void | boolean;
+  undo: () => void | boolean | 'later';
+  redo: () => void | boolean | 'later';
 };
 
 export type HistoryPosition = { depth: number; branch: number; futureLength: number };

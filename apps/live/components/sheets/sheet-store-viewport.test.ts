@@ -7,14 +7,17 @@ import {
   SHEET_PAGE_ROWS,
   WORKBOOK_FIRST_ROWS,
   applySheetWrite,
+  cellKey,
   emptyLayout,
   sheetFromJson,
   sheetToJson,
   type RowSpan,
   type Sheet,
   type SheetJson,
+  type SheetObject,
   type SheetWrite,
 } from '@livedoc/sheets';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { ApiError } from '@/lib/api/core';
 import { SheetStore } from './sheet-store-client';
 import { SHEET_PAGE_RETRIES } from './sheet-row-pages';
@@ -161,17 +164,18 @@ function spreadsheet() {
 
 function open(srv: ReturnType<typeof spreadsheet>) {
   const toast = vi.fn<(m: string) => void>();
+  const steps: ItemUndoStep[] = [];
   const store = new SheetStore({
     scope: { documentId: 'book', ownerId: 'o', shareCode: null, tabId: null },
     oneWorkbook: true,
     self: () => by,
     locale: 'en-GB',
-    pushUndo: vi.fn(),
+    pushUndo: (step) => void steps.push(step),
     toast,
     api: srv.api as never,
     wait: async () => {},
   });
-  return { store, toast };
+  return { store, toast, steps };
 }
 
 const settle = async () => {
@@ -393,6 +397,70 @@ describe("a spreadsheet's store loading by viewport", () => {
     it('renames a sheet still loading', async () => {
       const { store } = await partial();
       expect(store.write('sheetData', { kind: 'title', title: 'Raw' })).toBeNull();
+    });
+
+    const chart = (srv: ReturnType<typeof spreadsheet>): SheetObject => ({
+      id: 'chart001',
+      kind: 'chart',
+      at: { r: srv.tall.rows[0]!, c: srv.tall.cols[1]!, dx: 0, dy: 0 },
+      width: 300,
+      height: 200,
+      type: 'column',
+    });
+    const setChart = (object: SheetObject | null): SheetWrite => ({
+      kind: 'layout',
+      changes: [{ k: 'object', id: 'chart001', object }],
+    });
+
+    it('removes a chart, and takes that back', async () => {
+      const { srv, store, toast, steps } = await partial();
+      store.receive(srv.external('sheetData', setChart(chart(srv))));
+      expect(store.write('sheetData', setChart(null))).toBeNull();
+      expect(store.sheet('sheetData')!.layout.objects ?? []).toEqual([]);
+
+      expect(steps.at(-1)!.undo()).toBeUndefined();
+
+      expect(store.loading('sheetData')).toBe(true);
+      expect(store.sheet('sheetData')!.layout.objects).toEqual([chart(srv)]);
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('has an undo and a redo that reach rows not loaded wait their turn', async () => {
+      const srv = spreadsheet();
+      const { store, toast, steps } = open(srv);
+      await store.loadTab('tabData');
+      await settle();
+      const [r, c] = [srv.tall.rows[ROWS - 1]!, srv.tall.cols[1]!];
+      const typed = () => store.sheet('sheetData')!.cells.get(cellKey(r, c))?.input;
+      store.write('sheetData', { kind: 'cells', cells: [{ r, c, i: { n: 3 } }] });
+      await store.settle();
+      const step = steps.at(-1)!;
+      // The live connection comes up and the workbook opens again, its rows behind it.
+      const again = async () => {
+        srv.hold(true);
+        store.resync();
+        await settle();
+      };
+      const whole = async () => {
+        srv.hold(false);
+        for (const a of srv.asked.splice(0)) a.answer();
+        await settle();
+      };
+
+      await again();
+      expect(step.undo()).toBe('later');
+      expect(toast).toHaveBeenLastCalledWith('This sheet is still loading');
+      await whole();
+      expect(typed()).toEqual({ n: 3 });
+      expect(step.undo()).toBeUndefined();
+      expect(typed()).toBeUndefined();
+
+      await store.settle();
+      await again();
+      expect(step.redo()).toBe('later');
+      await whole();
+      expect(step.redo()).toBeUndefined();
+      expect(typed()).toEqual({ n: 3 });
     });
 
     it('lets every write through once the sheets are whole', async () => {

@@ -67,6 +67,10 @@ export function useItemUndo(history: {
     let j = journalRef.current;
     for (let step = journalUndoTarget(j, at); step; step = journalUndoTarget(j, at)) {
       const took = step.undo();
+      if (took === 'later') {
+        setJournal(j);
+        return undefined;
+      }
       j = journalAfterUndo(j, at);
       if (took !== false) {
         setJournal(j);
@@ -82,6 +86,10 @@ export function useItemUndo(history: {
     let j = journalLiveRedo(journalRef.current, at);
     for (let step = journalRedoTarget(j, at); step; step = journalRedoTarget(j, at)) {
       const took = step.redo();
+      if (took === 'later') {
+        setJournal(j);
+        return undefined;
+      }
       j = journalAfterRedo(j, at);
       if (took !== false) {
         setJournal(j);
