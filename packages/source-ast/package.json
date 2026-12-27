@@ -17,7 +17,7 @@
     "clean": "rm -rf node_modules .turbo coverage"
   },
   "dependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@livedoc/oxlint-config": "workspace:*",

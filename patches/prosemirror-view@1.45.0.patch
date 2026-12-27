@@ -1,4 +1,4 @@
-prosemirror-view 1.43.0: a key-driven move to the document's start, made within 200 ms of the editor taking focus, is
+prosemirror-view 1.45.0: a key-driven move to the document's start, made within 200 ms of the editor taking focus, is
 kept rather than taken for the browser's reset of the selection on focus.
 
 Upstream, DOMObserver.flush restores the state's selection when, within 200 ms of focus, the DOM caret lands at the
@@ -6,35 +6,35 @@ document's start with no click or touch in the last 300 ms. It does not look at 
 just after focusing (leaving a header or note, closing a dialog) is undone. The one added condition,
 `view.input.lastKeyCodeTime <= view.input.lastFocus`, lets the check act only when no key was pressed since the focus.
 See docs/specs/034-text-documents/editing-surface.md "The caret" and apps/live/e2e/office/caret-after-focus.spec.ts.
-Unchanged on upstream master at ca4c78e9b5; drop this patch once an upgrade carries the same condition.
+Still absent from 1.45.0; drop this patch once an upgrade carries the same condition.
 
 diff --git a/dist/index.cjs b/dist/index.cjs
-index d01e986706fcf0f2440e484fa3ce32b08530a4d8..a8cdc2165b323f6cf89b906e0d38d2a042ef3179 100644
+index ebf84a30b6b563b13905d1fa71eeb1eda3aadf99..05e4b89903f8c86d930c9a1aea097e039a8501d5 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
-@@ -5043,7 +5043,7 @@ var DOMObserver = function () {
+@@ -5176,7 +5176,7 @@ var DOMObserver = function () {
          }
        }
        var newSel = null;
--      if (from < 0 && selChange && view.domSel.active && view.input.lastFocus > Date.now() - 200 && Math.max(view.input.lastTouch, view.input.lastClick.time) < Date.now() - 300 && selectionCollapsed(view.domSel.range) && (newSel = selectionFromDOM(view, view.domSel.range)) && newSel.eq(prosemirrorState.Selection.near(view.state.doc.resolve(0), 1))) {
-+      if (from < 0 && selChange && view.domSel.active && view.input.lastFocus > Date.now() - 200 && view.input.lastKeyCodeTime <= view.input.lastFocus && Math.max(view.input.lastTouch, view.input.lastClick.time) < Date.now() - 300 && selectionCollapsed(view.domSel.range) && (newSel = selectionFromDOM(view, view.domSel.range)) && newSel.eq(prosemirrorState.Selection.near(view.state.doc.resolve(0), 1))) {
+-      if (from < 0 && selChange && view.domSel.active && view.input.lastFocus > Date.now() - 200 && view.input.lastTouch < Date.now() - 300 && selectionCollapsed(view.domSel.range) && (newSel = selectionFromDOM(view, view.domSel.range)) && newSel.eq(prosemirrorState.Selection.near(view.state.doc.resolve(0), 1))) {
++      if (from < 0 && selChange && view.domSel.active && view.input.lastFocus > Date.now() - 200 && view.input.lastKeyCodeTime <= view.input.lastFocus && view.input.lastTouch < Date.now() - 300 && selectionCollapsed(view.domSel.range) && (newSel = selectionFromDOM(view, view.domSel.range)) && newSel.eq(prosemirrorState.Selection.near(view.state.doc.resolve(0), 1))) {
          view.input.lastFocus = 0;
          view.domSel.sync();
          view.scrollToSelection();
 diff --git a/dist/index.js b/dist/index.js
-index 2d9187e8940bdd6f91fecd0b81bfad9f7bacc390..86c0d509908b6a790541038b74dae72a26dec146 100644
+index 83775438fb95e986cd1f57781c89bdc214365455..1242788e71a7b21ac9d1f45f243cd7940f56703f 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -5386,6 +5386,7 @@ class DOMObserver {
+@@ -5493,6 +5493,7 @@ class DOMObserver {
          // start of the document after focus, restore the selection from
          // the state
          if (from < 0 && selChange && view.domSel.active && view.input.lastFocus > Date.now() - 200 &&
 +            view.input.lastKeyCodeTime <= view.input.lastFocus &&
-             Math.max(view.input.lastTouch, view.input.lastClick.time) < Date.now() - 300 &&
+             view.input.lastTouch < Date.now() - 300 &&
              selectionCollapsed(view.domSel.range) && (newSel = selectionFromDOM(view, view.domSel.range)) &&
              newSel.eq(Selection.near(view.state.doc.resolve(0), 1))) {
 diff --git a/src/domobserver.ts b/src/domobserver.ts
-index ac0508fbf3738c237505b633fd6add0da489cfad..3c4b38934de47db477ad731b5c6472bea00bb900 100644
+index 4b4f8770d5ee5221837bd7960ce821ba3e1da637..b054d9702e0cf4b2224c1514bc30dee3b0dbb5b4 100644
 --- a/src/domobserver.ts
 +++ b/src/domobserver.ts
 @@ -160,6 +160,7 @@ export class DOMObserver {
@@ -42,6 +42,6 @@ index ac0508fbf3738c237505b633fd6add0da489cfad..3c4b38934de47db477ad731b5c6472be
      // the state
      if (from < 0 && selChange && view.domSel.active && view.input.lastFocus > Date.now() - 200 &&
 +        view.input.lastKeyCodeTime <= view.input.lastFocus &&
-         Math.max(view.input.lastTouch, view.input.lastClick.time) < Date.now() - 300 &&
+         view.input.lastTouch < Date.now() - 300 &&
          selectionCollapsed(view.domSel.range) && (newSel = selectionFromDOM(view, view.domSel.range)) &&
          newSel.eq(Selection.near(view.state.doc.resolve(0), 1))) {

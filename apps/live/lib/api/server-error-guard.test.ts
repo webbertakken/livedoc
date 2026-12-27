@@ -22,7 +22,7 @@ import {
   SyntaxKind,
   type Node,
   type SourceFile,
-} from 'typescript/unstable/ast';
+} from 'typescript/ast';
 import { FEATURE_OFF_ERROR, FEATURE_OFF_ERRORS } from '@livedoc/api-schema';
 import { parseSourceFiles } from '@livedoc/source-ast';
 import { describe, expect, it } from 'vitest';

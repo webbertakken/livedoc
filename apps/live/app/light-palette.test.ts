@@ -7,7 +7,7 @@ import {
   isTemplateExpression,
   type Node,
   type SourceFile,
-} from 'typescript/unstable/ast';
+} from 'typescript/ast';
 import { parseSourceFiles } from '@livedoc/source-ast';
 import { describe, expect, it } from 'vitest';
 

@@ -19,7 +19,7 @@ import {
   isTemplateExpression,
   type Node,
   type SourceFile,
-} from 'typescript/unstable/ast';
+} from 'typescript/ast';
 
 type FocusRingViolation = { file: string; line: number; snippet: string };
 
