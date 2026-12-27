@@ -1,7 +1,8 @@
 // A live tab too large once thinned lets its oldest automatic versions go, and the text only they showed
 // (docs/specs/034-text-documents/live-editing-and-storage.md "Trimming"). One walk of the state sizes what each
-// version holds there, so how many must go is worked out before anything is rewritten. For a kind whose state is never
-// replaced, so its versions keep one term.
+// version holds there and one rewrite without them all says what that comes to, so how many must go is worked out, not
+// tried one by one: a rewrite of a state near the size takes about a second. For a kind whose state is never replaced,
+// so its versions keep one term.
 import * as Y from 'yjs';
 import {
   deletedShare,
@@ -106,6 +107,33 @@ function versionsToTrim(freed: readonly number[], bytes: number, limits: TrimLim
   return count;
 }
 
+/** The state and versions with the `count` oldest automatic versions gone. */
+function withoutOldest(
+  state: Uint8Array,
+  sources: TrimSources,
+  count: number,
+  rowBytes: number,
+  log: { readonly tag: string; readonly where: string },
+) {
+  const { versions } = sources;
+  const automatic = versions.filter((v) => v.kind === 'automatic').length;
+  const after = thinnedRows(
+    versions,
+    planThinning(
+      versions.map((v) => ({ ...v, ownBytes: v.bytes - v.deletions.byteLength })),
+      // No age or byte cap: the count alone picks the oldest.
+      0,
+      { keepAllDays: Infinity, autoMax: automatic - count, maxBytes: Infinity },
+    ),
+    rowBytes,
+    log,
+  );
+  return {
+    after,
+    state: withoutDeletedContent(state, droppableDeletions({ ...sources, versions: after.kept })),
+  };
+}
+
 /** The thinned state, trimmed where it is still past the size; `where` names the tab in its log lines. */
 export function trimmedState(
   env: DocumentEnv,
@@ -118,27 +146,24 @@ export function trimmedState(
   const whole = { state, statements: [] };
   if (state.byteLength <= limits.fromBytes) return whole;
   const { versions } = sources;
-  const count = versionsToTrim(freedByVersion(state, sources), state.byteLength, limits);
+  const log = { tag, where };
+  const without = (count: number) => withoutOldest(state, sources, count, limits.rowBytes, log);
+  const sized = freedByVersion(state, sources);
+  const total = sized.reduce((n, of) => n + of, 0);
+  // The walk sizes content alone, and what stood in a deleted element frees its whole record: scaled to what letting
+  // every one of them go frees.
+  const scale =
+    total > 0 ? (state.byteLength - without(sized.length - 1).state.byteLength) / total : 0;
+  const count = versionsToTrim(
+    sized.map((of) => of * scale),
+    state.byteLength,
+    limits,
+  );
   if (count === 0) {
     console.warn(`${tag} trim-short ${where} bytes=${state.byteLength}`);
     return whole;
   }
-  const automatic = versions.filter((v) => v.kind === 'automatic').length;
-  const after = thinnedRows(
-    versions,
-    planThinning(
-      versions.map((v) => ({ ...v, ownBytes: v.bytes - v.deletions.byteLength })),
-      // No age or byte cap: the count alone picks the oldest.
-      0,
-      { keepAllDays: Infinity, autoMax: automatic - count, maxBytes: Infinity },
-    ),
-    limits.rowBytes,
-    { tag, where },
-  );
-  const trimmed = withoutDeletedContent(
-    state,
-    droppableDeletions({ ...sources, versions: after.kept }),
-  );
+  const { after, state: trimmed } = without(count);
   console.info(
     `${tag} trimmed ${where} versions=${after.dropped.length} from=${state.byteLength} to=${trimmed.byteLength}`,
   );
