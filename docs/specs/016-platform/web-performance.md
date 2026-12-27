@@ -418,7 +418,7 @@ production build in Chromium at 1680 by 1000, on a busy machine:
 | Arriving on Home: main thread        | 2.3 s         | 0.7 to 0.8 s  |
 | At rest, pictures still on their way | 47% of a core | 10% of a core |
 
-- **A row is handed the same entry until something it shows changes** (`designs/kit/useEntries.ts`), so choosing a
+- **A row is handed the same entry until something it shows changes** (`apps/live/app/explorer/designs/kit/useEntries.ts`), so choosing a
   document draws two rows. A new entry for each on every press drew all of a list's rows, and rewrote every check box.
 
 ### Layout never shifts after first paint
