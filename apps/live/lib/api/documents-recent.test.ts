@@ -3,8 +3,12 @@
 // The document list leaves the landing page its note of recent diagrams, and the thumbnail calls
 // behind it and the Explorer (docs/specs/019-marketing/returning-visitor.md).
 
-import { RECENT_DIAGRAMS_KEY, parseRecentDiagrams } from '@livedoc/api-schema';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  RECENT_DIAGRAMS_KEY,
+  THUMBNAIL_BACKGROUND_HEADER,
+  parseRecentDiagrams,
+} from '@livedoc/api-schema';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { __setOfflineBackend, offlineCreateDocument } from '../offline/offline-store';
 import { memBackend } from '../offline/offline-test-utils';
 import {
@@ -13,6 +17,10 @@ import {
   apiListDocuments,
   apiListDocumentsWithTeamRecent,
 } from './documents';
+
+const { snapshotBitmap } = vi.hoisted(() => ({ snapshotBitmap: vi.fn() }));
+vi.mock('../thumbnail-bitmap', () => ({ snapshotBitmap }));
+beforeEach(() => void snapshotBitmap.mockReset());
 
 const SVG = '<svg viewBox="0 0 4 2" width="400" height="200"><rect fill="#fafafa"/></svg>';
 
@@ -178,6 +186,41 @@ describe('apiFetchDocumentThumbnailSvg', () => {
 });
 
 describe('apiFetchDocumentThumbnailUrl', () => {
+  // docs/specs/006-document/document-snapshots.md "Pictures".
+  it('hands back the picture the server drew, with the background it names', async () => {
+    const seen = stubFetch(
+      () =>
+        new Response('png', {
+          headers: { 'Content-Type': 'image/png', [THUMBNAIL_BACKGROUND_HEADER]: '#0f172a' },
+        }),
+    );
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:png' });
+    expect(await apiFetchDocumentThumbnailUrl('owner', 'd1', { size: 'small' })).toEqual({
+      url: 'blob:png',
+      backgroundColor: '#0f172a',
+    });
+    expect(seen[0]).toMatch(/size=small$/);
+    expect(snapshotBitmap).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'the bitmap this browser draws of it',
+      new Blob(['drawn'], { type: 'image/png' }),
+      'image/png',
+    ],
+    ['the SVG itself where it cannot', null, 'image/svg+xml'],
+  ])('shows what the server left to the browser as %s', async (_what, bitmap, type) => {
+    stubFetch(() => new Response(SVG, { headers: { 'Content-Type': 'image/svg+xml' } }));
+    snapshotBitmap.mockResolvedValue(bitmap);
+    const blobs: Blob[] = [];
+    vi.stubGlobal('URL', { ...URL, createObjectURL: (b: Blob) => (blobs.push(b), 'blob:x') });
+    const thumb = await apiFetchDocumentThumbnailUrl('owner', 'd1', { size: 'large' });
+    expect(thumb).toEqual({ url: 'blob:x', backgroundColor: '#fafafa' });
+    expect(snapshotBitmap).toHaveBeenCalledExactlyOnceWith(SVG, 'large');
+    expect(blobs[0]!.type).toBe(type);
+  });
+
   it('hands back a blob URL of the scalable snapshot and its background colour', async () => {
     stubFetch(() => new Response(SVG));
     const blobs: Blob[] = [];

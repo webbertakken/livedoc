@@ -272,6 +272,7 @@ describe('DocumentThumbnail', () => {
         version: 1,
         shareCode: null,
         appearance: 'light',
+        size: 'small',
       }),
     );
     await act(async () => {
@@ -284,6 +285,7 @@ describe('DocumentThumbnail', () => {
       version: 1,
       shareCode: null,
       appearance: 'light',
+      size: 'small',
     });
     expect(peekThumbnail(key)).toBeDefined();
     cleanup();
@@ -294,10 +296,61 @@ describe('DocumentThumbnail', () => {
         version: 1,
         shareCode: null,
         appearance: 'light',
+        size: 'small',
       });
       pending.at(-1)!({ url: 'blob:late', backgroundColor: null });
       await late;
     });
     expect(peekThumbnail(key)).toBeUndefined();
+  });
+
+  // document-snapshots.md "Pictures": a large picture never makes anyone wait.
+  it('shows the small picture a list has at once, and fades the large one in over it', async () => {
+    const wide = <DocumentThumbnail ownerId="me" documentId="d1" version={1} wide={672} />;
+    const loading = loadThumbnail({
+      ownerId: 'me',
+      documentId: 'd1',
+      version: 1,
+      shareCode: null,
+      appearance: 'light',
+      size: 'small',
+    });
+    pending[0]!({ url: 'blob:small', backgroundColor: '#0f172a' });
+    await loading;
+    setAppearance('light');
+    const { container } = render(wide);
+    const pictures = () =>
+      [...container.querySelectorAll('img')].map((el) => el.getAttribute('src'));
+    expect(pictures()).toEqual(['blob:small']);
+    expect(loader()).toBeNull();
+    expect(asked[1]).toMatchObject({ size: 'large' });
+    await act(async () => pending[1]!({ url: 'blob:large', backgroundColor: '#0f172a' }));
+    expect(pictures()).toEqual(['blob:small', 'blob:large']);
+    vi.useFakeTimers();
+    try {
+      fireEvent.load(container.querySelectorAll('img')[1]!);
+      act(() => void vi.runAllTimers());
+      expect(pictures()).toEqual(['blob:large']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the small picture when the large one cannot be had', async () => {
+    const small = loadThumbnail({
+      ownerId: 'me',
+      documentId: 'd1',
+      version: 1,
+      shareCode: null,
+      appearance: 'light',
+      size: 'small',
+    });
+    pending[0]!({ url: 'blob:small', backgroundColor: null });
+    await small;
+    setAppearance('light');
+    render(<DocumentThumbnail ownerId="me" documentId="d1" version={1} wide={672} />);
+    await act(async () => pending[1]!(null));
+    expect(img()?.getAttribute('src')).toBe('blob:small');
+    expect(document.body.textContent).toBe('');
   });
 });

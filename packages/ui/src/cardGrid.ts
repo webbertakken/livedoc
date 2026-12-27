@@ -14,5 +14,7 @@ export const CARD_SHELL =
 // different height per card. A fixed-height letterbox keeps every
 // preview, and therefore every card, the same height; the snapshot
 // sits centred via object-contain.
+/** About the widest a card's preview is drawn, in CSS px, for asking a picture large enough. */
+export const CARD_PREVIEW_WIDE_PX = 360;
 export const CARD_PREVIEW =
   'flex h-48 w-full items-center justify-center border-b border-slate-100 bg-slate-50/70 dark:border-slate-700/60 dark:bg-slate-900/30';

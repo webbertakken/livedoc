@@ -7,6 +7,7 @@ import type { ItemCreate, ItemTypeCatalogue } from '@livedoc/items';
 import {
   DOCUMENT_CONVERSION_HEADER,
   scalableSnapshotSvg,
+  THUMBNAIL_BACKGROUND_HEADER,
   svgBackgroundColor,
   TEAM_RECENT_INCLUDE,
   type CreationIntent,
@@ -15,6 +16,7 @@ import {
   type SheetCreateRequest,
 } from '@livedoc/api-schema';
 import type {
+  ThumbnailSize,
   LiveDoc,
   DocumentListResponse,
   DocumentOpenResponse,
@@ -34,6 +36,7 @@ import {
 } from '../offline/offline-store';
 import { offlinePurgeExpiredTrash, offlineTrashDocument } from '../offline/offline-trash';
 import { rememberRecentDiagrams } from '../recent-diagrams-snapshot';
+import { snapshotBitmap } from '../thumbnail-bitmap';
 import {
   API_BASE,
   apiDelete,
@@ -374,10 +377,15 @@ export async function apiListDocuments(ownerId: string): Promise<DocumentSummary
 
 // What a snapshot is asked for with: `version` (the document's savedAt) busts the browser cache, `shareCode`
 // authorises a shared row, `appearance` draws it in the viewer's half (document-snapshots.md "In the viewer's half";
-// absent, it is drawn as stored).
-type ThumbnailFetch = { version?: number; shareCode?: string | null; appearance?: Appearance };
+// absent, it is drawn as stored), and `size` asks for its picture ("Pictures"; absent, the SVG).
+type ThumbnailFetch = {
+  version?: number;
+  shareCode?: string | null;
+  appearance?: Appearance;
+  size?: ThumbnailSize;
+};
 
-// Fetch a document's cached SVG snapshot (docs/specs/006-document/document-snapshots.md) and return a blob URL
+// Fetch a document's picture (docs/specs/006-document/document-snapshots.md "Pictures") and return a blob URL
 // for an `<img src>` plus the document's background colour. Native `<img>`
 // can't send auth headers, so — like apiFetchImageBlobUrl — the bytes
 // come through the authenticated client (Authorization / X-Owner-Id, plus
@@ -391,14 +399,20 @@ export async function apiFetchDocumentThumbnailUrl(
   documentId: string,
   opts: ThumbnailFetch = {},
 ): Promise<{ url: string; backgroundColor: string | null } | null> {
-  const svg = await apiFetchDocumentThumbnailSvg(ownerId, documentId, opts);
-  if (svg == null) return null;
+  const res = await fetchThumbnail(ownerId, documentId, opts);
+  if (!res) return null;
+  if (res.headers.get('Content-Type')?.startsWith('image/png')) {
+    const backgroundColor = res.headers.get(THUMBNAIL_BACKGROUND_HEADER);
+    return { url: URL.createObjectURL(await res.blob()), backgroundColor };
+  }
+  const svg = await res.text();
   // The letterbox matches the document's own background (svgBackgroundColor, the snapshot's first
   // rect) instead of a generic slate.
   const backgroundColor = svgBackgroundColor(svg);
-  const scalable = scalableSnapshotSvg(svg);
-  const blobUrl = URL.createObjectURL(new Blob([scalable], { type: 'image/svg+xml' }));
-  return { url: blobUrl, backgroundColor };
+  // The server's renderer would have drawn this one wrong, so the browser draws it, once.
+  const bitmap = opts.size ? await snapshotBitmap(svg, opts.size) : null;
+  const picture = bitmap ?? new Blob([scalableSnapshotSvg(svg)], { type: 'image/svg+xml' });
+  return { url: URL.createObjectURL(picture), backgroundColor };
 }
 
 // The snapshot SVG's text, through the authenticated client; null on 404 / 403 / 503 (empty
@@ -409,16 +423,24 @@ export async function apiFetchDocumentThumbnailSvg(
   documentId: string,
   opts: ThumbnailFetch = {},
 ): Promise<string | null> {
+  return (await fetchThumbnail(ownerId, documentId, opts))?.text() ?? null;
+}
+
+async function fetchThumbnail(
+  ownerId: string,
+  documentId: string,
+  opts: ThumbnailFetch,
+): Promise<Response | null> {
   const params = new URLSearchParams();
   if (opts.version != null) params.set('v', String(opts.version));
   if (opts.appearance) params.set('appearance', opts.appearance);
+  if (opts.size) params.set('size', opts.size);
   const qs = params.toString();
   const url = `${API_BASE}/documents/${encodeURIComponent(documentId)}/thumbnail${qs ? `?${qs}` : ''}`;
   const headers = new Headers(await apiHeaders(ownerId, { share: opts.shareCode ?? null }));
   const res = await apiFetch(url, { headers });
   await reportServerError(res, 'read thumbnail');
-  if (!res.ok) return null;
-  return res.text();
+  return res.ok ? res : null;
 }
 
 // ---------------------------------------------------------------------

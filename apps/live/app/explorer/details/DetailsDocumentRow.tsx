@@ -38,6 +38,9 @@ import { useSnapshotPrefetch } from './useSnapshotPrefetch';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { HighlightedTitle } from '@/app/explorer/lens/TitleHighlight';
 
+/** The hover card's width, in CSS px. */
+const PREVIEW_WIDE_PX = 320;
+
 // One document in the Details view (docs/specs/013-workspace/explorer-details-view.md): its columns,
 // the preview on a resting hover over the row, the drag source, and the `⋯` menu shown on hover.
 export function DetailsDocumentRow(props: DocumentEntryProps) {
@@ -63,6 +66,7 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
     ownerId && !local && !doc.empty
       ? { ownerId, documentId: doc.id, version: doc.savedAt, shareCode }
       : null,
+    PREVIEW_WIDE_PX,
   );
 
   // The whole row is the preview's trigger (the spec's "resting the pointer on a document row");
@@ -172,6 +176,7 @@ function DocumentPreview({ doc, ownerId }: { doc: PaneDocument; ownerId: string 
         glyph={documentGlyphOf(doc)}
         shareCode={doc.shared?.shareCode}
         offline={isInThisBrowser(doc)}
+        wide={PREVIEW_WIDE_PX}
         className="block h-44 w-full overflow-hidden rounded-control border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/40"
       />
       <span className="truncate px-0.5 text-supporting text-slate-900 dark:text-slate-100">

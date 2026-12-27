@@ -21,11 +21,11 @@ import {
   setDocumentPresentation,
   upsertDocumentMeta,
 } from '../db';
-import { badRequest, forbidden, json, notFound, svgImage } from '../responses';
+import { badRequest, forbidden, json, notFound } from '../responses';
 import { isAppearance } from '@livedoc/document';
-import { DOCUMENT_OPEN_HEADER, readDocumentOpen } from '@livedoc/api-schema';
+import { DOCUMENT_OPEN_HEADER, isThumbnailSize, readDocumentOpen } from '@livedoc/api-schema';
 import { grantedTab, recordTabRead } from './granted-tab';
-import { documentImageSvg } from '../document-image';
+import { documentThumbnail, thumbnailResponse } from '../thumbnail-picture';
 import { awaitsBrowserThumbnail } from '../pdf-documents/pdf-browser-thumbnail';
 import { withPictureFor } from '../profile-picture-reader';
 import { FULL_EDIT } from '../auth/document-access';
@@ -269,6 +269,13 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
         return badRequest('appearance must be light or dark');
       }
       const appearance = asked ?? undefined;
+      // The size of its picture ("Pictures"); absent, the SVG itself.
+      const size = ctx.url.searchParams.get('size');
+      if (size !== null && !isThumbnailSize(size)) {
+        console.warn('[thumbnail] size refused', { documentId: id, size: size.slice(0, 32) });
+        return badRequest('size must be small or large');
+      }
+      if (size !== null && !appearance) return badRequest('size needs an appearance');
       // One query for the gate AND the cache-freshness check: this runs for
       // every preview in the Explorer grid, so its D1 round trips are the
       // floor on how fast a card can paint.
@@ -278,15 +285,17 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       if (!grant) return notFound();
       // A tab-scoped visitor (docs/specs/013-workspace/tab-scoped-share-links.md) gets their tab, never the
       // first-tab snapshot.
-      const svg = await documentImageSvg(env, d, grant.tabScope, {
-        defer: ctx.waitUntil,
+      const picture = await documentThumbnail(env, d, {
+        tabId: grant.tabScope,
+        size,
         appearance,
+        defer: ctx.waitUntil,
       });
       // Nothing drawn (or no snapshot store). Past the gate, so this says
       // nothing about access, and the URL carries `?v=<savedAt>`: the answer
       // cannot change until the document does, so let the browser keep it
       // instead of re-asking on every Explorer visit.
-      if (svg == null) {
+      if (picture === null) {
         // But a PDF's picture comes from a browser, with no save of the document: that answer is never kept
         // (docs/specs/006-document/document-snapshots.md).
         const awaited = grant.tabScope === null && (await awaitsBrowserThumbnail(env, id));
@@ -300,7 +309,7 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       }
       // The client cache-busts via a `?v=<savedAt>` query param, so a
       // long private max-age is safe: a changed document changes the URL.
-      return svgImage(svg, 'private, max-age=86400');
+      return thumbnailResponse(picture, 'private, max-age=86400');
     }
   }
 

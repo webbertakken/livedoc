@@ -22,12 +22,18 @@ export async function seedHomeDocument(
   origin: string,
   name: string,
   elements: Element[] = [box('a', name, 40, 40), box('b', 'Next', 320, 160)],
+  savedAt?: number,
 ): Promise<{ id: string; tabId: string }> {
   const id = crypto.randomUUID();
   const tabId = crypto.randomUUID();
   const res = await request.post(`${apiBase}/documents`, {
     headers: ownerHeaders(owner, { Origin: origin }),
-    data: { id, name, tabs: [{ id: tabId, name: 'Tab 1', elements }] },
+    data: {
+      id,
+      name,
+      tabs: [{ id: tabId, name: 'Tab 1', elements }],
+      ...(savedAt === undefined ? {} : { createdAt: savedAt, savedAt }),
+    },
   });
   expect(res.ok(), `seeding ${name}: ${res.status()}`).toBe(true);
   return { id, tabId };

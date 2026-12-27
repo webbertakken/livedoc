@@ -18,9 +18,39 @@ preview per row from element data would re-load exactly what the list
 avoids. So previews come from a **pre-rendered SVG**, not from element
 data at list time.
 
-Because SVG is vector, the same full-fidelity snapshot renders crisply
-as a 32 by 24 px list thumbnail and as a full-size embed — there is no separate
-"thumbnail size" to generate. One stored artifact serves both surfaces.
+The SVG is the one drawing; a list shows a **picture** of it ([Pictures](#pictures)).
+A vector is never cheap for being shown small: a browser lays out and paints every element of the board, for a 36 px
+box as for a full-size embed, and again whenever anything beside it changes.
+
+## Pictures
+
+What an Explorer surface shows is a bitmap, so a list costs the same however much its documents hold.
+
+- `GET /api/documents/:id/thumbnail?size=small|large` answers a PNG whose longer side is at most 480 px (small) or
+  1,600 px (large) (default). Any other value is refused (400). No `size` answers the SVG, as before.
+- **A box picks its size by its own width**: small while its width in device pixels fits in 480, else large.
+- **A large picture never makes anyone wait**: the small one, when the page has it, stands in its place at once, and
+  the large one fades in over it.
+- The server draws a picture once for each save and half, with `@livedoc/render-png`, from the half's SVG.
+  It is kept in R2 (`thumb/<documentId>/<appearance>/<size>`) with the `saved_at` it was drawn from, and goes wherever
+  the document's other snapshots go.
+- `X-Thumbnail-Background` carries the drawing's own background, which the box's letterbox wears.
+
+### Where the server leaves it to the browser
+
+The server's renderer has one typeface and reads three picture formats.
+Rather than show a wrong picture, or hold up a room in use, the same request is answered with the SVG (`[thumbnail] left to the browser`):
+
+- a text in a character Inter lacks (emoji, Japanese, Arabic), when it would stand 5 px or taller in the picture;
+- a photo in a format other than PNG, JPEG or GIF;
+- a drawing past 3,000,000 characters, whose elements would not fit in a Worker's memory (13 MB for each million);
+- a document saved less than 10 seconds ago (default): its room draws, the same one that carries what people write in
+  it, and an open Explorer asks again after every autosave;
+- a tab-scoped visitor's tab, which has no snapshot of its own to keep a picture beside.
+
+The browser then draws it **once** into a bitmap of the same size and shows that: one at a time, when the page is idle,
+a large one before the small ones.
+A browser that cannot draw it shows the SVG itself.
 
 ## Render-on-read, cached in R2
 
@@ -148,7 +178,7 @@ document renders lazily.
   scrolled into view fetch, so a long list never fires dozens of
   requests / renders for rows the user never reaches.
 - The live app keeps settled thumbnails in a page-wide, least-recently-used
-  cache of 200 entries keyed by viewer, document, version and share code
+  cache of 200 entries keyed by viewer, document, version, share code and size
   (`lib/thumbnail-cache.ts`). A remount (a view switch, a folder, coming
   back to the Explorer) paints from it at once, and two thumbnails of one
   document share one request. The cache owns each blob URL and revokes it
@@ -172,6 +202,8 @@ document renders lazily.
   connectors grow and their arrowheads land, the other two nodes trace, a
   dot runs down each connector, and the sketch fades to start over. A
   snapshot that lands first means the drawing never starts.
+- In a box narrower than 160 px, a row's or a tile's, the loader is the still sketch throughout (default): nobody sees it
+  draw there, and a screenful of drawing loaders held half a processor core while the pictures were on their way.
 - Under reduced motion the loader is the still sketch throughout. A
   drawing loader more than 200px from the view holds where it is in its
   loop, and moves on from there once its box comes within 200px: nobody
@@ -353,12 +385,12 @@ has no star or history) simply doesn't pass its handler, and the menu
 leaves that tile out.
 
 The snapshot preview paints its letterbox in the document's own
-background colour (parsed client-side from the SVG's background rect)
+background colour (`X-Thumbnail-Background`, or the SVG's background rect)
 instead of a generic slate, so a card reads as a continuation of the
 document rather than a framed cut-out. The client also strips the
-snapshot's fixed `width`/`height` (keeping the `viewBox`) before handing
-it to the `<img>`, so the vector scales to the card's size crisply
-rather than rasterising at its intrinsic size and upscaling.
+snapshot's fixed `width`/`height` (keeping the `viewBox`) where it shows
+the SVG itself, so the vector scales to the box rather than rasterising at
+its intrinsic size and upscaling.
 
 The same toggle is on the **team library** ([Team shared documents](../013-workspace/team-shared-documents.md)) — its shared
 documents + folders reuse the same `CardView`, sharing the
@@ -373,8 +405,6 @@ document, so a per-card badge is noise — the team list omits it as well).
   thumbnail and the default live image) always renders the **first**
   tab: one key and one freshness stamp have no room for a second. Any
   other tab's picture is kept as [Drawn once](#drawn-once) says.
-- **No PNG.** SVG only — vector, tiny, headless-renderable. A rasterised
-  variant is out of scope.
 - The List/Card toggle covers the main browse views and the team
   library; the "Shared With Me" page keeps its fixed layout (it already
   shows the thumbnail).

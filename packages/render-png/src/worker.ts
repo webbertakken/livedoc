@@ -9,6 +9,7 @@
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
 import interFont from '../fonts/Inter-Regular.ttf';
 import interBold from '../fonts/Inter-Bold.otf';
+import { Sfnt } from '@livedoc/pdf-documents/sfnt';
 import { createPngRenderer } from './index';
 
 export const workerPngRenderer = createPngRenderer({
@@ -16,3 +17,11 @@ export const workerPngRenderer = createPngRenderer({
   font: async () => new Uint8Array(interFont),
   bold: async () => new Uint8Array(interBold),
 });
+
+let characters: ReadonlyMap<number, number> | null = null;
+
+/** Whether the bundled typeface holds a character; its table is read once, when first asked. */
+export function workerFaceCovers(code: number): boolean {
+  characters ??= Sfnt.characters(Sfnt.tables(new Uint8Array(interFont)));
+  return characters.has(code);
+}

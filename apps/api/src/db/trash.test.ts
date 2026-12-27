@@ -315,7 +315,11 @@ describe('purgeDocuments', () => {
     expect(del).toHaveBeenCalledWith([
       'thumb/A',
       'thumb/A/light',
+      'thumb/A/light/small',
+      'thumb/A/light/large',
       'thumb/A/dark',
+      'thumb/A/dark/small',
+      'thumb/A/dark/large',
       'og/A',
       'thumb/A/browser',
     ]);

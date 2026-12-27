@@ -2050,6 +2050,9 @@ importers:
 
   packages/render-png:
     dependencies:
+      '@livedoc/pdf-documents':
+        specifier: workspace:*
+        version: link:../pdf-documents
       '@resvg/resvg-wasm':
         specifier: ^2.6.2
         version: 2.6.2

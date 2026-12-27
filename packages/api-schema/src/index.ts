@@ -834,6 +834,7 @@ export * from './lint';
 export * from './ref-errors';
 // Returning visitor (docs/specs/019-marketing/returning-visitor.md).
 export * from './recent-diagrams';
+export * from './thumbnail-picture';
 
 // GET /api/tokens/current (docs/specs/015-api/cli.md): the token a request
 // presented, for `livedoc auth status`. `role` is `full` or `read-only`.

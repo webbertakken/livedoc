@@ -22,6 +22,9 @@ import { closePeek, openPeek, usePeeked } from './peek-store';
 import { usePlaceOf } from './places';
 import { changedLine } from './facts';
 
+/** The dialog's most, its 3xl. */
+const PICTURE_WIDE_PX = 768;
+
 const STEP: Readonly<Record<string, string>> = {
   ArrowRight: 'ArrowRight',
   ArrowLeft: 'ArrowLeft',
@@ -89,6 +92,7 @@ function PeekDialog({ document: doc }: { document: PaneDocument }) {
           key={doc.id}
           document={doc}
           ownerId={ownerId}
+          wide={PICTURE_WIDE_PX}
           className="design-peek-picture flex h-[min(62vh,40rem)] w-full items-center justify-center bg-white p-4 dark:bg-slate-950"
         />
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 px-4 py-3 dark:border-slate-700">

@@ -106,6 +106,8 @@ const { getDocumentThumbnailSvg, getDocumentTabImageSvg } = vi.hoisted(() => ({
   getDocumentTabImageSvg: vi.fn(),
 }));
 vi.mock('../thumbnail', () => ({ getDocumentThumbnailSvg, getDocumentTabImageSvg }));
+const { thumbnailPng } = vi.hoisted(() => ({ thumbnailPng: vi.fn() }));
+vi.mock('../thumbnail-png', () => ({ thumbnailPng }));
 // Whether a document's snapshot waits on a browser (a PDF's): its own tests are pdf-thumbnail-routes.test.ts.
 const { awaitsBrowserThumbnail } = vi.hoisted(() => ({
   awaitsBrowserThumbnail: vi.fn(async () => false),
@@ -127,6 +129,7 @@ const SUMMARY = {
   hasContent: false,
 };
 
+import type { Env } from '../types';
 import type { RouteContext } from './context';
 import { handleDocuments } from './documents';
 
@@ -251,6 +254,26 @@ describe('GET /documents/:id/thumbnail (docs/specs/006-document/document-snapsho
     expect(res.status).toBe(400);
     expect(db.getDocumentThumbMeta).not.toHaveBeenCalled();
     expect(getDocumentThumbnailSvg).not.toHaveBeenCalled();
+  });
+
+  it('answers a picture in the size asked for, and refuses any other', async () => {
+    db.getDocumentThumbMeta.mockResolvedValue(fakeDocument('owner-1'));
+    canReadDocument.mockResolvedValue(true);
+    thumbnailPng.mockResolvedValue(new Uint8Array([1]));
+    getDocumentThumbnailSvg.mockResolvedValue('<svg><rect fill="#0f172a"/></svg>');
+    const get = (query: string) => {
+      const env = { IMAGES: { get: async () => null, put: async () => undefined } };
+      const path = `/api/documents/d1/thumbnail?${query}`;
+      return handleDocuments(
+        makeTestRouteContext('GET', path, { owner: 'owner-1', env: env as unknown as Env }),
+      );
+    };
+    const res = await get('appearance=dark&size=small');
+    expect(res.headers.get('Content-Type')).toBe('image/png');
+    expect(res.headers.get('Cache-Control')).toBe('private, max-age=86400');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await get('appearance=dark&size=huge')).status).toBe(400);
+    expect((await get('size=small')).status).toBe(400);
   });
 
   it('404s when access is allowed but there is no snapshot (empty document / no R2)', async () => {

@@ -8,7 +8,12 @@ vi.mock('../fonts/Inter-Regular.ttf', () => ({ default: new Uint8Array([1, 2]).b
 vi.mock('../fonts/Inter-Bold.otf', () => ({ default: new Uint8Array([3]).buffer }));
 vi.mock('./index', () => ({ createPngRenderer: vi.fn((loaders: unknown) => ({ loaders })) }));
 
-import { workerPngRenderer } from './worker';
+vi.mock('@livedoc/pdf-documents/sfnt', () => ({
+  Sfnt: { tables: (bytes: Uint8Array) => bytes, characters: vi.fn(() => new Map([[65, 1]])) },
+}));
+
+import { Sfnt } from '@livedoc/pdf-documents/sfnt';
+import { workerFaceCovers, workerPngRenderer } from './worker';
 
 type Loaders = {
   wasm: () => Promise<unknown>;
@@ -22,5 +27,13 @@ describe('workerPngRenderer', () => {
     expect(await loaders.wasm()).toBe('compiled-wasm');
     expect(await loaders.font()).toEqual(new Uint8Array([1, 2]));
     expect(await loaders.bold()).toEqual(new Uint8Array([3]));
+  });
+});
+
+describe('workerFaceCovers', () => {
+  it('answers from the bundled face, whose table it reads once', () => {
+    expect(workerFaceCovers(65)).toBe(true);
+    expect(workerFaceCovers(0x1f680)).toBe(false);
+    expect(Sfnt.characters).toHaveBeenCalledExactlyOnceWith(new Uint8Array([1, 2]));
   });
 });

@@ -1,3 +1,4 @@
+import type { ThumbnailSize } from '@livedoc/api-schema';
 import type { Appearance } from '@livedoc/document';
 import { apiFetchDocumentThumbnailUrl } from '@/lib/api-client';
 
@@ -9,7 +10,7 @@ import { apiFetchDocumentThumbnailUrl } from '@/lib/api-client';
 // and the next mount went back to the network (at best the browser's HTTP
 // cache) and re-decoded it, showing the loader in between. Keyed by the
 // same inputs the thumbnail fetches for (viewer, document, version, share
-// code, appearance), so an edited document's new `savedAt` is a new key and never
+// code, appearance, size), so an edited document's new `savedAt` is a new key and never
 // reads the old picture, and a switch of appearance asks for the other half.
 //
 // A "no snapshot" answer is cached too: it is version-keyed like the
@@ -26,6 +27,8 @@ export type ThumbnailRequest = {
   shareCode: string | null;
   // The viewer's, so the picture is the tab as they see it (document-snapshots.md "In the viewer's half").
   appearance: Appearance;
+  /** How large a picture (document-snapshots.md "Pictures"). */
+  size: ThumbnailSize;
   /** How many times its picture changed without a save (`thumbnailEpoch`); 0 when it never did. */
   epoch?: number;
 };
@@ -67,6 +70,7 @@ export function thumbnailKey(req: ThumbnailRequest): string {
     req.version,
     req.shareCode,
     req.appearance,
+    req.size,
     req.epoch ?? 0,
   ]);
 }
@@ -92,6 +96,7 @@ export function loadThumbnail(req: ThumbnailRequest): Promise<ThumbnailEntry> {
     version: req.version,
     shareCode: req.shareCode,
     appearance: req.appearance,
+    size: req.size,
   })
     .then((result): ThumbnailEntry => {
       const entry: ThumbnailEntry = result

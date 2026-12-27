@@ -10,6 +10,9 @@ import { DocumentPicture } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
 import type { IndexRows } from './useIndexRows';
 
+/** The preview's most, w-96. */
+const PICTURE_WIDE_PX = 384;
+
 export function IndexPreview({ index, pane }: { index: IndexRows; pane: PaneModel }) {
   // A beat behind the row: moving fast through the table never waits for a picture.
   const row = useDeferredValue(index.active);
@@ -25,6 +28,7 @@ export function IndexPreview({ index, pane }: { index: IndexRows; pane: PaneMode
           <DocumentPicture
             document={doc}
             ownerId={pane.documentViewProps.ownerId}
+            wide={PICTURE_WIDE_PX}
             className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-control border border-slate-200 bg-white p-2 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:hover:border-slate-500"
           />
         </Link>

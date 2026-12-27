@@ -1,6 +1,7 @@
 import { DARK_CANVAS_BACKGROUND_COLOR, DEFAULT_BACKGROUND_COLOR } from '@livedoc/document';
 import { apiBase, darkVisitor, seedDocument } from './audit-screens';
 import { expect, expectNoPageErrors, mintSignedGuest, ownerHeaders, test } from './fixtures';
+import { box, seedHomeDocument } from './home-seed';
 
 // The Explorer asks only for snapshots that exist (docs/specs/006-document/document-snapshots.md, "An
 // empty document is never asked for"): the list says which documents are empty, so their cards show
@@ -94,5 +95,77 @@ test('a thumbnail is drawn in the viewer’s appearance, before the document is 
     .toBe(true);
   await expect.poll(thumbCanvas, { timeout: 15_000 }).toBe(rgb(DEFAULT_BACKGROUND_COLOR));
 
+  expectNoPageErrors(pageErrors);
+});
+
+// Every picture is a bitmap (document-snapshots.md "Pictures"): the server draws what its one typeface holds, and the
+// browser draws the rest once, so a board of thousands of elements costs a list no more than a box does.
+test('a list shows bitmaps, whoever drew them, and the preview a large one over the small', async ({
+  page,
+  pageErrors,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const owner = await mintSignedGuest(page.request);
+  await darkVisitor(page, owner);
+  const origin = new URL(baseURL!).origin;
+  // Saved an hour ago: the server leaves a document just written to the browser too.
+  const savedAt = Date.now() - 3_600_000;
+  const plain = await seedHomeDocument(
+    page.request,
+    owner,
+    origin,
+    'Plain words',
+    undefined,
+    savedAt,
+  );
+  const emoji = await seedHomeDocument(
+    page.request,
+    owner,
+    origin,
+    'Emoji',
+    [box('a', '🚀 日本語', 40, 40)],
+    savedAt,
+  );
+
+  const answered = new Map<string, string>();
+  page.on('response', (r) => {
+    const url = new URL(r.url());
+    if (!url.pathname.endsWith('/thumbnail')) return;
+    const id = url.pathname.split('/').at(-2)!;
+    answered.set(`${id} ${url.searchParams.get('size')}`, r.headers()['content-type'] ?? '');
+  });
+  await page.goto('/explorer/all');
+  const picturesIn = (scope: string) =>
+    page.locator(`${scope} img[src^="blob:"]`).evaluateAll((all) =>
+      Promise.all(
+        all.map(async (img) => {
+          const { type } = await (await fetch((img as HTMLImageElement).src)).blob();
+          return { type, wide: (img as HTMLImageElement).naturalWidth };
+        }),
+      ),
+    );
+  for (const { id } of [plain, emoji])
+    await expect
+      .poll(() => picturesIn(`[data-list] [data-explorer-document="${id}"]`), { timeout: 20_000 })
+      .toEqual([{ type: 'image/png', wide: 480 }]);
+  expect(answered.get(`${plain.id} small`)).toContain('image/png');
+  expect(answered.get(`${emoji.id} small`)).toContain('image/svg+xml');
+
+  for (const { id } of [plain, emoji]) {
+    await page
+      .locator(`[data-list] [data-explorer-document="${id}"]`)
+      .click({ position: { x: 300, y: 8 } });
+    // The small one stands in until the large one has faded in over it, and then goes.
+    await expect
+      .poll(
+        async () => (await picturesIn('[aria-label="Preview"]')).map(({ wide }) => wide > 480),
+        {
+          timeout: 20_000,
+        },
+      )
+      .toEqual([true]);
+    expect(answered.has(`${id} large`)).toBe(true);
+  }
   expectNoPageErrors(pageErrors);
 });

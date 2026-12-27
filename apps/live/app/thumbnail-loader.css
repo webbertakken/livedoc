@@ -103,6 +103,14 @@
   }
 }
 
+/* A row's or a tile's box is too small for anyone to see it draw, and a page shows a screenful: one waiting on slow pictures
+   spent half a processor core on them. There the loader stays the still sketch. */
+@container (width < 160px) {
+  [data-document-thumbnail] .lvd-thumb-loader * {
+    animation: none;
+  }
+}
+
 /* The strokes fade in with stroke-opacity and the spinner's arc turns by its dash offset, never with opacity or a
    transform: an element animating either becomes a composited layer of its own, and a screen of loaders held hundreds,
    which the browser rebuilt every frame (docs/specs/016-platform/web-performance.md "Long lists"). On a single

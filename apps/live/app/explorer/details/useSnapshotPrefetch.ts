@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from 'react';
 import { useAppearance } from '@livedoc/ui';
+import { thumbnailSizeFor } from '@/lib/thumbnail-bitmap';
 import { loadThumbnail, type ThumbnailRequest } from '@/lib/thumbnail-cache';
 
 // Asks for a document's snapshot as its row nears the viewport, so the Details view's preview
@@ -11,7 +12,9 @@ import { loadThumbnail, type ThumbnailRequest } from '@/lib/thumbnail-cache';
 // thumbnails ask for it, so the two share one cache entry.
 export function useSnapshotPrefetch(
   ref: RefObject<Element | null>,
-  request: Omit<ThumbnailRequest, 'appearance'> | null,
+  request: Omit<ThumbnailRequest, 'appearance' | 'size'> | null,
+  /** How wide the preview is, in CSS px: the size it will ask for. */
+  wide: number,
 ): void {
   const { appearance } = useAppearance();
   const ownerId = request?.ownerId;
@@ -26,11 +29,14 @@ export function useSnapshotPrefetch(
         if (!entries.some((e) => e.isIntersecting)) return;
         obs.disconnect();
         // A failed fetch settles as `broken` in the cache; the preview then shows the undrawn sketch.
-        loadThumbnail({ ownerId, documentId, version, shareCode, appearance }).catch(() => {});
+        const size = thumbnailSizeFor(wide);
+        loadThumbnail({ ownerId, documentId, version, shareCode, appearance, size }).catch(
+          () => {},
+        );
       },
       { rootMargin: '200px' },
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [ref, ownerId, documentId, version, shareCode, appearance]);
+  }, [ref, ownerId, documentId, version, shareCode, appearance, wide]);
 }
