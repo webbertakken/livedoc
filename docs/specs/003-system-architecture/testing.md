@@ -275,7 +275,7 @@ rather than minutes later on CI.
      added and removed again is still pushed; where gitleaks is not installed it says so and skips,
      leaving the gate to CI's Secrets job;
   2. `prettier --check` on the changed files Prettier formats;
-  3. `turbo run lint --affected` against that merge base, and `pnpm typecheck`, which checks every type;
+  3. `turbo run lint --affected` against that merge base, `pnpm lint:scripts`, and `pnpm typecheck`, which checks every type;
   4. the tests nearest to the change.
 - **The nearest tests** (`scripts/git-hooks/near-tests.mjs`) are:
   - the tests the change adds or edits, all of them;

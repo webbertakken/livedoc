@@ -1,0 +1,12 @@
+{
+  // Node scripts of no workspace. The benchmarks run the api's own modules, which are written against
+  // the Workers types and their ES2024. Node first: the Workers types declare `process` as any.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "@cloudflare/workers-types"],
+    "lib": ["ES2024"],
+    "target": "ES2024",
+    "noEmit": true
+  },
+  "include": ["**/*.ts", "**/*.mts"]
+}
