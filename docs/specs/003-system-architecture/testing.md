@@ -117,6 +117,9 @@ export default defineProject({ test: { environment: 'jsdom' } });
   with `applyMigration`, and compare every row. A rebuilt **parent** table
   cascades into its children on `DROP TABLE`, so this is the only test that
   can see that loss.
+- **The migrations run once a test file.** `sqliteD1` keeps the database they make, one for each shape it is asked for
+  (with the rooms' tables, with D1's own content, or stopped short of a migration), and gives every test a copy of its
+  own. A copy takes 3 ms of the processor, where the 150 migrations take 190.
 - **A test database compiles each statement once.** `compiled` (`src/test-document-sql.ts`) keeps it for that database,
   and `forgetCompiled` lets them all go after a script that may change the tables. A test that changes them with
   `sql.exec` of its own, then reads `SELECT *` through the double, calls it too.

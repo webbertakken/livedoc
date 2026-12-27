@@ -109,9 +109,18 @@ export function migrateFrom(sql: DatabaseSync, prefix: string): void {
 // Give a database D1's full schema the rooms' tables, as sqliteD1 does: for a test that migrated an older
 // schema up first.
 export function addRoomTables(sql: DatabaseSync): void {
+  makeRoomTables(sql);
+  makeRoomDocuments(sql);
+}
+
+function makeRoomTables(sql: DatabaseSync): void {
   for (const table of D1_CONTENT_TABLES) sql.exec(`DROP TABLE IF EXISTS ${table}`);
   const documentSql = nodeDocumentSql(sql);
   migrateDocumentSchema((q) => documentSql.exec(q));
+}
+
+// A temporary trigger: it belongs to the connection, so a copy of the database comes without it.
+function makeRoomDocuments(sql: DatabaseSync): void {
   // A D1 document row comes with its room's document row, as a create makes both. A test may still arrange the
   // deck and the type catalogue on the D1 row (their columns stay until the drop release); they land in the room.
   sql.exec(`CREATE TEMP TRIGGER IF NOT EXISTS documents_room_document AFTER INSERT ON documents
@@ -131,15 +140,42 @@ export type SqliteD1Options = {
   keepD1Content?: boolean;
 };
 
-export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): SqliteD1 {
+const hasRooms = (opts: SqliteD1Options): boolean => !opts.before && !opts.keepD1Content;
+
+function emptyDatabase(): DatabaseSync {
   const sql = new DatabaseSync(':memory:');
   sql.exec('PRAGMA foreign_keys = ON');
-  for (const file of migrationFiles()) {
-    if (opts.before && file >= opts.before) break;
-    runMigration(sql, file);
+  return sql;
+}
+
+// Every database a test asks for is a copy of one that was migrated: the migrations take 190 ms of the processor, a
+// copy 3 ms, and most tests ask for one (docs/specs/003-system-architecture/testing.md "The migrations run once a
+// test file").
+const migrated = new Map<string, Uint8Array>();
+
+function migratedDatabase(opts: SqliteD1Options): DatabaseSync {
+  const shape = JSON.stringify([opts.before ?? null, hasRooms(opts)]);
+  let bytes = migrated.get(shape);
+  if (!bytes) {
+    const first = emptyDatabase();
+    for (const file of migrationFiles()) {
+      if (opts.before && file >= opts.before) break;
+      runMigration(first, file);
+    }
+    if (hasRooms(opts)) makeRoomTables(first);
+    bytes = first.serialize();
+    first.close();
+    migrated.set(shape, bytes);
   }
-  const rooms = !opts.before && !opts.keepD1Content;
-  if (rooms) addRoomTables(sql);
+  const sql = emptyDatabase();
+  sql.deserialize(bytes);
+  if (hasRooms(opts)) makeRoomDocuments(sql);
+  return sql;
+}
+
+export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): SqliteD1 {
+  const sql = migratedDatabase(opts);
+  const rooms = hasRooms(opts);
   const hasOutbox = () =>
     sql.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'outbox'").all()
       .length > 0;
