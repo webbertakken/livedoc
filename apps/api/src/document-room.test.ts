@@ -2811,15 +2811,15 @@ describe('DocumentRoom agent presence (docs/specs/024-agents/agent-presence.md)'
     expect(await full.json()).toEqual({ error: 'agent_presence_full' });
   });
 
-  it('arms the alarm at the earliest expiry, sweeps on it, and sets none when nothing is left', async () => {
+  it('arms the alarm at the step after the earliest expiry, sweeps on it, and sets none when nothing is left', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(1_000_000));
     const { room, state } = newRoom();
     const ada = makeSocket();
     seedSession(state, ada, presence('p-ada', 'edit'));
     await put(room, body({ ttlMs: 5_000 }));
-    expect(state.alarms.at(-1)).toBe(1_005_000);
-    vi.setSystemTime(new Date(1_006_000));
+    expect(state.alarms.at(-1)).toBe(1_010_000);
+    vi.setSystemTime(new Date(1_010_000));
     const armed = state.alarms.length;
     await room.alarm();
     expect(lastAgents(ada)).toEqual([]);
@@ -2827,7 +2827,28 @@ describe('DocumentRoom agent presence (docs/specs/024-agents/agent-presence.md)'
     // write for nothing.
     expect(state.alarms.length).toBe(armed);
     await put(room, body({ ttlMs: 5_000 }));
-    expect(state.alarms.at(-1)).toBe(1_011_000);
+    expect(state.alarms.at(-1)).toBe(1_020_000);
+    vi.useRealTimers();
+  });
+
+  // I5 and PR38: Cloudflare names a room that re-arms its alarm more than 10 times in a minute.
+  it('sweeps an agent’s entries on many tabs, expiring moments apart, with one alarm', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000_000));
+    const { room, state } = newRoom();
+    for (let tab = 0; tab < 9; tab += 1) {
+      vi.setSystemTime(new Date(1_000_100 + tab * 200));
+      await put(room, body({ tabId: `t${tab}` }));
+    }
+    let rings = 0;
+    for (let at = state.alarms.at(-1); room.agents.live().length > 0; at = state.alarms.at(-1)) {
+      vi.setSystemTime(new Date(at!));
+      await room.alarm();
+      rings += 1;
+    }
+    expect(rings).toBe(1);
+    // The times set; a room with nothing due also deletes once, as it wakes.
+    expect(state.alarms.filter((at) => at !== null)).toEqual([1_040_000]);
     vi.useRealTimers();
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AGENT_PRESENCE_MAX_TTL_MS, AGENT_PRESENCE_ROOM_MAX } from '@livedoc/api-schema';
 import {
+  AGENT_PRESENCE_SWEEP_STEP_MS,
   agentPresenceKey,
   agentRosterFor,
   RoomAgentPresence,
@@ -103,7 +104,8 @@ describe('RoomAgentPresence', () => {
     await presence.write(write());
     await presence.write(write({ tokenId: 'tok_2', shareCode: 'CODE', ttlMs: 5_000 }));
     await presence.write(write({ tokenId: 'tok_3', ttlMs: 2_000 }));
-    expect(presence.nextExpiry()).toBe(3_000);
+    // The earliest entry expires at 3 000: the alarm sweeps on the step after it (I5, PR38).
+    expect(presence.nextSweep()).toBe(AGENT_PRESENCE_SWEEP_STEP_MS);
     expect(await presence.clear('tok_1', 't1')).toBe(true);
     expect(await presence.clear('tok_1', 't1')).toBe(false);
     clock.now = 3_000;
@@ -112,7 +114,7 @@ describe('RoomAgentPresence', () => {
       (await presence.clearWhere((r) => r.shareCode === 'CODE')).map((r) => r.tokenId),
     ).toEqual(['tok_2']);
     expect(presence.live()).toEqual([]);
-    expect(presence.nextExpiry()).toBeNull();
+    expect(presence.nextSweep()).toBeNull();
     expect([...stored.keys()]).toEqual([]);
   });
 

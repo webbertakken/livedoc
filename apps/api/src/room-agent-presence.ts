@@ -6,11 +6,15 @@ import {
 } from '@livedoc/api-schema';
 
 // The room's agent presence (docs/specs/024-agents/agent-presence.md): one entry per token and tab,
-// one Durable Object storage key each (PR3, PR13), restored by prefix on wake, swept on its expiry by the alarm or by
+// one Durable Object storage key each (PR3, PR13), restored by prefix on wake, swept once expired by the alarm or by
 // any roster build (PR30). Entries travel in the presence frame's own `agents` array, so no reader of
 // `participants` ever counts one (I1, PR14).
 
 const AGENT_PRESENCE_KEY_PREFIX = 'agent-presence:';
+
+// The alarm sweeps on shared steps (I5, PR38). An agent's entries on several tabs expire moments apart, and an alarm
+// for each re-arms the room past what Cloudflare names as recurring: more than 10 times in a minute.
+export const AGENT_PRESENCE_SWEEP_STEP_MS = 10_000;
 
 export type AgentPresenceRecord = {
   id: string;
@@ -140,12 +144,15 @@ export class RoomAgentPresence {
     return [...this.entries.values()];
   }
 
-  // The earliest expiry, for the room's one alarm (I5, PR29); null with no entries.
-  nextExpiry(): number | null {
+  // When the room's one alarm next sweeps: the step at or after the earliest expiry (I5, PR29, PR38); null with no
+  // entries.
+  nextSweep(): number | null {
     let next: number | null = null;
     for (const r of this.entries.values())
       if (next === null || r.expiresAt < next) next = r.expiresAt;
-    return next;
+    return next === null
+      ? null
+      : Math.ceil(next / AGENT_PRESENCE_SWEEP_STEP_MS) * AGENT_PRESENCE_SWEEP_STEP_MS;
   }
 }
 
