@@ -26,11 +26,7 @@ export function OriginSwitch({
   look: OriginSwitchLook;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const glide = useGlide(
-    host,
-    '[aria-checked="true"]',
-    `${origin} ${Object.values(counts).join()}`,
-  );
+  const glide = useGlide('[aria-checked="true"]', `${origin} ${Object.values(counts).join()}`);
   const move = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;

@@ -6,7 +6,6 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ChevronDownIcon } from '@livedoc/ui';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
-import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import { ViewInfo } from '../../ViewInfo';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
@@ -15,6 +14,7 @@ import { OriginSwitch } from '../kit/OriginSwitch';
 import { rem } from '../kit/text-size';
 import type { DesignList } from '../kit/useDesignList';
 import { TeamPageLink } from '../kit/TeamPageLink';
+import { useEntries } from '../kit/useEntries';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import { IndexFolders } from './IndexFolders';
 import { IndexRowView } from './IndexRowView';
@@ -57,6 +57,7 @@ export function IndexTable({
 }) {
   const { loading, selected } = useExplorer();
   const now = useRelativeNow();
+  const entryOf = useEntries(pane.documentViewProps);
   const filters = useFilters();
   const { title, crumbs } = usePlaceCrumbs(list);
   const body = useRef<HTMLDivElement>(null);
@@ -145,7 +146,7 @@ export function IndexTable({
                       <IndexRowView
                         key={row.document.id}
                         row={row}
-                        entry={documentEntryPropsFor(pane.documentViewProps, row.document)}
+                        entry={entryOf(row.document)}
                         active={row === active}
                         several={pane.selection.size > 0}
                         now={now}
