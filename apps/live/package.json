@@ -96,7 +96,7 @@
     "@tesseract.js-data/fra": "1.0.0",
     "@tesseract.js-data/nld": "1.0.0",
     "@tesseract.js-data/spa": "1.0.0",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "dictionary-en": "4.0.0",
     "dictionary-en-gb": "3.0.0",
     "dictionary-fr": "3.0.0",
