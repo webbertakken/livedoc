@@ -64,10 +64,11 @@ point. It becomes the Participant check when share roles land, and no route chan
 
 ## Limits
 
-| Constant                    | Value  | Why                                                      |
-| --------------------------- | ------ | -------------------------------------------------------- |
-| `AGENT_PRESENCE_TTL_MS`     | 30000  | Outlasts the gap between an agent's commands in one task |
-| `AGENT_PRESENCE_MAX_TTL_MS` | 120000 | An agent that stops refreshing leaves within two minutes |
+| Constant                       | Value  | Why                                                                            |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------ |
+| `AGENT_PRESENCE_TTL_MS`        | 30000  | Outlasts the gap between an agent's commands in one task                       |
+| `AGENT_PRESENCE_MAX_TTL_MS`    | 120000 | An agent that stops refreshing leaves within two minutes                       |
+| `AGENT_PRESENCE_SWEEP_STEP_MS` | 10000  | Entries expiring close together cost one alarm, at most six a minute (default) |
 
 ## Observability
 
@@ -92,8 +93,9 @@ The invariants and edge cases the code and its tests cite by id.
 - **I3** `expiresAt - now <= AGENT_PRESENCE_MAX_TTL_MS` at every write.
 - **I4** `personTag` and `tokenId` never leave the room on the wire; `joins` names only presence ids the recipient
   already holds.
-- **I5** The room's one alarm is armed at the earliest of the facilitator grace deadline and every entry's `expiresAt`,
-  and cleared when there is neither (`armAlarm`, PR29).
+- **I5** The room's one alarm is armed at the earliest of the facilitator grace deadline and the sweep of the earliest
+  entry: its `expiresAt` rounded up to a multiple of `AGENT_PRESENCE_SWEEP_STEP_MS` (PR38). It is cleared when there is
+  neither (`armAlarm`, PR29).
 - **I7** A comment's `tokenId` is set by the server only, kept by every later save, and seen only by its author.
 - **I8** Every comment write increments the tab's `rev` through `upsertTabAtRev`.
 
@@ -150,6 +152,9 @@ The code cites each by its id.
   the subresource routes (default).
 - **PR29** How entries and the facilitator grace share one alarm: `armAlarm` sets the earliest deadline or deletes the
   alarm; `alarm()` sweeps, judges the baton, re-arms (default).
+- **PR38** When an expired entry leaves an idle room: On the next shared step of `AGENT_PRESENCE_SWEEP_STEP_MS`, so up
+  to that long after its ttl; an agent works across several tabs, and one alarm per expiry wakes the room for each
+  (default).
 - **PR30** What covers a late or missed alarm: Every roster build and every wake sweeps expired entries first (default).
 - **PR31** How a focus ring is drawn: 2 px owner colour, 4 px outside the bounds, over a 1 px halo; static (default).
 - **PR32** Which idle status a standalone agent row shows: Always online: its ttl, not idle time, decides when it leaves

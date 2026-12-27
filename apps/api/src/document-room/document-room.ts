@@ -1662,7 +1662,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return null;
   }
 
-  // The room's one alarm, at the earliest of the facilitator grace deadline, every agent presence expiry and the
+  // The room's one alarm, at the earliest of the facilitator grace deadline, the agent presences' next sweep and the
   // outbox's drain, or none when there is none of them (agent-presence I5, PR29; document-storage "The outbox").
   // The alarm as last set or read (null: none; undefined: not known), so a wake that changes no deadline writes none.
   private armedAt: number | null | undefined = undefined;
@@ -1674,7 +1674,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (this.alarming) return;
     const deadlines = [
       this.baton.deadline(),
-      this.agents.nextExpiry() ?? undefined,
+      this.agents.nextSweep() ?? undefined,
       this.content.deadline() ?? undefined,
       this.textDocumentNotices?.deadline() ?? undefined,
       this.sheetNotices?.deadline() ?? undefined,
