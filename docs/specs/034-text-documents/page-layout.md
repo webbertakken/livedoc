@@ -150,6 +150,9 @@ page's preview ([Agents and sync](agents-and-sync.md#page-previews)).
 - **What is read**: the space between pages is drawn, never text; a screen reader reads the writing as one, the caret
   moves across a page's end as across a line's, and Backspace or Delete at a page's edge deletes the character on the
   other side.
+- **A press on the room a page's edge leaves** (the blank foot, the margins) never scrolls the page, so a double-click
+  there reaches the header or footer; where the edge parts two blocks, the caret goes to the start of the block after
+  it (default).
 - Logs: `[text-document] layout` with the pages, the paragraphs measured, the page laid from and where it settled, and
   the time it took.
 

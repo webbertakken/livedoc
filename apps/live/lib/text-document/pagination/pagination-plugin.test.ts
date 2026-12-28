@@ -216,6 +216,40 @@ describe('paginationPlugin', () => {
     view.destroy();
   });
 
+  // "Laying out": a press on a page's blank foot or margins resolves between the blocks the page's edge parts.
+  it('puts the caret of a press at a page edge at the start of the writing after it', async () => {
+    const { view } = await mount([
+      p('a'.repeat(40)),
+      p('b'.repeat(20), { widowControl: true, keepTogether: true }),
+    ]);
+    const pressed = (at: number) => {
+      const $at = view.state.doc.resolve(at);
+      return view.someProp('createSelectionBetween', (between) => between(view, $at, $at));
+    };
+    const edge = view.state.doc.child(0).nodeSize;
+    expect(pressed(edge)?.head).toBe(edge + 1);
+    // Where no page ends, the press keeps the side the editor finds for it.
+    expect(pressed(0)).toBeUndefined();
+    view.destroy();
+  });
+
+  it('keeps the page where it is while a press on no writing places the caret', async () => {
+    const { view } = await mount([p('a')]);
+    const press = (target: Node) =>
+      view.someProp('handleDOMEvents', (on) => {
+        on.mousedown?.call(undefined, view, { target } as unknown as MouseEvent);
+      });
+    const staysPut = () => view.someProp('handleScrollToSelection', (handles) => handles(view));
+    press(view.dom);
+    expect(staysPut()).toBe(true);
+    // Once the press is handled, the caret is brought into view as ever.
+    await Promise.resolve();
+    expect(staysPut()).toBeUndefined();
+    press(view.dom.querySelector('p')!);
+    expect(staysPut()).toBeUndefined();
+    view.destroy();
+  });
+
   it("lays each page out at its section's setup", async () => {
     // A next-page section on a wider, shorter page: its page drawn at its own size.
     const wide: PageSetup = { ...setup, width: 600, height: 60, orientation: 'landscape' };
