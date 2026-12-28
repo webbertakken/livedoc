@@ -241,8 +241,8 @@ Object `WrittenRowsLedger`, one for each payer, and two rate limiters (namespace
 
 Bots probing for `.env`, `.git`, WordPress and the like are blocked at the edge, so they never invoke a worker
 ([Vulnerability scans](../specs/016-platform/vulnerability-scans.md)). Webber added the rule by hand on 24 November
-2026, 18:21 UTC, and widened it on 25 November: the operator's API token cannot read or write custom rules, and is not
-widened for it.
+2026, 18:21 UTC, and widened it on 25 November and 28 December: the operator's API token cannot read or write custom
+rules, and is not widened for it.
 
 In the dashboard, zone `docs.nu`, Security, WAF, **Custom rules**, **Create rule**:
 
@@ -251,14 +251,18 @@ In the dashboard, zone `docs.nu`, Security, WAF, **Custom rules**, **Create rule
 - **Expression** (Edit expression):
 
 ```text
-(http.request.uri.path contains "/.git") or (http.request.uri.path contains "/.svn") or (http.request.uri.path contains "/.aws") or (http.request.uri.path contains "/.docker") or (http.request.uri.path contains "/.npmrc") or (http.request.uri.path contains "/.netrc") or (http.request.uri.path contains "/.pypirc") or (http.request.uri.path contains "/.s3cfg") or (http.request.uri.path contains "/.config/") or (http.request.uri.path contains "/.gem/") or (http.request.uri.path contains "/.vscode/") or (http.request.uri.path contains "/.DS_Store") or (http.request.uri.path contains "/..") or (http.request.uri.path contains "/wp-") or (http.request.uri.path contains "phpinfo") or (http.request.uri.path contains ".php") or (http.request.uri.path contains "/actuator") or (http.request.uri.path contains "/_profiler") or (http.request.uri.path contains "/debug/") or (http.request.uri.path contains "/_ignition") or (http.request.uri.path contains "/telescope") or (http.request.uri.path contains "credentials") or (http.request.uri.path contains "Credentials") or (http.request.uri.path contains "secrets.") or (http.request.uri.path contains "secret_token") or (http.request.uri.path contains "private-key") or (http.request.uri.path contains ".env") or (http.request.uri.path contains ".sql") or (http.request.uri.path contains ".log") or (http.request.uri.path contains ".inc") or (http.request.uri.path contains ".axd") or (http.request.uri.path contains "web.config")
+(http.request.uri.path contains "/.git") or (http.request.uri.path contains "/.svn") or (http.request.uri.path contains "/.aws") or (http.request.uri.path contains "/.docker") or (http.request.uri.path contains "/.npmrc") or (http.request.uri.path contains "/.netrc") or (http.request.uri.path contains "/.pypirc") or (http.request.uri.path contains "/.s3cfg") or (http.request.uri.path contains "/.config/") or (http.request.uri.path contains "/.gem/") or (http.request.uri.path contains "/.vscode/") or (http.request.uri.path contains "/.DS_Store") or (http.request.uri.path contains "/..") or (http.request.uri.path contains "/wp-") or (http.request.uri.path contains "phpinfo") or (http.request.uri.path contains ".php") or (http.request.uri.path contains "/actuator") or (http.request.uri.path contains "/_profiler") or (http.request.uri.path contains "/debug/") or (http.request.uri.path contains "/_ignition") or (http.request.uri.path contains "/telescope") or (http.request.uri.path contains "credentials") or (http.request.uri.path contains "Credentials") or (http.request.uri.path contains "secrets.") or (http.request.uri.path contains "secret_token") or (http.request.uri.path contains "private-key") or (http.request.uri.path contains ".env") or (http.request.uri.path contains ".sql") or (http.request.uri.path contains ".log") or (http.request.uri.path contains ".inc") or (http.request.uri.path contains ".axd") or (http.request.uri.path wildcard "*web.config*") or (http.request.uri.path wildcard "*.htpasswd*") or (http.request.uri.path wildcard "*.ssh*") or (http.request.uri.path wildcard "*.ftpconfig*") or (http.request.uri.path wildcard "*%252e*")
 ```
+
+The expression stays compatible with the visual Expression Builder: `contains` and `wildcard` clauses joined by `or`, no
+functions. Before saving a change, press **Use expression builder**: every clause shows as a row.
 
 Check it after any change:
 
 - Probes answer Cloudflare's `403`: `/.env`, `/api/.env`, `/.git/HEAD`, `/wp-login.php`, `/phpinfo.php`,
   `/actuator/env`, `/_profiler/phpinfo`, `/debug/vars`, `/xmlrpc.php`, `/.svn/entries`, `/.aws/credentials`,
-  `/credentials.json`, `/config/secrets.yml`, `/backup.sql`, `/storage/logs/laravel.log`.
+  `/credentials.json`, `/config/secrets.yml`, `/backup.sql`, `/storage/logs/laravel.log`,
+  `/.ssh/id_rsa`, `/.htpasswd`, `/.ftpconfig`, `/Web.config`, `/WEB.CONFIG`, `/%252eenv`, and `/.env` on `mcp.docs.nu`.
 - The site answers as before: `/`, `/explorer/home`, `/help/`, `/telemetry/`, `/document/<id>`, `/icon.svg`,
   `GET /api/telemetry/summary` and `POST /api/guest-id`; `/.well-known/security.txt` reaches the router, not a `403`.
 - The production `security` issues in Workers Issues stop counting for the blocked paths.
