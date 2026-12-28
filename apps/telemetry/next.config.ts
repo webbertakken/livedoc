@@ -6,8 +6,7 @@ import { livedocNextConfig } from '@livedoc/next-config';
 // docs/specs/016-platform/router-app.md. The shared settings live in @livedoc/next-config
 // (docs/specs/016-platform/nextjs.md).
 const nextConfig: NextConfig = {
-  ...livedocNextConfig(),
-  basePath: '/telemetry',
+  ...livedocNextConfig({ basePath: '/telemetry' }),
   transpilePackages: ['@livedoc/ui', '@livedoc/api-schema'],
 };
 

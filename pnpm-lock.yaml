@@ -311,6 +311,9 @@ importers:
       '@livedoc/text-documents':
         specifier: workspace:*
         version: link:../../packages/text-documents
+      '@webbertakken/reflex':
+        specifier: ^0.2.0
+        version: 0.2.0
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@types/react@19.3.4)(next@16.5.3(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
@@ -2249,6 +2252,9 @@ importers:
       '@livedoc/api-schema':
         specifier: workspace:*
         version: link:../api-schema
+      '@webbertakken/reflex':
+        specifier: ^0.2.0
+        version: 0.2.0
     devDependencies:
       '@livedoc/oxlint-config':
         specifier: workspace:*
@@ -4203,6 +4209,11 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@webbertakken/reflex@0.2.0':
+    resolution: {integrity: sha512-6pG4njRW6TF7zgMbjlkoS4B2zlA9j73XAcwJXiZ+RpQ+ruzzMVZx5jwakADFhbT34THua9yFZX+WmrOnDLK36A==}
+    engines: {node: '>=22.1'}
+    hasBin: true
 
   '@webgpu/types@0.1.38':
     resolution: {integrity: sha512-7LrhVKz2PRh+DD7+S+PVaFd5HxaWQvoMqBbsV9fNJO1pjUs1P8bM2vQVNfk+3URTqbuTI7gkXi0rfsN0IadoBA==}
@@ -7237,6 +7248,8 @@ snapshots:
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)
 
   '@vitest/spy@5.1.2': {}
+
+  '@webbertakken/reflex@0.2.0': {}
 
   '@webgpu/types@0.1.38': {}
 

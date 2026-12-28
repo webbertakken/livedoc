@@ -10,7 +10,7 @@ export const metadata = helpMetadata({
 
 <ArticleLayout title="Privacy Policy" description="What the hosted LiveDoc service does, and does not do, with your data." categoryTitle="Policies" categorySlug="policies">
 
-_Last updated: 26 December 2026._
+_Last updated: 29 December 2026._
 
 LiveDoc is built to need as little of your data as possible, and the whole codebase is public so you can check that for yourself. This policy explains what the hosted service at **docs.nu** does with your data. It sits alongside our [Terms of Service](/help/policies/terms/). If you self-host LiveDoc, you are responsible for your own deployment and this policy does not apply to it.
 
@@ -69,11 +69,13 @@ To understand which features actually help, we record anonymous, first-party pro
 
 To count sign-ups and sign-ins once each, our server also remembers which sign-in sessions it has already counted, for 90 days, and that an account has been seen before (deleted when you delete your account). These records are never published; only the totals are.
 
-We collect this ourselves, store it in our own database, and use no third-party analytics vendors. The data is never sold or shared, and the only place it goes beyond our own use is our public [telemetry dashboard](/telemetry), where you can see exactly the same anonymous totals we do. You can turn off the events your browser sends at any time from Settings (see [What We Collect](/help/privacy-and-security/what-we-collect/)). A few anonymous totals are counted by our server and can't be turned off: sign-ups and sign-ins, first visits to a share link, multiplayer sessions, emails sent, and server errors.
+We also count visits and errors in a counter of our own, called Reflex: which page was opened, never which document, and for an error the page, your browser's name and version, and the line of our code. It gets no name, no id, no IP address and no text of yours, and it sets no cookie to count you.
+
+We collect all of this ourselves, store it in our own Cloudflare account, and use no third-party analytics vendors. The data is never sold or shared, and the only place it goes beyond our own use is our public [telemetry dashboard](/telemetry), where you can see the same anonymous totals of these events as we do. You can turn off everything your browser sends for this at any time from Settings (see [What We Collect](/help/privacy-and-security/what-we-collect/)). A few anonymous totals are counted by our server and can't be turned off: sign-ups and sign-ins, first visits to a share link, multiplayer sessions, emails sent, and server errors.
 
 ## Cookies and local storage
 
-We use local storage to keep your browser id and your preferences (also saved to our database so they follow you). Until you sign in, we also keep your browser id in one cookie, for up to 400 days after your last visit, because some browsers clear local storage after a week: without it you would lose hold of the documents you shared. It is read only to give this browser its own id back, and it goes when your documents move into an account or when you clear this site's data. When you sign in, we set one cookie that keeps you signed in on this site. Neither is ever sent to any other site, and no sign-in script from anyone else loads. Signing in with an emailed code sets another one for 180 days, so that somebody else asking for codes in your name cannot hold you up in this browser. We do not use advertising or tracking cookies.
+We use local storage to keep your browser id and your preferences (also saved to our database so they follow you). Until you sign in, we also keep your browser id in one cookie, for up to 400 days after your last visit, because some browsers clear local storage after a week: without it you would lose hold of the documents you shared. It is read only to give this browser its own id back, and it goes when your documents move into an account or when you clear this site's data. When you sign in, we set one cookie that keeps you signed in on this site. Neither is ever sent to any other site, and no sign-in script from anyone else loads. Signing in with an emailed code sets another one for 180 days, so that somebody else asking for codes in your name cannot hold you up in this browser. If you turn off **Send Anonymous Usage Events**, one cookie remembers that choice for up to 400 days after your last visit, so that our server keeps to it as well. It holds nothing else. We do not use advertising or tracking cookies.
 
 ## Emails we send
 
@@ -110,7 +112,7 @@ You can delete any document you own at any time. A deleted document waits in the
 
 You can delete your account, and the data associated with it, yourself: open **Settings**, then **Account**, then **Delete Account**. This removes your documents (the Trash and their collaboration-session copies included), folders, images, themes, preferences and API tokens straight away, revokes the Google Drive connection, and then deletes your account, its sign-in methods and every signed-in session. Documents in a team's shared library pass to another member of that team rather than being deleted. See [Deleting Your Data](/help/account-and-data/deleting-your-data/).
 
-Other things are kept only as long as they are useful: anonymous product events for 60 days, Timeline activity for a year, changes made by connected AI tools for 30 days (so they can be undone), and an uploaded image is removed once no document has used it for 30 days, where a version you can still restore counts as use. A guest's documents have no account to delete: remove them from the Explorer, or ask us.
+Other things are kept only as long as they are useful: anonymous product events for 60 days, errors in Reflex for 30 days (its totals stay), Timeline activity for a year, changes made by connected AI tools for 30 days (so they can be undone), and an uploaded image is removed once no document has used it for 30 days, where a version you can still restore counts as use. A guest's documents have no account to delete: remove them from the Explorer, or ask us.
 
 ## Security
 

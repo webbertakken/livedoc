@@ -180,6 +180,19 @@ The api, mcp, router and live keep their own log lines in Workers Logs ([Worker 
 - The router's Issues tab holds each such `5xx` (`HttpServerError`) with its method and path.
 - `pnpm exec wrangler tail docs-nu-api` (from `apps/api`) is the live stream; it keeps nothing.
 
+## Reflex
+
+docs.nu tells [Reflex](../specs/017-telemetry/reflex.md) of visits and errors, as the project `webber/livedoc` at
+`https://reflex.webber.workers.dev`. Its pages ask for a sign-in or the account's key.
+
+- **`REFLEX_URL`** stands in the hosted profile and is no secret.
+- **`REFLEX_SITE_KEY`** is a secret of the worker `docs-nu-api`. Without it Reflex takes 60 messages a minute.
+- **`REFLEX_KEY`** is a secret of the GitHub environment `production`. A deploy hands the words over with it.
+- **To read it**, with that key in the environment:
+  `REFLEX_URL=https://reflex.webber.workers.dev npx --yes @webbertakken/reflex@latest show webber/livedoc`.
+- **A page that is refused** leaves a line in the api worker's log, "what a page told was refused", with the field.
+  A word is then missing from what the deploy handed over.
+
 ## Worker issues
 
 A new kind of error in the api, mcp, router or live becomes a card on the Bug Tracker and one email to Webber

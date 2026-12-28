@@ -7,7 +7,10 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./reflex": "./src/reflex/page.ts",
+    "./reflex-telling": "./src/reflex/telling.ts",
+    "./reflex-words": "./src/reflex/words.ts"
   },
   "scripts": {
     "lint": "oxlint",
@@ -16,7 +19,8 @@
     "clean": "rm -rf node_modules .turbo"
   },
   "dependencies": {
-    "@livedoc/api-schema": "workspace:*"
+    "@livedoc/api-schema": "workspace:*",
+    "@webbertakken/reflex": "^0.2.0"
   },
   "devDependencies": {
     "@livedoc/oxlint-config": "workspace:*",

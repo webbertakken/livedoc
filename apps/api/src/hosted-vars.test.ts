@@ -126,6 +126,13 @@ describe('hosted-vars script', () => {
     expect(buildEnv({ IMAGE_MAX_PER_OWNER: '1' })).toEqual([]);
   });
 
+  it('lets the pages tell Reflex only where the worker passes it on (docs/specs/017-telemetry/reflex.md)', async () => {
+    const { buildEnv } = await load();
+    expect(buildEnv({ REFLEX_URL: 'https://reflex.example/mona/harbour' })).toEqual([
+      'NEXT_PUBLIC_REFLEX_ENABLED=true',
+    ]);
+  });
+
   it('hands the Google client id to the frontends (docs/specs/022-drive-mirror/drive-mirror.md)', async () => {
     const { buildEnv } = await load();
     expect(buildEnv({ GOOGLE_CLIENT_ID: '123-abc.apps.googleusercontent.com' })).toEqual([

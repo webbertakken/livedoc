@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SKIP_TYPECHECK_ENV, isTurbopack, livedocNextConfig, typescriptConfig } from './index.js';
 
@@ -63,7 +64,15 @@ describe('livedocNextConfig', () => {
     const config = livedocNextConfig({ env: { [SKIP_TYPECHECK_ENV]: '1' }, now });
     expect(config.images).toEqual({ unoptimized: true });
     expect(config.typescript).toEqual({ ignoreBuildErrors: true });
-    expect(config.env).toEqual({ NEXT_PUBLIC_BUILD_YEAR: '2027' });
+    expect(config.env.NEXT_PUBLIC_BUILD_YEAR).toBe('2027');
+  });
+
+  it('hands the pages of the app to its pages, under its base path', () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const root = fileURLToPath(new URL('../../apps/telemetry/', import.meta.url));
+    const config = livedocNextConfig({ env: {}, now, root, basePath: '/telemetry' });
+    expect(config.basePath).toBe('/telemetry');
+    expect(JSON.parse(config.env.NEXT_PUBLIC_REFLEX_PAGES)).toEqual(['/telemetry']);
   });
 
   it('writes no AGENTS.md and points agents at the latest release', () => {

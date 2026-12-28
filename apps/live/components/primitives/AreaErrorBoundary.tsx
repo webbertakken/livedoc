@@ -2,6 +2,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { errorNameToken, errorTypeToken } from '@livedoc/api-schema';
+import { tellReflexOfError } from '@livedoc/telemetry-client/reflex';
 import { Button } from '@livedoc/ui';
 import { track } from '@/lib/telemetry';
 import { recordClientError } from '@/lib/bug-report/recent-errors';
@@ -96,6 +97,7 @@ export class AreaErrorBoundary extends Component<Props, { failed: boolean }> {
     } catch {
       // Telemetry must never throw from inside an error boundary.
     }
+    tellReflexOfError(error);
     this.props.onError?.();
     // A chunk from an earlier build is gone: load the page in full instead (docs/specs/016-platform/stale-builds.md).
     if (isChunkLoadError(error)) void recoverInBrowser(error, browserNavigationDeps());

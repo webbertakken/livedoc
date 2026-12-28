@@ -8,6 +8,7 @@ import {
   DARK_READER_LOCK,
   JsonLd,
   PageViewBoot,
+  ReflexBoot,
   PUBLIC_VIEWPORT,
   REPO_URL,
   SITE_NAME,
@@ -165,6 +166,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: trustedHtml(APPEARANCE_BOOT_SCRIPT) }} />
         <JsonLd data={JSON_LD} />
         <PageViewBoot />
+        <ReflexBoot />
         <WebVitalsBoot />
         {children}
       </body>

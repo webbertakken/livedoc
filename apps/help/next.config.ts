@@ -7,8 +7,7 @@ import { livedocNextConfig } from '@livedoc/next-config';
 // docs/specs/016-platform/router-app.md. MDX powers the article bodies; the article index + navigation pages are
 // plain TS/TSX. The shared settings live in @livedoc/next-config (docs/specs/016-platform/nextjs.md).
 const nextConfig: NextConfig = {
-  ...livedocNextConfig(),
-  basePath: '/help',
+  ...livedocNextConfig({ basePath: '/help' }),
   // Every route exports as `<route>/index.html` so trailing-slash links
   // (used across the help centre) resolve cleanly on Cloudflare static
   // assets, and feature landing pages don't collide with their

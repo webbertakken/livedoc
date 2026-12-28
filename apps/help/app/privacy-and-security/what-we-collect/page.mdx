@@ -38,6 +38,15 @@ Every page on docs.nu (the landing pages, the help centre, the Explorer, the edi
 
 There is no referrer, no record of which pages one person visited in what order, and no cookie. The same Settings switch below turns page views off along with everything else.
 
+## Visits and errors
+
+docs.nu also tells **Reflex**, a counter of our own, how many visits there are and what breaks, so that a fault gets repaired before you have to report it. It runs in our own Cloudflare account and its [code is public](https://github.com/webbertakken/reflex).
+
+- **A visit.** That a page of LiveDoc was opened from elsewhere, and which pages were seen. A document is always `/document/[id]` there, never its real address.
+- **An error.** On which of our pages it happened, in which browser and version, and at which line of our own code. Its text stays in your browser: only a sentence that browsers and our tools are known to say, such as "Failed to fetch", is named.
+
+It never gets a name, an account, an id, your IP address or anything you typed. Your browser sends it to docs.nu, which passes on the count without who sent it. It counts visits and not visitors, so it sets no cookie and cannot tell whether you came back. The totals are kept; the errors themselves for 30 days. The Settings switch below turns this off as well.
+
 ## How long things take
 
 To learn whether LiveDoc feels fast, a few key moments are timed in your browser: a document opening, switching to a tab, a save, joining a document's live session, and how quickly each page loads and responds (its Core Web Vitals). Only the _range_ a timing fell in is sent, like "under one second", never the exact time, as the same three fields: for example `Timing`, `Measured`, `DocumentLoad.Under1000ms`.
@@ -68,8 +77,10 @@ You are always in control of your own browser.
 </Step>
 <Step n={2}>Choose the **Privacy** category and switch off **Send Anonymous Usage Events**.</Step>
 <Step n={3}>
-  From that point on, your browser sends no events from any LiveDoc page (the editor, the help
-  centre and the public pages share the one setting), whatever the deployment's setting.
+  From that point on, your browser is not counted and sends no events from any LiveDoc page (the
+  editor, the help centre and the public pages share the one setting), whatever the deployment's
+  setting. A page that was open already may still report a visit or an error until you reload it;
+  our server throws that away.
 </Step>
 
 The opt-out itself is the last signal your browser sends, so even leaving is recorded only as an anonymous "someone opted out", never tied to you.

@@ -5,7 +5,7 @@ First-party, anonymous product analytics, surfaced on a **public** dashboard so 
 ## Principles
 
 - **Anonymous, aggregate, first-party.** Events carry no user id, no IP, no user-generated content (never a document name, tab name, participant name, element text, share code, or document id). Only a fixed, app-defined vocabulary of enum values is ever stored.
-- **No external vendors.** Ingestion is our api worker; storage is our existing D1 database; the dashboard is our own app. Nothing is sent to a third party, and data is never sold or shared beyond the public dashboard.
+- **No external vendors.** Ingestion is our api worker; storage is our existing D1 database; the dashboard is our own app. docs.nu also tells [Reflex](reflex.md), our own counter, of visits and errors. Nothing is sent to a third party, and data is never sold or shared beyond the public dashboard.
 - **Off by default.** A single env var gates the whole system, so OSS self-hosters and forks emit/serve nothing unless they opt in. No committed config turns it on: docs.nu's own deploys do, through the hosted profile ([Deployment](../016-platform/deployment.md) "Hosted profile"), which a fork's deploys never apply. This keeps the "no required SaaS calls" rule ([03](../002-project-scope/open-source-and-business-model.md)) intact.
 - **Transparent.** The dashboard is public (`/telemetry`), and the privacy policy + landing page say plainly what we capture and why, and link to it.
 
