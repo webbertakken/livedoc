@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { ThumbnailSize } from '@livedoc/api-schema';
 import { MOTION_MS } from '@livedoc/tailwind-config/motion';
 import { useAppearance } from '@livedoc/ui';
 import {
@@ -12,6 +13,7 @@ import {
   subscribeThumbnailEpochs,
   thumbnailEpoch,
 } from '@/lib/thumbnail-cache';
+import { thumbnailSizeFor } from '@/lib/thumbnail-bitmap';
 import type { DocumentGlyph } from '@/lib/document-glyph';
 import { loaderStillMs, ThumbnailLoader } from './ThumbnailLoader';
 import { ThumbnailPlaceholder } from './ThumbnailPlaceholder';
@@ -38,12 +40,16 @@ import { keepThumbnailMotionToItself } from './thumbnail-motion-events';
 //
 // Size is controlled by the caller via `className` (a small box in a
 // row, a large preview in a card); the <img> fills it with object-fit
-// contain so the whole canvas stays visible at any aspect ratio.
+// contain so the whole canvas stays visible at any aspect ratio. A box
+// that may be wide says so (`wide`): it asks for the large picture, and
+// shows the small one meanwhile when the page has it.
 
 type State = { status: 'idle' } | ThumbnailEntry;
 // A fetch's outcome, tagged with the inputs it was fetched for.
 type Loaded = ThumbnailEntry & { key: string };
 const IDLE: State = { status: 'idle' };
+/** A row's or a tile's box: its small picture is sharp there on any screen. */
+const ROW_WIDE_PX = 160;
 const UNDRAWN: State = { status: 'broken' };
 
 const DEFAULT_BOX =
@@ -58,6 +64,7 @@ export function DocumentThumbnail({
   empty = false,
   glyph = 'diagram',
   className = DEFAULT_BOX,
+  wide = ROW_WIDE_PX,
 }: {
   // Viewer identity for the authenticated fetch. Null while a guest id
   // is still resolving — we just hold the placeholder until it lands.
@@ -80,6 +87,8 @@ export function DocumentThumbnail({
   // Container sizing/appearance. Defaults to the compact row box; a card
   // passes a larger box (e.g. a full-width 16:9 area).
   className?: string;
+  /** How wide the box may be drawn, in CSS px, where that is past a tile's. */
+  wide?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
@@ -93,14 +102,18 @@ export function DocumentThumbnail({
     () => thumbnailEpoch(documentId),
     () => 0,
   );
-  const fetchKey = thumbnailKey({
-    ownerId: ownerId ?? '',
-    documentId,
-    version,
-    shareCode: shareCode ?? null,
-    appearance,
-    epoch,
-  });
+  const size = thumbnailSizeFor(wide);
+  const keyOf = (sized: ThumbnailSize) =>
+    thumbnailKey({
+      ownerId: ownerId ?? '',
+      documentId,
+      version,
+      shareCode: shareCode ?? null,
+      appearance,
+      size: sized,
+      epoch,
+    });
+  const fetchKey = keyOf(size);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   // Our own outcome first, else one the cache already holds for these
   // inputs (fetched by an earlier mount or another thumbnail).
@@ -109,6 +122,11 @@ export function DocumentThumbnail({
     : loaded?.key === fetchKey
       ? loaded
       : (ownerId && peekThumbnail(fetchKey)) || IDLE;
+
+  // The small picture a list already has stands in for the large one until that is drawn over it, in place of the
+  // loader: a document chosen in a list shows in the same frame.
+  const small = size === 'large' && ownerId && !empty ? peekThumbnail(keyOf('small')) : undefined;
+  const standIn = small?.status === 'ready' ? small : null;
 
   // Loader to picture is a crossfade, not a cut. The <img> stays invisible
   // until the browser has DECODED it (onLoad), so there is never a blank
@@ -180,7 +198,15 @@ export function DocumentThumbnail({
     let cancelled = false;
     // The cache owns the blob URL (and revokes it on eviction), so there is
     // nothing to release when this thumbnail unmounts.
-    loadThumbnail({ ownerId, documentId, version, shareCode: shareCode ?? null, appearance, epoch })
+    loadThumbnail({
+      ownerId,
+      documentId,
+      version,
+      shareCode: shareCode ?? null,
+      appearance,
+      size,
+      epoch,
+    })
       .then((entry) => {
         if (!cancelled) setLoaded({ ...entry, key: fetchKey });
       })
@@ -200,9 +226,13 @@ export function DocumentThumbnail({
     version,
     shareCode,
     appearance,
+    size,
     epoch,
     fetchKey,
   ]);
+
+  const picture = shown && state.status === 'ready' ? state : standIn;
+  const background = picture?.backgroundColor;
 
   // Offline Mode (docs/specs/006-document/offline-mode.md): a fixed illustration, no fetch, no snapshot.
   if (offline) {
@@ -226,18 +256,22 @@ export function DocumentThumbnail({
       // snapshot shows, so the object-contain letterbox blends into the
       // preview instead of clashing with a generic slate fill (docs/specs/006-document/document-snapshots.md).
       // Eased in with the picture rather than switched under the loader.
-      style={
-        shown && state.status === 'ready' && state.backgroundColor
-          ? { backgroundColor: state.backgroundColor }
-          : undefined
-      }
+      style={background ? { backgroundColor: background } : undefined}
       // `@container`, so the placeholder can decide by its OWN width
       // whether there is room for a caption: a card preview gets the
       // words, a row thumb gets the sketch alone.
       className={`@container relative flex shrink-0 items-center justify-center overflow-hidden text-slate-400 ${
-        instant ? '' : 'transition-colors duration-long ease-out'
+        instant || standIn ? '' : 'transition-colors duration-long ease-out'
       } ${className}`}
     >
+      {standIn && !settled ? (
+        <img
+          src={standIn.src}
+          alt=""
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-contain"
+        />
+      ) : null}
       {state.status === 'ready' ? (
         // A blob URL, not a remote asset, so a plain <img> is correct
         // here (next/image can't load object URLs) — same as the canvas
@@ -250,15 +284,15 @@ export function DocumentThumbnail({
           onLoad={() => setDecodedKey(fetchKey)}
           className={`absolute inset-0 h-full w-full object-contain ${
             instant ? '' : 'transition duration-long ease-out'
-          } ${shown ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}
+          } ${shown ? 'scale-100 opacity-100' : standIn ? 'opacity-0' : 'scale-95 opacity-0'}`}
         />
       ) : null}
-      {state.status === 'broken' ? (
+      {state.status === 'broken' && !standIn ? (
         // The api saying there is no snapshot, which for a document you can
         // open means it has nothing drawn on it yet; the caption says so,
         // because a bare sketch in a big preview box reads as a broken image.
         <ThumbnailPlaceholder glyph={glyph} />
-      ) : settled ? null : (
+      ) : settled || standIn || state.status === 'broken' ? null : (
         // Idle / loading: the picture is still coming, so the sketch draws
         // itself rather than sitting there looking like an empty diagram.
         // Stays mounted through the crossfade, fading out as the picture

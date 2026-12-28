@@ -49,12 +49,12 @@ export function Split() {
   const pane = usePaneModel({ documents: list.documents, ...(place ? { place } : {}) });
   const state = useListState(list, pane.imports.toolbar);
   const placeKey = `${selected.kind}:${'id' in selected ? (selected.id ?? '') : ''}:${list.teamFolderId ?? ''}`;
-  useShownDocument(list, placeKey);
   const home = selected.kind === 'home' && !list.narrowed;
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-50">
       {pane.imports.dialogs}
       {pane.tagsPage.dialog}
+      <ShowsFirst list={list} placeKey={placeKey} />
       <SplitBar pane={pane} />
       <div className="flex min-h-0 flex-1">
         <aside
@@ -102,8 +102,11 @@ export function Split() {
   );
 }
 
-/** A place opens on its first document, and one that leaves the list hands the preview to the first again. */
-function useShownDocument(list: DesignList, placeKey: string): void {
+/**
+ * A place opens on its first document, and one that leaves the list hands the preview to the first again. Draws nothing:
+ * apart, so choosing a document never draws the page.
+ */
+function ShowsFirst({ list, placeKey }: { list: DesignList; placeKey: string }) {
   const { loading } = useExplorer();
   const previews = useMediaQuery(PREVIEWS);
   const active = useActiveDocument();
@@ -117,6 +120,7 @@ function useShownDocument(list: DesignList, placeKey: string): void {
     shownFor.current = key;
     setActiveDocument(previews ? first : null);
   }, [key, loading, active, listed, first, previews]);
+  return null;
 }
 
 function SplitBar({ pane }: { pane: PaneModel }) {

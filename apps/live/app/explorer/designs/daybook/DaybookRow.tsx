@@ -2,7 +2,7 @@
 
 // One document in the Daybook: its picture, its name, where it lives and what others did, and when.
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { rowTime } from '../kit/time-groups';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { SELECTED_ROW } from '../../document-row-shared';
@@ -14,19 +14,20 @@ import { DocumentMarks } from '../kit/Marks';
 import type { Place } from '../kit/places';
 import type { TimeGroup } from '../kit/time-groups';
 
-export function DaybookRow({
+export const DaybookRow = memo(function DaybookRow({
   entry,
   place,
   group,
   now,
-  style,
+  order,
   showPlace,
 }: {
   entry: DocumentEntryProps;
   place: Place;
   group: TimeGroup;
   now: number;
-  style: CSSProperties;
+  /** Where it stands among the rows that rise in as the stream arrives. */
+  order: number;
   /** A folder's own rows never repeat where they are. */
   showPlace: boolean;
 }) {
@@ -36,7 +37,7 @@ export function DaybookRow({
   return (
     <li
       {...root}
-      style={style}
+      style={{ '--row': order } as CSSProperties}
       className={`daybook-row group -mx-2 flex h-[3.75rem] items-center gap-3 rounded-menu px-2 transition-colors hover:bg-white focus-within:bg-white dark:hover:bg-slate-800 dark:focus-within:bg-slate-800 ${selected ? SELECTED_ROW : ''}`}
     >
       <span className="relative shrink-0">
@@ -101,4 +102,4 @@ export function DaybookRow({
       {menu}
     </li>
   );
-}
+});

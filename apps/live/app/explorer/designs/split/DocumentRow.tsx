@@ -2,7 +2,7 @@
 
 // A document in Split's list (docs/specs/013-workspace/explorer-designs.md "Split"): one line in its own folder, two in
 // a list of many places. A press shows it in the preview; a double press, Enter, or a touch opens it.
-import type { MouseEvent } from 'react';
+import { memo, type MouseEvent } from 'react';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { SELECTED_ROW } from '../../document-row-shared';
 import { SelectionCheckbox } from '../../entry-selection';
@@ -13,7 +13,6 @@ import { useDesignData } from '../kit/DesignData';
 import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
 import { rowTime, type TimeGroup } from '../kit/time-groups';
-import type { Place } from '../kit/places';
 import { rem } from '../kit/text-size';
 import { hasPreview, setActiveDocument, useIsActiveDocument } from './active';
 import { rowSelection } from './row-selection';
@@ -43,7 +42,7 @@ const QUIET_TEXT_SHOWN = 'text-slate-600 dark:text-slate-300';
 /** A touch opens a document, and so does any press where there is no preview to show it in. */
 const opensAtOnce = () => window.matchMedia('(pointer: coarse)').matches || !hasPreview();
 
-export function DocumentRow({
+export const DocumentRow = memo(function DocumentRow({
   entry,
   place,
   now,
@@ -53,7 +52,7 @@ export function DocumentRow({
 }: {
   entry: DocumentEntryProps;
   /** Where it lives, in a list of many places; none in its own folder. */
-  place?: Place;
+  place?: string;
   now: number;
   height: number;
   /** What heads the row, so its time never repeats it. */
@@ -131,7 +130,7 @@ export function DocumentRow({
           <span
             className={`truncate text-supporting ${others?.isNew ? 'text-brand-700 dark:text-brand-300' : quiet}`}
           >
-            {others ? others.sentence : place.label}
+            {others ? others.sentence : place}
           </span>
         ) : null}
       </span>
@@ -144,4 +143,4 @@ export function DocumentRow({
       {menu}
     </li>
   );
-}
+});

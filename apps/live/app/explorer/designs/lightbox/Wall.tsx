@@ -5,10 +5,10 @@
 import { useMemo, type PointerEvent } from 'react';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
-import { documentEntryPropsFor } from '../../explorer-view-props';
 import { ENTRY_ATTRIBUTE } from '../../useExplorerSelection';
 import type { PaneModel } from '../../usePaneModel';
 import { blocksOf, inFirstScreen, LazyBlock } from '../kit/LazyGroups';
+import { useEntries } from '../kit/useEntries';
 import { groupByTime } from '../kit/time-groups';
 import type { DesignList } from '../kit/useDesignList';
 import { FolderStack } from './FolderStack';
@@ -30,6 +30,7 @@ export function Wall({
 }) {
   const { loading, lensResult } = useExplorer();
   const now = useRelativeNow();
+  const entryOf = useEntries(pane.documentViewProps);
   const ranked = list.narrowed && lensResult.text.length > 0;
   // One unbroken wall: a group's name stands over its first picture.
   const prints = useMemo<{ doc: PaneDocument; edge: Edge | null }[]>(() => {
@@ -89,12 +90,7 @@ export function Wall({
             {() => (
               <ul aria-label="Documents" style={style}>
                 {block.items.map(({ doc, edge }) => (
-                  <Print
-                    key={doc.id}
-                    entry={documentEntryPropsFor(pane.documentViewProps, doc)}
-                    grid={grid}
-                    edge={edge}
-                  />
+                  <Print key={doc.id} entry={entryOf(doc)} grid={grid} edge={edge} />
                 ))}
               </ul>
             )}

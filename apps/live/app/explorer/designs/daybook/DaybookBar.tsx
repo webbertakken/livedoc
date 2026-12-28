@@ -1,7 +1,7 @@
 'use client';
 
 // Daybook's places: a line of words in the top bar, and on a phone a bar along the bottom edge.
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Brand, ChevronDownIcon, CountBadge } from '@livedoc/ui';
 import {
   FolderOutlineIcon,
@@ -82,19 +82,14 @@ function useTabs(): Tab[] {
 export function DaybookBar({ pane }: { pane: PaneModel }) {
   const { selected, go } = useExplorer();
   const tabs = useTabs();
-  const nav = useRef<HTMLElement>(null);
   const at = tabs.find((t) => t.current)?.id ?? (LIBRARY_KINDS.has(selected.kind) ? 'library' : '');
-  const glide = useGlide(nav, '[aria-current="page"]', at);
+  const glide = useGlide('[aria-current="page"]', at);
   return (
     <header className="sticky top-0 z-[var(--z-chrome)] border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
       <div className="mx-auto flex h-14 max-w-[80rem] items-center gap-3 px-4 sm:px-6">
         {/* On a phone the mark alone, so the bar keeps to its width. */}
         <Brand href="/" size="md" wordmarkClassName="max-sm:sr-only" />
-        <nav
-          ref={nav}
-          aria-label="Explorer"
-          className="relative ml-3 hidden h-full items-stretch md:flex"
-        >
+        <nav aria-label="Explorer" className="relative ml-3 hidden h-full items-stretch md:flex">
           <span
             ref={glide}
             aria-hidden

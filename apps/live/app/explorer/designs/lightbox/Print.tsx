@@ -2,6 +2,7 @@
 
 // One picture on the wall: a press opens it; its name under it, or in the readout alone at the smallest size.
 import { SelectionCheckbox } from '../../entry-selection';
+import { memo } from 'react';
 import { isGenerated } from '@/components/primitives/GeneratedPill';
 import type { DocumentEntryProps } from '../../explorer-view-props';
 import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
@@ -10,7 +11,7 @@ import type { WallGrid } from './wall';
 
 export type Edge = { label: string; date: string | null };
 
-export function Print({
+export const Print = memo(function Print({
   entry,
   grid,
   edge,
@@ -37,6 +38,7 @@ export function Print({
             ownerId={ownerId}
             className="block w-full overflow-hidden rounded-control border border-slate-300/70 bg-white shadow-sm transition-[border-color,box-shadow] group-focus-within:outline-2 group-focus-within:outline-offset-2 group-focus-within:outline-brand-500 group-hover:border-slate-400 group-hover:shadow-md dark:border-slate-700 dark:bg-slate-950 dark:group-hover:border-slate-500"
             style={{ height: grid.picture }}
+            wide={grid.tile}
           />
         }
         mark={
@@ -63,7 +65,7 @@ export function Print({
       {menu}
     </li>
   );
-}
+});
 
 /** What is written on the sheet's edge over a picture; the line is there whether or not anything is. */
 export function EdgeLine({ edge, height }: { edge: Edge | null; height: number }) {

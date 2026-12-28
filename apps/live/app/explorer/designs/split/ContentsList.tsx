@@ -6,7 +6,6 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ChevronRightIcon } from '@livedoc/ui';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
-import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import { ViewInfo } from '../../ViewInfo';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
@@ -17,6 +16,7 @@ import { TeamPageLink } from '../kit/TeamPageLink';
 import { rem } from '../kit/text-size';
 import { groupByTime, type TimeGroup } from '../kit/time-groups';
 import type { DesignList } from '../kit/useDesignList';
+import { useEntries } from '../kit/useEntries';
 import { useGlide } from '../kit/useGlide';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import { useScrollPlaces } from '../kit/useScrollPlaces';
@@ -67,15 +67,10 @@ export function ContentsList({
   const folderRowPx = useFolderRowPx();
   const rowPx = isSpace ? folderRowPx : PLACED_ROW_PX;
   const scroller = useRef<HTMLDivElement>(null);
-  const active = useActiveDocument();
+  const entryOf = useEntries(pane.documentViewProps);
   // Another origin is another list: it starts at its top.
   const listKey = `${placeKey}:${list.origin}`;
   useScrollPlaces(listKey, !loading, scroller);
-  const glide = useGlide(
-    scroller,
-    '[data-current="true"]',
-    `${active} ${listKey} ${list.folders.length} ${list.documents.length}`,
-  );
 
   const folderId = selected.kind === 'folder' ? selected.id : list.teamFolderId;
   const landing = useRef<Landing>(null);
@@ -163,10 +158,8 @@ export function ContentsList({
         </div>
       )}
       <div ref={scroller} className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-        <span
-          ref={glide}
-          aria-hidden
-          className="pointer-events-none absolute left-0 top-0 -z-10 rounded-control bg-brand-100 opacity-0 motion-safe:transition-[transform,opacity] motion-safe:duration-micro motion-safe:ease-out dark:bg-brand-500/30"
+        <ShownMark
+          listed={`${listKey} ${list.folders.length} ${list.documents.length} ${loading}`}
         />
         {loading ? <ListSkeleton height={rowPx} /> : null}
         {state ? <div className="p-4">{state}</div> : null}
@@ -209,8 +202,8 @@ export function ContentsList({
                           {block.items.map((doc) => (
                             <DocumentRow
                               key={doc.id}
-                              entry={documentEntryPropsFor(pane.documentViewProps, doc)}
-                              {...(isSpace ? {} : { place: placeOf(doc) })}
+                              entry={entryOf(doc)}
+                              {...(isSpace ? {} : { place: placeOf(doc).label })}
                               now={now}
                               height={rowPx}
                               group={group.kind}
@@ -228,6 +221,18 @@ export function ContentsList({
         )}
       </div>
     </section>
+  );
+}
+
+/** The mark behind the row shown, which glides to the next one. Apart, so choosing a document never draws the list. */
+function ShownMark({ listed }: { listed: string }) {
+  const glide = useGlide('[data-current="true"]', `${useActiveDocument()} ${listed}`);
+  return (
+    <span
+      ref={glide}
+      aria-hidden
+      className="pointer-events-none absolute left-0 top-0 -z-10 rounded-control bg-brand-100 opacity-0 motion-safe:transition-[transform,opacity] motion-safe:duration-micro motion-safe:ease-out dark:bg-brand-500/30"
+    />
   );
 }
 

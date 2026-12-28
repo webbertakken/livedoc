@@ -31,11 +31,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-type Asked = Omit<ThumbnailRequest, 'appearance'>;
+type Asked = Omit<ThumbnailRequest, 'appearance' | 'size'>;
 
 function Row({ request }: { request: Asked | null }) {
   const ref = useRef<HTMLDivElement>(null);
-  useSnapshotPrefetch(ref, request);
+  useSnapshotPrefetch(ref, request, 320);
   return <div ref={ref} />;
 }
 
@@ -48,7 +48,7 @@ describe('useSnapshotPrefetch', () => {
     expect(loadThumbnail).not.toHaveBeenCalled();
     sightings[0]!([{ isIntersecting: true }]);
     // In the viewer's half, as the thumbnails ask, so the two share one cache entry.
-    expect(loadThumbnail).toHaveBeenCalledWith({ ...req, appearance: 'light' });
+    expect(loadThumbnail).toHaveBeenCalledWith({ ...req, appearance: 'light', size: 'small' });
     expect(disconnect).toHaveBeenCalled();
   });
 

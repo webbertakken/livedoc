@@ -24,6 +24,7 @@ import type {
   TimelineRendererRegistry,
 } from '@livedoc/ui';
 import { SourceTypeIcon } from '@livedoc/ui';
+import { CARD_PREVIEW_WIDE_PX } from '@livedoc/ui';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
 import { EVENT_ICONS } from './icons';
 import { requestOpenSettings } from '@/lib/open-settings';
@@ -57,6 +58,7 @@ function preview(event: TimelineEvent, ctx: TimelineRendererContext) {
       // serving its cached snapshot rather than re-rendering on scroll.
       version={event.occurredAt}
       className="h-full w-full"
+      wide={CARD_PREVIEW_WIDE_PX}
     />
   );
 }

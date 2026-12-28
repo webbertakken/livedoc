@@ -2,17 +2,17 @@
 
 // One highlight that glides from the element it marked to the element it marks now: transform and size only, so it
 // costs no layout of the rows it passes. It appears in place the first time, and under reduced motion every time.
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /**
- * Attach `glide` to an absolutely placed element inside `host`; `target` is the selector of the marked element.
+ * Attach `glide` to an absolutely placed child of the box it glides in; `target` is the selector of the marked element.
  * `key` is what the mark depends on: which element, and anything that moves it.
  */
-export function useGlide(host: RefObject<HTMLElement | null>, target: string, key: unknown) {
+export function useGlide(target: string, key: unknown) {
   const glide = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const mark = glide.current;
-    const box = host.current;
+    const box = mark?.parentElement;
     if (!mark || !box) return;
     const place = () => {
       const to = box.querySelector<HTMLElement>(target);
@@ -39,6 +39,6 @@ export function useGlide(host: RefObject<HTMLElement | null>, target: string, ke
     const resized = new ResizeObserver(place);
     resized.observe(box);
     return () => resized.disconnect();
-  }, [host, target, key]);
+  }, [target, key]);
   return glide;
 }

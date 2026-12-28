@@ -2240,7 +2240,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      "The document's cached SVG snapshot (a tab-scoped share visitor gets their tab). Read-gated like GET /documents/{id}; 404 when there is no snapshot.",
+      "The document's cached SVG snapshot (a tab-scoped share visitor gets their tab), or with a size its picture as a PNG; the SVG still where the server cannot draw it right (a character or a photo format its renderer lacks). Read-gated like GET /documents/{id}; 404 when there is no snapshot.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -2250,6 +2250,12 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
         required: false,
         description:
           'light or dark: drawn as a viewer in that appearance sees it. Absent, drawn as stored.',
+      },
+      {
+        name: 'size',
+        required: false,
+        description:
+          'small (480 px) or large (1,600 px) on its longer side, as a PNG; needs an appearance. Absent, the SVG.',
       },
     ],
     responseSchema: { type: 'string' },

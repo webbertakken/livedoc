@@ -98,12 +98,15 @@ export function DocumentPicture({
   ownerId,
   className,
   style,
+  wide,
 }: {
   document: PaneDocument;
   ownerId: string | null;
   className: string;
   /** A size worked out rather than named. */
   style?: CSSProperties;
+  /** How wide it may be, in CSS px, where that is past a tile's. */
+  wide?: number;
 }) {
   const picture = (
     <DocumentThumbnail
@@ -115,6 +118,7 @@ export function DocumentPicture({
       shareCode={doc.shared?.shareCode}
       offline={doc.ownerId === OFFLINE_OWNER_ID}
       className={style ? `${className} h-full` : className}
+      {...(wide === undefined ? {} : { wide })}
     />
   );
   return style ? (

@@ -30,6 +30,7 @@ const req = (documentId: string, appearance: Appearance = 'light') => ({
   version: 1,
   shareCode: null,
   appearance,
+  size: 'small' as const,
 });
 
 beforeEach(() => {
@@ -142,6 +143,7 @@ describe('thumbnail cache', () => {
     expect(fetchUrl).toHaveBeenLastCalledWith('me', 'd1', {
       version: 1,
       shareCode: null,
+      size: 'small',
       appearance: 'dark',
     });
   });

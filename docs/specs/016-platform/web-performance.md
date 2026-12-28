@@ -397,6 +397,30 @@ the fallback face until the faces land, and the canvas re-measures each time the
   transform: an element animating either becomes a composited layer, eleven per loader, and a screen of loaders held
   hundreds, rebuilt every frame while a long list scrolled.
 
+### Pictures in a list
+
+- An Explorer surface shows bitmaps, never a board's SVG ([Pictures](../006-document/document-snapshots.md#pictures)).
+- Snapshots on docs.nu weigh 199 KB at the median, 1 MB at the 90th percentile and 11.9 MB at most (December 2026).
+  As SVGs in Split they were laid out and painted for each box that showed one, and painted again for every row that
+  lit up beside them.
+- Measure it with a library of that weight, never with small boards, which show nothing of it:
+  `apps/live/scripts/explorer-library-seed.mts` and `explorer-library-measure.mjs`.
+
+Measured 2026-12-27, a library of 140 documents in 8 folders (snapshots of 138 KB at the median, 1.6 MB at most), a
+production build in Chromium at 1680 by 1000, on a busy machine:
+
+| Split                                | SVGs          | Bitmaps       |
+| ------------------------------------ | ------------- | ------------- |
+| Slowest press on a row, to its paint | 1,200 ms      | 40 to 64 ms   |
+| Scroll to the end: 95th percentile   | 800 ms        | 33 to 50 ms   |
+| Scroll to the end: main thread       | 9.8 s         | 2.0 to 3.2 s  |
+| Scroll to the end: raster threads    | 5.5 s         | 0.2 s         |
+| Arriving on Home: main thread        | 2.3 s         | 0.7 to 0.8 s  |
+| At rest, pictures still on their way | 47% of a core | 10% of a core |
+
+- **A row is handed the same entry until something it shows changes** (`apps/live/app/explorer/designs/kit/useEntries.ts`), so choosing a
+  document draws two rows. A new entry for each on every press drew all of a list's rows, and rewrote every check box.
+
 ### Layout never shifts after first paint
 
 Content is in its final structure in the static HTML. The help centre groups an article's

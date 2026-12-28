@@ -183,6 +183,8 @@ One list that stays put, and the chosen document large beside it; nothing scroll
   On touch a press opens it.
 - **A place opens on its first document**, so the preview is never empty while there is one to show.
   A place that holds only folders says there what it holds.
+- **The preview shows a document in the frame it is chosen**: its small picture from the list first, then the large one
+  ([Pictures](../006-document/document-snapshots.md#pictures)). Choosing one redraws two rows, never the list.
 - **The preview** holds the picture, the name, where it is, when it changed and by whom, when it was made and how, what
   is in it, its tags and what happened lately.
 - **The origin switch** stands over every list.

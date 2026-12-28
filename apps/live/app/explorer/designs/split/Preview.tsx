@@ -19,6 +19,9 @@ import type { DesignList } from '../kit/useDesignList';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import { useActiveDocument } from './active';
 
+/** The picture's most, max-w-2xl. */
+const PICTURE_WIDE_PX = 672;
+
 export function Preview({ list, pane }: { list: DesignList; pane: PaneModel }) {
   const active = useActiveDocument();
   const byId = useExplorerDocumentsById();
@@ -49,6 +52,7 @@ function ShownDocument({ entry }: { entry: DocumentEntryProps }) {
         <DocumentPicture
           document={doc}
           ownerId={ownerId}
+          wide={PICTURE_WIDE_PX}
           className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-menu border border-slate-200 bg-white p-3 transition-colors hover:border-brand-500 dark:border-slate-700 dark:bg-slate-950 dark:hover:border-brand-400"
         />
       </Link>

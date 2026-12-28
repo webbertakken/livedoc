@@ -46,6 +46,7 @@ it('shows a snapshot that lands between its drawing and its asking', async () =>
     version: 1,
     shareCode: null,
     appearance: 'light',
+    size: 'small',
     epoch: 0,
   });
   cache.landed = false;

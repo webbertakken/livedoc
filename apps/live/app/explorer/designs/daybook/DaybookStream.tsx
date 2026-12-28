@@ -2,14 +2,14 @@
 
 // The Daybook's page (docs/specs/013-workspace/explorer-designs.md "Daybook"): a title, what is at hand, then every
 // document under the day, week or month it last changed, each named in the margin, the year's ribbon at the side.
-import { useCallback, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
-import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import { ViewInfo } from '../../ViewInfo';
 import type { PaneDocument } from '../../views';
 import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
+import { useEntries } from '../kit/useEntries';
 import { useListState } from '../kit/ListState';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { OriginSwitch } from '../kit/OriginSwitch';
@@ -48,6 +48,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
   const { selected, loading, lensResult } = useExplorer();
   const now = useRelativeNow();
   const placeOf = usePlaceOf();
+  const entryOf = useEntries(pane.documentViewProps);
   const stream = useRef<HTMLDivElement>(null);
   const state = useListState(list, pane.imports.toolbar);
   // Words in the search order the list by how well it matches, so it is one group and never cut into days.
@@ -142,11 +143,11 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
                             {block.items.map((doc: PaneDocument, i) => (
                               <DaybookRow
                                 key={doc.id}
-                                entry={documentEntryPropsFor(pane.documentViewProps, doc)}
+                                entry={entryOf(doc)}
                                 place={placeOf(doc)}
                                 group={group}
                                 now={now}
-                                style={{ '--row': Math.min(start + i, 10) } as CSSProperties}
+                                order={Math.min(start + i, 10)}
                                 showPlace={selected.kind !== 'folder' && selected.kind !== 'all'}
                               />
                             ))}

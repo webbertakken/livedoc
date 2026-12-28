@@ -1,7 +1,7 @@
 'use client';
 
 // Where a document lives, in words and as a way there (docs/specs/013-workspace/explorer-designs.md).
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { isInThisBrowser } from '@/lib/document-space';
 import { useExplorer } from '../../ExplorerContext';
 import { teamFolderPath } from '../../routes';
@@ -17,12 +17,22 @@ export type Place = {
   open: () => void;
 };
 
+/** One place a document while the folders stand as they do, so a row's never changes by being drawn again. */
+function onceEach(find: (doc: PaneDocument) => Place): (doc: PaneDocument) => Place {
+  const known = new WeakMap<PaneDocument, Place>();
+  return (doc) => {
+    const place = known.get(doc) ?? find(doc);
+    known.set(doc, place);
+    return place;
+  };
+}
+
 export function usePlaceOf(): (doc: PaneDocument) => Place {
   const { folderById, teamFolders, go } = useExplorer();
   const router = useExplorerRouter();
   const teamPaths = useMemo(() => new Map(teamFolders.map((f) => [f.id, f.path])), [teamFolders]);
-  return useCallback(
-    (doc) => {
+  return useMemo(() => {
+    const find = (doc: PaneDocument): Place => {
       const place = (path: string[], open: () => void): Place => ({
         path,
         label: path.join(' / '),
@@ -57,7 +67,7 @@ export function usePlaceOf(): (doc: PaneDocument) => Place {
       return place(path.length > 0 ? path : [SIDEBAR_LABELS.myDocuments], () =>
         go({ kind: 'folder', id: folderId }),
       );
-    },
-    [folderById, teamPaths, go, router],
-  );
+    };
+    return onceEach(find);
+  }, [folderById, teamPaths, go, router]);
 }

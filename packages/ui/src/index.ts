@@ -68,7 +68,7 @@ export { useCopiedFlash } from './useCopiedFlash';
 export { useClickOutside } from './useClickOutside';
 export { useEscape } from './useEscape';
 export { useFocusTrap, type FocusTrapInitial } from './useFocusTrap';
-export { CARD_GRID, CARD_PREVIEW, CARD_SHELL } from './cardGrid';
+export { CARD_GRID, CARD_PREVIEW, CARD_PREVIEW_WIDE_PX, CARD_SHELL } from './cardGrid';
 export {
   ACTIVE_SEGMENT,
   SEGMENT_TRACK,

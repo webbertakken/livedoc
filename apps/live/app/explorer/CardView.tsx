@@ -40,7 +40,12 @@ import { DriveNoticeMarker } from '@/components/drive/DriveNoticeMarker';
 import { DocumentSyncMark } from '@/components/drive/DocumentSyncMark';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { FolderCard } from './explorer-folder-cards';
-import { CARD_GRID, CARD_PREVIEW as previewArea, CARD_SHELL as cardShell } from '@livedoc/ui';
+import {
+  CARD_GRID,
+  CARD_PREVIEW as previewArea,
+  CARD_PREVIEW_WIDE_PX,
+  CARD_SHELL as cardShell,
+} from '@livedoc/ui';
 import { RelativeTimeChip } from '@/components/primitives/RelativeTimeChip';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { HighlightedTitle } from '@/app/explorer/lens/TitleHighlight';
@@ -151,6 +156,7 @@ function DocumentCard(
       shareCode={liveDoc.shared?.shareCode}
       offline={liveDoc.ownerId === OFFLINE_OWNER_ID}
       className="h-full w-full"
+      wide={CARD_PREVIEW_WIDE_PX}
     />
   );
 
