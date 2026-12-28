@@ -99,6 +99,15 @@ test('page numbers and the page count are drawn on every page, a section startin
   await expect(editor).toBeFocused();
   await expect(editor).toHaveText(`Page 2 of ${count}`);
   await page.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+
+  // So too with the footer at the window's foot, the writing after it out of sight below: the page stays put.
+  await footer(2).evaluate((box) => box.scrollIntoView({ block: 'end' }));
+  await page.waitForTimeout(400);
+  const low = await footer(2).boundingBox();
+  await page.mouse.dblclick(low!.x + low!.width / 2, low!.y + low!.height / 2);
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveText(`Page 2 of ${count}`);
   expectNoPageErrors(pageErrors);
 });
 

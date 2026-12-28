@@ -42,6 +42,7 @@ import {
 import { pageLayout, storyKey, type StoryHeights } from './pagination-headers';
 import { notePlace, pageNotes, type NoteMark } from './pagination-notes';
 import { measureBlock, PAGE_GAP_CLASS, rulesOf, splitPosition } from './pagination-measure';
+import { pagePressProps } from './pagination-press';
 import { tableRowOffset, type TableLine } from './pagination-tables';
 import { headerRowsOf } from '../text-document-table-edits';
 import { columnWidths } from '../text-document-table-dom';
@@ -764,6 +765,7 @@ export function paginationPlugin(options: PaginationOptions): Plugin<DecorationS
     },
     props: {
       decorations: (state) => key.getState(state),
+      ...pagePressProps((state) => key.getState(state)),
       handleKeyDown: (view, event) => {
         if (event.altKey || event.ctrlKey || event.metaKey) return false;
         if (event.key === 'Backspace') return deleteAcross(view.state, view, true);
