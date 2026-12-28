@@ -37,6 +37,14 @@ afterEach(() => {
 });
 
 describe('useExplorerSelection', () => {
+  it('leaves select all to the browser, and to a list beside it, when it lists nothing', () => {
+    const none = setUp('empty', []);
+    const beside = setUp();
+    press('a', { ctrlKey: true }, pane);
+    expect(none.result.current.size).toBe(0);
+    expect(beside.result.current.ids).toEqual(LISTED);
+  });
+
   it('selects documents together, answering only those still listed, in list order', () => {
     const { result } = setUp();
     act(() => result.current.select(['c', 'a', 'gone']));

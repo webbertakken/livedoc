@@ -88,6 +88,8 @@ export function useDesignList(): DesignList {
         bare: rows.length === 0,
       };
     }
+    // The team's own page lists its documents itself, in a card that holds its own selection.
+    if (teamPage) return { documents: [], bare: false };
     if (selected.kind === 'team') {
       const rows = teamDocuments
         .filter((d) => d.team.id === selected.id)
@@ -111,6 +113,7 @@ export function useDesignList(): DesignList {
     viewerId,
     teamDocuments,
     teamFolderId,
+    teamPage,
     paneContent,
   ]);
 

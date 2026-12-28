@@ -29,6 +29,12 @@ export type ApiWriteSignal = {
 type Listener = (signal: ApiWriteSignal) => void;
 
 const listeners = new Set<Listener>();
+let writes = 0;
+
+/** How many writes have landed: a read asked at another count may not hold the latest one (lib/dedupe.ts). */
+export function apiWritesSoFar(): number {
+  return writes;
+}
 
 export function subscribeApiWrites(listener: Listener): () => void {
   listeners.add(listener);
@@ -38,6 +44,7 @@ export function subscribeApiWrites(listener: Listener): () => void {
 }
 
 export function notifyApiWrite(signal: ApiWriteSignal = {}): void {
+  writes += 1;
   for (const listener of listeners) {
     try {
       listener(signal);

@@ -21,6 +21,7 @@ import {
   type MoveDestination,
   type MoveFolderNode,
 } from '@/components/dialogs/MoveToFolderDialog';
+import { useTeamLibrarySelection } from '@/components/panels/useTeamLibrarySelection';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { useToast } from '@/hooks/ui/useToast';
 import { offerDeleteUndo } from '@/lib/document-delete-undo';
@@ -126,6 +127,12 @@ export function TeamSharedDocuments({
     : directDocuments;
   const visibleFolders = lensed ? [] : directFolders;
   const visibleDocuments = lens ? lens.narrow(reach) : reach;
+  const selection = useTeamLibrarySelection({
+    teamId,
+    folderId: currentFolderId,
+    visible: visibleDocuments,
+    library: lib,
+  });
   // A lensed row from a subfolder names its folder, opening it (recent-folder-chip.md).
   const folderChipFor = (d: { folderId: string | null }) => {
     if (!lensed || d.folderId === currentFolderId) return null;
@@ -259,6 +266,8 @@ export function TeamSharedDocuments({
     childrenCount: (id) => lib.childrenByParent.get(id)?.length ?? 0,
     documentsCount: (id) => lib.documentsByFolder.get(id)?.length ?? 0,
     folderChipFor,
+    isSelected: selection.isSelected,
+    selectionFor: selection.selectionFor,
   };
 
   return (
@@ -273,6 +282,8 @@ export function TeamSharedDocuments({
           setViewMode={setViewMode}
           newFolder={newFolder}
         />
+
+        {selection.bar ? <div className="px-3 pt-3">{selection.bar}</div> : null}
 
         {/* ---------- Rows ---------- */}
         {lens ? (
@@ -349,6 +360,8 @@ export function TeamSharedDocuments({
                 onCancelRename={() => setRenamingDocumentId(null)}
                 onDuplicate={() => duplicateDocument(d.id)}
                 onDelete={() => void deleteDocument(d.id)}
+                selected={selection.isSelected(d.id)}
+                selection={selection.selectionFor(d.id)}
               />
             ))}
           </ul>

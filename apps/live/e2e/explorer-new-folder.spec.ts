@@ -69,6 +69,11 @@ test('a right-click under the list makes a folder, and what is ticked is dragged
   await page.mouse.click(at.x, at.y, { button: 'right' });
   const menu = (await placeMenu(page).boundingBox())!;
   expect(Math.abs(menu.x - at.x) + Math.abs(menu.y - at.y)).toBeLessThan(4);
+  // Escape closes the menu, never what is ticked with it.
+  await page.keyboard.press('Escape');
+  await expect(placeMenu(page)).toHaveCount(0);
+  await expect(page.getByRole('toolbar', { name: 'Selection' })).toContainText('3 selected');
+  await page.mouse.click(at.x, at.y, { button: 'right' });
   await page.getByRole('menuitem', { name: 'New Subfolder' }).click();
   await nameField(page).fill('Paid');
   await page.keyboard.press('Enter');

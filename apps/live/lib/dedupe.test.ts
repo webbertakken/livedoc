@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { notifyApiWrite } from './api/write-signal';
 import { dedupeInFlight } from './dedupe';
 
 // dedupeInFlight backs four list / load endpoints in api-client.ts
@@ -97,6 +98,53 @@ describe('dedupeInFlight', () => {
     const second = wrapped2('owner-1');
     resolveSecond(9);
     await expect(second).resolves.toBe(9);
+  });
+
+  describe('with a write landing while a read is in flight', () => {
+    const reads = () => {
+      const answers: { resolve: (value: string) => void; reject: (reason: Error) => void }[] = [];
+      const read = dedupeInFlight(
+        (_id: string) =>
+          new Promise<string>((resolve, reject) => {
+            answers.push({ resolve, reject });
+          }),
+        (id) => id,
+      );
+      return { answers, read };
+    };
+
+    it('asks again, and joins what was asked since', async () => {
+      const { answers, read } = reads();
+      void read('team');
+      notifyApiWrite();
+      const after = read('team');
+      expect(read('team')).toBe(after);
+      expect(answers).toHaveLength(2);
+      answers[1]!.resolve('moved');
+      await expect(after).resolves.toBe('moved');
+    });
+
+    it('hands the older caller the newer answer, whichever arrives last', async () => {
+      const { answers, read } = reads();
+      const before = read('team');
+      notifyApiWrite();
+      const after = read('team');
+      answers[1]!.resolve('moved');
+      await expect(after).resolves.toBe('moved');
+      answers[0]!.resolve('not moved yet');
+      await expect(before).resolves.toBe('moved');
+    });
+
+    it('keeps the older answer when the newer read fails', async () => {
+      const { answers, read } = reads();
+      const before = read('team');
+      notifyApiWrite();
+      const after = read('team');
+      answers[1]!.reject(new Error('offline'));
+      await expect(after).rejects.toThrow('offline');
+      answers[0]!.resolve('not moved yet');
+      await expect(before).resolves.toBe('not moved yet');
+    });
   });
 
   it('passes the original arguments through to the wrapped function', async () => {
