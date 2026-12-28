@@ -116,6 +116,7 @@ import { handleActivity } from './routes/activity';
 import { handleContentSearch } from './routes/content-search-route';
 import { handleHome } from './routes/home';
 import { handlePreferences } from './routes/preferences';
+import { answerReflex, REFLEX_PATH } from './reflex-address';
 import { handleShare } from './routes/share';
 import { isSharePreviewPath } from './routes/share-preview';
 import { handleTeams } from './routes/teams';
@@ -595,6 +596,8 @@ async function routeApiRequest(
 const worker = {
   // Every response carries the server release signal (docs/specs/016-platform/new-version-prompt.md, stale-builds.md).
   async fetch(request: Request, env: Env, executionCtx?: ExecutionContext): Promise<Response> {
+    // Beside the api, not part of it: it reads no identity and asks no database (docs/specs/017-telemetry/reflex.md).
+    if (new URL(request.url).pathname === REFLEX_PATH) return answerReflex(request, env);
     // One guard for the whole request, identity resolution included (docs/specs/015-api/api.md "When a request
     // fails"): nothing that throws is left to the runtime's bare error page.
     // Timed (server-timing.ts): the whole answer, and a fresh isolate named, since its start precedes any clock.

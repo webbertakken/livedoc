@@ -165,6 +165,10 @@ export type Env = {
   // default, so OSS forks never ingest or serve analytics unless they
   // opt in.
   TELEMETRY_ENABLED?: string;
+  // Reflex (docs/specs/017-telemetry/reflex.md): the address of this deployment's project there, and
+  // the key that lets a site pass on what its visitors tell. Without the address nothing is passed on.
+  REFLEX_URL?: string;
+  REFLEX_SITE_KEY?: string;
   // Shared secret proving a /api/events post came from one of our own
   // workers over a service binding, not the open internet (docs/specs/017-telemetry/telemetry.md, issue
   // #36). Those calls carry no CF-Connecting-IP, so they all collapsed onto

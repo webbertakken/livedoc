@@ -24,6 +24,7 @@ import {
   BRAND_ICONS,
   DARK_READER_LOCK,
   RANDOM_UUID_BOOT_SCRIPT,
+  ReflexBoot,
   trustedHtml,
   trustedScriptOrigins,
   trustedTypesBootScript,
@@ -172,6 +173,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ErrorTelemetryBoot />
         <StaleBuildBoot />
         <PageViewBoot />
+        <ReflexBoot />
         <TimingTelemetryBoot />
         <TruthArmBoot />
         <KeyboardAvoidanceBoot />

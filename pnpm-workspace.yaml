@@ -19,6 +19,8 @@ allowBuilds:
 minimumReleaseAge: 4320
 minimumReleaseAgeStrict: true
 minimumReleaseAgeExcludePrune: true
+minimumReleaseAgeExclude:
+  - '@webbertakken/reflex@0.2.0'
 
 overrides:
   'postcss': '^8.5.18'

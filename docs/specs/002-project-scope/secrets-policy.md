@@ -62,13 +62,14 @@ A key is a secret of an **environment**, never of the repository, and each envir
 
 Provisioned with `wrangler secret put` (production) or `.dev.vars` (local dev, gitignored) — **never** `[vars]`, which is plain text in a public repo. Every one is optional: absent, its feature degrades rather than breaking, which is what keeps self-hosting viable (see [03](open-source-and-business-model.md)).
 
-| Secret                                                       | Worker          | Absent means                                                                                             |
-| ------------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                                         | api             | Guest-only: no sign-in, and guest ids go unsigned ([04](../014-identity/auth-and-guest-access.md))       |
-| `GOOGLE_AUTH_CLIENT_SECRET`                                  | api             | No Google sign-in; email codes still work ([04](../014-identity/auth-and-guest-access.md))               |
-| `GOOGLE_AI_STUDIO_API_KEY` / `OPENAI_API_KEY` / `AI_API_KEY` | api             | The AI surface hides entirely ([25](../007-editor/ai-assistance.md))                                     |
-| `RESEND_API_KEY`                                             | api             | All transactional + lifecycle email is inert ([64](../014-identity/transactional-email.md))              |
-| `INTERNAL_EVENTS_KEY`                                        | api **and** mcp | MCP telemetry falls back to the shared anonymous rate-limit bucket ([22](../017-telemetry/telemetry.md)) |
+| Secret                                                       | Worker          | Absent means                                                                                                                   |
+| ------------------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`                                         | api             | Guest-only: no sign-in, and guest ids go unsigned ([04](../014-identity/auth-and-guest-access.md))                             |
+| `GOOGLE_AUTH_CLIENT_SECRET`                                  | api             | No Google sign-in; email codes still work ([04](../014-identity/auth-and-guest-access.md))                                     |
+| `GOOGLE_AI_STUDIO_API_KEY` / `OPENAI_API_KEY` / `AI_API_KEY` | api             | The AI surface hides entirely ([25](../007-editor/ai-assistance.md))                                                           |
+| `RESEND_API_KEY`                                             | api             | All transactional + lifecycle email is inert ([64](../014-identity/transactional-email.md))                                    |
+| `INTERNAL_EVENTS_KEY`                                        | api **and** mcp | MCP telemetry falls back to the shared anonymous rate-limit bucket ([22](../017-telemetry/telemetry.md))                       |
+| `REFLEX_SITE_KEY`                                            | api             | [Reflex](../017-telemetry/reflex.md) takes 60 messages a minute from docs.nu and refuses the rest; unused without `REFLEX_URL` |
 
 `INTERNAL_EVENTS_KEY` is the only one that must hold the **same value on two workers**. A mismatch is silent — the caller simply lands back in the throttled bucket — so verify with `wrangler secret list` on both rather than assuming. Generate it with `openssl rand -hex 32`, and `BETTER_AUTH_SECRET` with `openssl rand -base64 32`. The guest-id signing key is derived from `BETTER_AUTH_SECRET`, so it has no secret of its own; rotating the sign-in secret adds a new version beside the old (`BETTER_AUTH_SECRETS`) and keeps `BETTER_AUTH_SECRET` in place.
 

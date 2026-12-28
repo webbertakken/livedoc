@@ -26,7 +26,7 @@ import type { PlanTourTrack } from './plan-tour';
 import type { SwatchOverrideStore } from './swatch-overrides';
 import type { WhiteboardShapeKey } from './whiteboard-shape-catalogue';
 import type { ShapePicks } from './whiteboard-shape-slots';
-import { USER_PREFERENCES_STORAGE_KEY } from '@livedoc/telemetry-client';
+import { PREFERENCES_CHANGED_EVENT, USER_PREFERENCES_STORAGE_KEY } from '@livedoc/telemetry-client';
 import { apiGetPreferences } from './api/preferences';
 import {
   dropPreferencesUnsynced,
@@ -352,7 +352,7 @@ export function toggleRecentExcluded(prefs: UserPreferences, documentId: string)
 // centre reads the telemetry field out of this same blob and must never get
 // the string wrong — see the note there.
 export const STORAGE_KEY = USER_PREFERENCES_STORAGE_KEY;
-export const PREFERENCES_CHANGED_EVENT = 'livedoc:preferences-changed';
+export { PREFERENCES_CHANGED_EVENT };
 
 // The effective "Auto-Attach Arrows" state (docs/specs/007-editor/user-preferences.md): on by
 // default, so only an explicit `false` turns the on-move rebind off. The

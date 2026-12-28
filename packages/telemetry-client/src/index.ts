@@ -82,6 +82,9 @@ export function readTelemetryOptIn(): boolean {
   }
 }
 
+/** What the editor's window hears when a preference changes in this tab; other tabs hear `storage`. */
+export const PREFERENCES_CHANGED_EVENT = 'livedoc:preferences-changed';
+
 export type TelemetryEmitter = {
   track: (category: TelemetryCategory, action: TelemetryAction, type?: string) => void;
 };

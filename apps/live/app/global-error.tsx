@@ -5,6 +5,7 @@
 // anything else, or a second failure inside the loop guard's window, shows this calm page in the
 // app's own look instead of the framework's.
 import { useEffect } from 'react';
+import { tellReflexOfError } from '@livedoc/telemetry-client/reflex';
 import { Button, REPORT_A_BUG_PATH } from '@livedoc/ui';
 import { browserNavigationDeps, recoverInBrowser } from '@/lib/stale-build-navigation';
 import './globals.css';
@@ -17,6 +18,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error('[global-error] the page failed', error);
+    tellReflexOfError(error);
     void recoverInBrowser(error, browserNavigationDeps());
   }, [error]);
 

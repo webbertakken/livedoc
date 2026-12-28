@@ -234,6 +234,8 @@ Turning telemetry on end-to-end takes BOTH the server gate above AND a build-tim
 
 If you also deploy the MCP worker, set the **same** `INTERNAL_EVENTS_KEY` secret on both `apps/api` and `apps/mcp` (`wrangler secret put INTERNAL_EVENTS_KEY` in each). The MCP worker reaches the api over a service binding, which carries no `CF-Connecting-IP`, so without a matching key its telemetry lands in the anonymous per-IP rate-limit bucket and throttles itself. Leaving it unset is safe and needs no configuration — you just get the shared-bucket behaviour.
 
+docs.nu also tells [Reflex](../specs/017-telemetry/reflex.md), its makers' counter of visits and errors. A self-host tells it nothing: neither `REFLEX_URL` nor `NEXT_PUBLIC_REFLEX_ENABLED` is in the committed config.
+
 ## AI assistance: off by default, needs a model key
 
 The in-editor AI panel ([AI Assistance](../specs/007-editor/ai-assistance.md)) is hidden entirely unless the api worker has a model key. Forks that don't want it provision nothing and get zero AI surface: `GET /api/capabilities` reports `{ aiEnabled: false }`, `POST /api/ai` returns 503, and the editor never renders the toggle or panel.

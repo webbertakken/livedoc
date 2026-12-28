@@ -1,3 +1,8 @@
+import { join } from 'node:path';
+import { pagesOf } from './pages.js';
+
+export { pagesOf };
+
 /**
  * Shared Next.js settings for every Next app in the monorepo (live, help, telemetry, marketing).
  * See docs/specs/003-system-architecture/e2e-smoke.md "Cost controls".
@@ -38,7 +43,7 @@ export function isTurbopack(env = process.env) {
  * throws under webpack) runs only for an app that asks for it (`reactCompiler`): the editor, whose surfaces re-render
  * constantly; on mostly static pages it costs first-load JavaScript and buys little.
  *
- * @param {{ env?: NodeJS.ProcessEnv, exportInDev?: boolean, reactCompiler?: boolean, now?: Date }} [options]
+ * @param {{ env?: NodeJS.ProcessEnv, exportInDev?: boolean, reactCompiler?: boolean, now?: Date, basePath?: string, root?: string }} [options]
  * @returns {import('next').NextConfig}
  */
 export function livedocNextConfig({
@@ -46,6 +51,8 @@ export function livedocNextConfig({
   exportInDev = true,
   reactCompiler = false,
   now = new Date(),
+  basePath,
+  root = process.cwd(),
 } = {}) {
   const exporting = exportInDev || env.NODE_ENV === 'production';
   const turbopack = isTurbopack(env);
@@ -60,8 +67,13 @@ export function livedocNextConfig({
     distDir: env.NEXT_DISTDIR ?? '.next',
     typescript: typescriptConfig(env),
     images: { unoptimized: true },
-    // The footer's year, inlined at build so the prerender and the browser render the same text.
-    env: { NEXT_PUBLIC_BUILD_YEAR: String(now.getFullYear()) },
+    ...(basePath ? { basePath } : {}),
+    env: {
+      // The footer's year, inlined at build so the prerender and the browser render the same text.
+      NEXT_PUBLIC_BUILD_YEAR: String(now.getFullYear()),
+      // What a visit may name as its page (docs/specs/017-telemetry/reflex.md "The words").
+      NEXT_PUBLIC_REFLEX_PAGES: JSON.stringify(pagesOf(join(root, 'app'), basePath)),
+    },
     // The repository's agent files are written by hand: `next dev` must not generate an AGENTS.md.
     agentRules: false,
     ...(compiler ? { reactCompiler: true } : {}),

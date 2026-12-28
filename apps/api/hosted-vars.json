@@ -1,5 +1,6 @@
 {
   "TELEMETRY_ENABLED": "true",
+  "REFLEX_URL": "https://reflex.webber.workers.dev/webber/livedoc",
   "SHEET_IMPORTS": "on",
   "IMAGES_BY_URL": "on",
   "IMAGE_MAX_PER_OWNER": "100",

@@ -6,6 +6,7 @@ import {
   BRAND_ICONS,
   DARK_READER_LOCK,
   PageViewBoot,
+  ReflexBoot,
   pageMetadata,
   PUBLIC_VIEWPORT,
   SITE_URL,
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Appearance before first paint (docs/specs/004-interface-design/appearance.md). */}
         <script dangerouslySetInnerHTML={{ __html: trustedHtml(APPEARANCE_BOOT_SCRIPT) }} />
         <PageViewBoot />
+        <ReflexBoot />
         <WebVitalsBoot />
         {children}
       </body>

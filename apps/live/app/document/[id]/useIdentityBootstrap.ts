@@ -36,6 +36,7 @@ import { withOwnDeck } from '@/lib/own-deck';
 import { makeSeedFetchedDocument } from './seed-fetched-document';
 import { isDocumentTrashedError } from '@/lib/document-trashed';
 import { armLoadWatchdog, getLoadProgress, setLoadStep } from '@/lib/load-progress';
+import { tellReflexOfError } from '@livedoc/telemetry-client/reflex';
 import { track } from '@/lib/telemetry';
 import { documentLoadOrigin, noteDocumentLoadEnded, startEditorTiming } from '@/lib/timing';
 import { errorNameToken, errorTypeToken } from '@livedoc/api-schema';
@@ -274,6 +275,7 @@ export function useIdentityBootstrap(opts: {
           // on the opening screen forever.
           console.error('[load] the document load threw', err);
           track('Error', 'Client', errorTypeToken('DocumentLoad', errorNameToken(err)));
+          tellReflexOfError(err);
           setLoadError(true);
           setLoadingDocument(false);
         } finally {

@@ -159,6 +159,13 @@ jobs:
         working-directory: apps/api
         run: node scripts/hosted-vars.mjs verify-build ../live/out
 
+      # Before anything goes live: Reflex refuses a word it was not handed (docs/specs/017-telemetry/reflex.md "The words").
+      - name: Hand Reflex the words of this release
+        if: env.HOSTED == 'true'
+        env:
+          REFLEX_KEY: ${{ secrets.REFLEX_KEY }}
+        run: node --import ./scripts/ts-source-hooks.mjs scripts/hand-over-to-reflex.mts
+
       - name: Upload marketing build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

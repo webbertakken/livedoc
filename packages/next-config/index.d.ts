@@ -14,4 +14,10 @@ export declare function livedocNextConfig(options?: {
   /** Run the React Compiler (Rust port, under Turbopack only). The editor alone sets it. */
   reactCompiler?: boolean;
   now?: Date;
+  /** Where the app is served, when that is not the root (`/help`). */
+  basePath?: string;
+  /** The app's own folder. */
+  root?: string;
 }): import('next').NextConfig;
+
+export { pagesOf } from './pages.js';

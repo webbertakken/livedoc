@@ -11,6 +11,7 @@ import {
   DARK_READER_LOCK,
   JsonLd,
   PageViewBoot,
+  ReflexBoot,
   PUBLIC_VIEWPORT,
   SITE_URL,
   WebVitalsBoot,
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <JsonLd data={webSiteJsonLd()} />
         <ErrorTelemetryBoot />
         <PageViewBoot />
+        <ReflexBoot />
         <WebVitalsBoot />
         <Header />
         <main className="flex-1 pb-16">{children}</main>
