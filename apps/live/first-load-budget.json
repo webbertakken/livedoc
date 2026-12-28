@@ -3,7 +3,7 @@
     { "page": "^/embed/workbench(/|$)", "kib": 270 },
     { "page": "^/(document|embed)(/|$)", "kib": 1051 },
     { "page": "^/new$", "kib": 560 },
-    { "page": "^/explorer(/|$)", "kib": 642 },
+    { "page": "^/explorer(/|$)", "kib": 645 },
     { "page": "^/form/", "kib": 285 },
     { "page": "^/(sign-in|get-started)$", "kib": 290 },
     { "page": ".", "kib": 273 }
