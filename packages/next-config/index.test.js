@@ -75,6 +75,13 @@ describe('livedocNextConfig', () => {
     expect(JSON.parse(config.env.NEXT_PUBLIC_REFLEX_PAGES)).toEqual(['/telemetry']);
   });
 
+  it('makes source maps only in a build that tells Reflex of errors', () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const maps = (env) => livedocNextConfig({ env, now }).productionBrowserSourceMaps;
+    expect(maps({ NEXT_PUBLIC_REFLEX_ENABLED: 'true' })).toBe(true);
+    expect(maps({})).toBe(false);
+  });
+
   it('writes no AGENTS.md and points agents at the latest release', () => {
     quiet();
     const config = livedocNextConfig({ env: {}, now });

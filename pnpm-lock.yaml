@@ -312,8 +312,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/text-documents
       '@webbertakken/reflex':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@types/react@19.3.4)(next@16.5.3(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
@@ -2253,8 +2253,8 @@ importers:
         specifier: workspace:*
         version: link:../api-schema
       '@webbertakken/reflex':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
     devDependencies:
       '@livedoc/oxlint-config':
         specifier: workspace:*
@@ -4210,8 +4210,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@webbertakken/reflex@0.2.0':
-    resolution: {integrity: sha512-6pG4njRW6TF7zgMbjlkoS4B2zlA9j73XAcwJXiZ+RpQ+ruzzMVZx5jwakADFhbT34THua9yFZX+WmrOnDLK36A==}
+  '@webbertakken/reflex@0.3.0':
+    resolution: {integrity: sha512-PnkWLKjIQI5T3hL6ELloA1sNk7D50Y2kNTPiMlw+PxDJCy8e8FCeLJz1XWDS0/cpCiqQyE3vZzJMtrZh/z8WHQ==}
     engines: {node: '>=22.1'}
     hasBin: true
 
@@ -7249,7 +7249,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@webbertakken/reflex@0.2.0': {}
+  '@webbertakken/reflex@0.3.0': {}
 
   '@webgpu/types@0.1.38': {}
 

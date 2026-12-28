@@ -66,6 +66,9 @@ export function livedocNextConfig({
     // unset and keep `.next`.
     distDir: env.NEXT_DISTDIR ?? '.next',
     typescript: typescriptConfig(env),
+    // A release tells Reflex which line an error arose at (docs/specs/017-telemetry/reflex.md "Lines of our code");
+    // scripts/hand-over-to-reflex.mts takes the maps out again before anything is served.
+    productionBrowserSourceMaps: env.NEXT_PUBLIC_REFLEX_ENABLED === 'true',
     images: { unoptimized: true },
     ...(basePath ? { basePath } : {}),
     env: {

@@ -39,6 +39,13 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - A deploy hands them over before it goes live (`scripts/hand-over-to-reflex.mts`).
 - When Reflex is away the deploy goes on, with a warning in its log.
 
+## Lines of our code
+
+- A build that tells Reflex makes source maps, and any other build makes none.
+- Before a deploy goes live its maps go to Reflex, without the code in them, and are taken out of what is served.
+- So an error of a visitor leads to a line such as `apps/live/lib/a.ts:42` in the commit that was live.
+- The editor's first scripts get [one line in front](../016-platform/web-performance.md), and their maps move along.
+
 ## The small address
 
 - The pages talk to `/api/reflex` alone, and never to Reflex.
