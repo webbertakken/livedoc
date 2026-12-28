@@ -4,7 +4,7 @@ import { officeMenuItem } from './office-menus';
 // The caret moved at once after the writing takes the focus (docs/specs/034-text-documents/editing-surface.md "The
 // caret"): Escape leaves a header and Ctrl+Home goes to the document's start straight away. ProseMirror took a move to
 // the start within 200 ms of a focus for the browser's own reset and put its old caret back; with
-// `patches/prosemirror-view@1.45.0.patch` a key pressed since the focus is the person's move, and it stays.
+// `patches/prosemirror-view@1.43.0.patch` a key pressed since the focus is the person's move, and it stays.
 
 const BODY = '[role="textbox"][aria-label="Document body"]';
 

@@ -33,20 +33,20 @@ describe('picturePastePlugin', () => {
   it('takes the picture files of a paste', () => {
     const { view, plugin, take } = viewWith();
     const event = { clipboardData: transfer([png]) } as unknown as ClipboardEvent;
-    expect(plugin.props.handlePaste!.call(plugin, view, event, null as never, false)).toBe(true);
+    expect(plugin.props.handlePaste!.call(plugin, view, event, null as never)).toBe(true);
     expect(take).toHaveBeenCalledWith([png], 'Paste');
   });
 
   it('leaves a paste without picture files to the clipboard', () => {
     const { view, plugin, take } = viewWith();
     const event = { clipboardData: transfer([pdf]) } as unknown as ClipboardEvent;
-    expect(plugin.props.handlePaste!.call(plugin, view, event, null as never, false)).toBe(false);
+    expect(plugin.props.handlePaste!.call(plugin, view, event, null as never)).toBe(false);
     expect(take).not.toHaveBeenCalled();
   });
 
   it('places dropped pictures at the drop point', () => {
     const { view, plugin, take } = viewWith();
-    view.posAtCoords = () => ({ pos: 3, inside: -1, affinity: 0 });
+    view.posAtCoords = () => ({ pos: 3, inside: -1 });
     const event = {
       dataTransfer: transfer([png]),
       clientX: 5,
@@ -61,7 +61,7 @@ describe('picturePastePlugin', () => {
 
   it('leaves a move within the writing, and files a reader may not place, alone', () => {
     const { view, plugin } = viewWith(vi.fn(() => false));
-    view.posAtCoords = () => ({ pos: 3, inside: -1, affinity: 0 });
+    view.posAtCoords = () => ({ pos: 3, inside: -1 });
     const event = {
       dataTransfer: transfer([png]),
       preventDefault: vi.fn(),
