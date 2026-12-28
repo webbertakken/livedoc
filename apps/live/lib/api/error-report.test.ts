@@ -304,11 +304,11 @@ describe('a failure that is ours to repair', () => {
     return report.mock.calls[0]![1];
   };
 
-  it.each([400, 415, 422, 500, 503])('is handed over with its sentence: %i', (status) => {
+  it.each([400, 415, 422, 500, 502])('is handed over with its sentence: %i', (status) => {
     expect(String(thrownFor(status))).toBe(`Error: save tab failed: ${status}`);
   });
 
-  it.each([401, 403, 404, 409, 413, 429])('is not a refusal that only answers: %i', (status) => {
+  it.each([401, 403, 404, 409, 413, 429, 503])('is not a refusal that only answers: %i', (status) => {
     expect(thrownFor(status)).toBeUndefined();
   });
 

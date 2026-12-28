@@ -88,9 +88,12 @@ export function apiErrorType(status: number, action: string, code: string | null
   return errorTypeToken(`Http${status}`, action, token);
 }
 
-// A server that broke, or that could not read what we sent it. Any other refusal is an answer: signed out, gone, too much.
+// A server that broke, or that could not read what we sent it. Any other refusal is an answer: signed out, gone, too
+// much, or a 503, with which the api says itself that it cannot do it for now, and tells the cause where it arose.
 const OUR_FAULTS: ReadonlySet<number> = new Set([400, 405, 415, 422]);
-const isOurFault = (status: number): boolean => status >= 500 || OUR_FAULTS.has(status);
+const NOT_FOR_NOW = 503;
+const isOurFault = (status: number): boolean =>
+  (status >= 500 && status !== NOT_FOR_NOW) || OUR_FAULTS.has(status);
 
 export function reportApiError(
   status: number,

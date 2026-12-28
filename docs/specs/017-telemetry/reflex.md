@@ -40,6 +40,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 
 - A failed request is an error as well when it is ours to repair: a status of 500 and above, or 400, 405, 415 or 422.
   Any other refusal is an answer, such as signed out, gone or too much, and is an event alone.
+  So is 503, with which the api says that its database is away for now: else each request would be a problem (default).
 - Its sentence is `save tab failed: [status]`, one for each request in `packages/api-schema/src/api-actions.ts`.
 - A save or a load that failed without a request is told as what was thrown.
 
