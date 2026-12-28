@@ -74,6 +74,7 @@ These hold in Daybook, Split, Index and Lightbox alike.
   A private document in Documents says nothing about its access; a shared one, a team's and one in This Browser do.
 - A document's kind shows as its picture.
 - Every row carries the document menu (`⋯`, right-click, Shift+F10), the star and the tags as in Classic.
+- A right-click beside the rows opens the place's own menu, with New Folder ([Folders](folders.md)).
 
 ### Peek
 
@@ -135,6 +136,7 @@ white text at 4.5:1, marks at 3:1, in light and dark.
 
 - The Explorer is the person's own page: no share role reaches it.
   What a row offers follows the person's role on that document, as in Classic ([Share roles](share-roles.md)).
+  An Editor, Participant or Viewer of a shared document gets no New Folder from it: Shared With Me is no place.
 - A person with nothing yet sees the welcome ([Explorer Home](explorer-home.md#first-run)) in the design's frame.
 - A failed read says so and offers **Try Again**; it never reads as an empty workspace.
 
@@ -232,6 +234,7 @@ A wall of pictures.
 - `Explorer / Selected / Design.<Name>` when a design is picked.
 - `Explorer / Selected / Origin.<Name>` when the origin switch moves.
 - `Explorer / Opened / Peek` when a document is peeked.
+- `Explorer / Used / PlaceMenuNewFolder` when the place's own menu makes a folder, beside the folder's `Folder / Created`.
 - `Explorer / Selected / RibbonWeek`, `Explorer / Changed / WallSize` and `Explorer / Used / DropShelf` for the moves
   only one design has.
 

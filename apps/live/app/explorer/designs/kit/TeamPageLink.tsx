@@ -4,7 +4,7 @@ import { TeamIcon } from '@/components/primitives/explorer-icons';
 import { useExplorer } from '../../ExplorerContext';
 import { explorerPathFor } from '../../routes';
 import { useExplorerRouter } from '../useExplorerRouter';
-import { TEAM_PAGE_PARAM, TEAM_PAGE_VALUE } from './useDesignList';
+import { TEAM_PAGE_PARAM, TEAM_PAGE_VALUE } from '../../team-place';
 
 /** In a team, the way to its members and settings, and back to its documents. */
 export function TeamPageLink({ onPage = false }: { onPage?: boolean }) {

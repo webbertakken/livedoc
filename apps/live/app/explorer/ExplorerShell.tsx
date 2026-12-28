@@ -16,6 +16,8 @@ import { useExplorerDesign } from './designs/explorer-design';
 import { ExplorerProvider, useExplorer } from './ExplorerContext';
 import { EXPLORER_SEARCH_CODE } from './explorer-search-code';
 import { FileDropProvider } from './file-drop/FileDropContext';
+import { PlaceMenuArea } from './place-menu/PlaceMenuArea';
+import { useNewFolderHere } from './place-menu/useNewFolderHere';
 import { ShellOverlays } from './ShellOverlays';
 import { useExplorerState } from './useExplorerState';
 import { explorerSurfaceFlags, useExplorerSurface } from './explorer-surface';
@@ -102,16 +104,19 @@ function ShellChrome({ children }: { children: ReactNode }) {
   // so moving between places never waits for a page. The page is there all the same, drawing nothing: a retired
   // address and a signed-out invite are sent on by theirs.
   const design = useExplorerDesign();
+  const newFolder = useNewFolderHere();
   return (
     <>
-      {design === 'classic' ? (
-        <ClassicFrame>{children}</ClassicFrame>
-      ) : (
-        <>
-          <DesignSurface design={design} />
-          <div hidden>{children}</div>
-        </>
-      )}
+      <PlaceMenuArea newFolder={newFolder}>
+        {design === 'classic' ? (
+          <ClassicFrame>{children}</ClassicFrame>
+        ) : (
+          <>
+            <DesignSurface design={design} />
+            <div hidden>{children}</div>
+          </>
+        )}
+      </PlaceMenuArea>
       <ShellOverlays />
     </>
   );

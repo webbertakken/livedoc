@@ -56,6 +56,7 @@ by any column.
   tooltip "Not known".
 - A `⋯` ends every row, shown on hover or keyboard focus (always on touch), opening the same menu
   as the list and card views; a right-click opens it too.
+- A right-click on the column headers opens the place's own menu, with New Folder ([Folders](folders.md)).
 - The table is named "Folders and documents" for assistive technology.
 
 ## Rows

@@ -24,6 +24,7 @@ export const PLACEMENT_TRANSFORM: Record<PortalMenuPlacement, string> = {
  * is placed. With `beside` (the card the menu belongs to), it opens beside that card instead,
  * out of its way (besideSpot), once it can measure itself, and hangs from the anchor only when
  * neither side has room. `flat` says the spot is its top-left corner, with no placement transform.
+ * With `point` (a right-click no control stands for) it opens there, and any press outside it closes it.
  */
 export function usePortalMenuPlacement(
   anchor: HTMLElement | null,
@@ -31,11 +32,13 @@ export function usePortalMenuPlacement(
   node: HTMLElement | null,
   onClose: () => void,
   beside?: HTMLElement | null,
+  point?: { x: number; y: number },
 ) {
   const [pos, setPos] = useState<{ left: number; top: number; flat?: boolean } | null>(null);
   const [adjust, setAdjust] = useState({ x: 0, y: 0 });
 
   const reposition = useCallback(() => {
+    if (point) return setPos({ left: point.x, top: point.y, flat: true });
     if (!anchor) return;
     if (beside && node) {
       const spot = besideSpot(
@@ -50,7 +53,7 @@ export function usePortalMenuPlacement(
     const start = placement.endsWith('-start');
     const below = placement.startsWith('below');
     setPos({ left: start ? r.left : r.right, top: below ? r.bottom : r.top });
-  }, [anchor, placement, beside, node]);
+  }, [anchor, placement, beside, node, point]);
   useReposition(reposition);
 
   useLayoutEffect(() => {

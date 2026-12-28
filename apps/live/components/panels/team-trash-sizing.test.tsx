@@ -70,11 +70,13 @@ describe('team, trash and timeline panes on the sizing scale', () => {
         crumbs={[{ label: 'Shared documents', onClick: () => {} }, { label: 'Briefs' }]}
         teamId="t1"
         currentFolderId="f1"
-        inFolder
         viewMode="list"
         setViewMode={() => {}}
-        createFolder={async () => undefined}
-        setRenamingFolderId={() => {}}
+        newFolder={{
+          place: { id: 'f1', name: 'Sprints' },
+          label: 'New Subfolder',
+          create: vi.fn(),
+        }}
       />,
     );
 

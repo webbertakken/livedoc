@@ -7,7 +7,7 @@ import { PortalMenu } from '@/components/primitives/PortalMenu';
 import { MenuTile, MenuTileGrid } from '@/components/primitives/MenuTiles';
 import { ViewToggle } from '@/app/explorer/ViewToggle';
 import type { ExplorerViewMode } from '@/app/explorer/useExplorerViewMode';
-import type { Folder } from '@livedoc/api-schema';
+import type { NewFolderHere } from '@/app/explorer/place-menu/useNewFolderHere';
 import { assignAppLocation } from '@/lib/app-location';
 
 // The bar above the team library (docs/specs/013-workspace/team-shared-documents.md): where you are, and the two things
@@ -24,23 +24,19 @@ export function TeamLibraryHeader({
   crumbs,
   teamId,
   currentFolderId,
-  inFolder,
   viewMode,
   setViewMode,
-  createFolder,
-  setRenamingFolderId,
+  newFolder,
 }: {
   /** Root-first trail; the last entry is where you are and never links. */
   crumbs: TeamLibraryCrumb[];
   teamId: string;
-  /** The folder a new document or subfolder lands in, or null at the root. */
+  /** The folder a new document lands in, or null at the root. */
   currentFolderId: string | null;
-  /** Whether the current spot is a folder, so the tile reads "New subfolder". */
-  inFolder: boolean;
   viewMode: ExplorerViewMode;
   setViewMode: (mode: ExplorerViewMode) => void;
-  createFolder: (parentId: string | null, name?: string) => Promise<Folder | undefined>;
-  setRenamingFolderId: (id: string | null) => void;
+  /** None while the filters narrow the library: a folder made then would not show. */
+  newFolder: NewFolderHere | null;
 }) {
   const [createOpen, setCreateOpen] = useState(false);
   // The create button, held in state so its menu anchors on its first render.
@@ -124,20 +120,20 @@ export function TeamLibraryHeader({
                     );
                   }}
                 />
-                <MenuTile
-                  icon={
-                    <span className="[&_svg]:size-icon-title">
-                      <FolderOutlineIcon />
-                    </span>
-                  }
-                  label={inFolder ? 'New Subfolder' : 'New Folder'}
-                  onClick={() => {
-                    setCreateOpen(false);
-                    void createFolder(currentFolderId).then((created) => {
-                      if (created) setRenamingFolderId(created.id);
-                    });
-                  }}
-                />
+                {newFolder ? (
+                  <MenuTile
+                    icon={
+                      <span className="[&_svg]:size-icon-title">
+                        <FolderOutlineIcon />
+                      </span>
+                    }
+                    label={newFolder.label}
+                    onClick={() => {
+                      setCreateOpen(false);
+                      newFolder.create();
+                    }}
+                  />
+                ) : null}
               </MenuTileGrid>
             </PortalMenu>
           ) : null}
