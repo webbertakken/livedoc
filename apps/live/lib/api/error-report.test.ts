@@ -308,9 +308,12 @@ describe('a failure that is ours to repair', () => {
     expect(String(thrownFor(status))).toBe(`Error: save tab failed: ${status}`);
   });
 
-  it.each([401, 403, 404, 409, 413, 429, 503])('is not a refusal that only answers: %i', (status) => {
-    expect(thrownFor(status)).toBeUndefined();
-  });
+  it.each([401, 403, 404, 409, 413, 429, 503])(
+    'is not a refusal that only answers: %i',
+    (status) => {
+      expect(thrownFor(status)).toBeUndefined();
+    },
+  );
 
   it('is what a save threw, for one that no request explains', () => {
     const report = vi.fn();
