@@ -585,6 +585,13 @@ export const EXPLORER_SHELF_USED = chart(
   'A document picked up in a design with no places on screen, raising the shelf it can be dropped on.',
   { types: ['DropShelf'], rising: 'good' },
 );
+export const EXPLORER_PLACE_MENU_FOLDERS = chart(
+  'Explorer',
+  'Used',
+  'Folders Made by Right-Click',
+  'New Folder chosen after a right-click beside the documents or on the column headers, out of Folders Created.',
+  { types: ['PlaceMenuNewFolder'], rising: 'good' },
+);
 
 // Files dropped from the computer (docs/specs/013-workspace/explorer-file-drop.md "Telemetry"): Explorer·Imported·
 // <Pane|Folder>, one per drop, and the documents a drop selects (Explorer·Selected·Selection.Drop). Never a file name.
@@ -699,6 +706,7 @@ export const ORGANISATION: MetricStack = {
     EXPLORER_RIBBON_USED,
     EXPLORER_WALL_RESIZED,
     EXPLORER_SHELF_USED,
+    EXPLORER_PLACE_MENU_FOLDERS,
     TAGS_CREATED,
     TAGS_APPLIED,
     TAGS_EDITED,
