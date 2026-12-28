@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@livedoc/api-schema": "workspace:*",
-    "@webbertakken/reflex": "^0.6.0"
+    "@webbertakken/reflex": "^0.7.0"
   },
   "devDependencies": {
     "@livedoc/oxlint-config": "workspace:*",

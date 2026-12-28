@@ -36,7 +36,7 @@
     "@livedoc/storm-reading": "workspace:*",
     "@livedoc/templates": "workspace:*",
     "@livedoc/text-documents": "workspace:*",
-    "@webbertakken/reflex": "^0.6.0",
+    "@webbertakken/reflex": "^0.7.0",
     "better-auth": "1.7.32",
     "jose": "^6.2.12",
     "yjs": "^13.6.33"
