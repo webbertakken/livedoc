@@ -35,16 +35,16 @@ describe('the Crop tool over a page', () => {
 
   it('draws nothing for a press alone, another button, or a drag let go of elsewhere', () => {
     const { layer, onDraw } = tool();
-    fireEvent.pointerDown(layer, { button: 0, clientX: 36, clientY: 36 });
-    fireEvent.pointerMove(layer, { clientX: 36 + PDF_DRAG_SLOP_PX - 1, clientY: 36 });
-    fireEvent.pointerUp(layer, { clientX: 36, clientY: 36 });
-    fireEvent.pointerDown(layer, { button: 2, clientX: 36, clientY: 36 });
-    fireEvent.pointerMove(layer, { clientX: 136, clientY: 136 });
-    fireEvent.pointerUp(layer, { clientX: 136, clientY: 136 });
-    fireEvent.pointerDown(layer, { button: 0, clientX: 36, clientY: 36 });
-    fireEvent.pointerMove(layer, { clientX: 136, clientY: 136 });
-    fireEvent.pointerCancel(layer);
-    fireEvent.pointerUp(layer, { clientX: 136, clientY: 136 });
+    fireEvent.pointerDown(layer, { button: 0, clientX: 36, clientY: 36, pointerId: 1 });
+    fireEvent.pointerMove(layer, { clientX: 36 + PDF_DRAG_SLOP_PX - 1, clientY: 36, pointerId: 1 });
+    fireEvent.pointerUp(layer, { clientX: 36, clientY: 36, pointerId: 1 });
+    fireEvent.pointerDown(layer, { button: 2, clientX: 36, clientY: 36, pointerId: 1 });
+    fireEvent.pointerMove(layer, { clientX: 136, clientY: 136, pointerId: 1 });
+    fireEvent.pointerUp(layer, { clientX: 136, clientY: 136, pointerId: 1 });
+    fireEvent.pointerDown(layer, { button: 0, clientX: 36, clientY: 36, pointerId: 1 });
+    fireEvent.pointerMove(layer, { clientX: 136, clientY: 136, pointerId: 1 });
+    fireEvent.pointerCancel(layer, { pointerId: 1 });
+    fireEvent.pointerUp(layer, { clientX: 136, clientY: 136, pointerId: 1 });
     expect(onDraw).not.toHaveBeenCalled();
   });
 });
