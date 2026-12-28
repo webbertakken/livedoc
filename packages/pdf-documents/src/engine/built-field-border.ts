@@ -1,7 +1,7 @@
 // A built field's border as its own appearance draws it (docs/specs/035-pdf-documents/building-fields.md
 // "Properties": Look), for the fields the writer has no maker for: solid, dashed 3 on 3 off, the bottom side alone
 // for an underline, and the band inside a bevelled or inset border, as wide as the border. The writer's makers draw
-// the same from the widget's `MK` and `BS` (patches/@libpdf__core@0.5.3.patch).
+// the same from the widget's `MK` and `BS` (patches/@libpdf__core@0.5.4.patch).
 import { BUILT_FIELD_NO_COLOUR, type BuiltFieldLook } from '../built-field-look';
 import { colourOperands, colourParts } from './built-field-colour';
 

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
-import type { SourceFile } from 'typescript/unstable/ast';
-import { API } from 'typescript/unstable/sync';
+import type { SourceFile } from 'typescript/ast';
+import { createFileSystemLayer } from 'typescript/fs';
+import { API } from 'typescript/sync';
 
 // The repo's static guards read its own TypeScript (docs/specs/003-system-architecture/source-scanners.md).
 // TypeScript 7 parses in its native compiler, reached through its API: the files are opened as one
@@ -20,12 +21,12 @@ const projectConfig = (paths: readonly string[]) =>
 export function parseSourceFiles(paths: readonly string[]): SourceFile[] {
   if (paths.length === 0) return [];
   const tsconfig = join(process.cwd(), '.source-ast.tsconfig.json');
-  const api = new API({
-    cwd: process.cwd(),
-    fs: { readFile: (file) => (file === tsconfig ? projectConfig(paths) : undefined) },
-  });
+  const api = new API({ cwd: process.cwd() });
   try {
-    const project = api.updateSnapshot({ openProjects: [tsconfig] }).getProject(tsconfig);
+    // The tsconfig is laid over the host's files, for this snapshot only.
+    const fileSystem = createFileSystemLayer([[tsconfig, projectConfig(paths)]]);
+    const snapshot = api.createSnapshot({ openProjects: [tsconfig], fileSystem });
+    const project = snapshot.getConfiguredProject(tsconfig);
     if (!project) throw new Error('[source-ast] the compiler opened no project for the files');
     return paths.map((path) => {
       const sourceFile = project.program.getSourceFile(path);

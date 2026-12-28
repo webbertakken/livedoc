@@ -35,9 +35,9 @@
     "@livedoc/vitest-config": "workspace:*",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.5",
-    "lucide-static": "1.94.0",
+    "lucide-static": "1.96.0",
     "oxlint": "^1.88.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.0.5"
   },
   "dependencies": {

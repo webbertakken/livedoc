@@ -36,7 +36,7 @@
     "@livedoc/storm-reading": "workspace:*",
     "@livedoc/templates": "workspace:*",
     "@livedoc/text-documents": "workspace:*",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "jose": "^6.2.12",
     "yjs": "^13.6.33"
   },
@@ -48,7 +48,7 @@
     "@vitest/coverage-v8": "^5.0.5",
     "oxlint": "^1.88.0",
     "ts-json-schema-generator": "^3.0.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.0.5",
     "wrangler": "^4.148.0"
   }

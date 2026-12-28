@@ -109,7 +109,7 @@ describe('the Link tool over a page', () => {
   it('opens a link LiveDoc added on a press, named for editing it, and draws nothing', () => {
     const { onDraw, onEdit } = draw();
     const link = screen.getByRole('button', { name: 'Edit link to page 2' });
-    fireEvent.pointerDown(link, { button: 0 });
+    fireEvent.pointerDown(link, { button: 0, pointerId: 1 });
     fireEvent.click(link);
     expect(onEdit).toHaveBeenCalledWith(
       { kind: 'added', link: ADDED },
@@ -121,7 +121,7 @@ describe('the Link tool over a page', () => {
   it('opens a link of the file on a press, by its name', () => {
     const { onDraw, onEdit } = draw();
     const link = screen.getByRole('button', { name: 'Edit link to an address' });
-    fireEvent.pointerDown(link, { button: 0 });
+    fireEvent.pointerDown(link, { button: 0, pointerId: 1 });
     fireEvent.click(link);
     expect(onEdit).toHaveBeenCalledWith({ kind: 'file', link: FILE_LINK }, expect.anything());
     expect(onDraw).not.toHaveBeenCalled();
@@ -145,8 +145,8 @@ describe('the Link tool over a page', () => {
       />,
     );
     const outline = document.querySelector<HTMLElement>('[data-pdf-file-link-outline]')!;
-    fireEvent.pointerDown(outline, { button: 0, clientX: 80, clientY: 180 });
-    fireEvent.pointerUp(outline, { clientX: 80, clientY: 180 });
+    fireEvent.pointerDown(outline, { button: 0, clientX: 80, clientY: 180, pointerId: 1 });
+    fireEvent.pointerUp(outline, { clientX: 80, clientY: 180, pointerId: 1 });
     expect(screen.queryByRole('button')).toBeNull();
     expect(onDraw).not.toHaveBeenCalled();
     expect(onEdit).not.toHaveBeenCalled();

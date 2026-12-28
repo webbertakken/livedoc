@@ -10,7 +10,7 @@ import {
   isPropertyAccessExpression,
   isStringLiteral,
   type Node,
-} from 'typescript/unstable/ast';
+} from 'typescript/ast';
 import { describe, expect, it } from 'vitest';
 
 // docs/specs/003-system-architecture/e2e-smoke.md "Where the stack listens and what it serves": Node's `listen(port)`

@@ -11,7 +11,7 @@ the optical guard (`packages/tailwind-config/src/optical-guard.ts`) and the serv
 TypeScript syntax trees and walk them.
 
 They parse with `parseSourceFiles(paths)` from `@livedoc/source-ast` (`packages/source-ast`), and
-walk the trees with `typescript/unstable/ast`: its `is*` guards, `SyntaxKind`, and each node's
+walk the trees with `typescript/ast`: its `is*` guards, `SyntaxKind`, and each node's
 `forEachChild`, `parent`, `getStart` and `getText`.
 
 ## Why
@@ -24,7 +24,7 @@ read.
 ## How parsing works
 
 - One call parses a batch: the files are opened as one project whose `tsconfig.json` exists only in
-  memory (served through the API's virtual file system). It lists exactly the files, with no lib, no
+  memory (a file system layer over the host's files). It lists exactly the files, with no lib, no
   import resolution and no type checking, so the compiler only parses.
 - Trees come back in the order of the paths; every node knows its parent, and `.tsx` files parse as
   JSX.

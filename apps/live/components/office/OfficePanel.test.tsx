@@ -154,14 +154,14 @@ describe('OfficePanel widening edge', () => {
 
   it('does nothing for a press that drags less, a right button or a let-go drag, and opens on a key', () => {
     const { onWiden, edge } = widened();
-    fireEvent.pointerDown(edge!, { button: 2, clientX: 0 });
-    fireEvent.pointerMove(edge!, { clientX: 300 });
-    fireEvent.pointerDown(edge!, { button: 0, clientX: 0 });
-    fireEvent.pointerUp(edge!);
-    fireEvent.pointerMove(edge!, { clientX: 300 });
-    fireEvent.pointerDown(edge!, { button: 0, clientX: 0 });
-    fireEvent.pointerCancel(edge!);
-    fireEvent.pointerMove(edge!, { clientX: 300 });
+    fireEvent.pointerDown(edge!, { button: 2, clientX: 0, pointerId: 1 });
+    fireEvent.pointerMove(edge!, { clientX: 300, pointerId: 1 });
+    fireEvent.pointerDown(edge!, { button: 0, clientX: 0, pointerId: 1 });
+    fireEvent.pointerUp(edge!, { pointerId: 1 });
+    fireEvent.pointerMove(edge!, { clientX: 300, pointerId: 1 });
+    fireEvent.pointerDown(edge!, { button: 0, clientX: 0, pointerId: 1 });
+    fireEvent.pointerCancel(edge!, { pointerId: 1 });
+    fireEvent.pointerMove(edge!, { clientX: 300, pointerId: 1 });
     fireEvent.click(edge!, { detail: 1 });
     expect(onWiden).not.toHaveBeenCalled();
     fireEvent.click(edge!, { detail: 0 });

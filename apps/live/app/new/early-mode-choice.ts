@@ -3,7 +3,7 @@
 // gap used to do nothing (#238). The inline script below runs as the HTML parses: until the wizard mounts, it takes a
 // click on a mode card (capture on window, ahead of React's root listener, so the card never also sees it), remembers
 // the mode, and flags the root element so the page shows it is working. The wizard's first layout effect turns the
-// script off and creates the remembered mode, so the choice is kept and nothing is created twice.
+// script off and replays the click on the remembered mode's card, so the choice is kept and nothing is created twice.
 
 import { TAB_OPENINGS, type TabOpening } from '@livedoc/document';
 import { NEW_DOCUMENT_KINDS, type NewDocumentKind } from '@livedoc/templates';
@@ -46,4 +46,13 @@ export function takeEarlyModeChoice(): TabOpening | NewDocumentKind | null {
   return typeof chosen === 'string' && CHOICES.includes(chosen)
     ? (chosen as TabOpening | NewDocumentKind)
     : null;
+}
+
+/** Clicks the card of the mode chosen before hydration, now that React handles it. Once. */
+export function replayEarlyModeChoice(): void {
+  const chosen = takeEarlyModeChoice();
+  if (!chosen) return;
+  const card = document.querySelector<HTMLElement>(`[data-new-mode="${chosen}"]`);
+  if (!card) console.warn('[new-document] no card for the mode chosen before hydration', chosen);
+  card?.click();
 }

@@ -13,7 +13,7 @@ import {
   isStringLiteral,
   isTemplateExpression,
   type Node,
-} from 'typescript/unstable/ast';
+} from 'typescript/ast';
 import { isTypeScriptSource, listSourceFiles } from './source-files';
 import {
   DISPLAY_TYPE_MIN_PX,

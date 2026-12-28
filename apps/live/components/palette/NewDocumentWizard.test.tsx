@@ -2,11 +2,16 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TabOpening } from '@livedoc/document';
+import { runInlineScript } from '@livedoc/vitest-config/inline-script';
+import { EARLY_MODE_SCRIPT } from '@/app/new/early-mode-choice';
 import { NewDocumentWizard } from './NewDocumentWizard';
 
 // docs/specs/007-editor/new-document-route.md "One-step wizard": the wizard asks what you are making, and choosing a
 // mode creates the document at once; it never asks where the document goes or what it is called.
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete (window as { __lvdEarlyMode?: unknown }).__lvdEarlyMode;
+});
 
 function wizard(
   over: {
@@ -34,6 +39,20 @@ describe('NewDocumentWizard', () => {
     expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Save location' })).toBeNull();
+  });
+
+  // new-document-route.md "A choice before hydration": the inline script keeps the click; the wizard makes it, once.
+  it('creates a card clicked before it mounted, once, with that card chosen', () => {
+    runInlineScript(EARLY_MODE_SCRIPT, { window, document });
+    const early = document.body.appendChild(document.createElement('button'));
+    early.dataset.newMode = 'draw';
+    fireEvent.click(early);
+    early.remove();
+    const p = wizard();
+    expect(p.onCreate).toHaveBeenCalledExactlyOnceWith('whiteboard');
+    expect(screen.getByRole('button', { name: /^Sketch:/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
 
   it("creates a chosen mode's blank at once", () => {

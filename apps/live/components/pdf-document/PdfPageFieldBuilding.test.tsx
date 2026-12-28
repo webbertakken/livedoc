@@ -165,7 +165,13 @@ describe('field building over a page', () => {
     expect(place.getAttribute('aria-pressed')).toBe('true');
     expect(place.getAttribute('data-pdf-file-field')).toBe('o:9');
     expect(screen.queryByRole('img', { name: 'Radio button: size' })).toBeNull();
-    fireEvent.pointerDown(place, { button: 0, shiftKey: true, clientX: 405, clientY: 685 });
+    fireEvent.pointerDown(place, {
+      button: 0,
+      shiftKey: true,
+      clientX: 405,
+      clientY: 685,
+      pointerId: 1,
+    });
     expect(onSelect).toHaveBeenCalledWith('o:9', true);
     fireEvent.doubleClick(place);
     expect(onOpen).toHaveBeenCalledWith('o:9');
@@ -241,7 +247,7 @@ describe('field building over a page', () => {
     const { onMake, onSelect, onRemove } = draw('text');
     const box = screen.getByRole('button', { name: 'Text field: Text 1' });
     expect(box.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.pointerDown(box, { button: 0 });
+    fireEvent.pointerDown(box, { button: 0, pointerId: 1 });
     expect(onSelect).toHaveBeenCalledWith(BUILT.id, false);
     expect(onMake).not.toHaveBeenCalled();
     fireEvent.keyDown(box, { key: 'Backspace' });
