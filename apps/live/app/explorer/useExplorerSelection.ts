@@ -112,7 +112,7 @@ export function useExplorerSelection(
       if (event.defaultPrevented) return;
       if (event.key === 'Escape') return clear();
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
-        if (!selectsAllHere(event.target)) return;
+        if (listed.current.length === 0 || !selectsAllHere(event.target)) return;
         event.preventDefault();
         change((s) => ExplorerSelection.all(s, listed.current), 'Keyboard');
       }

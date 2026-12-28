@@ -12,6 +12,8 @@ import { CardView } from '@/app/explorer/CardView';
 import { DetailsView } from '@/app/explorer/details/DetailsView';
 import type { ExplorerViewProps } from '@/app/explorer/explorer-view-props';
 import { TeamLibraryHeader } from '@/components/panels/TeamLibraryHeader';
+import { PlaceMenuArea } from '@/app/explorer/place-menu/PlaceMenuArea';
+import { newFolderLabel, type NewFolderHere } from '@/app/explorer/place-menu/useNewFolderHere';
 import { useExplorerViewMode } from '@/app/explorer/useExplorerViewMode';
 import { DocumentRow } from '@/app/explorer/explorer-route-document-row';
 import {
@@ -19,6 +21,7 @@ import {
   type MoveDestination,
   type MoveFolderNode,
 } from '@/components/dialogs/MoveToFolderDialog';
+import { useTeamLibrarySelection } from '@/components/panels/useTeamLibrarySelection';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { useToast } from '@/hooks/ui/useToast';
 import { offerDeleteUndo } from '@/lib/document-delete-undo';
@@ -124,6 +127,12 @@ export function TeamSharedDocuments({
     : directDocuments;
   const visibleFolders = lensed ? [] : directFolders;
   const visibleDocuments = lens ? lens.narrow(reach) : reach;
+  const selection = useTeamLibrarySelection({
+    teamId,
+    folderId: currentFolderId,
+    visible: visibleDocuments,
+    library: lib,
+  });
   // A lensed row from a subfolder names its folder, opening it (recent-folder-chip.md).
   const folderChipFor = (d: { folderId: string | null }) => {
     if (!lensed || d.folderId === currentFolderId) return null;
@@ -149,6 +158,18 @@ export function TeamSharedDocuments({
       { label: chain[chain.length - 1]?.name ?? 'Folder' },
     ];
   })();
+
+  // The new folder the open spot takes, as the header and the place's own menu offer it (folders.md "Create").
+  const newFolder: NewFolderHere | null = lensed
+    ? null
+    : {
+        place: { id: currentFolderId ?? teamId, name: crumbs.at(-1)!.label },
+        label: newFolderLabel(currentFolderId !== null),
+        create: () =>
+          void lib.createFolder(currentFolderId).then((created) => {
+            if (created) setRenamingFolderId(created.id);
+          }),
+      };
 
   // The anchor survives in the row-callback signature (FolderRow's
   // menu passes it) but the move flow is a centred modal now and
@@ -245,104 +266,109 @@ export function TeamSharedDocuments({
     childrenCount: (id) => lib.childrenByParent.get(id)?.length ?? 0,
     documentsCount: (id) => lib.documentsByFolder.get(id)?.length ?? 0,
     folderChipFor,
+    isSelected: selection.isSelected,
+    selectionFor: selection.selectionFor,
   };
 
   return (
-    <div className={LIST_CARD}>
-      {/* ---------- Breadcrumb + new-folder ---------- */}
-      <TeamLibraryHeader
-        crumbs={crumbs}
-        teamId={teamId}
-        currentFolderId={currentFolderId}
-        inFolder={spot.kind === 'folder'}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        createFolder={lib.createFolder}
-        setRenamingFolderId={setRenamingFolderId}
-      />
+    <PlaceMenuArea newFolder={newFolder}>
+      <div className={LIST_CARD}>
+        {/* ---------- Breadcrumb + new-folder ---------- */}
+        <TeamLibraryHeader
+          crumbs={crumbs}
+          teamId={teamId}
+          currentFolderId={currentFolderId}
+          viewMode={viewMode}
+          setViewMode={setViewMode}
+          newFolder={newFolder}
+        />
 
-      {/* ---------- Rows ---------- */}
-      {lens ? (
-        <LensAnnouncer input={lens.input} shown={visibleDocuments.length} total={reach.length} />
-      ) : null}
-      {lib.loading ? (
-        <SkeletonRows count={2} framed={false} />
-      ) : lens && lensed && !bare && visibleDocuments.length === 0 ? (
-        <div className="p-3">
-          <FilteredEmpty issues={lens.issues} onClear={lens.clear} />
-        </div>
-      ) : bare ? (
-        // The Explorer's empty-state card (docs/specs/013-workspace/folders.md), inset so its border
-        // sits inside this section's own.
-        <div className="p-3">
-          {spot.kind === 'root' ? (
-            <EmptyState
-              icon={<TeamIcon />}
-              title="Nothing Shared Yet"
-              description="Move a document here from Documents, or create a folder to organise ahead."
-            />
-          ) : (
-            <EmptyState
-              icon={<FolderSolidIcon open />}
-              title="This Folder Is Empty"
-              description="Move a document here, or add a subfolder to organise your team's work."
-            />
-          )}
-        </div>
-      ) : viewMode === 'details' ? (
-        // The Explorer's Details view (docs/specs/013-workspace/explorer-details-view.md), from the
-        // same props as the cards.
-        <div className="p-3">
-          <DetailsView {...teamViewProps} />
-        </div>
-      ) : viewMode === 'card' ? (
-        // Same folders + documents as the list, rendered as the Explorer's
-        // card grid (docs/specs/006-document/document-snapshots.md). Team documents (DocumentSummary) satisfy the
-        // grid's PaneDocument contract; the visibility badge is hidden
-        // since every card here is a team document.
-        <div className="p-3">
-          <CardView {...teamViewProps} showVisibilityBadge={false} />
-        </div>
-      ) : (
-        <ul className="divide-y divide-slate-100 dark:divide-slate-700/60">
-          {visibleFolders.map((f) => (
-            <FolderRow
-              key={f.id}
-              folder={f}
-              renaming={renamingFolderId === f.id}
-              childCount={
-                (lib.childrenByParent.get(f.id)?.length ?? 0) +
-                (lib.documentsByFolder.get(f.id)?.length ?? 0)
-              }
-              onOpen={() => setSpot({ kind: 'folder', id: f.id })}
-              onCommitRename={(name) => commitRenameFolder(f.id, name)}
-              onCancelRename={() => setRenamingFolderId(null)}
-              getActionsForAnchor={(anchor) => folderActions(f, anchor)}
-            />
-          ))}
-          {visibleDocuments.map((d) => (
-            // The Explorer's own row, so a team row matches the FolderRows
-            // above it (a local copy had drifted to a 3-column grid).
-            <DocumentRow
-              key={d.id}
-              document={d}
-              ownerId={ownerId}
-              renaming={renamingDocumentId === d.id}
-              showVisibility={false}
-              folderChip={folderChipFor(d)}
-              onMove={() => setMoveTarget({ kind: 'document', id: d.id })}
-              onStartRename={() => startRenameDocument(d.id)}
-              onCommitRename={(name) => commitRenameDocument(d.id, name)}
-              onCancelRename={() => setRenamingDocumentId(null)}
-              onDuplicate={() => duplicateDocument(d.id)}
-              onDelete={() => void deleteDocument(d.id)}
-            />
-          ))}
-        </ul>
-      )}
+        {selection.bar ? <div className="px-3 pt-3">{selection.bar}</div> : null}
 
-      {/* ---------- Move picker ---------- */}
-      {/* Same shared move modal as the personal surfaces (docs/specs/013-workspace/folders.md). With
+        {/* ---------- Rows ---------- */}
+        {lens ? (
+          <LensAnnouncer input={lens.input} shown={visibleDocuments.length} total={reach.length} />
+        ) : null}
+        {lib.loading ? (
+          <SkeletonRows count={2} framed={false} />
+        ) : lens && lensed && !bare && visibleDocuments.length === 0 ? (
+          <div className="p-3">
+            <FilteredEmpty issues={lens.issues} onClear={lens.clear} />
+          </div>
+        ) : bare ? (
+          // The Explorer's empty-state card (docs/specs/013-workspace/folders.md), inset so its border
+          // sits inside this section's own.
+          <div className="p-3">
+            {spot.kind === 'root' ? (
+              <EmptyState
+                icon={<TeamIcon />}
+                title="Nothing Shared Yet"
+                description="Move a document here from Documents, or create a folder to organise ahead."
+              />
+            ) : (
+              <EmptyState
+                icon={<FolderSolidIcon open />}
+                title="This Folder Is Empty"
+                description="Move a document here, or add a subfolder to organise your team's work."
+              />
+            )}
+          </div>
+        ) : viewMode === 'details' ? (
+          // The Explorer's Details view (docs/specs/013-workspace/explorer-details-view.md), from the
+          // same props as the cards.
+          <div className="p-3">
+            <DetailsView {...teamViewProps} />
+          </div>
+        ) : viewMode === 'card' ? (
+          // Same folders + documents as the list, rendered as the Explorer's
+          // card grid (docs/specs/006-document/document-snapshots.md). Team documents (DocumentSummary) satisfy the
+          // grid's PaneDocument contract; the visibility badge is hidden
+          // since every card here is a team document.
+          <div className="p-3">
+            <CardView {...teamViewProps} showVisibilityBadge={false} />
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-700/60">
+            {visibleFolders.map((f) => (
+              <FolderRow
+                key={f.id}
+                folder={f}
+                renaming={renamingFolderId === f.id}
+                childCount={
+                  (lib.childrenByParent.get(f.id)?.length ?? 0) +
+                  (lib.documentsByFolder.get(f.id)?.length ?? 0)
+                }
+                onOpen={() => setSpot({ kind: 'folder', id: f.id })}
+                onCommitRename={(name) => commitRenameFolder(f.id, name)}
+                onCancelRename={() => setRenamingFolderId(null)}
+                getActionsForAnchor={(anchor) => folderActions(f, anchor)}
+              />
+            ))}
+            {visibleDocuments.map((d) => (
+              // The Explorer's own row, so a team row matches the FolderRows
+              // above it (a local copy had drifted to a 3-column grid).
+              <DocumentRow
+                key={d.id}
+                document={d}
+                ownerId={ownerId}
+                renaming={renamingDocumentId === d.id}
+                showVisibility={false}
+                folderChip={folderChipFor(d)}
+                onMove={() => setMoveTarget({ kind: 'document', id: d.id })}
+                onStartRename={() => startRenameDocument(d.id)}
+                onCommitRename={(name) => commitRenameDocument(d.id, name)}
+                onCancelRename={() => setRenamingDocumentId(null)}
+                onDuplicate={() => duplicateDocument(d.id)}
+                onDelete={() => void deleteDocument(d.id)}
+                selected={selection.isSelected(d.id)}
+                selection={selection.selectionFor(d.id)}
+              />
+            ))}
+          </ul>
+        )}
+
+        {/* ---------- Move picker ---------- */}
+        {/* Same shared move modal as the personal surfaces (docs/specs/013-workspace/folders.md). With
           `moveDests` (the explorer page supplies it) a DOCUMENT move offers
           every space — Documents plus each team — so a team document can be
           re-homed back to the personal tree or on to another team from
@@ -350,76 +376,79 @@ export function TeamSharedDocuments({
           team's own folders come from the live lib (fresher than the
           sweep). Folder moves stay scoped to this team: a folder cannot
           change scope, so the wider browse would only offer dead ends. */}
-      {moveTarget ? (
-        <MoveToFolderDialog
-          subjectName={
-            (moveTarget.kind === 'document'
-              ? lib.documents.find((d) => d.id === moveTarget.id)?.name
-              : lib.folders.find((f) => f.id === moveTarget.id)?.name) || 'Untitled'
-          }
-          subjectKind={moveTarget.kind}
-          personalFolders={
-            moveTarget.kind === 'document' && moveDests ? moveDests.personalFolders : undefined
-          }
-          teams={
-            moveTarget.kind === 'document' && moveDests
-              ? moveDests.teams.map((t) =>
-                  t.id === teamId ? { ...t, folders: movePickerFolders } : t,
-                )
-              : [{ id: teamId, name: teamName ?? 'Team', folders: movePickerFolders }]
-          }
-          currentTeamId={teamId}
-          currentFolderId={
-            moveTarget.kind === 'document'
-              ? (lib.documents.find((d) => d.id === moveTarget.id)?.folderId ?? null)
-              : (lib.folders.find((f) => f.id === moveTarget.id)?.parentId ?? null)
-          }
-          onCreateFolder={async (name, parentId, destTeamId) => {
-            // In-team creates go through the lib so the local list updates
-            // immediately. Other scopes (personal / another team, reachable
-            // via moveDests) create through the API directly: the fresh
-            // folder is a valid destination straight away, and the Explorer's
-            // lists hear of it through onLibraryChange.
-            if (destTeamId === teamId) {
-              const created = await lib.createFolder(parentId, name);
-              return created
-                ? { id: created.id, name: created.name, parentId: created.parentId }
-                : null;
+        {moveTarget ? (
+          <MoveToFolderDialog
+            subjectName={
+              (moveTarget.kind === 'document'
+                ? lib.documents.find((d) => d.id === moveTarget.id)?.name
+                : lib.folders.find((f) => f.id === moveTarget.id)?.name) || 'Untitled'
             }
-            try {
-              const folder = await apiCreateFolder(ownerId, {
-                id: crypto.randomUUID(),
-                name,
-                parentId,
-                teamId: destTeamId,
-              });
-              track('Folder', 'Created', destTeamId ? 'Team' : undefined);
-              onLibraryChange?.(destTeamId ?? null);
-              return { id: folder.id, name: folder.name, parentId: folder.parentId };
-            } catch (err) {
-              // The tile keeps the name typed, for another try.
-              logMoveFailure('new-folder', '', err);
-              toast.error(FOLDER_FAILURE.create(name));
-              return null;
+            subjectKind={moveTarget.kind}
+            personalFolders={
+              moveTarget.kind === 'document' && moveDests ? moveDests.personalFolders : undefined
             }
-          }}
-          onPick={(dest) => {
-            if (moveTarget.kind === 'folder') {
-              void lib.moveFolder(moveTarget.id, dest.folderId);
-              return;
+            teams={
+              moveTarget.kind === 'document' && moveDests
+                ? moveDests.teams.map((t) =>
+                    t.id === teamId ? { ...t, folders: movePickerFolders } : t,
+                  )
+                : [{ id: teamId, name: teamName ?? 'Team', folders: movePickerFolders }]
             }
-            if (dest.teamId === teamId) {
-              void lib.moveDocument(moveTarget.id, dest.folderId);
-              return;
+            currentTeamId={teamId}
+            currentFolderId={
+              moveTarget.kind === 'document'
+                ? (lib.documents.find((d) => d.id === moveTarget.id)?.folderId ?? null)
+                : (lib.folders.find((f) => f.id === moveTarget.id)?.parentId ?? null)
             }
-            // Leaving this team (to Documents or another team): route via the
-            // explorer's placement-aware mover, then refresh this library so
-            // the row disappears once the move lands.
-            void Promise.resolve(onMoveDocumentTo?.(moveTarget.id, dest)).then(() => lib.refresh());
-          }}
-          onClose={() => setMoveTarget(null)}
-        />
-      ) : null}
-    </div>
+            onCreateFolder={async (name, parentId, destTeamId) => {
+              // In-team creates go through the lib so the local list updates
+              // immediately. Other scopes (personal / another team, reachable
+              // via moveDests) create through the API directly: the fresh
+              // folder is a valid destination straight away, and the Explorer's
+              // lists hear of it through onLibraryChange.
+              if (destTeamId === teamId) {
+                const created = await lib.createFolder(parentId, name);
+                return created
+                  ? { id: created.id, name: created.name, parentId: created.parentId }
+                  : null;
+              }
+              try {
+                const folder = await apiCreateFolder(ownerId, {
+                  id: crypto.randomUUID(),
+                  name,
+                  parentId,
+                  teamId: destTeamId,
+                });
+                track('Folder', 'Created', destTeamId ? 'Team' : undefined);
+                onLibraryChange?.(destTeamId ?? null);
+                return { id: folder.id, name: folder.name, parentId: folder.parentId };
+              } catch (err) {
+                // The tile keeps the name typed, for another try.
+                logMoveFailure('new-folder', '', err);
+                toast.error(FOLDER_FAILURE.create(name));
+                return null;
+              }
+            }}
+            onPick={(dest) => {
+              if (moveTarget.kind === 'folder') {
+                void lib.moveFolder(moveTarget.id, dest.folderId);
+                return;
+              }
+              if (dest.teamId === teamId) {
+                void lib.moveDocument(moveTarget.id, dest.folderId);
+                return;
+              }
+              // Leaving this team (to Documents or another team): route via the
+              // explorer's placement-aware mover, then refresh this library so
+              // the row disappears once the move lands.
+              void Promise.resolve(onMoveDocumentTo?.(moveTarget.id, dest)).then(() =>
+                lib.refresh(),
+              );
+            }}
+            onClose={() => setMoveTarget(null)}
+          />
+        ) : null}
+      </div>
+    </PlaceMenuArea>
   );
 }

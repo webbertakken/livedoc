@@ -3,6 +3,7 @@
 import { ChevronDownIcon } from '@livedoc/ui';
 import { DETAILS_COLUMNS, type DetailsColumnId, type DetailsSort } from './details-columns';
 import { Tooltip } from '@livedoc/ui';
+import { COLUMN_HEADERS_ATTRIBUTE } from '../place-menu/place-menu-spot';
 import { HEADER_ICON, SHOWN_FROM_CLASS } from './details-cells';
 
 // Column widths: the name takes what is left.
@@ -41,7 +42,10 @@ export function DetailsHeader({
   onSort: (column: DetailsColumnId) => void;
 }) {
   return (
-    <thead className="border-b border-slate-200 bg-slate-50/70 text-supporting text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
+    <thead
+      {...{ [COLUMN_HEADERS_ATTRIBUTE]: '' }}
+      className="border-b border-slate-200 bg-slate-50/70 text-supporting text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400"
+    >
       <tr>
         {DETAILS_COLUMNS.map((c) => {
           const sorted = sort.column === c.id;

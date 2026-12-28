@@ -3,11 +3,11 @@
 // The list a drawn design shows (docs/specs/013-workspace/explorer-designs.md): the place's folders and documents after
 // the lens and the origin switch, whatever kind of place it is. The landing is every document the person can open.
 import { useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
 import type { Folder } from '@/lib/api-client';
 import { useExplorer } from '../../ExplorerContext';
 import { isLensSet, narrowRows } from '../../lens/pane-lens';
 import { teamFolderPath } from '../../routes';
+import { useTeamPlace } from '../../team-place';
 import type { PaneDocument } from '../../views';
 import { useExplorerRouter } from '../useExplorerRouter';
 import { countOrigins, ofOrigin, useOrigin, type Origin, type OriginCounts } from './origin';
@@ -56,15 +56,6 @@ const LISTING = new Set([
   'team',
 ]);
 const LATEST_IN_FOLDER = 3;
-export const TEAM_PAGE_PARAM = 'page';
-export const TEAM_PAGE_VALUE = 'team';
-
-/** The team folder shown, which the address names; none at a team's root or anywhere else. */
-export function useTeamFolderId(): string | null {
-  const { selected } = useExplorer();
-  const search = useSearchParams();
-  return selected.kind === 'team' ? (search?.get('folder') ?? null) : null;
-}
 
 export function useDesignList(): DesignList {
   const {
@@ -83,10 +74,8 @@ export function useDesignList(): DesignList {
   } = useExplorer();
   const router = useExplorerRouter();
   const origin = useOrigin();
-  const search = useSearchParams();
-  const teamFolderId = useTeamFolderId();
+  const { teamFolderId, teamPage } = useTeamPlace();
   const viewerId = ownerId ?? '';
-  const teamPage = selected.kind === 'team' && search?.get(TEAM_PAGE_PARAM) === TEAM_PAGE_VALUE;
   const lists = LISTING.has(selected.kind) && !teamPage;
   const narrowed = lens.view !== null && isLensSet(lens.parsed.lens);
 
@@ -99,6 +88,8 @@ export function useDesignList(): DesignList {
         bare: rows.length === 0,
       };
     }
+    // The team's own page lists its documents itself, in a card that holds its own selection.
+    if (teamPage) return { documents: [], bare: false };
     if (selected.kind === 'team') {
       const rows = teamDocuments
         .filter((d) => d.team.id === selected.id)
@@ -122,6 +113,7 @@ export function useDesignList(): DesignList {
     viewerId,
     teamDocuments,
     teamFolderId,
+    teamPage,
     paneContent,
   ]);
 

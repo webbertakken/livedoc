@@ -32,10 +32,12 @@ import type { DefaultFolderMenu } from '@/hooks/persistence/useDefaultFolderMenu
 export function FolderActionsMenu({
   folder,
   anchor,
+  at,
   onClose,
   onShowInExplorer,
   onRename,
   onNewSubfolder,
+  newFolderLabel = 'New Subfolder',
   onMove,
   onDelete,
   onRemoveFromTimeline,
@@ -44,6 +46,8 @@ export function FolderActionsMenu({
 }: {
   folder: { id: string; name: string };
   anchor: HTMLElement | null;
+  // Where the pointer opened it, for a menu no control stands for (the place a list shows).
+  at?: { x: number; y: number };
   onClose: () => void;
   // Jump to this folder's page in the full Explorer. Offered by the
   // floating panel (which is a compact view of the same library); the
@@ -51,6 +55,8 @@ export function FolderActionsMenu({
   onShowInExplorer?: () => void;
   onRename?: () => void;
   onNewSubfolder?: () => void;
+  // "New Folder" at the root of a space, which is no folder.
+  newFolderLabel?: string;
   onMove?: () => void;
   onDelete?: () => void;
   // Timeline only (docs/specs/013-workspace/timeline.md §2.9): take THIS card off the reader's feed.
@@ -78,7 +84,7 @@ export function FolderActionsMenu({
     onRemoveFromTimeline,
   ].some(Boolean);
   return (
-    <PortalMenu anchor={anchor} placement="below" onClose={onClose}>
+    <PortalMenu anchor={anchor} at={at} placement="below" onClose={onClose}>
       <MenuHeader title={folder.name} />
       {onShowInExplorer ? (
         <>
@@ -94,7 +100,7 @@ export function FolderActionsMenu({
         <MenuActionRow icon={<PencilIcon size={12} />} label="Rename" onClick={then(onRename)} />
       ) : null}
       {onNewSubfolder ? (
-        <MenuActionRow icon={<PlusIcon />} label="New Subfolder" onClick={then(onNewSubfolder)} />
+        <MenuActionRow icon={<PlusIcon />} label={newFolderLabel} onClick={then(onNewSubfolder)} />
       ) : null}
       {onMove ? (
         <MenuActionRow icon={<FolderOutlineIcon />} label="Change Folder" onClick={then(onMove)} />

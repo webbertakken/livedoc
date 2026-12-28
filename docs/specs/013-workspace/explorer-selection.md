@@ -17,6 +17,8 @@ selected together, by pointer or keyboard, and acted on at once; a drop of files
 ## The model
 
 - The selection is held by the Explorer page, by document id, in the order the documents are listed.
+- A team's own page has the same one over the documents in its card, with the bar at the top of the card.
+  What it moves or deletes there, or what the Explorer moves from elsewhere, the card shows at once.
 - It is of the place in view: changing the place, the view's filters or the search clears it.
 - A document that leaves the list (moved, deleted, filtered out) leaves the selection.
 - Each row and card carries a **check box** named "Select <name>": a real `<input type="checkbox">`, checked when the
@@ -43,7 +45,8 @@ selected together, by pointer or keyboard, and acted on at once; a drop of files
 - The selection area is the row or card outside its name, thumbnail, check box and menu.
 - The check box shows on hover, on focus within the row or card, whenever anything is selected, and always on touch.
 - Shift-click on the check box, or on the name, selects the range; Ctrl/Cmd-click on the name toggles, opening nothing.
-- Ctrl/Cmd+A selects every listed document while focus is in the pane and not in a field.
+- Ctrl/Cmd+A selects every listed document while focus is in the pane and not in a field; with none listed it stays
+  the browser's own.
 
 [drop]: explorer-file-drop.md
 

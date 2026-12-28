@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ChevronDownIcon } from '@livedoc/ui';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
+import { COLUMN_HEADERS_ATTRIBUTE } from '../../place-menu/place-menu-spot';
 import type { PaneModel } from '../../usePaneModel';
 import { ViewInfo } from '../../ViewInfo';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
@@ -101,6 +102,7 @@ export function IndexTable({
       </div>
       {state ? null : (
         <div
+          {...{ [COLUMN_HEADERS_ATTRIBUTE]: '' }}
           className={`${INDEX_GRID} sticky top-14 z-20 h-field bg-white max-md:top-26 dark:bg-slate-900 border-b border-slate-200 px-2 text-supporting text-slate-600 dark:border-slate-700 dark:text-slate-300`}
         >
           {HEADERS.map(({ column, label, className }) => {

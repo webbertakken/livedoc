@@ -96,6 +96,22 @@ describe('PortalMenu', () => {
     expect(screen.getByRole('menu').style.top).toBe('140px');
   });
 
+  it('opens at a point, whatever has no anchor, and moves with it', () => {
+    const at = (x: number, y: number) => (
+      <PortalMenu anchor={null} at={{ x, y }} onClose={() => {}}>
+        <span>Item</span>
+      </PortalMenu>
+    );
+    const { rerender } = render(at(120, 80));
+    const spot = () => {
+      const { left, top, transform } = screen.getByRole('menu').style;
+      return [left, top, transform];
+    };
+    expect(spot()).toEqual(['120px', '80px', 'none']);
+    rerender(at(200, 90));
+    expect(spot()).toEqual(['200px', '90px', 'none']);
+  });
+
   it('hangs from the anchor left edge when placed at the start', () => {
     vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (
       this: HTMLElement,

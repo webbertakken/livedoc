@@ -8,6 +8,7 @@ import { PaneLensBar } from './lens/PaneLensBar';
 import { TitleHighlightProvider } from './lens/TitleHighlight';
 import { PaneHistoryDialog } from './PaneHistoryDialog';
 import { PaneSections } from './PaneSections';
+import { useNewFolderHere } from './place-menu/useNewFolderHere';
 // Drawn in the same commit as the selection that shows it: loaded later, the bar would push the list down under the
 // pointer of someone already dragging (explorer-selection.md "Acting on the selection").
 import { SelectionBar } from './SelectionBar';
@@ -30,11 +31,11 @@ export function ClassicPane() {
     lens,
     lensResult,
     setMobileNavOpen,
-    createFolder,
     deleteDocuments,
     openMovePickerForDocuments,
   } = useExplorer();
   const pane = usePaneModel();
+  const newFolder = useNewFolderHere();
   const { tagsPage, offers, selection, documentViewProps } = pane;
   // List, Card and Details take the SAME props, so the toggle only picks the component.
   const ViewComponent = VIEW_COMPONENTS[pane.listMode];
@@ -63,12 +64,8 @@ export function ClassicPane() {
         viewMode={pane.viewMode}
         onSetViewMode={pane.viewMode ? pane.setViewMode : undefined}
         newDocumentPlace={pane.newDocumentPlace}
-        onCreateFolder={
-          offers.newFolder
-            ? () => void createFolder(selected.kind === 'folder' ? selected.id : null)
-            : undefined
-        }
-        folderLabel={selected.kind === 'folder' ? 'New Subfolder' : 'New Folder'}
+        onCreateFolder={newFolder?.create}
+        folderLabel={newFolder?.label}
       />
 
       {/* A view the app gathers explains itself under the breadcrumb. */}

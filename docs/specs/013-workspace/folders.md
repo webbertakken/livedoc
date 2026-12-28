@@ -426,6 +426,19 @@ it stays in view as the dashboard scrolls; Settings opens the same synced
 - **Create:** the pane header's [New Document menu](new-document-menu.md): a split button whose face makes a blank
   and whose menu lists every blank, then "New Folder" (or "New Subfolder" when a folder is focused) where the
   section offers it.
+- **The place's own menu:** a right-click where the listed place shows nothing of its own opens a menu at the pointer,
+  named after the place, with that same "New Folder" (or "New Subfolder").
+  - It opens on empty space in the pane, beside a short list and under it, on the pane's title row, and on the
+    column headers of Details and Index. Shift+F10 on a focused column header opens it too.
+  - It is the [folder menu](../004-interface-design/menus.md#command-menus) with that one verb, and makes the folder as
+    the New Document menu does: listed at once, its name ready to type over. The selection stays as it was.
+  - It opens in every design and view that lists a place folders live in: Documents, a folder, and a team's documents
+    (the team page's card included), for whoever may make a folder there.
+  - A view the app gathers has none, nor has a list the filters narrow: a folder made there would not show. The New
+    Document menu leaves New Folder out in the same places.
+  - Everything with a menu of its own keeps it: a row or card, and the browser's own on a link, button, field, picture
+    or selected text. So do the bars, the menu of places and the preview.
+  - The New Document menu holds the same action for touch and the keyboard.
 - **Drag-and-drop:** any document the reader can move (their own, a
   team's, one in this browser) drags from its list row or card; a
   document shared with them does not, nor one being renamed. It drops on

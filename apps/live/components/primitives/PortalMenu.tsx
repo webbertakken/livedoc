@@ -22,6 +22,8 @@ import {
 
 type PortalMenuBase = {
   anchor: HTMLElement | null;
+  // The point it opens at, its top-left corner there, for a right-click that no control stands for.
+  at?: { x: number; y: number } | undefined;
   placement?: PortalMenuPlacement;
   // The card the menu belongs to: it opens beside that card, out of its way, when there is room
   // (usePortalMenuPlacement).
@@ -59,6 +61,7 @@ export function PortalMenu(props: PortalMenuProps) {
 
 function CommandPortalMenu({
   anchor,
+  at: point,
   placement = 'below',
   beside,
   onClose,
@@ -74,7 +77,7 @@ function CommandPortalMenu({
     label,
     initialFocus,
   });
-  const at = usePortalMenuPlacement(anchor, placement, element, onClose, beside);
+  const at = usePortalMenuPlacement(anchor, placement, element, onClose, beside, point);
   return (
     <PortalMenuFrame
       at={at}
@@ -92,6 +95,7 @@ function CommandPortalMenu({
 
 function ControlPortalMenu({
   anchor,
+  at: point,
   placement = 'below',
   beside,
   onClose,
@@ -104,7 +108,7 @@ function ControlPortalMenu({
     trigger: anchor,
     label,
   });
-  const at = usePortalMenuPlacement(anchor, placement, element, onClose, beside);
+  const at = usePortalMenuPlacement(anchor, placement, element, onClose, beside, point);
   return (
     <PortalMenuFrame
       at={at}

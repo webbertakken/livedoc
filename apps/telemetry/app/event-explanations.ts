@@ -2098,6 +2098,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     "Someone made the pictures on the Lightbox's wall larger or smaller.",
   'Explorer|Used|DropShelf':
     'Someone picked up a document in an Explorer design with no folders on screen, which raised the shelf to drop it on.',
+  'Explorer|Used|PlaceMenuNewFolder':
+    'Someone right-clicked beside the documents in a folder, or on the column headers, and made a new folder there.',
   'Explorer|Created|Tag':
     'Someone made a tag, a coloured label for grouping their documents, from the tag picker or the Tags page.',
   'Explorer|Added|Tag': 'Someone put one of their tags on a document.',
