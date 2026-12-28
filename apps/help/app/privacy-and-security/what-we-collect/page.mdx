@@ -40,7 +40,7 @@ There is no referrer, no record of which pages one person visited in what order,
 
 ## Visits and errors
 
-docs.nu also tells **Reflex**, a counter of our own, how many visits there are and what breaks, so that a fault gets repaired before you have to report it. It runs in our own Cloudflare account and its [code is public](https://github.com/webbertakken/reflex).
+docs.nu also tells **Reflex**, a counter of our own, how many visits there are and what breaks, so that a fault gets repaired before you have to report it. It gets the product events above as well, in the same three words. It runs in our own Cloudflare account and its [code is public](https://github.com/webbertakken/reflex).
 
 - **A visit.** That a page of LiveDoc was opened from elsewhere, and which pages were seen. A document is always `/document/[id]` there, never its real address.
 - **An error.** On which of our pages it happened, in which browser and version, and at which line of our own code. Its text stays in your browser: only a sentence that browsers and our tools are known to say, such as "Failed to fetch", is named.

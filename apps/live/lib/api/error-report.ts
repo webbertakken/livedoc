@@ -32,6 +32,7 @@
 // a loop floods as hard as a throw that does: one editor stuck refetching a
 // forbidden tab sent `Http403.LoadTab` every 15 to 65 seconds for weeks,
 // nearly half of every stored event.
+import type { ApiAction } from '@livedoc/api-schema';
 import {
   apiRouteLabel,
   errorNameToken,
@@ -41,7 +42,10 @@ import {
 } from '@livedoc/api-schema';
 import { createPerTypeCap } from '@livedoc/telemetry-client';
 
-let apiErrorReporter: ((type: string) => void) | null = null;
+/** Hears the type of a failure, and what was thrown when it is ours to repair. */
+type ApiErrorReporter = (type: string, thrown?: unknown) => void;
+
+let apiErrorReporter: ApiErrorReporter | null = null;
 let allowReport = createPerTypeCap();
 
 // Failures already reported where they happened, so the autosave's catch-all
@@ -54,17 +58,17 @@ export function markReported(err: unknown): void {
 
 // Wiring a reporter (or clearing it) starts a fresh budget and drops any held network report, so a test, or a
 // host that re-registers, isn't charged for reports made before it. It also starts watching the page leave.
-export function setApiErrorReporter(fn: ((type: string) => void) | null): void {
+export function setApiErrorReporter(fn: ApiErrorReporter | null): void {
   apiErrorReporter = fn;
   allowReport = createPerTypeCap();
   dropHeldNetworkReports();
   watchPageLeaves();
 }
 
-function report(type: string): void {
+function reportOnce(type: string, thrown?: unknown): void {
   try {
     if (!apiErrorReporter || !allowReport(type)) return;
-    apiErrorReporter(type);
+    apiErrorReporter(type, thrown);
   } catch {
     // Telemetry can never throw into the caller's error handling.
   }
@@ -84,8 +88,18 @@ export function apiErrorType(status: number, action: string, code: string | null
   return errorTypeToken(`Http${status}`, action, token);
 }
 
-export function reportApiError(status: number, action: string, code: string | null = null): void {
-  report(apiErrorType(status, action, code));
+// A server that broke, or that could not read what we sent it. Any other refusal is an answer: signed out, gone, too much.
+const OUR_FAULTS: ReadonlySet<number> = new Set([400, 405, 415, 422]);
+const isOurFault = (status: number): boolean => status >= 500 || OUR_FAULTS.has(status);
+
+export function reportApiError(
+  status: number,
+  action: ApiAction,
+  code: string | null = null,
+): void {
+  // Its words are one of our known sentences (packages/telemetry-client/src/reflex/words.ts).
+  const fault = isOurFault(status) ? new Error(`${action} failed: ${status}`) : undefined;
+  reportOnce(apiErrorType(status, action, code), fault);
 }
 
 // A failed response, counted once however many helpers read it (`reportServerError`, then an `expectOk*`), unless
@@ -94,7 +108,7 @@ export function reportApiError(status: number, action: string, code: string | nu
 // (docs/specs/017-telemetry/telemetry.md).
 export function reportResponseFailure(
   res: Response,
-  action: string,
+  action: ApiAction,
   code: string | null,
   expected?: (code: string | null) => boolean,
 ): void {
@@ -109,7 +123,7 @@ export function reportResponseFailure(
 // once per response however many helpers read it; a 4xx stays the reader's to judge
 // (docs/specs/017-telemetry/telemetry.md). The body is read from a clone, so the reader can still read it. It lives
 // here rather than in core.ts so a page kept free of editor modules (a form link's) can report too.
-export async function reportServerError(res: Response, action: string): Promise<void> {
+export async function reportServerError(res: Response, action: ApiAction): Promise<void> {
   const isServerError = res.status >= 500 && res.status <= 599;
   if (!isServerError) return;
   reportResponseFailure(res, action, await readErrorCode(res));
@@ -134,26 +148,26 @@ export function reportApiWarning(type: string): void {
 }
 
 export function reportNoSessionToken(): void {
-  report('Auth.NoSessionToken');
+  reportOnce('Auth.NoSessionToken');
 }
 
 // The autosave's catch-all, so every failed save leaves a trace exactly once.
 export function reportSaveFailure(err: unknown): void {
   if (typeof err === 'object' && err !== null && reported.has(err)) return;
-  report(errorTypeToken('SaveFailed', errorNameToken(err)));
+  reportOnce(errorTypeToken('SaveFailed', errorNameToken(err)), err);
 }
 
 // A load's catch-all, for a surface that only says "Couldn't load" (a Sheet): `LoadFailed.<Surface>.<Kind>`,
 // unless the api client reported the failure already (WB70).
 export function reportLoadFailure(surface: string, err: unknown): void {
   if (typeof err === 'object' && err !== null && reported.has(err)) return;
-  report(errorTypeToken('LoadFailed', surface, errorNameToken(err)));
+  reportOnce(errorTypeToken('LoadFailed', surface, errorNameToken(err)), err);
 }
 
 // A request a workbench frame refused unsent (workbench-confinement.ts): `Confined.<Method>.<Route>`, so a tab that
 // cannot load in a frame names the route it was refused (docs/specs/013-workspace/workbench-embeds.md WB70).
 export function reportConfinedRequest(method: string, url: string): void {
-  report(errorTypeToken('Confined', apiRouteLabel(method, url)));
+  reportOnce(errorTypeToken('Confined', apiRouteLabel(method, url)));
 }
 
 export function networkErrorType(method: string, url: string): string {
@@ -212,7 +226,7 @@ export function reportNetworkError(
   const type = networkErrorType(request.method, request.url);
   const timer = setTimeout(() => {
     heldNetworkReports.delete(timer);
-    report(type);
+    reportOnce(type);
   }, NETWORK_REPORT_GRACE_MS);
   heldNetworkReports.add(timer);
 }

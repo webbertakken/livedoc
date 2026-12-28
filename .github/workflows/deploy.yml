@@ -165,7 +165,7 @@ jobs:
         env:
           REFLEX_KEY: ${{ secrets.REFLEX_KEY }}
           NEXT_PUBLIC_BUILD_ID: ${{ steps.build-id.outputs.id }}
-        run: node --import ./scripts/ts-source-hooks.mjs scripts/hand-over-to-reflex.mts
+        run: node scripts/hand-over-to-reflex.mjs
 
       - name: Upload marketing build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

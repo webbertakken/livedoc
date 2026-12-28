@@ -8,6 +8,7 @@
 // Opens are not sent from here: the editor declares them on its first tab read
 // (apiLoadTab's `open`).
 
+import type { ApiAction } from '@livedoc/api-schema';
 import type { HomeResponse } from '@livedoc/api-schema';
 import { API_BASE, apiFetch, apiHeaders } from './core';
 import { reportServerError } from './error-report';
@@ -15,7 +16,7 @@ import { reportServerError } from './error-report';
 async function read<T>(
   ownerId: string,
   path: string,
-  reading: { action: string; isShape: (body: unknown) => boolean },
+  reading: { action: ApiAction; isShape: (body: unknown) => boolean },
 ) {
   let res: Response;
   try {

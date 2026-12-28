@@ -38,7 +38,7 @@ export const BUILDING_BLOCKS: readonly {
   ['product-roadmap', 'Product roadmap', 'ProductRoadmap'],
   ['review-tracker', 'Review tracker', 'ReviewTracker'],
   ['project-assets', 'Project assets', 'ProjectAssets'],
-  ['content-launch-tracker', 'Content launch tracker', 'ContentLaunchTracker'],
+  ['content-launch-tracker', 'Content launch tracker', 'LaunchTracker'],
 ].map(([id, label, type]) => ({
   id: id as BuildingBlockId,
   item: `building-block-${id}`,

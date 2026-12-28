@@ -1,11 +1,12 @@
 // The page's one teller of Reflex, with what surrounds it in a browser (docs/specs/017-telemetry/reflex.md).
 
+import type { TelemetryAction, TelemetryCategory } from '@livedoc/api-schema';
+import { isEdgeSnippetRefusal } from '../edge-snippet';
 import {
-  isEdgeSnippetRefusal,
   PREFERENCES_CHANGED_EVENT,
   readTelemetryOptIn,
   USER_PREFERENCES_STORAGE_KEY,
-} from '../index';
+} from '../opt-in';
 import { createTeller } from './teller';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -40,3 +41,10 @@ export const startReflex = (): void => teller.start();
 
 /** Tells Reflex of an error that the app caught itself. Never throws, and tells nothing where it is off. */
 export const tellReflexOfError = (thrown: unknown): void => teller.error(thrown);
+
+/** Tells Reflex of one of our own events, which index.ts counts as well. */
+export const tellReflexOfEvent = (
+  category: TelemetryCategory,
+  action: TelemetryAction,
+  type?: string,
+): void => teller.event(category, action, type);

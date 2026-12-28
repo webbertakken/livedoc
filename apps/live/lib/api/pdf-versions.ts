@@ -1,5 +1,6 @@
 // A PDF document's versions (docs/specs/035-pdf-documents/version-history.md "The api"): the list, one read whole,
 // naming the current one or any, and restoring one. A Participant reads; only an Editor names and restores.
+import type { ApiAction } from '@livedoc/api-schema';
 import type {
   PdfVersionDto,
   PdfVersionListDto,
@@ -18,7 +19,7 @@ const versions = (scope: PdfDocumentScope, versionId?: string) =>
 async function call<T>(
   scope: PdfDocumentScope,
   url: string,
-  what: string,
+  what: ApiAction,
   method: 'GET' | 'POST' | 'PUT' = 'GET',
   body?: unknown,
 ): Promise<T> {

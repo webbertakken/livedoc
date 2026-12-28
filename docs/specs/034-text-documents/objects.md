@@ -720,7 +720,7 @@ the gallery's limit.
 
 `Element · Added · TextDocument<Object>` (Image, Drawing, Chart, Equation, SpecialCharacter, Emoji, HorizontalLine),
 a building block as `TextDocumentBuildingBlock<Block>` (MeetingNotes, EmailDraft, ProductRoadmap, ReviewTracker,
-ProjectAssets, ContentLaunchTracker), a code block as `TextDocumentCodeBlock`,
+ProjectAssets, LaunchTracker), a code block as `TextDocumentCodeBlock`,
 with the image source as the type's suffix (ImageUpload, ImageUrl, ImageGallery, ImageCamera, ImageSearch);
 `Element · Changed · TextDocumentImage<Action>` (Crop, Wrap, Position, AltText, Replace, Recolour, Adjust, and Drawing
 for a drawing's picture made again by Save and close); a new equation from

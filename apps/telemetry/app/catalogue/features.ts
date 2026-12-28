@@ -1427,7 +1427,7 @@ export const TEXT_DOCUMENT_BUILDING_BLOCKS = chart(
       'TextDocumentBuildingBlockProductRoadmap',
       'TextDocumentBuildingBlockReviewTracker',
       'TextDocumentBuildingBlockProjectAssets',
-      'TextDocumentBuildingBlockContentLaunchTracker',
+      'TextDocumentBuildingBlockLaunchTracker',
       'TextDocumentCodeBlock',
     ],
   },

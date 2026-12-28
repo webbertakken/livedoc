@@ -3,38 +3,51 @@
 // because Reflex refuses a word that it was not handed. A Reflex that is away holds no release up: the run then
 // says so, and the pages tell less until the next one.
 //
-//   REFLEX_KEY=... node --import ./scripts/ts-source-hooks.mjs scripts/hand-over-to-reflex.mts
-//   node --import ./scripts/ts-source-hooks.mjs scripts/hand-over-to-reflex.mts --print   only show the words
+//   REFLEX_KEY=... NEXT_PUBLIC_BUILD_ID=<commit> node scripts/hand-over-to-reflex.mjs
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pagesOf } from '../packages/next-config/pages.js';
-import { siteWords } from '../packages/telemetry-client/src/reflex/words';
 import { dropMaps, gatherMaps } from './reflex-maps.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const PATIENCE_MS = 5 * 60_000;
 
-/** Every app with pages: where its addresses begin, and where its scripts are served (docs/specs/016-platform/router-app.md). */
+/** Every app with pages, and where its scripts are served (docs/specs/016-platform/router-app.md). */
 const APPS = [
-  { app: 'live', pagesAt: '', scriptsAt: 'live' },
-  { app: 'marketing', pagesAt: '', scriptsAt: '' },
-  { app: 'help', pagesAt: '/help', scriptsAt: 'help' },
-  { app: 'telemetry', pagesAt: '/telemetry', scriptsAt: 'telemetry' },
-] as const;
+  { app: 'live', scriptsAt: 'live' },
+  { app: 'marketing', scriptsAt: '' },
+  { app: 'help', scriptsAt: 'help' },
+  { app: 'telemetry', scriptsAt: 'telemetry' },
+];
 
-const outOf = (app: string) => join(ROOT, 'apps', app, 'out');
+/** @param {string} app */
+const outOf = (app) => join(ROOT, 'apps', app, 'out');
 
-const words = () =>
-  siteWords([
-    ...new Set(
-      APPS.flatMap(({ app, pagesAt }) => pagesOf(join(ROOT, 'apps', app, 'app'), pagesAt)),
-    ),
-  ]);
+/** What the pages of this release may tell, as JSON: apps/telemetry/scripts/reflex-words.ts. */
+function words() {
+  const { status, stdout } = spawnSync(
+    process.execPath,
+    ['--import', join(ROOT, 'scripts/ts-source-hooks.mjs'), 'scripts/reflex-words.ts'],
+    {
+      cwd: join(ROOT, 'apps/telemetry'),
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    },
+  );
+  if (status !== 0) throw new Error('the words of this release could not be written');
+  return stdout;
+}
 
-/** Runs the command of Reflex, and says in the log of the run when that did not take it. */
-function reflex(what: string, args: readonly string[], address: string): void {
+/**
+ * Runs the command of Reflex, and says in the log of the run when that did not take it.
+ *
+ * @param {string} what
+ * @param {readonly string[]} args
+ * @param {string} address
+ */
+function reflex(what, args, address) {
   const { status } = spawnSync('pnpm', ['exec', 'reflex', ...args], {
     cwd: join(ROOT, 'packages/telemetry-client'),
     // The command asks Reflex itself; the pages tell their own project there.
@@ -45,10 +58,8 @@ function reflex(what: string, args: readonly string[], address: string): void {
   if (status !== 0) console.log(`::warning::[reflex] ${what} of this release were not taken`);
 }
 
-function handOver(): void {
-  const { REFLEX_URL } = JSON.parse(
-    readFileSync(join(ROOT, 'apps/api/hosted-vars.json'), 'utf8'),
-  ) as { REFLEX_URL: string };
+function handOver() {
+  const { REFLEX_URL } = JSON.parse(readFileSync(join(ROOT, 'apps/api/hosted-vars.json'), 'utf8'));
   const { origin, pathname } = new URL(REFLEX_URL);
   const project = pathname.slice(1);
   if (!process.env.REFLEX_KEY) {
@@ -58,7 +69,7 @@ function handOver(): void {
 
   const folder = mkdtempSync(join(tmpdir(), 'reflex-'));
   const file = join(folder, 'words.json');
-  writeFileSync(file, JSON.stringify(words()));
+  writeFileSync(file, words());
   reflex('the words', ['vocabulary', project, file], origin);
 
   const version = process.env.NEXT_PUBLIC_BUILD_ID;
@@ -73,12 +84,12 @@ function handOver(): void {
   rmSync(folder, { recursive: true });
 }
 
-if (process.argv.includes('--print')) console.log(JSON.stringify(words(), null, 2));
-else {
-  try {
-    handOver();
-  } finally {
-    const dropped = APPS.map(({ app }) => dropMaps(outOf(app))).reduce((all, some) => all + some);
-    console.log(`[reflex] ${dropped} source maps are taken out of what is served`);
-  }
+try {
+  handOver();
+} catch (reason) {
+  // Counting never holds a release up.
+  console.log(`::warning::[reflex] nothing is handed over: ${reason}`);
+} finally {
+  const dropped = APPS.map(({ app }) => dropMaps(outOf(app))).reduce((all, some) => all + some);
+  console.log(`[reflex] ${dropped} source maps are taken out of what is served`);
 }

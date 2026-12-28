@@ -3,6 +3,7 @@
 // shared DELETE shape, and the module-level token / share-password
 // state. The per-domain call collections (documents, tabs, share, …)
 // import from here; callers go through the lib/api-client.ts barrel.
+import type { ApiAction } from '@livedoc/api-schema';
 import type {
   ApiToken,
   CustomTheme,
@@ -452,7 +453,7 @@ export class ApiError extends Error {
 // still there on the last try, so a race the retry settles counts as no error.
 async function failedResponse(
   res: Response,
-  action: string,
+  action: ApiAction,
   expected?: (code: string | null) => boolean,
 ): Promise<ApiError> {
   const code = await readErrorCode(res);
@@ -468,7 +469,7 @@ async function failedResponse(
 // message so debugging keeps the caller's intent without a stack walk.
 export async function expectOk<T>(
   res: Response,
-  action: string,
+  action: ApiAction,
   expected?: (code: string | null) => boolean,
 ): Promise<T> {
   if (!res.ok) {
@@ -480,7 +481,7 @@ export async function expectOk<T>(
 // Same as `expectOk`, but 404 means "doesn't exist" not "broken" —
 // used by read paths where a missing row is a legitimate result the
 // caller wants to handle (welcome flow, share-resolution etc.)
-export async function expectOkOrNull<T>(res: Response, action: string): Promise<T | null> {
+export async function expectOkOrNull<T>(res: Response, action: ApiAction): Promise<T | null> {
   if (res.status === 404) return null;
   if (!res.ok) {
     throw await failedResponse(res, action);
@@ -490,7 +491,7 @@ export async function expectOkOrNull<T>(res: Response, action: string): Promise<
 
 // For endpoints with no response body (DELETE, write-only PUT). Same
 // error-on-non-ok contract; nothing to return.
-export async function expectOkVoid(res: Response, action: string): Promise<void> {
+export async function expectOkVoid(res: Response, action: ApiAction): Promise<void> {
   if (!res.ok) {
     throw await failedResponse(res, action);
   }
@@ -499,7 +500,7 @@ export async function expectOkVoid(res: Response, action: string): Promise<void>
 // DELETE that tolerates 404 — used everywhere "remove this if it
 // exists" is the semantic. A racing concurrent delete shouldn't
 // throw.
-async function expectOkOr404Void(res: Response, action: string): Promise<void> {
+async function expectOkOr404Void(res: Response, action: ApiAction): Promise<void> {
   if (!res.ok && res.status !== 404) {
     throw await failedResponse(res, action);
   }
@@ -517,7 +518,7 @@ export async function apiDelete(
   url: string,
   ownerId: string,
   opts: {
-    action: string;
+    action: ApiAction;
     // Forwarded to apiHeaders when present. Skip the field (or pass
     // null) for endpoints that don't accept a share-code path.
     share?: string | null;

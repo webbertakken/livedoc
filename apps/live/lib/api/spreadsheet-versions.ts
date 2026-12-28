@@ -1,6 +1,7 @@
 // A spreadsheet's history (docs/specs/029-sheets/sheet-store.md "The history's api"): its versions, one read as what
 // differs now, naming the current one or any, restoring one, a cell's edit history, and the sheets a version is laid
 // over. Editors only, never on a tab-scoped link; the api refuses others.
+import type { ApiAction } from '@livedoc/api-schema';
 import type {
   SheetActivityDto,
   SheetCellHistoryDto,
@@ -26,7 +27,7 @@ const versionsUrl = (scope: WorkbookScope, versionId?: string) =>
 async function call<T>(
   scope: WorkbookScope,
   url: string,
-  what: string,
+  what: ApiAction,
   method: 'GET' | 'POST' | 'PUT' = 'GET',
   body?: unknown,
 ): Promise<T> {

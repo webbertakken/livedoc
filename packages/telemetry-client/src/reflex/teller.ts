@@ -4,8 +4,13 @@
 
 import type { Telling } from './telling';
 
+type Event = Parameters<Telling['event']>;
+
 /** An error storm before the rest has loaded says nothing more than its first few. */
 const MOST_EARLY_ERRORS = 20;
+
+/** Far more than a page does before it is idle: a stop for a loop, and what one message holds. */
+const MOST_EARLY_EVENTS = 100;
 
 const isOfAnExtension = (thrown: unknown): boolean =>
   thrown instanceof Error && /-extension:\/\//.test(thrown.stack ?? '');
@@ -36,11 +41,18 @@ export function createTeller(around: TellerSurroundings) {
   let isOn = false;
   let hasStarted = false;
   let early: unknown[] = [];
+  let earlyEvents: Event[] = [];
 
   function error(thrown: unknown): void {
     if (!isOn) return;
     if (telling) telling.error(thrown);
     else if (early.length < MOST_EARLY_ERRORS) early.push(thrown);
+  }
+
+  function event(...what: Event): void {
+    if (!isOn) return;
+    if (telling) telling.event(...what);
+    else if (earlyEvents.length < MOST_EARLY_EVENTS) earlyEvents.push(what);
   }
 
   /** Resolves once the rest is there, or could not be fetched. */
@@ -53,6 +65,7 @@ export function createTeller(around: TellerSurroundings) {
       if (!isOn) return;
       telling = beginTelling(version);
       for (const thrown of early.splice(0)) telling.error(thrown);
+      for (const what of earlyEvents.splice(0)) telling.event(...what);
     } catch (reason) {
       console.warn('[reflex] could not be loaded; this page tells it nothing', reason);
     } finally {
@@ -69,6 +82,7 @@ export function createTeller(around: TellerSurroundings) {
       return;
     }
     early = [];
+    earlyEvents = [];
     void telling?.turn('off');
   }
 
@@ -92,5 +106,8 @@ export function createTeller(around: TellerSurroundings) {
 
     /** An error that the app caught itself, so the window never hears of it. */
     error,
+
+    /** One of our own events (docs/specs/017-telemetry/telemetry.md). */
+    event,
   };
 }

@@ -293,6 +293,36 @@ describe('reportSaveFailure', () => {
 
 // A load that fails on a surface that only says "Couldn't load" (docs/specs/013-workspace/workbench-embeds.md WB70):
 // what the api client reported stays reported once, anything else is named by its surface and kind.
+// docs/specs/017-telemetry/reflex.md "Known sentences".
+describe('a failure that is ours to repair', () => {
+  afterEach(() => setApiErrorReporter(null));
+
+  const thrownFor = (status: number) => {
+    const report = vi.fn<(type: string, thrown?: unknown) => void>();
+    setApiErrorReporter(report);
+    reportApiError(status, 'save tab', 'some_code');
+    return report.mock.calls[0]![1];
+  };
+
+  it.each([400, 415, 422, 500, 503])('is handed over with its sentence: %i', (status) => {
+    expect(String(thrownFor(status))).toBe(`Error: save tab failed: ${status}`);
+  });
+
+  it.each([401, 403, 404, 409, 413, 429])('is not a refusal that only answers: %i', (status) => {
+    expect(thrownFor(status)).toBeUndefined();
+  });
+
+  it('is what a save threw, for one that no request explains', () => {
+    const report = vi.fn();
+    const thrown = new TypeError('x is undefined');
+    setApiErrorReporter(report);
+
+    reportSaveFailure(thrown);
+
+    expect(report).toHaveBeenCalledWith('SaveFailed.TypeError', thrown);
+  });
+});
+
 describe('reportLoadFailure', () => {
   afterEach(() => {
     setApiErrorReporter(null);
@@ -302,7 +332,7 @@ describe('reportLoadFailure', () => {
   it('adds nothing for a failure the api client already reported, a confined request among them', async () => {
     const seen: string[] = [];
     setApiErrorReporter((t) => seen.push(t));
-    const apiErr = await expectOkVoid(new Response('{}', { status: 500 }), 'load sheets').catch(
+    const apiErr = await expectOkVoid(new Response('{}', { status: 500 }), 'sheets').catch(
       (e: unknown) => e,
     );
     setWorkbenchConfinement({ scope: 'document', documentId: 'd', ownerId: 'u' });

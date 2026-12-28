@@ -54,7 +54,7 @@ export function errorTypeToken(...parts: Array<string | null | undefined>): stri
 // these reach the wire and everything else reads as `Other`. `ChunkLoadError`
 // is the one that isn't built in: a stale tab asking for a bundle chunk the
 // last deploy removed, which is a deploy problem, not a code bug.
-const KNOWN_ERROR_NAMES: ReadonlySet<string> = new Set([
+export const KNOWN_ERROR_NAMES: ReadonlySet<string> = new Set([
   'Error',
   'TypeError',
   'RangeError',

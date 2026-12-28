@@ -195,9 +195,9 @@ describe('expectOk / expectOkOrNull / expectOkVoid', () => {
   });
 
   it('expectOkOrNull maps 404 to null but still throws other failures', async () => {
-    expect(await expectOkOrNull(err(404), 'read')).toBeNull();
-    expect(await expectOkOrNull<{ a: number }>(ok({ a: 2 }), 'read')).toEqual({ a: 2 });
-    await expect(expectOkOrNull(err(500), 'read')).rejects.toBeInstanceOf(ApiError);
+    expect(await expectOkOrNull(err(404), 'file read')).toBeNull();
+    expect(await expectOkOrNull<{ a: number }>(ok({ a: 2 }), 'file read')).toEqual({ a: 2 });
+    await expect(expectOkOrNull(err(500), 'file read')).rejects.toBeInstanceOf(ApiError);
   });
 
   it('expectOk throws but reports nothing for a refusal the caller expects and retries', async () => {
@@ -222,8 +222,8 @@ describe('expectOk / expectOkOrNull / expectOkVoid', () => {
   });
 
   it('expectOkVoid resolves on 2xx and throws otherwise', async () => {
-    await expect(expectOkVoid(ok({}), 'del')).resolves.toBeUndefined();
-    await expect(expectOkVoid(err(403), 'del')).rejects.toBeInstanceOf(ApiError);
+    await expect(expectOkVoid(ok({}), 'delete tab')).resolves.toBeUndefined();
+    await expect(expectOkVoid(err(403), 'delete tab')).rejects.toBeInstanceOf(ApiError);
   });
 });
 

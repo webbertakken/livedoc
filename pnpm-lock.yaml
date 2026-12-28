@@ -1089,18 +1089,39 @@ importers:
       '@livedoc/agent-verbs':
         specifier: workspace:*
         version: link:../../packages/agent-verbs
+      '@livedoc/document':
+        specifier: workspace:*
+        version: link:../../packages/document
+      '@livedoc/help-registry':
+        specifier: workspace:*
+        version: link:../../packages/help-registry
+      '@livedoc/items':
+        specifier: workspace:*
+        version: link:../../packages/items
       '@livedoc/next-config':
         specifier: workspace:*
         version: link:../../packages/next-config
       '@livedoc/oxlint-config':
         specifier: workspace:*
         version: link:../../packages/oxlint-config
+      '@livedoc/sheets':
+        specifier: workspace:*
+        version: link:../../packages/sheets
       '@livedoc/source-ast':
         specifier: workspace:*
         version: link:../../packages/source-ast
       '@livedoc/tailwind-config':
         specifier: workspace:*
         version: link:../../packages/tailwind-config
+      '@livedoc/telemetry-client':
+        specifier: workspace:*
+        version: link:../../packages/telemetry-client
+      '@livedoc/templates':
+        specifier: workspace:*
+        version: link:../../packages/templates
+      '@livedoc/text-documents':
+        specifier: workspace:*
+        version: link:../../packages/text-documents
       '@livedoc/vitest-config':
         specifier: workspace:*
         version: link:../../packages/vitest-config
