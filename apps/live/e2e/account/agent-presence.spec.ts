@@ -9,6 +9,10 @@ import { arrange, open, type Setup } from './agent-session';
 
 test.use({ colorScheme: 'dark', viewport: { width: 1440, height: 860 } });
 
+// The room sweeps expired entries on shared 10 s steps (PR38), so an entry of 1 s can show for 11 s.
+const SHORT_TTL_MS = 1_000;
+const SWEPT_WITHIN_MS = 15_000;
+
 const agent = (s: Setup) => ({ Authorization: `Bearer ${s.token}`, 'X-Livedoc-Client': 'cli' });
 
 function setPresence(page: Page, s: Setup, data: unknown) {
@@ -72,11 +76,13 @@ test('an agent shows its status and focus to its owner, expires on its ttl, and 
   await page.keyboard.press('Escape');
 
   // A short ttl: the room takes the entry away on its own, and the ring with it.
-  expect((await setPresence(page, s, { status: 'Almost done', ttl: 1_000 })).status()).toBe(200);
+  expect((await setPresence(page, s, { status: 'Almost done', ttl: SHORT_TTL_MS })).status()).toBe(
+    200,
+  );
   await openTabList();
   await expect(page.getByRole('img', { name: /, Almost done$/ }).first()).toBeVisible();
   await expect(page.getByRole('img', { name: /, Almost done$/ })).toHaveCount(0, {
-    timeout: 10_000,
+    timeout: SWEPT_WITHIN_MS,
   });
   await expect(page.locator('[data-agent-focus-id]')).toHaveCount(0);
 
