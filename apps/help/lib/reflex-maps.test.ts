@@ -87,7 +87,7 @@ describe('the source map of a packed Worker', () => {
   });
 
   it('holds none of the code, and names our files alone', () => {
-    const map = linesOfOurs(PACKED, (source) => source.replace('../', 'apps/api/'));
+    const map = linesOfOurs(PACKED, (source) => source.replaceAll('../', 'apps/api/'));
 
     expect(map.sources).toEqual(['apps/api/src/a.ts', '']);
     expect(Object.keys(map).sort()).toEqual(['mappings', 'sources', 'version']);
