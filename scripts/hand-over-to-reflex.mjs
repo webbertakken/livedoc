@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { dropMaps, gatherMaps } from './reflex-maps.mjs';
+import { dropMaps, gatherMaps, gatherWorkerMaps } from './reflex-maps.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const PATIENCE_MS = 5 * 60_000;
@@ -20,6 +20,9 @@ const APPS = [
   { app: 'help', scriptsAt: 'help' },
   { app: 'telemetry', scriptsAt: 'telemetry' },
 ];
+
+/** The packed script of every Worker that tells, named as its own stack names it. */
+const WORKERS = ['apps/api/dist/index.js', 'apps/mcp/dist/mcp-worker.js'];
 
 /** @param {string} app */
 const outOf = (app) => join(ROOT, 'apps', app, 'out');
@@ -74,10 +77,16 @@ function handOver() {
 
   const version = process.env.NEXT_PUBLIC_BUILD_ID;
   const site = join(folder, 'site');
-  const maps = gatherMaps(
-    APPS.map(({ app, scriptsAt }) => ({ out: outOf(app), servedAt: scriptsAt })),
-    site,
-  );
+  const maps =
+    gatherMaps(
+      APPS.map(({ app, scriptsAt }) => ({ out: outOf(app), servedAt: scriptsAt })),
+      site,
+    ) +
+    gatherWorkerMaps(
+      WORKERS.map((script) => join(ROOT, script)),
+      ROOT,
+      site,
+    );
   if (version && maps > 0) reflex('the source maps', ['maps', project, version, site], origin);
   else
     console.log(`::warning::[reflex] no source maps handed over: version=${version} maps=${maps}`);

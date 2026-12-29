@@ -69,7 +69,7 @@ To understand which features actually help, we record anonymous, first-party pro
 
 To count sign-ups and sign-ins once each, our server also remembers which sign-in sessions it has already counted, for 90 days, and that an account has been seen before (deleted when you delete your account). These records are never published; only the totals are.
 
-We also count these events, visits and errors in a counter of our own, called Reflex: which page was opened, never which document, and for an error the page, your browser's name and version, and the line of our code. It gets no name, no id, no IP address and no text of yours, and it sets no cookie to count you.
+We also count these events, visits, requests and errors in a counter of our own, called Reflex: which page was opened, never which document, and for an error the page or the kind of request, your browser's name and version, and the line of our code. It gets no name, no id, no IP address and no text of yours, and it sets no cookie to count you.
 
 We collect all of this ourselves, store it in our own Cloudflare account, and use no third-party analytics vendors. The data is never sold or shared, and the only place it goes beyond our own use is our public [telemetry dashboard](/telemetry), where you can see the same anonymous totals of these events as we do. You can turn off everything your browser sends for this at any time from Settings (see [What We Collect](/help/privacy-and-security/what-we-collect/)). A few anonymous totals are counted by our server and can't be turned off: sign-ups and sign-ins, first visits to a share link, multiplayer sessions, emails sent, and server errors.
 

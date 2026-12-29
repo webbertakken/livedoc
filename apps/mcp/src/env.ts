@@ -21,4 +21,9 @@ export type Env = {
   // The api's `ProbeAnswers` entrypoint (docs/specs/016-platform/worker-issues.md "Probe answers"): counts a `2xx`
   // this worker gave a probe path. Optional: unbound, an answer is still logged, and its count logs at error.
   PROBE_ANSWERS?: { count(): Promise<void> };
+  // Our project at Reflex, its key and the commit that is live (docs/specs/017-telemetry/reflex.md "The Workers").
+  // Only docs.nu's deploys set them, and without them nothing is told.
+  REFLEX_URL?: string;
+  REFLEX_SITE_KEY?: string;
+  BUILD_ID?: string;
 };

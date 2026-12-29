@@ -43,6 +43,7 @@ packages/
   sticky-vision/  finds sticky notes in a photo of a wall (classical CV, no DOM)
   sticky-model/   the learned boundary model's pure parts (cues, decode) + its training scripts
   telemetry-client/ shared browser telemetry emitter (buffer / flush / page-hide beacon)
+  worker-reflex/   what the api and mcp Workers tell Reflex: requests, and whatever they log as an error
   licences/       build-time generator of the /licences page from what each app bundles
   fake-google/    in-memory Google Drive + OAuth for tests only
   source-ast/     parses the repo's own TypeScript with TypeScript 7, for the static guards that read code

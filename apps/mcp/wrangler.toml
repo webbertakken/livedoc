@@ -2,7 +2,7 @@
 # (mcp.docs.nu, once deployed), separate from the api worker — distinct dependency
 # surface (MCP SDK, OAuth/KV, the resvg WASM rasteriser) and public origin.
 name = "docs-nu-mcp"
-main = "src/index.ts"
+main = "src/mcp-worker.ts"
 compatibility_date = "2026-05-29"
 # No workers.dev address (docs/specs/016-platform/deployment.md "Addresses"): reached only through its public host, so
 # every request passes the docs.nu zone's firewall. A pull request preview sets its own (scripts/preview.mjs).

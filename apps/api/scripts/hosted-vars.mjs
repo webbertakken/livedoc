@@ -17,6 +17,8 @@
 //
 //   node scripts/hosted-vars.mjs flags [--env <name>]
 //       One token per line (`--var`, `KEY:VALUE`, ...) for `wrangler deploy`.
+//   node scripts/hosted-vars.mjs mcp-flags [--env <name>]
+//       The same for the mcp worker, which reads a few of them.
 //   node scripts/hosted-vars.mjs build-env [--env <name>]
 //       The frontends' build-time mirror, as `KEY=VALUE` lines for $GITHUB_ENV.
 //   node scripts/hosted-vars.mjs verify [--env <name>] [wrangler args...]
@@ -117,6 +119,11 @@ export function splitEnvArg(args) {
 /** `{ A: '1' }` → `['--var', 'A:1']`. Wrangler splits each pair on its first colon. */
 export function wranglerVarFlags(vars) {
   return Object.entries(vars).flatMap(([name, value]) => ['--var', `${name}:${value}`]);
+}
+
+/** The hosted vars that the mcp worker reads as well: where Reflex is (docs/specs/017-telemetry/reflex.md). */
+export function mcpVars({ REFLEX_URL }) {
+  return REFLEX_URL ? { REFLEX_URL } : {};
 }
 
 /** The build-time twins of hosted worker vars: each frontend reads
@@ -314,6 +321,9 @@ function main([command, ...rest]) {
   switch (command) {
     case 'flags':
       console.log(wranglerVarFlags(resolvedFor(rest).vars).join('\n'));
+      return 0;
+    case 'mcp-flags':
+      console.log(wranglerVarFlags(mcpVars(resolvedFor(rest).vars)).join('\n'));
       return 0;
     case 'build-env':
       console.log(buildEnv(resolvedFor(rest).vars).join('\n'));

@@ -34,6 +34,7 @@
     "@livedoc/templates": "workspace:*",
     "@livedoc/text-documents": "workspace:*",
     "@livedoc/vitest-config": "workspace:*",
+    "@livedoc/worker-reflex": "workspace:*",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^26.6.4",
     "@types/react": "^19.3.0",

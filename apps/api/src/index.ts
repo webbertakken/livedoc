@@ -146,10 +146,16 @@ import { withServerRelease } from './server-release-header';
 import { apiIsolate, ServerTiming, withServerTiming } from './server-timing';
 import { backgroundWaitUntil } from './background';
 import type { Env } from './types';
+import { SCHEDULE } from '@livedoc/worker-reflex';
+import { telling } from './telling';
 import { isWriteMethod } from './request-method';
 import { isCallerLimited } from './caller-limit';
 import { bodyCapOf, withCountedBody } from './request-body';
 import { discardUnreadBody } from './unread-body';
+
+// What the runtime calls on a Durable Object has nobody above it to catch what it throws.
+for (const room of [DocumentRoom, LegacyDocumentRoom, WorkerIssuesLedger, WrittenRowsLedger])
+  telling.hearing(room);
 
 export { DocumentRoom, LegacyDocumentRoom, ProbeAnswers, WorkerIssuesLedger, WrittenRowsLedger };
 
@@ -593,44 +599,53 @@ async function routeApiRequest(
   return notFound();
 }
 
+// Every response carries the server release signal (docs/specs/016-platform/new-version-prompt.md, stale-builds.md).
+async function answerApiRequest(
+  request: Request,
+  env: Env,
+  executionCtx?: ExecutionContext,
+): Promise<Response> {
+  // One guard for the whole request, identity resolution included (docs/specs/015-api/api.md "When a request
+  // fails"): nothing that throws is left to the runtime's bare error page.
+  // Timed (server-timing.ts): the whole answer, and a fresh isolate named, since its start precedes any clock.
+  const timing = new ServerTiming();
+  if (apiIsolate.take()) timing.add('api-cold', 0);
+  const use: DatabaseUse = { ms: 0, overloaded: false };
+  const background = executionCtx && ((work: Promise<unknown>) => executionCtx.waitUntil(work));
+  let response: Response;
+  try {
+    // D1 reads ask once more on its transient errors (api.md "A read asks once more").
+    const reading = withReadRetry(withMeteredRows(withDatabaseUse(env)));
+    // What a network may read in a minute, whoever asks (docs/specs/016-platform/read-limit.md). Every row the
+    // request writes is counted and charged (docs/specs/016-platform/written-rows.md "Counting").
+    response = await timing.measure('api', () =>
+      underDatabaseUse(use, () =>
+        withReadLimit(request, env, use, background, async () => {
+          // A body of no declared length is counted before anything reads it (api.md "Request bodies").
+          const counted = await withCountedBody(request);
+          if (!counted) return payloadTooLarge();
+          return answerCounted(counted, reading, executionCtx, (weighed, ctx, rows) =>
+            routeApiRequest(weighed, reading, ctx, rows),
+          );
+        }),
+      ),
+    );
+  } catch (err) {
+    response = failedRequestResponse(err, request, env, executionCtx);
+  }
+  if (use.overloaded) background?.(tellOfOverload(env, Date.now()));
+  await discardUnreadBody(request);
+  // docs/specs/016-platform/worker-issues.md "Probe answers": a 2xx given to a probe path is counted, after it goes.
+  noteProbeAnswer(env, request, response, background);
+  return withServerRelease(withServerTiming(response, timing), env.BUILD_ID);
+}
+
 const worker = {
-  // Every response carries the server release signal (docs/specs/016-platform/new-version-prompt.md, stale-builds.md).
   async fetch(request: Request, env: Env, executionCtx?: ExecutionContext): Promise<Response> {
+    const { pathname } = new URL(request.url);
     // Beside the api, not part of it: it reads no identity and asks no database (docs/specs/017-telemetry/reflex.md).
-    if (new URL(request.url).pathname === REFLEX_PATH) return answerReflex(request, env);
-    // One guard for the whole request, identity resolution included (docs/specs/015-api/api.md "When a request
-    // fails"): nothing that throws is left to the runtime's bare error page.
-    // Timed (server-timing.ts): the whole answer, and a fresh isolate named, since its start precedes any clock.
-    const timing = new ServerTiming();
-    if (apiIsolate.take()) timing.add('api-cold', 0);
-    const use: DatabaseUse = { ms: 0, overloaded: false };
-    const background = executionCtx && ((work: Promise<unknown>) => executionCtx.waitUntil(work));
-    let response: Response;
-    try {
-      // D1 reads ask once more on its transient errors (api.md "A read asks once more").
-      const reading = withReadRetry(withMeteredRows(withDatabaseUse(env)));
-      // What a network may read in a minute, whoever asks (docs/specs/016-platform/read-limit.md). Every row the
-      // request writes is counted and charged (docs/specs/016-platform/written-rows.md "Counting").
-      response = await timing.measure('api', () =>
-        underDatabaseUse(use, () =>
-          withReadLimit(request, env, use, background, async () => {
-            // A body of no declared length is counted before anything reads it (api.md "Request bodies").
-            const counted = await withCountedBody(request);
-            if (!counted) return payloadTooLarge();
-            return answerCounted(counted, reading, executionCtx, (weighed, ctx, rows) =>
-              routeApiRequest(weighed, reading, ctx, rows),
-            );
-          }),
-        ),
-      );
-    } catch (err) {
-      response = failedRequestResponse(err, request, env, executionCtx);
-    }
-    if (use.overloaded) background?.(tellOfOverload(env, Date.now()));
-    await discardUnreadBody(request);
-    // docs/specs/016-platform/worker-issues.md "Probe answers": a 2xx given to a probe path is counted, after it goes.
-    noteProbeAnswer(env, request, response, background);
-    return withServerRelease(withServerTiming(response, timing), env.BUILD_ID);
+    if (pathname === REFLEX_PATH) return answerReflex(request, env);
+    return telling.answering(pathname, () => answerApiRequest(request, env, executionCtx));
   },
 
   // Scheduled handler. Wired to the cron schedule in wrangler.toml.
@@ -900,7 +915,9 @@ const worker = {
 export default {
   ...worker,
   scheduled: (event, env, ctx) =>
-    onTheHouse(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
+    telling.during(SCHEDULE, () =>
+      onTheHouse(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
+    ),
 } satisfies ExportedHandler<Env>;
 
 // Run one daily retention sweep in the background: delete rows older than

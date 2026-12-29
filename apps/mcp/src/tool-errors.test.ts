@@ -46,6 +46,22 @@ describe('registerTool answers fixable errors', () => {
       })({}, {}),
     ).rejects.toBeInstanceOf(ApiError);
   });
+
+  // docs/specs/017-telemetry/reflex.md "The Workers": what is logged as an error is told.
+  it('logs what a tool threw, unless it is an api that broke, which logged it itself', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const thrown = new TypeError('tab is undefined');
+    const failing = (error: Error) =>
+      handlerFor(() => {
+        throw error;
+      })({}, {});
+
+    await expect(failing(new ApiError(500, ''))).rejects.toBeInstanceOf(ApiError);
+    expect(logged).not.toHaveBeenCalled();
+    await expect(failing(thrown)).rejects.toBe(thrown);
+    expect(logged).toHaveBeenCalledExactlyOnceWith('[mcp] tool failed', thrown);
+    logged.mockRestore();
+  });
 });
 
 describe('deleteRefusal', () => {

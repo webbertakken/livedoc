@@ -182,11 +182,12 @@ The api, mcp, router and live keep their own log lines in Workers Logs ([Worker 
 
 ## Reflex
 
-docs.nu tells [Reflex](../specs/017-telemetry/reflex.md) of visits and errors, as the project `webber/livedoc` at
+docs.nu tells [Reflex](../specs/017-telemetry/reflex.md) of visits, requests, events and errors, as the project `webber/livedoc` at
 `https://reflex.webber.workers.dev`. Its pages ask for a sign-in or the account's key.
 
 - **`REFLEX_URL`** stands in the hosted profile and is no secret.
-- **`REFLEX_SITE_KEY`** is a secret of the worker `docs-nu-api`. Without it Reflex takes 60 messages a minute.
+- **`REFLEX_SITE_KEY`** is a secret of the workers `docs-nu-api` and `docs-nu-mcp`. Without it Reflex takes 60 messages
+  a minute.
 - **`REFLEX_KEY`** is a secret of the GitHub environment `production`. A deploy hands the words over with it.
 - **To read it**, with that key in the environment:
   `REFLEX_URL=https://reflex.webber.workers.dev npx --yes @webbertakken/reflex@latest show webber/livedoc`.

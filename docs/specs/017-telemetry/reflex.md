@@ -21,6 +21,8 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 | caught errors   | an editor area that failed to render, a page that failed as a whole, a load that threw |
 | known sentences | which sentence of browsers, React, packers or our own api client an error said         |
 | events          | every event that a page tells our own count, in the same words                         |
+| requests        | how many the api and the mcp answered                                                  |
+| Worker errors   | whatever either logs as an error, with its route and the line of our code              |
 
 - Visits are counted, and visitors are not: that needs a cookie, and counting sets none (default).
 - Reflex counts an event once in each page that loads, and our own count takes each time that it happens.
@@ -44,6 +46,23 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - Its sentence is `save tab failed: [status]`, one for each request in `packages/api-schema/src/api-actions.ts`.
 - A save or a load that failed without a request is told as what was thrown.
 
+## The Workers
+
+- The api and the mcp tell how many requests they answered, and what went wrong there, each beside the other's.
+- Whatever is written with `console.error` is told: the error in it, or else the line itself, at the place that wrote it.
+  So a new `catch` that logs needs nothing more, and what nothing logs is not known.
+- Its step is the route, by the first word after `/api/` alone, such as `/api/documents`.
+  A job on a schedule is `/schedule`, and a document's room or another Durable Object is `/room`.
+- What the runtime calls on a Durable Object has nobody above it, so what that throws is told as well.
+- An answer of 500 that nobody logged is an unknown error of its route.
+- An outage of the database is not told: no change of our code repairs it (`apps/api/src/request-failure.ts`).
+  Neither is 503.
+- An error counts once, however often it is logged on its way.
+- An answer of the small address is not counted, or each visit would count twice.
+- The mcp logs what a tool threw, for the caller alone would hear of it. A fault of the api is the api's to tell.
+- What waits goes together after five seconds, once the answer has gone. No request waits for it.
+- The PDF reader tells nothing by itself: the api logs what fails there.
+
 ## Never told
 
 - No name, no id, no address of a person, and no word that somebody typed.
@@ -58,6 +77,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - The events are read off the code itself, by the scan that the dashboard's tests use (`apps/telemetry/app/every-event.ts`).
   Every value that a page can send is in it, and a test fails for a list that is only sampled.
 - The pages are read off the folders of each app (`packages/next-config/pages.js`), so nobody keeps a list.
+- `packages/worker-reflex/src/words.ts` writes those of the Workers, for them and for the release alike.
 - A deploy hands them over before it goes live (`scripts/hand-over-to-reflex.mjs`).
 - When Reflex is away the deploy goes on, with a warning in its log.
 
@@ -66,6 +86,8 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - A build that tells Reflex makes source maps, and any other build makes none.
 - Before a deploy goes live its maps go to Reflex, without the code in them, and are taken out of what is served.
 - So an error of a visitor leads to a line such as `apps/live/lib/a.ts:42` in the commit that was live.
+- The map of a Worker goes without the lines of packages, for Reflex takes 8 MB at most and the api's has 40.
+- The Workers are packed under names that differ, `index.js` and `mcp-worker.js`: Reflex tells their maps apart by name.
 - The editor's first scripts get [one line in front](../016-platform/web-performance.md), and their maps move along.
 
 ## The small address
@@ -75,7 +97,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - It passes on what a page told, and neither the visitor's address nor any header.
 - It refuses pages of other sites and takes 60 requests a minute from one address.
 - It leaves out robots that say so; a browser that a program steers tells itself that it is a test.
-- `REFLEX_SITE_KEY`, a secret of the api worker, lets it send for many visitors.
+- `REFLEX_SITE_KEY`, a secret of the api worker and of the mcp, lets them send for many visitors.
 
 ## On the page
 
