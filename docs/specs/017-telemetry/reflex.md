@@ -23,6 +23,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 | events          | every event that a page or a Worker tells our own count, in the same words             |
 | requests        | how many the api and the mcp answered                                                  |
 | Worker errors   | whatever either logs as an error, with its route and the line of our code              |
+| runs            | which command of the CLI ran and how it ended, once somebody said yes                  |
 
 - Visits are counted, and visitors are not: that needs a cookie, and counting sets none (default).
 - Reflex counts an event once in each page that loads, and our own count takes each time that it happens.
@@ -64,6 +65,22 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - The mcp logs what a tool threw, for the caller alone would hear of it. A fault of the api is the api's to tell.
 - What waits goes together after five seconds, once the answer has gone. No request waits for it.
 - The PDF reader tells nothing by itself: the api logs what fails there.
+
+## The CLI
+
+- A run of `livedoc` tells which command ran, whether it ended well, on which system, and by a person or a pipeline.
+- A fault of our own is told as an error with its command and a sentence that Node is known to say.
+  A usage error, a refusal of the api and a network that is away are answers, and are not.
+- It tells the shared number of the repository that it runs in: many repositories have the same one, so it names none.
+- Somebody at a terminal is asked once, and nothing is told before a yes. An empty answer is a no.
+- A pipeline tells, and its log says so with the way to turn it off. An agent that nobody answered for tells nothing.
+- It asks nothing under `--json` or `--quiet`, in a hook of git, or for `telemetry on` and `off`.
+- Whatever turns [our own count](../015-api/cli.md#telemetry) off turns this off, and so does `REFLEX_TELEMETRY=0`.
+- Only what `cli-publish.yml` publishes from our repository tells anything, and only for a command to docs.nu.
+  A command to another host tells nothing, and neither does the source or a build of anybody else.
+- Its commands are read off the verbs themselves (`packages/agent-verbs/src/reflex-words.ts`).
+  A command that leaves stays among the words for as long as somebody runs a version that has it.
+- What our own count hears of the CLI is not handed on, for each run would be told twice.
 
 ## Never told
 

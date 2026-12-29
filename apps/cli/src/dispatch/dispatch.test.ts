@@ -109,13 +109,17 @@ describe('splitGlobals', () => {
         host: 'https://h',
         help: false,
         version: false,
+        noTelemetry: false,
         mode: { json: true, fields: ['name', 'id'], quiet: true },
       },
       words: ['tab', 'ls', 'x'],
     });
-    expect(splitGlobals(['--json', '-h', '--version', '--quiet']).globals).toEqual({
+    expect(
+      splitGlobals(['--json', '-h', '--version', '--quiet', '--no-telemetry']).globals,
+    ).toEqual({
       help: true,
       version: true,
+      noTelemetry: true,
       mode: { json: true, quiet: true },
     });
   });
@@ -123,7 +127,12 @@ describe('splitGlobals', () => {
   // docs/specs/015-api/cli.md "Ending flags" (CLI89): every word after -- is the verb's as written.
   it('leaves every word after -- to the verb, global flags included', () => {
     expect(splitGlobals(['folder', 'create', '--json', '--', '-q', '--help'])).toEqual({
-      globals: { help: false, version: false, mode: { json: true, quiet: false } },
+      globals: {
+        help: false,
+        version: false,
+        noTelemetry: false,
+        mode: { json: true, quiet: false },
+      },
       words: ['folder', 'create', '--', '-q', '--help'],
     });
   });

@@ -255,7 +255,9 @@ test fails when a verb is exposed by neither, or a tool's schema drifts from its
   never.
 - Sent to the active profile's api only. Off with `LIVEDOC_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry off`
   (which sends its own `UI·Toggled·TelemetryOff` first). The first run says on stderr what is counted.
+- `--no-telemetry` keeps one run out of the count.
 - No device id, arguments, document ids or host names.
+- A run may also tell [Reflex](../017-telemetry/reflex.md#the-cli), which asks first and has the same switches.
 - A sign-in through the CLI counts as `Token·Created·Cli`, beside the MCP's `Token·Created·MCP`.
 
 ## Limits
