@@ -12,7 +12,7 @@ import { MetricGroups, type MetricGroup } from './MetricCards';
 import { CardColumns } from './CardColumns';
 import { isHelpArticleType } from './opened-types';
 import { RankCard, rank } from './RankCard';
-import { tourStepLabel, tourStepRows } from './tour-steps';
+import { TOUR_STEPS_SUBTITLE, tourStepLabel, tourStepRows } from './tour-steps';
 import { rankTrend, windowLabel } from './windows';
 
 // Help section of the Pages & Help tab (docs/specs/017-telemetry/telemetry.md): how the help centre (apps/help) is doing. Article reads
@@ -114,7 +114,7 @@ export function HelpView({
             trend={trend}
             ordered
             title="Tour Steps"
-            subtitle="Each welcome tour step viewed, in the order the tour shows them: where the counts fall away is where people stop"
+            subtitle={TOUR_STEPS_SUBTITLE}
             category="UI"
             action="View"
             items={tourSteps}

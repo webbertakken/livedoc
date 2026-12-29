@@ -1,9 +1,18 @@
-import { describe, expect, it } from 'vitest';
 import { cliWords } from '@livedoc/agent-verbs/reflex-words';
+import {
+  ALL_TIMING_TYPES,
+  CTA_SOURCES,
+  ctaSurfaceOfPath,
+  TIMING_METRICS,
+  WEB_VITAL_THRESHOLDS,
+} from '@livedoc/api-schema';
+import { describe, expect, it } from 'vitest';
+import { eventExplanation } from './event-explanation';
 import { reflexEvents, type ReflexTypes } from './every-event';
 import { CLI_COMMANDS_STACK, PAGE_VIEWS_BY_APP } from './metric-catalogue';
 import { wordsOfVisits } from './reflex-pages';
 import { reflexNames, type ReflexNames } from './reflex-names';
+import { TOUR_STEP_TYPES } from './tour-steps';
 
 // What Reflex calls our events (docs/specs/017-telemetry/reflex.md "The names").
 
@@ -12,7 +21,7 @@ const WORDS: ReflexTypes = {
   ...wordsOfVisits().events,
   ...cliWords().events,
 };
-const { names, groups } = reflexNames(WORDS);
+const { names, groups, timings } = reflexNames(WORDS);
 const named = (name: string) => names.find((one) => one.name === name);
 const isTold = ([category, action, type]: ReflexNames['names'][number]['events'][number]) =>
   type === undefined
@@ -67,10 +76,13 @@ describe('the names that Reflex gives our events', () => {
 
   it('are each used once, and stay within what Reflex takes', () => {
     expect(new Set(names.map(({ name }) => name)).size).toBe(names.length);
-    expect(new Set(groups.map(({ name }) => name)).size).toBe(groups.length);
+    const withPages = [...groups, ...timings];
+    expect(new Set(withPages.map(({ name }) => name)).size).toBe(withPages.length);
     expect(names.length).toBeLessThan(5_000);
-    expect(names.filter(({ means }) => means.length === 0 || means.length > 400)).toEqual([]);
-    expect(JSON.stringify({ names, groups }).length).toBeLessThan(1_000_000);
+    expect(
+      [...names, ...withPages].filter(({ means }) => means.length === 0 || means.length > 400),
+    ).toEqual([]);
+    expect(JSON.stringify({ names, groups, timings }).length).toBeLessThan(1_000_000);
   });
 });
 
@@ -106,5 +118,99 @@ describe('the groups that Reflex shows', () => {
       expect(holds.filter((name) => !named(name))).toEqual([]);
       expect(total.filter((name) => !holds.includes(name))).toEqual([]);
     }
+  });
+});
+
+describe('the steps that Reflex shows in order', () => {
+  const inOrder = groups.filter((group) => group.inOrder);
+  const eventsOfSteps = ({ holds }: (typeof groups)[number]) =>
+    holds.map((name) => named(name)!.events);
+
+  it('are the tour and the landing funnel, for all public pages and for the landing page', () => {
+    expect(inOrder.map(({ name }) => name)).toEqual([
+      'The Diagram Tour, Step by Step',
+      'From a Public Page to a Document',
+      'From the Landing Page to a Document',
+    ]);
+  });
+
+  it('count those who came to the first one', () => {
+    for (const { holds, total } of inOrder) expect(total).toEqual([holds[0]]);
+  });
+
+  it('follow the tour as the dashboard does', () => {
+    const [tour] = inOrder;
+
+    expect(eventsOfSteps(tour!)).toEqual(TOUR_STEP_TYPES.map((type) => [['UI', 'View', type]]));
+    expect(tour!.holds.slice(0, 2)).toEqual([
+      'Diagram Tour: Palette',
+      'Diagram Tour: Selection Modes',
+    ]);
+    expect(named('Diagram Tour: Palette')!.means).toBe(
+      eventExplanation('UI', 'View', 'TourStepPalette'),
+    );
+  });
+
+  it('lead from a view of a public page to the editor and to a document', () => {
+    const [viewed, arrived, created] = eventsOfSteps(inOrder[1]!);
+
+    expect(viewed).toEqual(
+      WORDS['visit']!['page']!.filter((page) => ctaSurfaceOfPath(page) !== null).map((page) => [
+        'visit',
+        'page',
+        page,
+      ]),
+    );
+    expect(arrived).toEqual([['Cta', 'Opened']]);
+    expect(created).toEqual([['Cta', 'Created']]);
+  });
+
+  it('count for the landing page only what began there', () => {
+    const [viewed, arrived, created] = eventsOfSteps(inOrder[2]!);
+
+    expect(viewed).toContainEqual(['visit', 'page', '/about']);
+    expect(viewed).not.toContainEqual(['visit', 'page', '/about/faq']);
+    expect(arrived).toEqual(CTA_SOURCES.Home.map((slot) => ['Cta', 'Opened', `Home.${slot}`]));
+    expect(created).toEqual(CTA_SOURCES.Home.map((slot) => ['Cta', 'Created', `Home.${slot}`]));
+  });
+});
+
+describe('the timings that Reflex tells', () => {
+  const timing = (name: string) => timings.find((one) => one.name === name)!;
+
+  it('have every timing event in one range, so that a new one is not missed', () => {
+    const inRanges = timings.flatMap(({ ranges }) => ranges.flatMap(({ events }) => events));
+
+    expect(timings).toHaveLength(TIMING_METRICS.size);
+    expect(inRanges.map(([, , type]) => type).toSorted()).toEqual(ALL_TIMING_TYPES.toSorted());
+    expect(inRanges.filter((event) => !isTold(event))).toEqual([]);
+  });
+
+  it('say from where to where, on the scale of the dashboard', () => {
+    const opening = timing('Opening a document');
+
+    expect(opening.means).toMatch(/^From .* until .*\.$/);
+    expect(opening.unit).toBe('ms');
+    expect(opening.ranges[0]).toEqual({
+      events: [['Timing', 'Measured', 'DocumentLoad.Under100ms']],
+      upTo: 100,
+    });
+    expect(opening.ranges.at(-1)).toEqual({
+      events: [['Timing', 'Measured', 'DocumentLoad.Over30000ms']],
+    });
+  });
+
+  it('are good or poor only where we have a threshold', () => {
+    expect(timing('Opening a document')).not.toHaveProperty('good');
+    expect(timing('Opening a page of the help centre')).toMatchObject(WEB_VITAL_THRESHOLDS.Lcp);
+    expect(timing('Pressing something in the app')).toMatchObject(WEB_VITAL_THRESHOLDS.Inp);
+  });
+
+  it('have no unit where it is how far a page jumped', () => {
+    const jumping = timing('How far pages of the public site jump');
+
+    expect(jumping).toMatchObject(WEB_VITAL_THRESHOLDS.Cls);
+    expect(jumping).not.toHaveProperty('unit');
+    expect(jumping.ranges.map(({ upTo }) => upTo)).toEqual([0.01, 0.05, 0.1, 0.25, 0.5, undefined]);
   });
 });

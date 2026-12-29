@@ -18,6 +18,13 @@ import {
 
 export type FunnelCounts = { views: number; arrived: number; created: number };
 
+/** What each step is called, in order, wherever the funnel shows. */
+export const FUNNEL_STEPS = {
+  views: 'Page views',
+  arrived: 'Reached the editor',
+  created: 'Created a document',
+} as const satisfies Record<keyof FunnelCounts, string>;
+
 export type FunnelSlot = {
   source: CtaSource;
   label: string;

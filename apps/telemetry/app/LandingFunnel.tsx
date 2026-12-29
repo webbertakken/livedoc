@@ -1,7 +1,14 @@
 import type { TelemetrySummary, TelemetryWindowKey } from '@livedoc/api-schema';
 import { EmptyState } from '@livedoc/ui';
 import { CardColumns } from './CardColumns';
-import { SURFACE_LABELS, formatRate, landingFunnel, rate, type FunnelCounts } from './cta-funnel';
+import {
+  FUNNEL_STEPS,
+  SURFACE_LABELS,
+  formatRate,
+  landingFunnel,
+  rate,
+  type FunnelCounts,
+} from './cta-funnel';
 import { FunnelSurfaceCard, funnelCardWeight } from './FunnelSurfaceCard';
 import { ActivityGlyph } from './glyphs';
 import { TrendBadge } from './TrendBadge';
@@ -90,14 +97,14 @@ function Headline({
         against={against}
       />
       <Stat
-        label="Reached the editor"
+        label={FUNNEL_STEPS.arrived}
         count={total.arrived}
         before={before?.arrived}
         against={against}
         step={`${formatRate(rate(total.arrived, total.views))} of views`}
       />
       <Stat
-        label="Created a document"
+        label={FUNNEL_STEPS.created}
         count={total.created}
         before={before?.created}
         against={against}

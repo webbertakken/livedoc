@@ -1,6 +1,6 @@
 import { Tooltip, Glyph } from '@livedoc/ui';
 import { pct } from './chart-utils';
-import { bestSlot, formatRate, rate, type FunnelSurface } from './cta-funnel';
+import { FUNNEL_STEPS, bestSlot, formatRate, rate, type FunnelSurface } from './cta-funnel';
 import { useCategoryColor } from './useCategoryColor';
 import { LeaderTag } from './LeaderTag';
 
@@ -40,14 +40,14 @@ export function FunnelSurfaceCard({
 
       <ol className="mt-4 flex flex-col">
         <FunnelStep
-          label="Page views"
+          label={FUNNEL_STEPS.views}
           count={surface.views}
           width={pct(surface.views, widest)}
           color={viewColor}
         />
         <StepRate value={rate(surface.arrived, surface.views)} verb="reached the editor" />
         <FunnelStep
-          label="Reached the editor"
+          label={FUNNEL_STEPS.arrived}
           count={surface.arrived}
           width={pct(surface.arrived, widest)}
           color={ctaColor}
@@ -55,7 +55,7 @@ export function FunnelSurfaceCard({
         />
         <StepRate value={rate(surface.created, surface.arrived)} verb="created a document" />
         <FunnelStep
-          label="Created a document"
+          label={FUNNEL_STEPS.created}
           count={surface.created}
           width={pct(surface.created, widest)}
           color={ctaColor}

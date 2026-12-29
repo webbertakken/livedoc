@@ -189,7 +189,7 @@ docs.nu tells [Reflex](../specs/017-telemetry/reflex.md) of visits, requests, ev
 - **`REFLEX_SITE_KEY`** is a secret of the workers `docs-nu-api` and `docs-nu-mcp`. Without it Reflex takes 60 messages
   a minute.
 - **`REFLEX_KEY`** is a secret of the GitHub environment `production`. With it a deploy hands over the words,
-  the names and the source maps.
+  the names with their groups and timings, and the source maps.
 - **To read it**, with that key in the environment:
   `REFLEX_URL=https://reflex.webber.workers.dev npx --yes @webbertakken/reflex@latest show webber/livedoc`.
 - **A page that is refused** leaves a line in the api worker's log, "what a page told was refused", with the field.
