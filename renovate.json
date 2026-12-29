@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>webbertakken/.github:renovate-config"]
+  "extends": ["local>webbertakken/.github:renovate-config"],
+  "packageRules": [
+    {
+      "description": "Roboto Serif 6 is cut at another optical size: its advance widths change, so text would wrap differently",
+      "matchPackageNames": ["@fontsource/roboto-serif"],
+      "allowedVersions": "<6"
+    }
+  ]
 }

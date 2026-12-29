@@ -60,17 +60,17 @@ describe('the faces a missing character is looked for in', () => {
 
   it('takes the face nearest the fragment’s weight and slant, Latin first', () => {
     expect(firstFiles('Arial-BoldItalicMT')).toEqual([
-      'arimo/files/arimo-latin-700-italic.woff',
-      'arimo/files/arimo-latin-ext-700-italic.woff',
+      'arimo/files/arimo-latin-700-italic.woff2',
+      'arimo/files/arimo-latin-ext-700-italic.woff2',
     ]);
     // Oswald has no italic: its bold upright stands in.
     expect(firstFiles('Oswald-BoldItalic')).toEqual([
-      'oswald/files/oswald-latin-700-normal.woff',
-      'oswald/files/oswald-latin-ext-700-normal.woff',
+      'oswald/files/oswald-latin-700-normal.woff2',
+      'oswald/files/oswald-latin-ext-700-normal.woff2',
     ]);
     // Comic Neue is served in Latin alone.
     expect(firstFiles('ComicSansMS')).toEqual([
-      'comic-neue/files/comic-neue-latin-400-normal.woff',
+      'comic-neue/files/comic-neue-latin-400-normal.woff2',
     ]);
   });
 
@@ -78,14 +78,14 @@ describe('the faces a missing character is looked for in', () => {
     const regular = BoxFaces.chain(FileFontNames.read('Helvetica')).at(-1)!.files;
     const bold = BoxFaces.chain(FileFontNames.read('Helvetica-Bold')).at(-1)!.files;
     expect(regular.map((each) => each.file)).toContain(
-      'noto-sans/files/noto-sans-greek-400-normal.woff',
+      'noto-sans/files/noto-sans-greek-400-normal.woff2',
     );
     expect(bold.map((each) => each.file)).toContain(
-      'noto-sans/files/noto-sans-greek-700-normal.woff',
+      'noto-sans/files/noto-sans-greek-700-normal.woff2',
     );
     // A script with no bold face takes its regular.
     expect(bold.map((each) => each.file)).toContain(
-      'noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal.woff',
+      'noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal.woff2',
     );
   });
 
@@ -97,9 +97,9 @@ describe('the faces a missing character is looked for in', () => {
       [0x131, 0x131],
     ]);
     expect(boxFaceFile('lora', 'latin', '700-italic')).toBe(
-      'lora/files/lora-latin-700-italic.woff',
+      'lora/files/lora-latin-700-italic.woff2',
     );
-    expect(boxFaceFiles()).toContain('anton/files/anton-latin-ext-400-normal.woff');
+    expect(boxFaceFiles()).toContain('anton/files/anton-latin-ext-400-normal.woff2');
     expect(nearestStyle(['400-normal'], true, true)).toBe('400-normal');
     expect(nearestStyle(['700-normal'], false, false)).toBe('700-normal');
   });
@@ -112,7 +112,7 @@ describe('the faces a missing character is looked for in', () => {
       ['default', 'Arimo'],
       ['script', 'Noto Sans'],
     ]);
-    expect(steps[0]!.files[0]!.file).toBe('lora/files/lora-latin-700-normal.woff');
+    expect(steps[0]!.files[0]!.file).toBe('lora/files/lora-latin-700-normal.woff2');
   });
 
   // "The Default font is kept with the box": the box's fallback stands for the default family.

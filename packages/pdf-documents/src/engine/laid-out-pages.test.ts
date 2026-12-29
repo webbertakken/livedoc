@@ -16,11 +16,11 @@ import {
 const A4 = { width: 595.28, height: 841.89 };
 const LORA = {
   id: 'lora',
-  files: ['lora/files/lora-latin-400-normal.woff', 'lora/files/lora-latin-ext-400-normal.woff'],
+  files: ['lora/files/lora-latin-400-normal.woff2', 'lora/files/lora-latin-ext-400-normal.woff2'],
 };
 const LORA_BOLD_ITALIC = {
   id: 'lora-bi',
-  files: ['lora/files/lora-latin-700-italic.woff'],
+  files: ['lora/files/lora-latin-700-italic.woff2'],
   bold: true,
 };
 
@@ -210,7 +210,7 @@ describe('writeLaidOutPages', () => {
   it('sets a face whose files do not load in the mark faces, and counts it', async () => {
     const result = await written({
       ...documentOf([{ ...A4, items: [word('Fallback', 72, 100, 50, 'gone')] }]),
-      faces: [{ id: 'gone', files: ['gone/files/gone.woff'] }],
+      faces: [{ id: 'gone', files: ['gone/files/gone.woff2'] }],
     });
     expect(result.facesFailed).toBe(1);
     expect(result.missing).toBe(0);

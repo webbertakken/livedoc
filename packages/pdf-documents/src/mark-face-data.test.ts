@@ -4,6 +4,7 @@ import { markFaceRegionDataSource, markFaceSlicesSource } from './engine/mark-fa
 import {
   boxFaceRangesOf,
   boxFaceRangesSource,
+  faceRange,
   markFaceDataSource,
   markFaceFilesOf,
   markFaceHashesSource,
@@ -11,7 +12,7 @@ import {
   markFontDataSource,
 } from './engine/mark-face-table';
 import { MARK_FACE_DATA } from './mark-face-data';
-import { MARK_FACE_REGIONS, markFaceRange } from './mark-face-families';
+import { MARK_FACE_REGIONS } from './mark-face-families';
 import { MARK_FONT_DATA } from './mark-font-data';
 import { MARK_FACE_HASHES } from './mark-face-hashes';
 import { MarkFaceSlices } from './mark-face-slices';
@@ -29,7 +30,7 @@ describe('the table of the mark faces', () => {
   it('is what the Fontsource packages make of the fonts a Text or a Callout may be set in', async () => {
     expect(await markFontDataSource(markFaceFiles)).toBe(source('mark-font-data.ts'));
     expect(MARK_FONT_DATA.find((face) => face.id === 'lora-latin-ext-400')?.file).toBe(
-      'lora/files/lora-latin-ext-400-normal.woff',
+      'lora/files/lora-latin-ext-400-normal.woff2',
     );
   });
 
@@ -51,9 +52,9 @@ describe('the table of the mark faces', () => {
     const marks = [...MARK_FACE_DATA, ...MARK_FONT_DATA].map((face) => face.file);
     // editing-text.md "Missing glyphs": a text box's faces follow, each served style's subsets, once each.
     expect(markFaceFilesOf()).toEqual([...new Set([...marks, ...boxFaceFiles()])]);
-    expect(markFaceFilesOf()).toContain('arimo/files/arimo-latin-ext-700-italic.woff');
+    expect(markFaceFilesOf()).toContain('arimo/files/arimo-latin-ext-700-italic.woff2');
     expect(markFaceFilesOf()).not.toContain(
-      'comic-neue/files/comic-neue-latin-ext-400-normal.woff',
+      'comic-neue/files/comic-neue-latin-ext-400-normal.woff2',
     );
     expect(markFaceUrlsSource(markFaceFilesOf())).toBe(source('mark-face-urls.ts'));
   });
@@ -67,10 +68,12 @@ describe('the table of the mark faces', () => {
     expect(Object.keys(MARK_FACE_HASHES)).toHaveLength(new Set(files).size);
   });
 
-  it('reads a subset range from the unicode.json of Fontsource, a numbered slice keyed in brackets', () => {
-    const ranges = { latin: 'U+0000-00FF', '[3]': 'U+1F600' };
-    expect(markFaceRange(ranges, 'latin')).toBe('U+0000-00FF');
-    expect(markFaceRange(ranges, '3')).toBe('U+1F600');
-    expect(() => markFaceRange(ranges, 'greek')).toThrow('no unicode range for the subset greek');
+  it('leaves Latin’s block to the latin face, an emoji face keeping what a keycap is built of', () => {
+    const declared = 'U+0, U+D, U+20-23, U+A0, U+F0-101, U+200D';
+    expect(faceRange('latin', declared)).toBe(declared);
+    expect(faceRange('greek', declared)).toBe('U+100-101, U+200D');
+    expect(faceRange('emoji', 'U+0, U+D, U+20-23, U+A0, U+200D')).toBe(
+      'U+0, U+21, U+22, U+23, U+200D',
+    );
   });
 });

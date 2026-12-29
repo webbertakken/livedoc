@@ -5,9 +5,9 @@ import { sliceIndex, splitRun } from './region-slices';
 
 const slice = (id: string, range: string): MarkFaceSlice => ({
   id,
-  file: `${id}.woff`,
+  file: `${id}.woff2`,
   range,
-  url: () => new URL(`https://example.invalid/${id}.woff`),
+  url: () => new URL(`https://example.invalid/${id}.woff2`),
 });
 
 // marks.md "Laying out": the bake sets a region's run slice by slice.
@@ -42,8 +42,8 @@ describe('a region run slice by slice', () => {
     expect(MarkFaceSlices.regionOf('noto-sans-latin-400')).toBeNull();
     expect((await MarkFaceSlices.sliceOf(real[3]!.file))!.id).toBe(real[3]!.id);
     expect(
-      await MarkFaceSlices.sliceOf('noto-sans/files/noto-sans-latin-400-normal.woff'),
+      await MarkFaceSlices.sliceOf('noto-sans/files/noto-sans-latin-400-normal.woff2'),
     ).toBeNull();
-    expect(await MarkFaceSlices.sliceOf('noto-sans-jp/files/none.woff')).toBeNull();
+    expect(await MarkFaceSlices.sliceOf('noto-sans-jp/files/none.woff2')).toBeNull();
   });
 });

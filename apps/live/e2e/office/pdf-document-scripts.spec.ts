@@ -37,7 +37,7 @@ test('a Text in Greek, Cyrillic and Devanagari is drawn and downloaded in Noto S
   await page.setViewportSize({ width: 1280, height: 860 });
   const faces: string[] = [];
   page.context().on('request', (request) => {
-    if (/\.woff$/.test(new URL(request.url()).pathname)) faces.push(request.url());
+    if (/\/noto-[^/]*\.woff2$/.test(new URL(request.url()).pathname)) faces.push(request.url());
   });
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
@@ -132,7 +132,7 @@ test('a Text in Japanese is drawn and downloaded in Noto Sans JP, slice by slice
   await page.setViewportSize({ width: 1280, height: 860 });
   const faces: string[] = [];
   page.context().on('request', (request) => {
-    if (/\.woff$/.test(new URL(request.url()).pathname)) faces.push(request.url());
+    if (/\/noto-[^/]*\.woff2$/.test(new URL(request.url()).pathname)) faces.push(request.url());
   });
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
@@ -158,7 +158,7 @@ test('a Text in Japanese is drawn and downloaded in Noto Sans JP, slice by slice
     .poll(() => faceLoaded(page, 'LiveDoc Noto Sans JP', '東京で会いましょう'))
     .toBe(true);
   // A few slices of the region, from LiveDoc's own origin.
-  const slices = faces.filter((url) => /noto-sans-jp-\d+-400-normal/.test(url));
+  const slices = faces.filter((url) => /noto-sans-jp-japanese-400-normal-\d+\./.test(url));
   expect(slices.length).toBeGreaterThan(0);
   expect(slices.length).toBeLessThan(12);
   expect(faces.every((url) => new URL(url).origin === new URL(page.url()).origin)).toBe(true);

@@ -23,7 +23,7 @@ export async function serveMarkFace(ctx: RouteContext, key: string): Promise<Res
     console.warn(`[pdf] face-unavailable key=${key.slice(0, 8)}`);
     return json({ error: 'faces_unavailable' }, { status: 503 });
   }
-  const held = await faces.fetch(new Request(`https://mark-faces/${key}.woff`));
+  const held = await faces.fetch(new Request(`https://mark-faces/${key}.woff2`));
   if (!held.ok) {
     // A key the table names but the build did not write: the build and the table disagree.
     console.warn(`[pdf] face-missing key=${key.slice(0, 8)} status=${held.status}`);
@@ -32,7 +32,7 @@ export async function serveMarkFace(ctx: RouteContext, key: string): Promise<Res
   return new Response(held.body, {
     headers: {
       ...CORS_HEADERS,
-      'Content-Type': 'font/woff',
+      'Content-Type': 'font/woff2',
       'Cache-Control': FACE_CACHE_CONTROL,
       ETag: `"${key}"`,
     },

@@ -30,7 +30,7 @@ import { loadTypesetter } from '../engine/typesetter';
 import { readCertificateFile, signWithCertificate } from '../engine/certificate-signing';
 import { Sfnt } from '../engine/sfnt';
 import { subsetFace } from '../engine/subset-face';
-import { woffTables } from '../engine/woff';
+import { woff2Tables } from '../engine/woff2';
 import { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 import { CHANGED_WORDS, drawing, numberOf, objectIn, revised } from './signed-and-changed';
@@ -140,7 +140,7 @@ export async function addressesPdf(): Promise<Uint8Array<ArrayBuffer>> {
 /** A face of the Fontsource packages cut to the characters of `text`, glyph ids kept, with a character map of them. */
 /** A face's subset holding `text`'s glyphs; its OS/2 licence flags set to `fsType` where given. */
 async function subsetOf(file: string, text: string, fsType?: number): Promise<Uint8Array> {
-  const read = await woffTables(await markFaceFiles(file));
+  const read = await woff2Tables(await markFaceFiles(file));
   const tables = new Map(read);
   if (fsType !== undefined) {
     const os2 = read.get('OS/2')!.slice();
@@ -167,8 +167,8 @@ export async function pageFontsPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const page = pdf.addPage({ width: 612, height: 792 });
   const line = 'A heading in Helvetica, set in Lora';
   const boldLine = 'Lora Bold sets this one';
-  const lora = pdf.embedFont(await subsetOf('lora/files/lora-latin-400-normal.woff', line));
-  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));
+  const lora = pdf.embedFont(await subsetOf('lora/files/lora-latin-400-normal.woff2', line));
+  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff2', boldLine));
   page.drawText('A heading in Helvetica', { x: 72, y: 730, size: 14 });
   page.drawText(line, { x: 72, y: 690, size: 12, font: lora });
   page.drawText(boldLine, { x: 72, y: 600, size: 12, font: bold });
@@ -188,9 +188,9 @@ export async function lockedFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const line = 'A line its licence locks';
   const boldLine = 'Lora Bold sets this one';
   const locked = pdf.embedFont(
-    await subsetOf('lora/files/lora-latin-400-normal.woff', line, FS_TYPE_RESTRICTED),
+    await subsetOf('lora/files/lora-latin-400-normal.woff2', line, FS_TYPE_RESTRICTED),
   );
-  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));
+  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff2', boldLine));
   page.drawText(line, { x: 72, y: 690, size: 12, font: locked });
   page.drawText(boldLine, { x: 72, y: 600, size: 12, font: bold });
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
@@ -2003,7 +2003,7 @@ export async function wholeFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const pdf = PDF.create();
   const page = pdf.addPage({ width: 612, height: 792 });
   const face = Sfnt.build(
-    await woffTables(await markFaceFiles('lora/files/lora-latin-400-normal.woff')),
+    await woff2Tables(await markFaceFiles('lora/files/lora-latin-400-normal.woff2')),
   );
   const lora = pdf.embedFont(face);
   page.drawText(WHOLE_FONT_TEXT, { x: 72, y: 700, size: 14, font: lora });

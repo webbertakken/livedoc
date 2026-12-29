@@ -5,7 +5,10 @@ describe('printFaceOf', () => {
   it('takes the first served family the text draws in, at its weight and style, Latin then Latin Extended', () => {
     expect(printFaceOf('"LiveDoc Lora", serif', 700, true)).toEqual({
       id: 'lora-700-italic',
-      files: ['lora/files/lora-latin-700-italic.woff', 'lora/files/lora-latin-ext-700-italic.woff'],
+      files: [
+        'lora/files/lora-latin-700-italic.woff2',
+        'lora/files/lora-latin-ext-700-italic.woff2',
+      ],
       bold: true,
     });
   });
@@ -47,9 +50,9 @@ describe('printFaceSource', () => {
       },
       async (file) => new Uint8Array([file.length]),
     );
-    expect(await source('lora/files/lora-latin-400-normal.woff')).toEqual(new Uint8Array([1, 2]));
+    expect(await source('lora/files/lora-latin-400-normal.woff2')).toEqual(new Uint8Array([1, 2]));
     expect(fetched[0]).toContain('lora-latin-400-normal');
-    expect(await source('noto-sans/files/x.woff')).toEqual(new Uint8Array([22]));
+    expect(await source('noto-sans/files/x.woff2')).toEqual(new Uint8Array([23]));
   });
 
   it('throws where a served face does not load', async () => {
@@ -57,6 +60,6 @@ describe('printFaceSource', () => {
       async () => new Response(null, { status: 503 }),
       async () => new Uint8Array(),
     );
-    await expect(source('lora/files/lora-latin-400-normal.woff')).rejects.toThrow('503');
+    await expect(source('lora/files/lora-latin-400-normal.woff2')).rejects.toThrow('503');
   });
 });

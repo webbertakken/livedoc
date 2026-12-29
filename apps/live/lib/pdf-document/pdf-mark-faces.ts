@@ -59,7 +59,7 @@ export function addMarkFont(font: string, fonts: FontFaceSet = document.fonts): 
     fonts.add(
       new FontFace(
         `LiveDoc ${face.family}`,
-        `url("${MARK_FACE_URLS[face.file]!().href}") format("woff")`,
+        `url("${MARK_FACE_URLS[face.file]!().href}") format("woff2")`,
         { weight: String(face.weight), unicodeRange: face.range, display: 'swap' },
       ),
     );
@@ -84,7 +84,7 @@ export async function addMarkFaces(
       fonts.add(
         new FontFace(
           `LiveDoc ${face.family}`,
-          `url("${MARK_FACE_URLS[face.file]!().href}") format("woff")`,
+          `url("${MARK_FACE_URLS[face.file]!().href}") format("woff2")`,
           {
             weight: String(face.weight),
             unicodeRange: face.range,
@@ -106,7 +106,7 @@ export async function addMarkFaces(
   }
   for (const slice of slices)
     fonts.add(
-      new FontFace(regionFamily(region), `url("${slice.url().href}") format("woff")`, {
+      new FontFace(regionFamily(region), `url("${slice.url().href}") format("woff2")`, {
         weight: '400',
         unicodeRange: slice.range,
         display: 'swap',

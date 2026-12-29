@@ -600,8 +600,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource/roboto-serif':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^5.3.0
+        version: 5.3.2
       '@fontsource/spectral':
         specifier: ^6.0.0
         version: 6.0.0
@@ -1902,8 +1902,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
       '@fontsource/roboto-serif':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 5.3.2
+        version: 5.3.2
       '@fontsource/spectral':
         specifier: 6.0.0
         version: 6.0.0
@@ -1934,6 +1934,9 @@ importers:
       bidi-js:
         specifier: 1.1.0
         version: 1.1.0
+      brotli:
+        specifier: ^2.2.0
+        version: 2.2.0
       harfbuzzjs:
         specifier: 1.6.4
         version: 1.6.4(patch_hash=42047219711708514ac90d5a70a9ef1a9b52a51896a6efb1508073d9b655c369)
@@ -2987,8 +2990,8 @@ packages:
   '@fontsource/roboto-mono@6.0.0':
     resolution: {integrity: sha512-r15o4ezbdDIpvEJM2VFgVzn4egPGhEbl+gaAtj2e//+fgKrF03uTFXUg+X9ypdVJoAQGPwYaJ+38wp5RP9Spyg==}
 
-  '@fontsource/roboto-serif@6.0.0':
-    resolution: {integrity: sha512-F2oAEfn4pQcYq5b100AFo3Kp2KkYgU1VNFzyco+Iyb/GxO+SvL5g1rI+u6CaQaFHtF6Lp2z8zd8g31bwBWU+vg==}
+  '@fontsource/roboto-serif@5.3.2':
+    resolution: {integrity: sha512-6CpLtZObmTMvRRthOCKMAmS49EwGa89enbdkdtMSF9Vd4NoBE/3psQVBE8K0JEz8nyyyw6HNhY5i10qSqE9iNg==}
 
   '@fontsource/roboto@6.0.0':
     resolution: {integrity: sha512-uqV0HuNQAONFeDFZ/cxkoT4pC0ftETpTV9E5Gj2djuFqQFW+DCrIxpokx7z/vSMu9s5FubN2UOpFiVocUD/QhQ==}
@@ -4377,6 +4380,9 @@ packages:
   body-parser@2.4.0:
     resolution: {integrity: sha512-Ifk1KcLrxaGt1occQagQNFNNOqRt1LFuehEnHHzB8Z6cRgIxRU1TBaiIsUiCdA+gy5PL7Y1IX31DNKkRmxtXjQ==}
     engines: {node: '>=18'}
+
+  brotli@2.2.0:
+    resolution: {integrity: sha512-rgAdFn9g2B2bY1zSaojrjamA6aa7zrt8iFfGr4rziJv6aCg2CT5beDXo15vXv+tM3qRI6kiOPfZOUtfaLCK/8w==}
 
   bytes@3.1.2:
     resolution: {integrity: sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg==}
@@ -6353,7 +6359,7 @@ snapshots:
 
   '@fontsource/roboto-mono@6.0.0': {}
 
-  '@fontsource/roboto-serif@6.0.0': {}
+  '@fontsource/roboto-serif@5.3.2': {}
 
   '@fontsource/roboto@6.0.0': {}
 
@@ -7379,6 +7385,8 @@ snapshots:
       type-is: 2.1.0
     transitivePeerDependencies:
       - supports-color
+
+  brotli@2.2.0: {}
 
   bytes@3.1.2: {}
 

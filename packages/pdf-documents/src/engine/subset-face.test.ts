@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { markFaceFiles } from '../testing/fixtures';
 import { Sfnt, type SfntTables } from './sfnt';
 import { subsetFace, unicodeCMap } from './subset-face';
-import { woffTables } from './woff';
+import { woff2Tables } from './woff2';
 
 const faceOf = async (weight: 400 | 700) =>
-  woffTables(await markFaceFiles(`noto-sans/files/noto-sans-latin-ext-${weight}-normal.woff`));
+  woff2Tables(await markFaceFiles(`noto-sans/files/noto-sans-latin-ext-${weight}-normal.woff2`));
 
 /** Each glyph's outline in a face. */
 function outlines(tables: SfntTables): Uint8Array[] {

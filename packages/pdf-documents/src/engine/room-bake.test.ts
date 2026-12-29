@@ -50,7 +50,7 @@ const roomOf = (stored: Uint8Array<ArrayBuffer>, liveChanges: Uint8Array) =>
 
 describe('the room’s faces', () => {
   it('reads a face LiveDoc ships by its key, and refuses one it does not ship or that is not stored', async () => {
-    const file = 'lora/files/lora-latin-400-normal.woff';
+    const file = 'lora/files/lora-latin-400-normal.woff2';
     const bytes = await markFaceFiles(file);
     const keys: string[] = [];
     const faces = roomFaces(async (key) => {
@@ -60,10 +60,10 @@ describe('the room’s faces', () => {
     expect(await faces(file)).toBe(bytes);
     expect(keys).toEqual([MARK_FACE_HASHES[file]]);
     // Shipped but not stored: asked for, and refused.
-    await expect(faces('lora/files/lora-latin-ext-400-normal.woff')).rejects.toThrow('not among');
+    await expect(faces('lora/files/lora-latin-ext-400-normal.woff2')).rejects.toThrow('not among');
     // Not shipped: never asked for.
-    await expect(faces('lora/files/lora-greek-400-normal.woff')).rejects.toThrow('not among');
-    await expect(faces('../../secret.woff')).rejects.toThrow('not among');
+    await expect(faces('lora/files/lora-greek-400-normal.woff2')).rejects.toThrow('not among');
+    await expect(faces('../../secret.woff2')).rejects.toThrow('not among');
     expect(keys).toHaveLength(2);
   });
 });

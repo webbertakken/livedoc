@@ -179,8 +179,29 @@ export const Sfnt = {
   },
 } as const;
 
-/** The face's PostScript name (name 6), in the Windows table's UTF-16 or the Macintosh table's ASCII. */
+/**
+ * The face's PostScript name: its family as name 6 writes it, then its style as its weight and slant say it. A static
+ * face may keep the style words of the variable font it was cut from (Fontsource 6 names a bold `-Regular`), and a
+ * PDF's reader, LiveDoc's too, takes a font's weight and slant from its name.
+ */
 function postScriptName(tables: SfntTables): string {
+  // An optical size a static face's family may end in (`RobotoSerif20pt`) is no part of the family.
+  const family = nameSix(tables)
+    .split('-')[0]!
+    .replace(/\d+pt$/, '');
+  const os2 = tables.has('OS/2') ? table(tables, 'OS/2') : null;
+  if (!family || !os2) return family || 'LiveDocMarkFace';
+  const bold = os2.getUint16(4) >= BOLD_WEIGHT ? 'Bold' : '';
+  const italic = os2.getUint16(62) & ITALIC_SELECTED ? 'Italic' : '';
+  return `${family}-${bold + italic || 'Regular'}`;
+}
+
+/** `OS/2`: the weight a face is bold from, and the italic bit of its `fsSelection`. */
+const BOLD_WEIGHT = 600;
+const ITALIC_SELECTED = 0x01;
+
+/** Name 6, in the Windows table's UTF-16 or the Macintosh table's ASCII; empty where the face has none. */
+function nameSix(tables: SfntTables): string {
   const name = table(tables, 'name');
   const bytes = tables.get('name')!;
   const strings = name.getUint16(4);
@@ -196,5 +217,5 @@ function postScriptName(tables: SfntTables): string {
     // A PDF name holds the visible ASCII but its own delimiters.
     return String.fromCharCode(...characters).replace(/[^!-~]|[()<>[\]{}/%#]/g, '');
   }
-  return 'LiveDocMarkFace';
+  return '';
 }

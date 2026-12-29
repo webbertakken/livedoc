@@ -67,7 +67,7 @@ describe('a font its licence locks', () => {
       [{ page: page!, edit: TextBoxEntry.of(edit.lines, edit.text) }],
       { password: null, faces: markFaceFiles },
     );
-    expect(written).toMatchObject({ count: 1, faces: ['lora/files/lora-latin-400-normal.woff'] });
+    expect(written).toMatchObject({ count: 1, faces: ['lora/files/lora-latin-400-normal.woff2'] });
   });
 
   it('lists the family with no face Bold and Italic may take of the locked one', async () => {
@@ -126,6 +126,9 @@ describe('a Type 3 font', () => {
       [{ page: page!, edit: TextBoxEntry.of(edit.lines, edit.text) }],
       { password: null, faces: markFaceFiles },
     );
-    expect(written).toMatchObject({ count: 1, faces: ['arimo/files/arimo-latin-400-normal.woff'] });
+    expect(written).toMatchObject({
+      count: 1,
+      faces: ['arimo/files/arimo-latin-400-normal.woff2'],
+    });
   });
 });
