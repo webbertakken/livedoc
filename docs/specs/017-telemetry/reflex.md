@@ -23,7 +23,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 | events          | every event that a page or a Worker tells our own count, in the same words             |
 | requests        | how many the api and the mcp answered                                                  |
 | Worker errors   | whatever either logs as an error, with its route and the line of our code              |
-| runs            | which command of the CLI ran and how it ended, once somebody said yes                  |
+| runs            | which command of the CLI ran and how it ended, after a yes or in a pipeline            |
 
 - Visits are counted, and visitors are not: that needs a cookie, and counting sets none (default).
 - Reflex counts an event once in each page that loads, and our own count takes each time that it happens.
