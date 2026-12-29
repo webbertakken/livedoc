@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@livedoc/api-schema": "workspace:*",
-    "@webbertakken/reflex": "^0.7.0"
+    "@webbertakken/reflex": "^0.8.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261007.1",

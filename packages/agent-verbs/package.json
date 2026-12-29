@@ -34,7 +34,7 @@
     "@livedoc/storm-reading": "workspace:*",
     "@livedoc/templates": "workspace:*",
     "@livedoc/text-documents": "workspace:*",
-    "@webbertakken/reflex": "^0.7.0",
+    "@webbertakken/reflex": "^0.8.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
