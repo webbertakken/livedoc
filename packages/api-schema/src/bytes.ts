@@ -10,8 +10,11 @@
 const CHUNK = 0x8000;
 
 // Standard base64 (with `+`, `/`, and `=` padding), as a `data:` URL wants.
+// The runtime's own encoder takes megabytes many times faster; older browsers have none.
 export function bytesToBase64(bytes: Uint8Array | ArrayBuffer): string {
-  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const u: Uint8Array & { toBase64?: () => string } =
+    bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (u.toBase64) return u.toBase64();
   let binary = '';
   for (let i = 0; i < u.length; i += CHUNK) {
     binary += String.fromCharCode(...u.subarray(i, i + CHUNK));

@@ -4,6 +4,9 @@ import { base64ToBytes, bytesToBase64, bytesToBase64Url, randomBase64Url } from 
 // Vectors from RFC 4648 §10, plus the bytes that differ between the standard
 // and URL-safe alphabets (0xfb 0xff encodes to `+/8` / `-_8`).
 const text = (s: string) => new TextEncoder().encode(s);
+// A browser from before `Uint8Array.prototype.toBase64`.
+const withoutNativeEncoder = (bytes: Uint8Array) =>
+  Object.defineProperty(bytes, 'toBase64', { value: undefined });
 
 describe('bytesToBase64', () => {
   it('matches the RFC 4648 vectors, padding included', () => {
@@ -24,11 +27,20 @@ describe('bytesToBase64', () => {
   it('encodes a buffer larger than one chunk without overflowing the call stack', () => {
     // 3 * 0x10000 bytes: several chunks, and a multiple of 3 so no padding.
     const big = new Uint8Array(3 * 0x10000).map((_, i) => i % 256);
-    const out = bytesToBase64(big);
+    const out = bytesToBase64(withoutNativeEncoder(big));
     expect(out.length).toBe(4 * 0x10000);
     // Round-trips through the platform decoder byte for byte.
     const back = Uint8Array.from(atob(out), (c) => c.charCodeAt(0));
-    expect(back).toEqual(big);
+    expect(back).toEqual(new Uint8Array(big));
+  });
+
+  it("uses the runtime's own encoder where there is one", () => {
+    const bytes = Object.defineProperty(text('foo'), 'toBase64', { value: () => 'native' });
+    expect(bytesToBase64(bytes)).toBe('native');
+  });
+
+  it('encodes the same without one', () => {
+    expect(bytesToBase64(withoutNativeEncoder(text('foobar')))).toBe('Zm9vYmFy');
   });
 });
 
