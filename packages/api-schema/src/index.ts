@@ -624,6 +624,7 @@ export { embedTabImages, tabImageIds, type EmbedImageSource } from './embed-imag
 export { headlineCase, titleCase } from './title-case';
 export { objectOrEmpty } from './request-body';
 export { isWriteMethod } from './request-method';
+export { finishThoughCallerLeaves } from './caller-that-leaves';
 // The document format number an editor compares (docs/specs/016-platform/new-version-prompt.md).
 export { DOCUMENT_FORMAT, DOCUMENT_FORMAT_HEADER, parseDocumentFormat } from './document-format';
 // The live build id a running editor compares (docs/specs/016-platform/stale-builds.md).

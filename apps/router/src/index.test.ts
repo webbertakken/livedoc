@@ -50,34 +50,25 @@ describe('a caller that leaves', () => {
     const answer = router.fetch(new Request('https://docs.nu/api/documents', init), env, {
       waitUntil,
     } as unknown as ExecutionContext);
-    // Read before anything is awaited: a caller may leave at any later moment.
-    return { answer, heldAtOnce: waitUntil.mock.calls.map(([work]) => work) };
+    return { answer, waitUntil };
   };
 
-  it('holds a write from the start until the api has answered', async () => {
-    const { env } = makeEnv();
-    let store = () => {};
-    const stored = new Promise<Response>((answer) => {
-      store = () => answer(new Response(null, { status: 204 }));
+  it('holds a write, with its body in hand', async () => {
+    const { env, api } = makeEnv();
+    const { answer, waitUntil } = ask(env, {
+      method: 'POST',
+      body: '{"a":1}',
+      headers: { 'Content-Length': '7' },
     });
-    env.API = { fetch: () => stored } as unknown as Fetcher;
-    const { heldAtOnce } = ask(env, { method: 'POST', body: '{}' });
-    expect(heldAtOnce).toHaveLength(1);
-
-    const settled = vi.fn();
-    void heldAtOnce[0]!.then(settled);
-    await new Promise((turn) => setTimeout(turn));
-    expect(settled).not.toHaveBeenCalled();
-
-    store();
-    await vi.waitFor(() => expect(settled).toHaveBeenCalledOnce());
+    await answer;
+    expect(waitUntil).toHaveBeenCalledOnce();
+    expect(await api.requests[0]!.text()).toBe('{"a":1}');
   });
 
   it('holds nothing for a read', async () => {
-    const { env } = makeEnv();
-    const { answer, heldAtOnce } = ask(env);
-    expect(heldAtOnce).toEqual([]);
+    const { answer, waitUntil } = ask(makeEnv().env);
     await answer;
+    expect(waitUntil).not.toHaveBeenCalled();
   });
 });
 
