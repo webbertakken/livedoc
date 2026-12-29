@@ -20,7 +20,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 | uncaught errors | the part, the page, the browser with its version, and the line of our code             |
 | caught errors   | an editor area that failed to render, a page that failed as a whole, a load that threw |
 | known sentences | which sentence of browsers, React, packers or our own api client an error said         |
-| events          | every event that a page tells our own count, in the same words                         |
+| events          | every event that a page or a Worker tells our own count, in the same words             |
 | requests        | how many the api and the mcp answered                                                  |
 | Worker errors   | whatever either logs as an error, with its route and the line of our code              |
 
@@ -36,6 +36,8 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - An uncaught error, a failed area and a load that threw are left out as events, for each is told as an error.
 - A failed request keeps its status and what was asked, such as `Http403.SaveTab`.
   It loses the worker's own code, and a route loses the words below its resource, because neither can be listed.
+- The api and the mcp tell the events that they count themselves, such as `Email·Sent·SignInCode`.
+  An error of the api is left out among them, for it is told as an error.
 - An item type that somebody made is `Other` in both counts, never its own name.
 
 ## Errors
@@ -75,7 +77,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - Reflex takes only what is in the words that it was handed; one other word loses the whole message.
 - `packages/telemetry-client/src/reflex/words.ts` writes them, for the pages and for the release alike.
 - The events are read off the code itself, by the scan that the dashboard's tests use (`apps/telemetry/app/every-event.ts`).
-  Every value that a page can send is in it, and a test fails for a list that is only sampled.
+  Every value that a page or a Worker can send is in it, and a test fails for a list that is only sampled.
 - The pages are read off the folders of each app (`packages/next-config/pages.js`), so nobody keeps a list.
 - `packages/worker-reflex/src/words.ts` writes those of the Workers, for them and for the release alike.
 - A deploy hands them over before it goes live (`scripts/hand-over-to-reflex.mjs`).

@@ -3,9 +3,10 @@
 // to the owning account and applies the SAME authorization every route already enforces, so the MCP needs
 // no special privilege and adds no business logic.
 import { ApiError, createApiClient, postEvents, type ApiClient } from '@livedoc/api-client';
-import { errorTypeToken } from '@livedoc/api-schema';
+import { errorTypeToken, type TelemetryAction, type TelemetryCategory } from '@livedoc/api-schema';
 import type { Env } from './env';
 import { keepAlive } from './request-scope';
+import { telling } from './telling';
 import { currentTool } from './tool-scope';
 
 export { ApiError };
@@ -37,7 +38,13 @@ export function apiFetch(
 // handed to the request's waitUntil (request-scope.ts) so the runtime can't cancel it when the response
 // goes out. The internal key keeps the MCP out of the anonymous per-IP rate-limit bucket (issue #36): a
 // service binding carries no CF-Connecting-IP. Off unless the api has TELEMETRY_ENABLED.
-export function postTelemetry(env: Env, category: string, action: string, type: string): void {
+export function postTelemetry(
+  env: Env,
+  category: TelemetryCategory,
+  action: TelemetryAction,
+  type: string,
+): void {
+  telling.event(category, action, type);
   const headers: Record<string, string> = env.INTERNAL_EVENTS_KEY
     ? { 'X-Internal-Events-Key': env.INTERNAL_EVENTS_KEY }
     : {};

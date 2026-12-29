@@ -47,11 +47,15 @@ export function reflexEvent(
   return [category, action, errorWord(type || NO_TYPE)];
 }
 
+/** Every type that a failed request has, given what was asked; 499 and 599 stand for the rare statuses. */
+export const httpErrorTypes = (asked: readonly string[]): readonly string[] =>
+  [...HTTP_STATUSES, 499, 599].flatMap((status) =>
+    asked.map((what) => errorTypeToken(`Http${status}`, what)),
+  );
+
 /** Every type of `Error·Api` that the editor can send, whose parts are each from a closed list. */
 export const apiErrorTypes = (): readonly string[] => [
-  ...[...HTTP_STATUSES, 499, 599].flatMap((status) =>
-    API_ACTIONS.map((action) => errorTypeToken(`Http${status}`, action)),
-  ),
+  ...httpErrorTypes(API_ACTIONS),
   ...['Network', 'Confined'].flatMap((kind) =>
     METHODS.flatMap((method) =>
       [...API_ROUTE_RESOURCES, 'unknown'].map((resource) => errorTypeToken(kind, method, resource)),
