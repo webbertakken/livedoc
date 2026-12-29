@@ -119,6 +119,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - So an error of a visitor leads to a line such as `apps/live/lib/a.ts:42` in the commit that was live.
 - The map of a Worker goes without the lines of packages, for Reflex takes 8 MB at most and the api's has 40.
 - The Workers are packed under names that differ, `index.js` and `mcp-worker.js`: Reflex tells their maps apart by name.
+- A failed request has the line of our own reporter, `apps/live/lib/api/error-report.ts`: its sentence says what was asked.
 - The editor's first scripts get [one line in front](../016-platform/web-performance.md), and their maps move along.
 
 ## The small address
