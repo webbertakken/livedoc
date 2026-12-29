@@ -26,6 +26,12 @@ const result = await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
+  // Only what cli-publish.yml publishes is ours, and may tell Reflex (docs/specs/017-telemetry/reflex.md "The CLI").
+  define: {
+    'process.env.LIVEDOC_CLI_RELEASED': JSON.stringify(
+      process.env.LIVEDOC_CLI_RELEASED === 'true' ? 'true' : 'false',
+    ),
+  },
   // bin.ts carries the shebang; esbuild keeps it on the first line. The notices travel in THIRD_PARTY_LICENSES.
   legalComments: 'none',
   // A bundled CommonJS module's `require` of a Node built-in needs a real `require` in an ES module; esbuild puts the
@@ -61,6 +67,17 @@ const result = await build({
         builder.onResolve({ filter: /^brotli\/decompress$/ }, () => ({
           path: join(app, 'scripts/brotli-stub.mjs'),
         }));
+      },
+    },
+    // It speaks English, which zod loads by itself: zod's list of every other language is a stub (CLI54).
+    {
+      name: 'one-language',
+      setup(builder) {
+        builder.onResolve({ filter: /^\.\.\/locales\/index\.js$/ }, ({ importer }) =>
+          /\/node_modules\/zod\//.test(importer)
+            ? { path: join(app, 'scripts/one-language-stub.mjs') }
+            : undefined,
+        );
       },
     },
     // Nor does it redact a PDF or remove what one hides: a person's acts, which no agent runs (CLI54).

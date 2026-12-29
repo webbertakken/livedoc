@@ -46,7 +46,8 @@ install --to ~/.claude/skills` gives a coding agent the skill that says when to 
 ## Privacy
 
 The CLI counts which commands succeed (the command's name only: never arguments, documents or hosts) and sends the
-count to the host it talks to. Turn it off with `livedoc telemetry off`, `LIVEDOC_TELEMETRY=0` or
+count to the host it talks to. For docs.nu it also asks, once, whether it may tell how its runs end,
+and tells nothing before a yes. Turn both off with `livedoc telemetry off`, `LIVEDOC_TELEMETRY=0` or
 `DO_NOT_TRACK=1`.
 
 MIT licensed. The notices of bundled packages are in `THIRD_PARTY_LICENSES`.

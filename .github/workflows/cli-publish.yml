@@ -60,6 +60,10 @@ jobs:
         run: pnpm --filter @livedoc/cli test
 
       - name: Build the package
+        # Only what this workflow publishes from our own repository is our release, and may tell Reflex
+        # (docs/specs/017-telemetry/reflex.md "The CLI").
+        env:
+          LIVEDOC_CLI_RELEASED: ${{ github.repository_id == '1367277963' }}
         run: pnpm --filter @livedoc/cli build
 
       - name: Is this version on npm already?

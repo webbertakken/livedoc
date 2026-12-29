@@ -255,7 +255,9 @@ test fails when a verb is exposed by neither, or a tool's schema drifts from its
   never.
 - Sent to the active profile's api only. Off with `LIVEDOC_TELEMETRY=0`, `DO_NOT_TRACK=1` or `telemetry off`
   (which sends its own `UI·Toggled·TelemetryOff` first). The first run says on stderr what is counted.
+- `--no-telemetry` keeps one run out of the count.
 - No device id, arguments, document ids or host names.
+- A run may also tell [Reflex](../017-telemetry/reflex.md#the-cli), which asks first and has the same switches.
 - A sign-in through the CLI counts as `Token·Created·Cli`, beside the MCP's `Token·Created·MCP`.
 
 ## Limits
@@ -424,10 +426,11 @@ The code cites each by its id.
   frontmatter `name` is `livedoc`, else exit 1 (default).
 - **CLI53** How `api` reads its path: Relative to the api base, a leading `/api` dropped; an absolute URL, or a `PUT` of
   a tab, is exit 2; the body printed as sent, the status on stderr when not 2xx (default).
-- **CLI54** How large the package may grow: 12 MiB unpacked, its bundle 8.75 MiB (the PDF writer `notebook send` needs
+- **CLI54** How large the package may grow: 12 MiB unpacked, its bundle 8.5 MiB (the PDF writer `notebook send` needs
   took it past 8; the bake a repository sync makes of a PDF document, and its shaper `harfbuzz.wasm`, to 10.6). The
   CLI never signs, so the certificate libraries under the writer's signing (pkijs, asn1js) are a stub in its bundle,
-  never bundled. Node decompresses Brotli itself, so the JavaScript decoder of a PDF's WOFF2 faces is a stub too. Nor does it redact a PDF or remove hidden information, a person's acts
+  never bundled. Node decompresses Brotli itself, so the JavaScript decoder of a PDF's WOFF2 faces is a stub too.
+  It speaks English, so zod's error messages in every other language are a stub too. Nor does it redact a PDF or remove hidden information, a person's acts
   ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md)): their code is a stub too.
   What a server counts of a PDF first ([Performance](../035-pdf-documents/performance.md) "What a file asks for") is
   not in it either: the CLI reads a PDF on a person's own machine.

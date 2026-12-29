@@ -13,9 +13,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const CLI_PACKAGE_MAX_BYTES = 12 * 1024 * 1024;
 // The most the bundle may weigh (CLI54): 7.2 MiB measured with the bake a sync makes, the certificate libraries left
 // out; 8.3 MiB once `pdf view` reads a PDF past the server's cap with the whole engine here (2026-12-21, +0.4 MiB).
-// 8.6 MiB with the Fontsource 6 face tables, which cover 17,000 more Chinese and 5,500 more Korean characters
-// (2026-12-29). The headroom is a warning before the package's own limit, never a target. Safe range: 7.5 to 9 MiB.
-const CLI_BUNDLE_MAX_BYTES = 8.75 * 1024 * 1024;
+// 8.6 MiB with the Fontsource 6 face tables, which cover 17,000 more Chinese and 5,500 more Korean characters, and
+// 8.2 MiB without zod's other languages (2026-12-29). The headroom is a warning before the package's own limit, never a target. Safe range: 7.5 to 9 MiB.
+const CLI_BUNDLE_MAX_BYTES = 8.5 * 1024 * 1024;
 const BUILD_TIMEOUT_MS = 60_000;
 
 const build = join(dirname(fileURLToPath(import.meta.url)), 'build.mjs');
@@ -95,6 +95,14 @@ describe('the built CLI package', () => {
     expect(bundle).toContain('scripts/signing-stub.mjs');
     // A bundled package is named by its path, as the stub is: a library that returned would be seen.
     expect(bundle).toMatch(/node_modules\/\.pnpm\/pako@/);
+  });
+
+  // The CLI speaks English (CLI54): zod's error messages in sixty-odd other languages are a stub.
+  it('leaves every language of zod but English out', async () => {
+    const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
+    const languages = bundle.match(/(?<=\/zod\/v4\/locales\/)[\w-]+(?=\.js$)/gm);
+    expect(new Set(languages)).toEqual(new Set(['en']));
+    expect(bundle).toContain('scripts/one-language-stub.mjs');
   });
 
   // Redacting a PDF and removing what it hides are a person's acts (CLI54): the CLI carries neither's code.

@@ -276,7 +276,9 @@ The CLI is subject to the same limits as any API client, per token: on the hoste
 
 ## Usage Counts
 
-The CLI counts which commands succeed, and which fail because of the server or the network, by the command's name only (never its arguments, your documents or the host), and sends the count to the host it talks to, as anonymous [telemetry](/help/privacy-and-security/what-we-collect/). The first time it counts one, it says so. Turn it off with `livedoc telemetry off`, `LIVEDOC_TELEMETRY=0` or `DO_NOT_TRACK=1`.
+The CLI counts which commands succeed, and which fail because of the server or the network, by the command's name only (never its arguments, your documents or the host), and sends the count to the host it talks to, as anonymous [telemetry](/help/privacy-and-security/what-we-collect/). The first time it counts one, it says so. Turn it off with `livedoc telemetry off`, `LIVEDOC_TELEMETRY=0` or `DO_NOT_TRACK=1`, or for one run with `--no-telemetry`.
+
+For commands to docs.nu the CLI also asks, once, whether it may tell Reflex, a counter of our own, how its runs end. Until you say yes it tells nothing, and pressing Enter is a no. After a yes it tells the command's name, whether it ended well, your system and Node version, for a fault of the CLI the kind of fault, and a number for the repository you run it in that many other repositories share. A pipeline is not asked: its log says what is told. The same switches turn it off, and `REFLEX_TELEMETRY=print` shows what a run would tell instead of telling it.
 
 ## Keep It Safe
 

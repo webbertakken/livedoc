@@ -8,7 +8,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./mcp": "./src/mcp/index.ts"
+    "./mcp": "./src/mcp/index.ts",
+    "./reflex-words": "./src/reflex-words.ts"
   },
   "scripts": {
     "lint": "oxlint",
@@ -33,6 +34,7 @@
     "@livedoc/storm-reading": "workspace:*",
     "@livedoc/templates": "workspace:*",
     "@livedoc/text-documents": "workspace:*",
+    "@webbertakken/reflex": "^0.10.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
