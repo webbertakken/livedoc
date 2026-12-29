@@ -53,6 +53,16 @@ const result = await build({
         }));
       },
     },
+    // Node decompresses Brotli itself: the JavaScript decoder a browser needs for a PDF's WOFF2 faces, and its
+    // dictionary, are a stub (CLI54).
+    {
+      name: 'native-brotli',
+      setup(builder) {
+        builder.onResolve({ filter: /^brotli\/decompress$/ }, () => ({
+          path: join(app, 'scripts/brotli-stub.mjs'),
+        }));
+      },
+    },
     // Nor does it redact a PDF or remove what one hides: a person's acts, which no agent runs (CLI54).
     {
       name: 'person-only',

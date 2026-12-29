@@ -13,7 +13,7 @@ describe('a Fontsource stylesheet', () => {
       '@font-face { font-family: elsewhere; src: url(https://example.com/a.woff2); }';
 
     expect([...fontsourceFaces(css)]).toEqual([
-      ['a-japanese-400-normal-2', 'U+4E00, U+4E02-4E03'],
+      ['a-japanese-400-normal-2', 'U+4E00,U+4E02-4E03'],
       ['a-latin-400-normal', ''],
     ]);
   });

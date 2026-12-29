@@ -71,9 +71,7 @@ describe('the table of the mark faces', () => {
   it('leaves Latin’s block to the latin face, an emoji face keeping what a keycap is built of', () => {
     const declared = 'U+0, U+D, U+20-23, U+A0, U+F0-101, U+200D';
     expect(faceRange('latin', declared)).toBe(declared);
-    expect(faceRange('greek', declared)).toBe('U+100-101, U+200D');
-    expect(faceRange('emoji', 'U+0, U+D, U+20-23, U+A0, U+200D')).toBe(
-      'U+0, U+21, U+22, U+23, U+200D',
-    );
+    expect(faceRange('greek', declared)).toBe('U+100-101,U+200D');
+    expect(faceRange('emoji', 'U+0, U+D, U+20-23, U+A0, U+200D')).toBe('U+0,U+21,U+22,U+23,U+200D');
   });
 });

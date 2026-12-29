@@ -60,7 +60,7 @@ export function faceRange(subset: string, declared: string): string {
   });
   return kept
     .map(([first, last]) => (first === last ? `U+${hex(first)}` : `U+${hex(first)}-${hex(last)}`))
-    .join(', ');
+    .join(',');
 }
 
 /** Code points and their advances as runs: each a first code point, then the advance of it and each that follows. */
