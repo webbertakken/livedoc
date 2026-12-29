@@ -1,5 +1,5 @@
 // What Reflex calls our events (docs/specs/017-telemetry/reflex.md "The names"): the charts of this dashboard with their
-// titles and sentences, and its stacks as groups. A chart that is added or reworded here is so there as well.
+// titles and sentences, its stacks as groups, its steps in order and its timings. A chart that is added or reworded here is so there as well.
 
 import { NO_TYPE } from '@livedoc/api-schema';
 import type { ReflexTypes } from './every-event';
@@ -9,24 +9,32 @@ import { EXACT } from './event-explanations';
 import { eventLabel } from './event-vocab';
 import * as CATALOGUE from './metric-catalogue';
 import { isStack, matches, type Metric, type MetricStack } from './metric-series';
+import { reflexSteps } from './reflex-steps';
+import { reflexTimings, type Timing } from './reflex-timings';
 
 /** Reflex puts each type of an event in its place. */
 const EACH_TYPE = '[type]';
 
-type Told = readonly [category: string, action: string, type?: string];
-type Name = {
+export type Told = readonly [category: string, action: string, type?: string];
+export type Name = {
   readonly events: readonly Told[];
   readonly name: string;
   readonly means: string;
   readonly more?: 'good' | 'bad';
 };
-type Group = {
+export type Group = {
   readonly name: string;
   readonly means: string;
   readonly holds: readonly string[];
   readonly total?: readonly string[];
+  /** Whether each of its names follows on the one before it. */
+  readonly inOrder?: boolean;
 };
-export type ReflexNames = { readonly names: readonly Name[]; readonly groups: readonly Group[] };
+export type ReflexNames = {
+  readonly names: readonly Name[];
+  readonly groups: readonly Group[];
+  readonly timings: readonly Timing[];
+};
 
 const ofOurs = (type: string): string | null => (type === NO_TYPE ? null : type);
 
@@ -155,11 +163,16 @@ export function reflexNames({ run: _run, ...told }: ReflexTypes): ReflexNames {
     .map((chart) => nameOfChart(chart, words))
     // A run of the CLI and a crash of the api are told in another way.
     .filter(({ events }) => events.length > 0);
+  const steps = reflexSteps(told);
+  const ofSteps = steps.flatMap((one) => one.names);
   const alone = new Set(
-    ofCharts.filter(({ events }) => events.length === 1).map(({ events }) => events[0]!.join('|')),
+    [...ofCharts, ...ofSteps]
+      .filter(({ events }) => events.length === 1)
+      .map(({ events }) => events[0]!.join('|')),
   );
   const names = [
     ...ofCharts,
+    ...ofSteps,
     ...RUNS,
     EACH_COMMAND,
     EACH_PART,
@@ -174,6 +187,8 @@ export function reflexNames({ run: _run, ...told }: ReflexTypes): ReflexNames {
         .map((stack) => groupOf(stack, called))
         .filter(({ holds }) => holds.length > 0),
       GROUP_OF_RUNS,
+      ...steps.map(({ group }) => group),
     ],
+    timings: reflexTimings(),
   };
 }

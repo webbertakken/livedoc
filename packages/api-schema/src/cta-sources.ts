@@ -122,10 +122,12 @@ export type CtaSource = { [S in CtaSurface]: `${S}.${CtaSlot<S>}` }[CtaSurface];
 
 export const CTA_SURFACES = Object.keys(CTA_SOURCES) as CtaSurface[];
 
+/** The sources of one surface, slots as listed. */
+export const ctaSourcesOf = (surface: CtaSurface): readonly CtaSource[] =>
+  CTA_SOURCES[surface].map((slot) => `${surface}.${slot}` as CtaSource);
+
 // Every source, in table order (surface by surface, slots as listed).
-export const ALL_CTA_SOURCES: readonly CtaSource[] = CTA_SURFACES.flatMap((surface) =>
-  CTA_SOURCES[surface].map((slot) => `${surface}.${slot}` as CtaSource),
-);
+export const ALL_CTA_SOURCES: readonly CtaSource[] = CTA_SURFACES.flatMap(ctaSourcesOf);
 
 // The query parameter a CTA's href carries its source in.
 export const CTA_VIA_PARAM = 'via';

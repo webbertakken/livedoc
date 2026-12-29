@@ -17,6 +17,10 @@ export const TOUR_STEP_TYPES: readonly string[] = [
   'TourStepOutro',
 ];
 
+/** What the Help tab's card of the steps is about, there and at Reflex (reflex-steps.ts). */
+export const TOUR_STEPS_SUBTITLE =
+  'Each welcome tour step viewed, in the order the tour shows them: where the counts fall away is where people stop';
+
 /**
  * One row per tour step, in step order, for the Help tab's funnel. A step no
  * one reached reads 0 rather than dropping out, since where the counts fall

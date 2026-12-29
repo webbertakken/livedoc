@@ -112,6 +112,27 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - A crash of the api has no name there, for Reflex is told of it as an error.
 - A deploy hands them over right after the words, and a test fails for an event without a name.
 
+## The steps
+
+- What has an order goes there as steps, so that its page says how many went on from each to the next.
+- The Diagram tour has those of the Help tab's Tour Steps card (`apps/telemetry/app/tour-steps.ts`).
+- The [landing funnel](../019-marketing/landing-funnel.md) has a page view, the editor reached and a document created.
+  It goes there twice: for all public pages together, and for the landing page alone (default).
+- The number of such a group is that of its first step.
+- Reflex counts a step once in each page that loads.
+  So somebody who goes back in the tour counts once there and twice here.
+- `apps/telemetry/app/reflex-steps.ts` makes them.
+
+## The timings
+
+- Every metric of our [timings](timing-telemetry.md) is a timing there, with its buckets as the ranges.
+- The bounds, the unit and Google's thresholds are those of `packages/api-schema/src/timing-telemetry.ts`.
+- A timing of the editor is neither good nor poor there, for we have no threshold for one (default).
+- It is called by what somebody did, such as `Opening a document`, with a sentence that says from where to where.
+  Both stand beside the dashboard's own title in `apps/telemetry/app/catalogue/timings.ts`.
+- `apps/telemetry/app/reflex-timings.ts` makes them, and a test fails for a timing event that is in no range.
+- They go with the names, for each set of names takes the place of all that was handed over before.
+
 ## Lines of our code
 
 - A build that tells Reflex makes source maps, and any other build makes none.
