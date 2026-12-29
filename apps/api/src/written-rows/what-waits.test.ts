@@ -18,7 +18,7 @@ const KNOWN: Record<string, readonly [times: number, who: string]> = {
   'room-full.ts': [1, IN_THE_WORKER],
   'ai-client.ts': [3, BY_A_REQUEST],
   'public-fetch.ts': [1, BY_A_REQUEST],
-  'safe-read-retry.ts': [1, BY_A_REQUEST],
+  'ask-once-more.ts': [1, BY_A_REQUEST],
   'room-client.ts': [1, BY_A_REQUEST],
   'room-share-client.ts': [1, BY_A_REQUEST],
   'routes/item-route-kit.ts': [1, BY_A_REQUEST],

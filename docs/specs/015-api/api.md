@@ -483,23 +483,38 @@ events`, a small `DELETE` and the Home read, so it was the database's state, not
     `Network connection lost.` or `internal error; reference = <id>`. Either is the platform's, from
     whichever binding it came, and a retry can succeed. A bare `internal error` with no reference is
     not the runtime's shape and stays a 500.
-- **A read asks once more** before any of this (`safe-read-retry.ts`): a failure on the platform's side that a second
-  ask can mend, on a read only, is asked once more after `SAFE_READ_RETRY_DELAY_MS` plus up to as much again of
+- **A read asks once more** before any of this (`ask-once-more.ts`): a failure on the platform's side that a second
+  ask can mend, on a read only, is asked once more after `ASK_ONCE_MORE_DELAY_MS` plus up to as much again of
   jitter (50 to 100 ms, default), so a blip or a deploy's reset never reaches the caller.
-  - **D1**: a `SELECT` statement, alone or in a batch of nothing but `SELECT`s, failing with one of the errors D1's
-    documentation says to retry (`D1 DB reset because its code was updated.`, `Internal error while starting up D1
-DB storage caused object to be reset.`, `Internal error in D1 DB storage caused object to be reset.`, `Network
-connection lost.`, `Replica disconnected from primary.`, `Cannot resolve D1 DB due to transient issue on remote
-node.`), or with D1's or the transport's bare `internal error; reference = <id>` (default: the shape of the D1
-    blip of 24 November 2026). Never a write (`run`, `exec`, a batch holding one), never `D1 DB is overloaded`,
-    never a daily limit.
+  - It holds wherever D1 is asked: in a request, in a scheduled job and in a document's room.
+  - **D1**: a `SELECT` statement, or a `WITH` that names no write, alone or in a batch of nothing but reads, failing
+    with one of the errors D1's documentation says to retry (`D1 DB reset because its code was updated.`, `Internal
+error while starting up D1 DB storage caused object to be reset.`, `Internal error in D1 DB storage caused object to
+be reset.`, `Network connection lost.`, `Replica disconnected from primary.`, `Cannot resolve D1 DB due to transient
+issue on remote node.`), or with D1's or the transport's bare `internal error; reference = <id>` (default: the shape of
+    the D1 blip of 24 November 2026). Never `D1 DB is overloaded`, never a daily limit.
   - **A document's room**: a `GET` or `HEAD` the worker hands to the room (`askRoom`), when the Durable Object's
     error is marked `retryable` and not `overloaded`
     ([Durable Object error handling](https://developers.cloudflare.com/durable-objects/best-practices/error-handling/));
     the second ask goes through a fresh stub. A room reset by a deploy's code update is the common case.
-  - Each retry is logged `[safe-read-retry] kind=<d1|room> retryable=<bool> overloaded=<bool> retried=true
-outcome=<ok|failed>`; a failure it does not retry is logged by the answer below, the room's with the same
-    `retryable` and `overloaded` words.
+- **A write that is the same twice asks once more** too (`writeOnceMore`), on the same errors and after the same wait.
+  - A lost answer does not say whether the write landed: on 29 December 2026 D1 ran a `DELETE` at once, stood still for
+    16 seconds, and lost the connection that carried the answer.
+  - So a write is asked again by name only, never because of what its SQL looks like, and only when all of this holds:
+    done twice it leaves what it leaves once, it undoes nothing newer written in between, and its caller takes nothing
+    from the answer but a count to log.
+  - These are: every retention sweep, which deletes what ended before a fixed moment; the scheduled run's stored
+    telemetry summary and its ceilings; the `last_used_at` stamp of an API token; a room ticket, whose id is its own;
+    a Timeline event, whose key is unique; and the scopes of a claimed invite's events.
+  - Every other write fails at once, as below: one that adds up (an event count), one whose answer decides what happens
+    next (a claim, a spent ticket), and one a person may have written over meanwhile (a name, a folder).
+  - The room's outbox needs no second ask: what did not land stays in it for the next drain
+    ([The outbox](../006-document/document-storage.md#the-outbox)).
+- **Each second ask is logged** `[ask-once-more] kind=<d1|d1-write|room> retryable=<bool> overloaded=<bool> retried=true
+outcome=<ok|failed> error=<the first failure's words>`: a warning when it mended the failure, an error when it did not.
+  An outage outlasts the second ask, so it still reaches the error log, Workers Issues and the board.
+  A failure that is not asked again is logged by the answer below, the room's with the same `retryable` and
+  `overloaded` words.
 - **Anything else: `500 internal_error`**, logged as `api error route=<route words>` with the
   error, and counted as an `Error·Api·Internal.<Route words>` telemetry row when
   `TELEMETRY_ENABLED` is on. A D1 error that names the query (a constraint, a type, SQL, a missing

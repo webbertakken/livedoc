@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ownerIdentity, roomNetwork, tabSeed } from '../test-room-network';
+import { loseAnswers } from '../test-lost-answers';
 import type { Env } from '../types';
 import { documentRoom } from './document-client';
 import { NO_ONE_IDENTITY, type RouteIdentity } from './document-route';
@@ -81,6 +82,22 @@ describe('a door of the room', () => {
       );
     expect((await read(ownerIdentity())).status).toBe(200);
     expect((await read(NO_ONE_IDENTITY)).status).not.toBe(200);
+  });
+
+  // docs/specs/015-api/api.md "A read asks once more": in a document's room too.
+  it('answers though D1 lost the answer to each of its reads once', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const net = roomNetwork(['d']);
+    await documentRoom(net.env, 'd').create(tabSeed([{ id: 't' }]));
+    const { asked } = loseAnswers(net.env, /^\s*SELECT/);
+    const answer = await documentRoom(net.env, 'd').route(
+      new Request('https://docs.nu/api/documents/d/tabs/t'),
+      ownerIdentity(),
+    );
+    expect(answer.status).toBe(200);
+    expect(asked).not.toEqual([]);
+    expect(asked).toHaveLength(new Set(asked).size * 2);
   });
 });
 

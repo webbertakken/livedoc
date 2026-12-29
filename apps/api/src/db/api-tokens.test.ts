@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Env } from '../types';
 import { fakeD1 } from '../test-d1';
+import { loseAnswers } from '../test-lost-answers';
 import { sqliteD1 } from '../test-sqlite-d1';
 import {
   apiTokensExpiringSoon,
@@ -202,6 +203,17 @@ describe('listApiTokensByOwner (docs/specs/015-api/public-api-and-tokens.md)', (
 });
 
 describe('resolveApiToken (the auth hot path, docs/specs/015-api/public-api-and-tokens.md)', () => {
+  // docs/specs/015-api/api.md "A write that is the same twice asks once more".
+  it('admits the caller though the answer to the stamp was lost', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { env } = sqliteD1();
+    const minted = (await mintApiToken(env, { ownerId: 'user_a', name: 'CI', madeBy: 'person' }))!;
+    const { asked } = loseAnswers(env, /UPDATE api_tokens SET last_used_at/);
+
+    expect(await resolveApiToken(env, minted.secret)).toMatchObject({ ownerId: 'user_a' });
+    expect(asked).toHaveLength(2);
+  });
+
   it('resolves a live token to its owner and stamps last_used_at', async () => {
     const db = fakeD1(({ sql }) =>
       sql.includes('SELECT')

@@ -66,7 +66,7 @@ import { noteProbeAnswer, ProbeAnswers } from './worker-issues/probe-answers';
 import { CORS_HEADERS, forbidden, json, notFound, payloadTooLarge, rateLimited } from './responses';
 import { failedRequestResponse } from './request-failure';
 import { pathSegments } from './path-segments';
-import { withReadRetry } from './safe-read-retry';
+import { withReadRetry, writeOnceMore } from './ask-once-more';
 import { deleteOldReaderTries } from './pdf-reader/reader-tries';
 import { underDatabaseUse, withDatabaseUse, type DatabaseUse } from './read-limit/database-use';
 import { tellOfOverload } from './read-limit/overloaded';
@@ -814,11 +814,7 @@ const worker = {
       ctx.waitUntil(runImageRetention(env, now));
       // docs/specs/013-workspace/workbench-embeds.md: spent tickets and requests,
       // sessions past their grace, pairings of tokens no longer live.
-      ctx.waitUntil(
-        sweepWorkbench(env, now)
-          .then((count) => console.log(`workbench sweep: deleted ${count} rows`))
-          .catch((err) => console.error('workbench sweep failed', err)),
-      );
+      scheduleSweep(ctx, env, 'workbench', 'rows', now, sweepWorkbench);
     }
     // docs/specs/006-document/document-storage-move.md "The sweep": every minute, documents whose content is still
     // in D1 move into their rooms.
@@ -920,7 +916,9 @@ export default {
   ...worker,
   scheduled: (event, env, ctx) =>
     telling.during(SCHEDULE, () =>
-      onTheHouse(env, ctx, (counted) => worker.scheduled(event, withMeteredRows(env), counted)),
+      onTheHouse(env, ctx, (counted) =>
+        worker.scheduled(event, withReadRetry(withMeteredRows(env)), counted),
+      ),
     ),
 } satisfies ExportedHandler<Env>;
 
@@ -929,6 +927,8 @@ export default {
 // retention sweeps (events / sessions / timeline / opens) share this exact waitUntil +
 // then/catch shape; `label` + `unit` keep each log line reading naturally. A
 // zero is the normal case most days — observability without a metrics pipeline.
+// What ended before a fixed moment is the same twice, so a lost answer is asked for once more
+// (docs/specs/015-api/api.md "A write that is the same twice asks once more").
 function scheduleSweep(
   ctx: ExecutionContext,
   env: Env,
@@ -938,7 +938,7 @@ function scheduleSweep(
   deleteOlderThan: (env: Env, cutoff: number) => Promise<number>,
 ): void {
   ctx.waitUntil(
-    deleteOlderThan(env, cutoff)
+    writeOnceMore(() => deleteOlderThan(env, cutoff))
       .then((count) => {
         console.log(`${label} sweep: deleted ${count} ${unit} older than ${cutoff}`);
       })

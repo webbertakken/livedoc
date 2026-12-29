@@ -2,6 +2,7 @@
 // from `kept_limits`, which migration 0140 fills with these numbers and `syncKeptLimits` keeps to them.
 import { guestKeySecret } from '../auth/guest-key';
 import type { Env } from '../types';
+import { writeOnceMore } from '../ask-once-more';
 import type { KeptStore } from './kept-tables';
 
 const MB = 1_000_000;
@@ -90,7 +91,7 @@ export async function syncKeptLimits(env: Env, databaseBytes: number): Promise<v
     closed_to: 'closedTo',
   };
   const names = Object.keys(columns).join(', ');
-  const { results } = await env.DB.prepare(
+  const follow = env.DB.prepare(
     `UPDATE kept_limits SET (${names}) = (
        SELECT ${Object.values(columns)
          .map((key) => `value ->> '${key}'`)
@@ -102,9 +103,8 @@ export async function syncKeptLimits(env: Env, databaseBytes: number): Promise<v
          .join(', ')}
          FROM json_each(?1) WHERE value ->> 'store' = kept_limits.store)
      RETURNING store, closed_to`,
-  )
-    .bind(JSON.stringify(rows.map((row) => ({ ...row, smallBytes: SMALL_BYTES }))))
-    .all<{ store: string; closed_to: string }>();
+  ).bind(JSON.stringify(rows.map((row) => ({ ...row, smallBytes: SMALL_BYTES }))));
+  const { results } = await writeOnceMore(() => follow.all<{ store: string; closed_to: string }>());
   for (const row of results)
     console.warn(`[kept-bytes] limits_set store=${row.store} closed_to=${row.closed_to}`);
 }

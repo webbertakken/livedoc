@@ -9,6 +9,7 @@
 // the REST access gates for this document moments ago.
 
 import type { Env, ShareRole } from '../types';
+import { writeOnceMore } from '../ask-once-more';
 import { isAccessLevel } from '@livedoc/api-schema';
 
 // Long enough to cover a slow page load between mint and upgrade; short
@@ -53,25 +54,24 @@ export async function createWsTicket(
   now = Date.now(),
 ): Promise<string> {
   const ticket = crypto.randomUUID();
-  await env.DB.prepare(
-    'INSERT INTO ws_tickets (ticket, document_id, role, expires_at, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer, ends_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-  )
-    .bind(
-      ticket,
-      documentId,
-      admission.role,
-      now + WS_TICKET_TTL_MS,
-      admission.tabScope,
-      admission.shareCode,
-      admission.account ? 1 : 0,
-      admission.personTag,
-      admission.workbenchPairing,
-      admission.adderKey,
-      admission.owner ? 1 : 0,
-      admission.payer ?? null,
-      admission.endsAt ?? null,
-    )
-    .run();
+  const minted = env.DB.prepare(
+    'INSERT INTO ws_tickets (ticket, document_id, role, expires_at, tab_scope, share_code, account, person_tag, workbench_pairing, adder_key, owner, payer, ends_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (ticket) DO NOTHING',
+  ).bind(
+    ticket,
+    documentId,
+    admission.role,
+    now + WS_TICKET_TTL_MS,
+    admission.tabScope,
+    admission.shareCode,
+    admission.account ? 1 : 0,
+    admission.personTag,
+    admission.workbenchPairing,
+    admission.adderKey,
+    admission.owner ? 1 : 0,
+    admission.payer ?? null,
+    admission.endsAt ?? null,
+  );
+  await writeOnceMore(() => minted.run());
   return ticket;
 }
 

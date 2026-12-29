@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { fakeD1 } from '../test-d1';
+import { loseAnswers } from '../test-lost-answers';
 import { sqliteD1 } from '../test-sqlite-d1';
 import { consumeWsTicket, createWsTicket } from './ws-tickets';
 
@@ -215,6 +216,29 @@ describe('consumeWsTicket (docs/specs/007-editor/live-app.md room auth)', () => 
     // handed to the room as if it were 'edit'.
     const db = fakeD1(() => ({ first: { role: 'admin' } }));
     expect(await consumeWsTicket(db.env, 'tkt', 'diag-1')).toBeNull();
+  });
+});
+
+// docs/specs/015-api/api.md "A write that is the same twice asks once more".
+describe('a ticket whose answer was lost', () => {
+  it('is minted once, and admits', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { env, sql } = sqliteD1({});
+    const { asked } = loseAnswers(env, /INSERT INTO ws_tickets/);
+
+    const ticket = await createWsTicket(env, 'diag-1', EDIT);
+
+    expect(asked).toHaveLength(2);
+    expect(sql.prepare('SELECT ticket FROM ws_tickets').all()).toEqual([{ ticket }]);
+    expect(await consumeWsTicket(env, ticket, 'diag-1')).toMatchObject({ role: 'edit' });
+  });
+
+  it('is never spent twice: a spent ticket whose answer was lost fails', async () => {
+    const { env } = sqliteD1({});
+    const ticket = await createWsTicket(env, 'diag-1', EDIT);
+    const { asked } = loseAnswers(env, /DELETE FROM ws_tickets/);
+    await expect(consumeWsTicket(env, ticket, 'diag-1')).rejects.toThrow('connection lost');
+    expect(asked).toHaveLength(1);
   });
 });
 

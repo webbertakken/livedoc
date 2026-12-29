@@ -10,7 +10,7 @@ import { handleDocumentRequest } from '../routes/documents';
 import { storageFullResponse } from '../kept-bytes/storage-full';
 import { pathSegments } from '../path-segments';
 import { json } from '../responses';
-import { roomFailureMarks } from '../safe-read-retry';
+import { roomFailureMarks } from '../ask-once-more';
 import type { DocumentEnv } from '../types';
 import { writesPaused } from '../written-rows/answer';
 import { pausedUntilOf } from '../written-rows/tally';

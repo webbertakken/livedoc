@@ -5,6 +5,7 @@
 import { apiTokenExpiry, generateApiToken, hashApiToken } from '../auth/api-token';
 import { rowToApiToken, type ApiTokenRow } from '../api-token-row';
 import type { ApiTokenDTO, Env } from '../types';
+import { writeOnceMore } from '../ask-once-more';
 
 /**
  * Who made a token: its owner, by hand in Settings, or an approval, for a client that asked for a connection
@@ -151,11 +152,10 @@ export async function resolveApiToken(
   const staleBefore = now - LAST_USED_STAMP_WINDOW_MS;
   if ((row.last_used_at ?? 0) < staleBefore) {
     // The same guard in the WHERE, so concurrent requests that all read a stale value still write once.
-    await env.DB.prepare(
+    const stamp = env.DB.prepare(
       'UPDATE api_tokens SET last_used_at = ? WHERE id = ? AND (last_used_at IS NULL OR last_used_at < ?)',
-    )
-      .bind(now, row.id, staleBefore)
-      .run();
+    ).bind(now, row.id, staleBefore);
+    await writeOnceMore(() => stamp.run());
   }
   return {
     ownerId: row.owner_id,

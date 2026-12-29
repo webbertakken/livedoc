@@ -6,11 +6,13 @@ import {
   readRetryingD1,
   roomFailureMarks,
   withReadRetry,
-  SAFE_READ_RETRY_DELAY_MS,
-} from './safe-read-retry';
+  writeOnceMore,
+  ASK_ONCE_MORE_DELAY_MS,
+} from './ask-once-more';
 
-// docs/specs/015-api/api.md "When a request fails", "A read asks once more": a read the platform failed is asked
-// once more after a short jittered wait; never a write, never an overloaded one, and each retry is logged.
+// docs/specs/015-api/api.md "When a request fails", "A read asks once more" and "A write that is the same twice asks
+// once more": what the platform failed is asked once more after a short jittered wait; never a write unasked, never an
+// overloaded one, and each retry is logged.
 
 const noWait = async () => {};
 const marked = (message: string, marks: { retryable?: boolean; overloaded?: boolean } = {}) =>
@@ -34,7 +36,7 @@ describe('askOnceMore', () => {
     expect(run).toHaveBeenCalledTimes(2);
     expect(wait).toHaveBeenCalledOnce();
     expect(logs).toEqual([
-      '[safe-read-retry] kind=room retryable=true overloaded=false retried=true outcome=ok',
+      '[ask-once-more] kind=room retryable=true overloaded=false retried=true outcome=ok error="internal error; reference = abc"',
     ]);
   });
 
@@ -46,8 +48,10 @@ describe('askOnceMore', () => {
       .mockRejectedValueOnce(second);
     await expect(askOnceMore('room', run, roomFailureMarks, noWait)).rejects.toBe(second);
     expect(run).toHaveBeenCalledTimes(2);
+    // The error goes with the line: Reflex is told of a fault, never of an outage (docs/specs/017-telemetry/reflex.md).
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), second);
     expect(logs).toEqual([
-      '[safe-read-retry] kind=room retryable=true overloaded=false retried=true outcome=failed',
+      '[ask-once-more] kind=room retryable=true overloaded=false retried=true outcome=failed error="internal error; reference = abc"',
     ]);
   });
 
@@ -123,7 +127,7 @@ describe('jitteredWait', () => {
     try {
       let done = false;
       void jitteredWait(() => 0.5).then(() => (done = true));
-      await vi.advanceTimersByTimeAsync(SAFE_READ_RETRY_DELAY_MS * 1.5 - 1);
+      await vi.advanceTimersByTimeAsync(ASK_ONCE_MORE_DELAY_MS * 1.5 - 1);
       expect(done).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
       expect(done).toBe(true);
@@ -181,8 +185,23 @@ describe('readRetryingD1', () => {
     await expect(reads[method]()).resolves.toBeDefined();
     expect(ran).toHaveLength(2);
     expect(logs).toEqual([
-      '[safe-read-retry] kind=d1 retryable=true overloaded=false retried=true outcome=ok',
+      '[ask-once-more] kind=d1 retryable=true overloaded=false retried=true outcome=ok error="D1_ERROR: Network connection lost."',
     ]);
+  });
+
+  it.each([
+    ['WITH due AS (SELECT 1) SELECT * FROM due', 2],
+    ['WITH due AS (SELECT 1) DELETE FROM t WHERE id IN (SELECT * FROM due)', 1],
+    ['with due AS (SELECT 1) insert INTO t SELECT * FROM due', 1],
+    ['WITH due AS (SELECT 1) UPDATE t SET a = 1', 1],
+    ['WITH due AS (SELECT 1) REPLACE INTO t SELECT * FROM due', 1],
+  ])('asks %s %i times', async (query, times) => {
+    const { db, ran } = fakeD1(blip());
+    await readRetryingD1(db, noWait)
+      .prepare(query)
+      .all()
+      .catch(() => null);
+    expect(ran).toHaveLength(times);
   });
 
   it('never asks a write again, on run or on a SELECT-shaped insert', async () => {
@@ -239,6 +258,27 @@ describe('readRetryingD1', () => {
     expect(Reflect.get(wrapped, 'label')).toBe('main');
     expect(Reflect.get(wrapped.prepare('SELECT 1'), 'sql')).toBe('SELECT 1');
   });
+});
+
+describe('writeOnceMore', () => {
+  it('asks the write named to it once more, on what D1 says to retry', async () => {
+    const write = vi.fn<() => Promise<string>>().mockRejectedValueOnce(blip());
+    write.mockResolvedValueOnce('written');
+    await expect(writeOnceMore(write, noWait)).resolves.toBe('written');
+    expect(logs).toEqual([
+      '[ask-once-more] kind=d1-write retryable=true overloaded=false retried=true outcome=ok error="D1_ERROR: Network connection lost."',
+    ]);
+  });
+
+  it.each(['D1_ERROR: UNIQUE constraint failed: t.id', 'D1_ERROR: D1 DB is overloaded.'])(
+    'fails at once on %s',
+    async (message) => {
+      const write = vi.fn<() => Promise<string>>().mockRejectedValue(new Error(message));
+      await expect(writeOnceMore(write, noWait)).rejects.toThrow(message);
+      expect(write).toHaveBeenCalledOnce();
+      expect(logs).toEqual([]);
+    },
+  );
 });
 
 describe('withReadRetry', () => {

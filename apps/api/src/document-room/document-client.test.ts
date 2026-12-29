@@ -152,7 +152,7 @@ describe('askRoom', () => {
       expect(res.status).toBe(200);
       expect(call).toHaveBeenCalledTimes(2);
       expect(lines).toEqual([
-        '[safe-read-retry] kind=room retryable=true overloaded=false retried=true outcome=ok',
+        '[ask-once-more] kind=room retryable=true overloaded=false retried=true outcome=ok error="internal error; reference = x"',
       ]);
     });
 
@@ -189,7 +189,7 @@ describe('askRoom', () => {
       expect(res.status).toBe(503);
       expect(call).toHaveBeenCalledTimes(2);
       expect(lines[0]).toBe(
-        '[safe-read-retry] kind=room retryable=true overloaded=false retried=true outcome=failed',
+        '[ask-once-more] kind=room retryable=true overloaded=false retried=true outcome=failed error="internal error; reference = x"',
       );
     });
   });

@@ -1,17 +1,17 @@
-// A read the platform failed asks once more (docs/specs/015-api/api.md "When a request fails", "A read asks once
-// more"): a D1 SELECT on one of D1's documented transient errors, and a GET or HEAD to a document's room on a Durable
-// Object error marked retryable. Once, after a short jittered wait; never a write, never an overloaded one.
+// What the platform failed asks once more (docs/specs/015-api/api.md "When a request fails"): a D1 read on one of D1's
+// documented transient errors, a GET or HEAD to a document's room on a Durable Object error marked retryable, and a
+// D1 write that is the same twice, where its caller says so. Once, after a short jittered wait; never an overloaded one.
 
 /** Milliseconds before the second ask, plus up to as much again of jitter (default; safe range 20-500). */
-export const SAFE_READ_RETRY_DELAY_MS = 50;
+export const ASK_ONCE_MORE_DELAY_MS = 50;
 
 export type FailureMarks = { retryable: boolean; overloaded: boolean };
-type Kind = 'd1' | 'room';
+type Kind = 'd1' | 'd1-write' | 'room';
 type Wait = () => Promise<void>;
 
 /** The wait before the second ask: the delay plus a random share of it, so a burst of retries spreads out. */
 export function jitteredWait(random: () => number = Math.random): Promise<void> {
-  const ms = SAFE_READ_RETRY_DELAY_MS * (1 + random());
+  const ms = ASK_ONCE_MORE_DELAY_MS * (1 + random());
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -49,34 +49,44 @@ export function d1FailureMarks(err: unknown): FailureMarks {
   return { retryable: !overloaded && D1_TRANSIENT.test(err.message), overloaded };
 }
 
-/** `run`, and once more after `wait` when its failure is marked retryable and not overloaded. */
+const wordsOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+/** `run`, and once more (`again`) after `wait` when its failure is marked retryable and not overloaded. */
 export async function askOnceMore<T>(
   kind: Kind,
-  run: () => Promise<T>,
+  run: (again: boolean) => Promise<T>,
   marksOf: (err: unknown) => FailureMarks,
   wait: Wait = jitteredWait,
 ): Promise<T> {
   try {
-    return await run();
+    return await run(false);
   } catch (err) {
     const marks = marksOf(err);
     if (!marks.retryable || marks.overloaded) throw err;
     const log = (outcome: 'ok' | 'failed') =>
-      `[safe-read-retry] kind=${kind} retryable=${marks.retryable} overloaded=${marks.overloaded} retried=true outcome=${outcome}`;
+      `[ask-once-more] kind=${kind} retryable=${marks.retryable} overloaded=${marks.overloaded} retried=true outcome=${outcome} error=${JSON.stringify(wordsOf(err))}`;
     await wait();
     try {
-      const answer = await run();
+      const answer = await run(true);
       console.warn(log('ok'));
       return answer;
     } catch (again) {
-      console.error(log('failed'));
+      // With the error itself, so that who listens to the log knows an outage from a fault (telling.ts).
+      console.error(log('failed'), again);
       throw again;
     }
   }
 }
 
-// A statement that only reads: a SELECT (an INSERT ... SELECT starts with INSERT). WITH is left out: it may write.
-const READ_STATEMENT = /^\s*select\b/i;
+/**
+ * A D1 write, asked once more as a read is. A failure does not say whether the write landed, so only for a write that
+ * done twice leaves what it leaves once, undoes nothing newer, and answers its caller nothing but a count to log.
+ */
+export const writeOnceMore = <T>(write: (again: boolean) => Promise<T>, wait?: Wait): Promise<T> =>
+  askOnceMore('d1-write', write, d1FailureMarks, wait);
+
+// A statement that only reads: a SELECT (an INSERT ... SELECT starts with INSERT), or a WITH that names no write.
+const READ_STATEMENT = /^\s*(?:select\b|with\b(?![\s\S]*\b(?:insert|update|delete|replace)\b))/i;
 const READS = new Set(['first', 'all', 'raw']);
 
 /** The same database, its reads asked once more on D1's transient errors; writes pass through untouched. */
