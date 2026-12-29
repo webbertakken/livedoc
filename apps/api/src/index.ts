@@ -40,6 +40,7 @@ import {
   apiRouteLabel,
   bearerTokenOf,
   isAccountIdShape,
+  isWriteMethod,
   TIMELINE_RETENTION_MS,
 } from '@livedoc/api-schema';
 import {
@@ -148,7 +149,6 @@ import { backgroundWaitUntil } from './background';
 import type { Env } from './types';
 import { SCHEDULE } from '@livedoc/worker-reflex';
 import { telling } from './telling';
-import { isWriteMethod } from './request-method';
 import { isCallerLimited } from './caller-limit';
 import { bodyCapOf, withCountedBody } from './request-body';
 import { discardUnreadBody } from './unread-body';

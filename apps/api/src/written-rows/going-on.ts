@@ -1,6 +1,6 @@
 // What a paused payer may still do (docs/specs/016-platform/written-rows.md "What goes on"): the methods and the routes
 // that go on are named here, so a route nobody thought of stops with the rest.
-import { isWriteMethod } from '../request-method';
+import { isWriteMethod } from '@livedoc/api-schema';
 
 /**
  * `change`: weighed and admitted before it runs. `goes-on`: runs past a ceiling, within a grace. `read`: always

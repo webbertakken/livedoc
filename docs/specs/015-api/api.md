@@ -425,8 +425,9 @@ put that fails logs `[telemetry] summary cache put failed` and the summary still
 
 A page sends its last events, and its last save, just as it closes, and its connection may close before the api answers.
 
-- **A write is finished though its caller has gone.** The worker's `fetch` hands every write to `waitUntil` as it
-  comes in, before anything is awaited, for the runtime stops what a closed connection asked for.
+- **A write is finished though its caller has gone.** The router and the api each hand every write to `waitUntil` as
+  it comes in, before anything is awaited, for the runtime stops what a closed connection asked for.
+- Both have to: a router that stops takes the request with it before the api has read it.
 - The runtime finishes it within 30 seconds of the caller leaving, and stops it after that.
 - **A read is stopped**, for nobody is left to read its answer.
 - Cloudflare's log shows such a request as `499`, whether it was finished or not.

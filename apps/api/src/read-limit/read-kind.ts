@@ -1,6 +1,5 @@
 // Which count a read belongs to (docs/specs/016-platform/read-limit.md "Three counts").
-import { API_TOKEN_PREFIX, WORKBENCH_SESSION_PREFIX } from '@livedoc/api-schema';
-import { isWriteMethod } from '../request-method';
+import { API_TOKEN_PREFIX, isWriteMethod, WORKBENCH_SESSION_PREFIX } from '@livedoc/api-schema';
 
 /** `picture`: a stored file, of which one page shows many. `token`: a script or a tool. `page`: everything else. */
 export type ReadKind = 'page' | 'picture' | 'token';

@@ -43,6 +43,44 @@ function makeEnv() {
 const dispatch = (path: string, env: Env) =>
   router.fetch(new Request(`https://docs.nu${path}`), env);
 
+// docs/specs/015-api/api.md "A caller that leaves".
+describe('a caller that leaves', () => {
+  const ask = (env: Env, init?: RequestInit) => {
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>();
+    const answer = router.fetch(new Request('https://docs.nu/api/documents', init), env, {
+      waitUntil,
+    } as unknown as ExecutionContext);
+    // Read before anything is awaited: a caller may leave at any later moment.
+    return { answer, heldAtOnce: waitUntil.mock.calls.map(([work]) => work) };
+  };
+
+  it('holds a write from the start until the api has answered', async () => {
+    const { env } = makeEnv();
+    let store = () => {};
+    const stored = new Promise<Response>((answer) => {
+      store = () => answer(new Response(null, { status: 204 }));
+    });
+    env.API = { fetch: () => stored } as unknown as Fetcher;
+    const { heldAtOnce } = ask(env, { method: 'POST', body: '{}' });
+    expect(heldAtOnce).toHaveLength(1);
+
+    const settled = vi.fn();
+    void heldAtOnce[0]!.then(settled);
+    await new Promise((turn) => setTimeout(turn));
+    expect(settled).not.toHaveBeenCalled();
+
+    store();
+    await vi.waitFor(() => expect(settled).toHaveBeenCalledOnce());
+  });
+
+  it('holds nothing for a read', async () => {
+    const { env } = makeEnv();
+    const { answer, heldAtOnce } = ask(env);
+    expect(heldAtOnce).toEqual([]);
+    await answer;
+  });
+});
+
 describe('production dispatch (service bindings)', () => {
   it('forwards /api/* to the api worker with the prefix KEPT', async () => {
     const { env, api } = makeEnv();

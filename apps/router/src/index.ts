@@ -6,7 +6,7 @@
 import { applyCachePolicy } from './cache-policy';
 import { legacyEditorRedirect, legacyHelpRedirect } from './legacy-editor-route';
 import { noteUpstreamFault, type Service } from './upstream-fault';
-import { LIVE_ROUTE_SEGMENTS } from '@livedoc/api-schema';
+import { isWriteMethod, LIVE_ROUTE_SEGMENTS } from '@livedoc/api-schema';
 
 export interface Env {
   // Production service bindings (absent in the `local` env).
@@ -220,11 +220,11 @@ async function withCachePolicy(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    if (env.DEPLOY_ENV === 'preview') {
-      return markNoIndex(await withCachePolicy(request, env));
-    }
-    return withCachePolicy(request, env);
+  async fetch(request: Request, env: Env, executionCtx?: ExecutionContext): Promise<Response> {
+    const answer = withCachePolicy(request, env);
+    // A write reaches the api though its caller has gone (docs/specs/015-api/api.md "A caller that leaves").
+    if (isWriteMethod(request.method)) executionCtx?.waitUntil(answer);
+    return env.DEPLOY_ENV === 'preview' ? markNoIndex(await answer) : answer;
   },
 } satisfies ExportedHandler<Env>;
 
