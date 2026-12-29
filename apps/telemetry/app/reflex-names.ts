@@ -124,6 +124,11 @@ const EACH_COMMAND: Name = {
   name: `livedoc ${EACH_TYPE}`,
   means: `Someone ran livedoc ${EACH_TYPE}.`,
 };
+const EACH_PART: Name = {
+  events: [['visit', 'part']],
+  name: `Visits to ${EACH_TYPE}`,
+  means: `Someone saw ${EACH_TYPE} or a page below it. Counted once in a visit.`,
+};
 const GROUP_OF_RUNS: Group = {
   name: CATALOGUE.CLI_COMMANDS_STACK.title,
   means:
@@ -131,11 +136,24 @@ const GROUP_OF_RUNS: Group = {
   holds: RUNS.map(({ name }) => name),
 };
 
-/** What to call all that Reflex is told of our events (every-event.ts), and of the CLI's runs. */
-export function reflexNames(words: ReflexTypes): ReflexNames {
+/** A page that a visit saw is a page view in our own count. */
+const asPageViews = ({ visit, ...ours }: ReflexTypes): ReflexTypes => ({
+  ...ours,
+  Page: { View: visit?.['page'] ?? [] },
+});
+const asVisits = (name: Name): Name => ({
+  ...name,
+  events: name.events.map(([category, action, ...type]): Told =>
+    category === 'Page' ? ['visit', 'page', ...type] : [category, action, ...type],
+  ),
+});
+
+/** What to call all that Reflex is told of our events (every-event.ts), of visits (reflex-pages.ts) and of the CLI's runs. */
+export function reflexNames({ run: _run, ...told }: ReflexTypes): ReflexNames {
+  const words = asPageViews(told);
   const ofCharts = charts()
     .map((chart) => nameOfChart(chart, words))
-    // A page view, a run of the CLI and a crash of the api are told in another way.
+    // A run of the CLI and a crash of the api are told in another way.
     .filter(({ events }) => events.length > 0);
   const alone = new Set(
     ofCharts.filter(({ events }) => events.length === 1).map(({ events }) => events[0]!.join('|')),
@@ -144,8 +162,9 @@ export function reflexNames(words: ReflexTypes): ReflexNames {
     ...ofCharts,
     ...RUNS,
     EACH_COMMAND,
+    EACH_PART,
     ...namesOfEvents(words, (event) => alone.has(event.join('|'))),
-  ];
+  ].map(asVisits);
   const called = new Set(names.map(({ name }) => name));
 
   return {

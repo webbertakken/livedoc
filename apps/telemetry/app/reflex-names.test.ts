@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { cliWords } from '@livedoc/agent-verbs/reflex-words';
 import { reflexEvents, type ReflexTypes } from './every-event';
-import { CLI_COMMANDS_STACK } from './metric-catalogue';
+import { CLI_COMMANDS_STACK, PAGE_VIEWS_BY_APP } from './metric-catalogue';
+import { wordsOfVisits } from './reflex-pages';
 import { reflexNames, type ReflexNames } from './reflex-names';
 
 // What Reflex calls our events (docs/specs/017-telemetry/reflex.md "The names").
 
-const EVENTS = reflexEvents();
-const WORDS = { ...EVENTS, ...cliWords().events } as ReflexTypes;
-const { names, groups } = reflexNames(EVENTS);
+const WORDS: ReflexTypes = {
+  ...reflexEvents(),
+  ...wordsOfVisits().events,
+  ...cliWords().events,
+};
+const { names, groups } = reflexNames(WORDS);
 const named = (name: string) => names.find((one) => one.name === name);
 const isTold = ([category, action, type]: ReflexNames['names'][number]['events'][number]) =>
   type === undefined
@@ -83,6 +87,14 @@ describe('the groups that Reflex shows', () => {
 
     expect(runs.holds).toEqual(['CLI Runs That Went Well', 'CLI Runs That Failed']);
     expect(named('livedoc [type]')).toMatchObject({ events: [['run', 'command']] });
+  });
+
+  it('have the pages of a visit, which our own count tells as page views', () => {
+    const pages = groups.find(({ name }) => name === PAGE_VIEWS_BY_APP.title)!;
+
+    expect(pages.holds).toHaveLength(PAGE_VIEWS_BY_APP.members.length);
+    expect(named('Page · View · [type]')).toMatchObject({ events: [['visit', 'page']] });
+    expect(named('Visits to [type]')).toMatchObject({ events: [['visit', 'part']] });
   });
 
   it('begin as the dashboard does', () => {

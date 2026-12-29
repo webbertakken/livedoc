@@ -4,5 +4,6 @@
 //   node --import ../../scripts/ts-source-hooks.mjs scripts/reflex-names.ts
 import { reflexEvents } from '../app/every-event';
 import { reflexNames } from '../app/reflex-names';
+import { wordsOfVisits } from '../app/reflex-pages';
 
-console.log(JSON.stringify(reflexNames(reflexEvents())));
+console.log(JSON.stringify(reflexNames({ ...reflexEvents(), ...wordsOfVisits().events })));

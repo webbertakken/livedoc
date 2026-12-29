@@ -108,7 +108,8 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - An event with a sentence of its own has a name of its own as well, such as `Draw · Changed · Pen Width`.
   All others of an action share one with a blank, such as `Element · Added · [type]`.
 - `apps/telemetry/app/reflex-names.ts` makes them, so a chart that is added or reworded there is so at Reflex too.
-- A chart of what Reflex is told in another way has no name there: page views, crashes of the api, and our count of the CLI.
+- The pages of a visit have the names of our page views, and the runs of the CLI have two of their own.
+- A crash of the api has no name there, for Reflex is told of it as an error.
 - A deploy hands them over right after the words, and a test fails for an event without a name.
 
 ## Lines of our code
