@@ -10,6 +10,8 @@ export type Globals = {
   profile?: string;
   help: boolean;
   version: boolean;
+  /** Neither our own count nor Reflex hears of this run (docs/specs/015-api/cli.md "Telemetry"). */
+  noTelemetry: boolean;
   mode: PrintMode;
 };
 
@@ -22,10 +24,16 @@ export const GLOBAL_FLAGS: readonly string[] = [
   '--quiet',
   '--help',
   '--version',
+  '--no-telemetry',
 ];
 
 export function splitGlobals(argv: readonly string[]): { globals: Globals; words: string[] } {
-  const globals: Globals = { help: false, version: false, mode: { json: false, quiet: false } };
+  const globals: Globals = {
+    help: false,
+    version: false,
+    noTelemetry: false,
+    mode: { json: false, quiet: false },
+  };
   const words: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const word = argv[i]!;
@@ -47,6 +55,7 @@ export function splitGlobals(argv: readonly string[]): { globals: Globals; words
     } else if (word === '-q' || word === '--quiet') globals.mode.quiet = true;
     else if (word === '-h' || word === '--help') globals.help = true;
     else if (word === '--version') globals.version = true;
+    else if (word === '--no-telemetry') globals.noTelemetry = true;
     else words.push(word);
   }
   return { globals, words };

@@ -405,6 +405,9 @@ importers:
       '@livedoc/storm-reading':
         specifier: workspace:*
         version: link:../../packages/storm-reading
+      '@webbertakken/reflex':
+        specifier: ^0.7.0
+        version: 0.7.0
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -1233,6 +1236,9 @@ importers:
       '@livedoc/text-documents':
         specifier: workspace:*
         version: link:../text-documents
+      '@webbertakken/reflex':
+        specifier: ^0.7.0
+        version: 0.7.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7

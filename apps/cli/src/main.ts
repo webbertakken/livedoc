@@ -260,7 +260,13 @@ function exitOf(verb: Verb, output: unknown): ExitCode {
   return (verb.exitCode?.(output) ?? EXIT.done) as ExitCode;
 }
 
-export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode> {
+export async function run(
+  argv: readonly string[],
+  given: CliIo,
+  // A fault of our own, beside what is said of it on stderr (reflex.ts).
+  onFault: (thrown: unknown) => void = () => {},
+): Promise<ExitCode> {
+  let io = given;
   const log = debugLog(io);
   let host = 'the host';
   let json = false;
@@ -272,6 +278,7 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
   try {
     const { globals, words } = splitGlobals(argv);
     json = globals.mode.json;
+    if (globals.noTelemetry) io = { ...io, env: { ...io.env, LIVEDOC_TELEMETRY: '0' } };
     if (globals.version) {
       io.stdout(`${CLI_VERSION}\n`);
       return EXIT.done;
@@ -344,8 +351,10 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
     if (reporting && verbId) await reportApiFailure(err, verbId, reporting.sink, reporting.config);
     const failure = failureOf(err, host);
     // What the internal error's hint asks a reporter to run again with: the error itself, its stack included.
-    if (failure.code === 'internal')
+    if (failure.code === 'internal') {
       log(`internal ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
+      onFault(err);
+    }
     log(`exit ${failure.exit} ${failure.code}`);
     if (hook && !hook.block && HOOK_PASSES.has(failure.exit)) {
       io.stderr(`${passThroughLine(failure.message)}\n`);

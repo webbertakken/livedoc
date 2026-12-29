@@ -26,6 +26,12 @@ const result = await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
+  // Only what cli-publish.yml publishes is ours, and may tell Reflex (docs/specs/017-telemetry/reflex.md "The CLI").
+  define: {
+    'process.env.LIVEDOC_CLI_RELEASED': JSON.stringify(
+      process.env.LIVEDOC_CLI_RELEASED === 'true' ? 'true' : 'false',
+    ),
+  },
   // bin.ts carries the shebang; esbuild keeps it on the first line. The notices travel in THIRD_PARTY_LICENSES.
   legalComments: 'none',
   // A bundled CommonJS module's `require` of a Node built-in needs a real `require` in an ES module; esbuild puts the
