@@ -7,6 +7,7 @@
 
 import type { TimelineScopeRef } from '@livedoc/api-schema';
 import type { Env } from '../types';
+import { writeOnceMore } from '../ask-once-more';
 import { adminsForTeam, audienceForTeam, mergeScopes, userScope } from './audience';
 import { dedupeKeyOnce } from '../db/timeline';
 import { record } from './record';
@@ -225,7 +226,7 @@ function titleCaseRole(role: string): string {
 // request free after the first.
 export async function attachClaimedInviteEvents(env: Env, userId: string): Promise<void> {
   try {
-    await env.DB.prepare(
+    const attach = env.DB.prepare(
       `INSERT OR IGNORE INTO timeline_event_scopes (event_id, scope_type, scope_id, added_at)
        SELECT e.id, 'user', ?1, ?2
          FROM timeline_events e
@@ -233,9 +234,8 @@ export async function attachClaimedInviteEvents(env: Env, userId: string): Promi
         WHERE e.source_type = 'team'
           AND e.event_type = 'team_invite_received'
           AND m.user_id = ?1`,
-    )
-      .bind(userId, Date.now())
-      .run();
+    ).bind(userId, Date.now());
+    await writeOnceMore(() => attach.run());
   } catch (err) {
     console.error('timeline invite claim failed', err);
   }

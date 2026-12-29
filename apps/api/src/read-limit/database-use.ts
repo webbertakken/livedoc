@@ -3,7 +3,7 @@
 // The request carries this with it (AsyncLocalStorage), so a route or a query that comes later is counted without
 // anybody thinking of it.
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { isD1Overloaded } from '../safe-read-retry';
+import { isD1Overloaded } from '../ask-once-more';
 
 export type DatabaseUse = { ms: number; overloaded: boolean };
 
@@ -62,7 +62,7 @@ function notedDatabase(db: D1Database): D1Database {
   });
 }
 
-// One view of each env for the isolate's life, as safe-read-retry.ts keeps: caches are keyed by the env.
+// One view of each env for the isolate's life, as ask-once-more.ts keeps: caches are keyed by the env.
 const views = new WeakMap<object, object>();
 
 /** `env` with its database's use noted for whoever is being answered; the same object for the same `env`. */

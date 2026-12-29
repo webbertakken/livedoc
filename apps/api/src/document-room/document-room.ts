@@ -117,6 +117,7 @@ import { RoomAdmissions } from './room-admissions';
 import { askedAtDoor } from './room-door';
 import { RoomWake } from './room-wake';
 import { rowLedger } from '../written-rows/ledger-client';
+import { withReadRetry } from '../ask-once-more';
 import { withMeteredRows } from '../written-rows/metered-d1';
 import { Payer, PAYER_HEADER } from '../written-rows/payer';
 import { RoomFrames } from '../written-rows/room-frames';
@@ -345,7 +346,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   constructor(given: DurableObjectState, bindings?: Env) {
     // Everything this room writes is counted (docs/specs/016-platform/written-rows.md "In a room"): its D1 calls by
     // the env it works with, its own storage by the state it works with. Nothing here holds either uncounted.
-    const env = bindings && withMeteredRows(bindings);
+    // Its D1 reads ask once more, as a request's do (docs/specs/015-api/api.md "A read asks once more").
+    const env = bindings && withReadRetry(withMeteredRows(bindings));
     super(given, env);
     const rows = new RoomRows(env ? rowLedger(env) : null, given.storage, {
       answered: (payer, until) => this.keepPause(payer, until),

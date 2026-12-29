@@ -13,6 +13,7 @@
 import { HOME_OPENED_EVENT_TYPE } from '@livedoc/api-schema';
 import type { TimelineEvent, TimelineScopeRef, TimelineVia } from '@livedoc/api-schema';
 import type { Env } from '../types';
+import { writeOnceMore } from '../ask-once-more';
 import { VISIBLE_DOCUMENTS_CTES } from './document-visibility';
 import { forgetTimelineSubject } from './timeline-subject';
 
@@ -92,8 +93,11 @@ export async function emitTimelineEvent(
   // conflict that is the ORIGINAL row, whose id this call never generated, so it is found by its unique key
   // rather than by `id`). A batch runs in order in one transaction, so the attach sees the upsert. It was three
   // round trips (insert, re-read, attach), and the coalesced editing event runs on every autosave.
-  const upsert = env.DB.prepare(
-    `INSERT INTO timeline_events
+  // Asked once more after a lost answer (docs/specs/015-api/api.md "A write that is the same twice asks once more"),
+  // it leaves alone what happened to the row meanwhile.
+  const upsert = (again: boolean) =>
+    env.DB.prepare(
+      `INSERT INTO timeline_events
        (id, actor_id, source_type, source_id, event_type, dedupe_key,
         title, description, occurred_at, snapshot, created_at)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
@@ -105,21 +109,22 @@ export async function emitTimelineEvent(
        title = excluded.title,
        description = excluded.description,
        snapshot = excluded.snapshot,
-       occurred_at = MAX(timeline_events.occurred_at, excluded.occurred_at)`
+       occurred_at = MAX(timeline_events.occurred_at, excluded.occurred_at)
+       ${again ? 'WHERE timeline_events.occurred_at <= excluded.occurred_at' : ''}`
      }`,
-  ).bind(
-    id,
-    draft.actorId,
-    draft.sourceType,
-    draft.sourceId,
-    draft.eventType,
-    dedupeKey,
-    draft.title,
-    draft.description ?? null,
-    occurredAt,
-    snapshot,
-    now,
-  );
+    ).bind(
+      id,
+      draft.actorId,
+      draft.sourceType,
+      draft.sourceId,
+      draft.eventType,
+      dedupeKey,
+      draft.title,
+      draft.description ?? null,
+      occurredAt,
+      snapshot,
+      now,
+    );
   const attach = env.DB.prepare(
     `INSERT OR IGNORE INTO timeline_event_scopes (event_id, scope_type, scope_id, added_at)
      SELECT e.id, s.value ->> 0, s.value ->> 1, ?6
@@ -133,7 +138,7 @@ export async function emitTimelineEvent(
     JSON.stringify(scopes.map((scope) => [scope.scopeType, scope.scopeId])),
     now,
   );
-  await env.DB.batch([upsert, attach]);
+  await writeOnceMore((again) => env.DB.batch([upsert(again), attach]));
 }
 
 type TimelineRow = {

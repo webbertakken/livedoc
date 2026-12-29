@@ -2,6 +2,7 @@
 // event and attaches its scopes, and a repeat of the same event coalesces onto the original row, whose id the
 // repeat never generated, adding any new scope to it.
 import { describe, expect, it, vi } from 'vitest';
+import { loseAnswers } from '../test-lost-answers';
 import { sqliteD1 } from '../test-sqlite-d1';
 import { emitTimelineEvent } from './timeline';
 
@@ -38,6 +39,37 @@ describe('emitTimelineEvent', () => {
     expect(scopes).toEqual([
       [events[0]!['id'], 'document', 'd1'],
       [events[0]!['id'], 'user', 'ada'],
+    ]);
+  });
+
+  // docs/specs/015-api/api.md "A write that is the same twice asks once more".
+  it('keeps one event when the answer was lost', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { env, sql } = sqliteD1();
+    const { asked } = loseAnswers(env, /INSERT INTO timeline_events/, { inAll: 1 });
+    await emitTimelineEvent(env, draft('First'), [{ scopeType: 'user', scopeId: 'ada' }]);
+    expect(asked).toHaveLength(2);
+    expect(sql.prepare('SELECT description FROM timeline_events').all()).toEqual([
+      { description: 'First' },
+    ]);
+    expect(sql.prepare('SELECT scope_id FROM timeline_event_scopes').all()).toEqual([
+      { scope_id: 'ada' },
+    ]);
+  });
+
+  it('undoes no newer event when it is asked once more', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { env, sql } = sqliteD1();
+    loseAnswers(env, /INSERT INTO timeline_events/, {
+      inAll: 1,
+      afterLoss: () =>
+        sql.exec(
+          "UPDATE timeline_events SET description = 'Newer', occurred_at = occurred_at + 1000",
+        ),
+    });
+    await emitTimelineEvent(env, draft('First'), [{ scopeType: 'user', scopeId: 'ada' }]);
+    expect(sql.prepare('SELECT description FROM timeline_events').all()).toEqual([
+      { description: 'Newer' },
     ]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sqliteD1 } from '../test-sqlite-d1';
-import { withReadRetry } from '../safe-read-retry';
+import { withReadRetry } from '../ask-once-more';
 import type { Env } from '../types';
 import { withMeteredRows } from './metered-d1';
 import { Payer } from './payer';

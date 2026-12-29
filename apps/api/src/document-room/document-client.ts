@@ -27,7 +27,7 @@ import type { ImageReader } from '../db/image-holds';
 import type { DocumentCopy, DocumentOutline } from './document-content';
 import type { CreateOutcome, DocumentSeed } from './document-create';
 import { roomUnavailable, type RouteIdentity } from './document-route';
-import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
+import { askOnceMore, roomFailureMarks } from '../ask-once-more';
 import type { DocumentRoomRpc } from './document-rpc';
 import { nameDoor, type RoomDoor } from './room-door';
 import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
