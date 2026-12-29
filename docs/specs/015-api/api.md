@@ -421,6 +421,16 @@ The public telemetry summary keeps a minute in the edge cache
 ([Telemetry](../017-telemetry/telemetry.md), "The stored summary"). Storing it there is best effort: a
 put that fails logs `[telemetry] summary cache put failed` and the summary still answers.
 
+## A caller that leaves
+
+A page sends its last events, and its last save, just as it closes, and its connection may close before the api answers.
+
+- **A write is finished though its caller has gone.** The worker's `fetch` hands every write to `waitUntil` as it
+  comes in, before anything is awaited, for the runtime stops what a closed connection asked for.
+- The runtime finishes it within 30 seconds of the caller leaving, and stops it after that.
+- **A read is stopped**, for nobody is left to read its answer.
+- Cloudflare's log shows such a request as `499`, whether it was finished or not.
+
 ## Background work
 
 Work that runs after the answer has gone (`waitUntil`: telemetry rows, Timeline events, team
