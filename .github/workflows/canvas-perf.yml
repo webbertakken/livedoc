@@ -4,6 +4,7 @@ name: Canvas Performance
 # the reference board, every gesture traced at 4x CPU, judged against the budget. It reports and
 # never blocks: the table goes to the job summary, traces and screenshots to an artefact, and a miss
 # opens (or comments on) one issue, "Canvas performance budget", which the first all-pass run closes.
+# A run on main also tells Reflex what it measured, which keeps the history of each number.
 # A scheduled night with no new commit on main since the last successful run is skipped.
 on:
   schedule:
@@ -25,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     # Five runs of each gesture take about an hour on a hosted runner; room for the build and report.
     timeout-minutes: 120
+    outputs:
+      skip: ${{ steps.previous.outputs.skip }}
     # The e2e image: Chromium and its libraries, the locked Playwright version (checked below).
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
@@ -103,3 +106,56 @@ jobs:
           name: canvas-perf
           path: apps/live/test-results/perf
           retention-days: 14
+
+      - name: Upload the round for Reflex
+        if: steps.previous.outputs.skip != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canvas-round
+          path: apps/live/test-results/perf/round.json
+          retention-days: 1
+          if-no-files-found: error
+
+  tell-reflex:
+    name: Tell Reflex
+    needs: probe
+    # Only docs.nu's own repository tells it, and only of main (docs/specs/017-telemetry/reflex.md "The measurements").
+    if: >-
+      github.repository_id == '1367277963' && github.ref == 'refs/heads/main' &&
+      needs.probe.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Reflex is told which commit of main this is, counted from the first.
+          fetch-depth: 0
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ^26.15.1
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the round
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: canvas-round
+          path: canvas-round
+
+      - name: Tell Reflex what was measured
+        env:
+          REFLEX_KEY: ${{ secrets.REFLEX_KEY }}
+        run: node scripts/tell-reflex-of-round.mjs canvas-round/round.json

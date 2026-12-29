@@ -2,7 +2,7 @@
 // over what the probe measures, and the report it renders. Pure: the probe measures, this judges.
 
 // docs/specs/008-canvas/canvas-performance.md.
-const LONG_TASK_MS = 50;
+export const LONG_TASK_MS = 50;
 const DRAG_MEDIAN_FRAME_MS = 33;
 const SELECT_TASK_MS = 100;
 const OPEN_INTERACTIVE_MS = 3000;
@@ -53,28 +53,33 @@ const RULES: Record<Gesture, Limit[]> = {
   deselect: [task(SELECT_TASK_MS)],
 };
 
+/** What a measurement read against one limit, or null when it was too short to be reported. */
+export type Reading = Limit & { value: number | null };
+
+// Rounded up, so a value over its ceiling never reads as equal to it.
+// A task length of 0 means the page reported no task of 50 ms or more (the browser reports none
+// shorter), so all that is known is that it is under 50 ms.
+export function readingsOf(measurement: Measurement): Reading[] {
+  return RULES[measurement.gesture].map((limit) => {
+    const value = measurement[limit.metric];
+    if (value === undefined) throw new Error(`MissingMetric: ${measurement.gesture}`);
+    return {
+      ...limit,
+      value: limit.metric === 'longestTaskMs' && value === 0 ? null : Math.ceil(value),
+    };
+  });
+}
+
 export function evaluateBudget(measurements: readonly Measurement[]): BudgetRow[] {
   return measurements.map((m) => {
-    const limits = RULES[m.gesture];
-    const values = limits.map((l) => {
-      const v = m[l.metric];
-      if (v === undefined) throw new Error(`MissingMetric: ${m.gesture}`);
-      return v;
-    });
+    const readings = readingsOf(m);
     return {
       ...m,
-      rule: limits.map((l) => `${l.label} ≤ ${l.max} ms`).join(', '),
-      // Rounded up, so a value over its ceiling never reads as equal to it.
-      // A task length of 0 means the page reported no task of 50 ms or more (the browser reports
-      // none shorter), so it reads as under 50 ms.
-      measured: values
-        .map((v, i) =>
-          limits[i]!.metric === 'longestTaskMs' && v === 0
-            ? `< ${LONG_TASK_MS} ms`
-            : `${Math.ceil(v)} ms`,
-        )
+      rule: readings.map(({ label, max }) => `${label} ≤ ${max} ms`).join(', '),
+      measured: readings
+        .map(({ value }) => (value === null ? `< ${LONG_TASK_MS} ms` : `${value} ms`))
         .join(', '),
-      pass: limits.every((l, i) => values[i]! <= l.max),
+      pass: readings.every(({ value, max }) => value === null || value <= max),
     };
   });
 }
