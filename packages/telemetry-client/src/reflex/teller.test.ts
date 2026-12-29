@@ -15,7 +15,7 @@ function page(over: Partial<TellerSurroundings> = {}) {
       heard[type] = listener;
     },
   });
-  const telling = { error: vi.fn(), turn: vi.fn(async () => true) };
+  const telling = { error: vi.fn(), event: vi.fn(), turn: vi.fn(async () => true) };
   const beginTelling = vi.fn(() => telling);
   let isOptedIn = true;
   let changed = () => {};
@@ -91,6 +91,18 @@ describe('a teller of Reflex', () => {
     expect(telling.error.mock.calls).toEqual([[thrown], [rejected], [caught]]);
   });
 
+  it('keeps the events of before, up to what one message holds', async () => {
+    const { teller, telling, becomeIdle } = page();
+
+    teller.start();
+    for (let nth = 0; nth < 150; nth++) teller.event('UI', 'Opened', `${nth}`);
+    await becomeIdle();
+    teller.event('Tab', 'Created');
+
+    expect(telling.event).toHaveBeenCalledTimes(101);
+    expect(telling.event).toHaveBeenLastCalledWith('Tab', 'Created');
+  });
+
   it('keeps no more than twenty early errors', async () => {
     const { teller, telling, throwIn, becomeIdle } = page();
 
@@ -160,6 +172,8 @@ describe('the Settings switch', () => {
 
     await set(false);
     teller.error(new Error('while off'));
+    teller.event('Tab', 'Created');
+    expect(telling.event).not.toHaveBeenCalled();
     expect(telling.turn.mock.calls).toEqual([['off']]);
     expect(telling.error).not.toHaveBeenCalled();
 

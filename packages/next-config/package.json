@@ -9,6 +9,10 @@
     ".": {
       "types": "./index.d.ts",
       "default": "./index.js"
+    },
+    "./pages": {
+      "types": "./pages.d.ts",
+      "default": "./pages.js"
     }
   },
   "scripts": {

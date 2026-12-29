@@ -4,7 +4,7 @@
     { "page": "^/(document|embed)(/|$)", "kib": 1051 },
     { "page": "^/new$", "kib": 560 },
     { "page": "^/explorer(/|$)", "kib": 650 },
-    { "page": "^/form/", "kib": 285 },
+    { "page": "^/form/", "kib": 287 },
     { "page": "^/(sign-in|get-started)$", "kib": 292 },
     { "page": ".", "kib": 275 }
   ]

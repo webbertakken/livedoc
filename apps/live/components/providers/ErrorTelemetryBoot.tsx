@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { installClientErrorTracking } from '@livedoc/telemetry-client';
+import { tellReflexOfError } from '@livedoc/telemetry-client/reflex';
 import { setApiErrorReporter, setApiWarningReporter } from '@/lib/api/error-report';
 import { track } from '@/lib/telemetry';
 import { installRecentErrorCapture, recordClientError } from '@/lib/bug-report/recent-errors';
@@ -28,8 +29,9 @@ export function ErrorTelemetryBoot() {
     installClientErrorTracking(track);
     // The newest client errors, for a bug report's context (docs/specs/016-platform/bug-reports.md "Context").
     installRecentErrorCapture(window);
-    setApiErrorReporter((type) => {
+    setApiErrorReporter((type, thrown) => {
       track('Error', 'Api', type);
+      if (thrown !== undefined) tellReflexOfError(thrown);
       recordClientError('api', type);
     });
     setApiWarningReporter((type) => track('Error', 'Warning', type));

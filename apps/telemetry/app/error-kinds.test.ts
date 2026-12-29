@@ -67,7 +67,7 @@ const EMISSION_FORMS: { file: string; kinds: (text: string) => string[] }[] = [
     kinds: (t) => [
       ...[...t.matchAll(/errorTypeToken\(\s*'(\w+)'/g)].map((m) => m[1]!),
       ...[...t.matchAll(/errorTypeToken\(\s*`Http\$\{/g)].map(() => 'Http'),
-      ...[...t.matchAll(/report\('(\w+)\./g)].map((m) => m[1]!),
+      ...[...t.matchAll(/reportOnce\('(\w+)\./g)].map((m) => m[1]!),
     ],
   },
   {

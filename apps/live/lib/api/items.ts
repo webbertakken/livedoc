@@ -2,6 +2,7 @@
 // Each call dispatches an offline document to its local store (../offline/offline-items) and a
 // cloud document to the api. A session on a tab-scoped link names its tab on every call.
 
+import type { ApiAction } from '@livedoc/api-schema';
 import type { ItemCommentAddResponse, ItemResponse, ItemsResponse } from '@livedoc/api-schema';
 import {
   ITEM_BULK_MAX,
@@ -81,7 +82,12 @@ async function refusalCode(res: Response): Promise<string | null> {
   }
 }
 
-async function post<T>(scope: ItemsScope, rest: string, body: unknown, action: string): Promise<T> {
+async function post<T>(
+  scope: ItemsScope,
+  rest: string,
+  body: unknown,
+  action: ApiAction,
+): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     const res = await apiFetch(itemsUrl(scope, rest), {
       method: 'POST',
@@ -119,7 +125,7 @@ async function postInChunks(
   scope: ItemsScope,
   path: '/patches' | '/tally',
   entries: readonly object[],
-  action: string,
+  action: ApiAction,
   undo?: true,
 ): Promise<ItemWriteAnswer> {
   const answer: ItemWriteAnswer = { upserts: [], removed: [], rev: -1 };

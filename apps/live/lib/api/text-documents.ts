@@ -1,5 +1,6 @@
 // A text document's doors (docs/specs/034-text-documents/live-editing-and-storage.md "Storage",
 // files-and-print.md "Downloading"): its live state, to load a surface, and its file, to download.
+import type { ApiAction } from '@livedoc/api-schema';
 import {
   TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER,
   TEXT_DOCUMENT_STATE_VECTOR_HEADER,
@@ -19,7 +20,7 @@ export type TextDocumentScope = {
 const door = (scope: TextDocumentScope, rest: string) =>
   `${API_BASE}/documents/${encodeURIComponent(scope.documentId)}/text-documents/${encodeURIComponent(scope.tabId)}/${rest}`;
 
-async function bytesOf(scope: TextDocumentScope, rest: string, what: string): Promise<Response> {
+async function bytesOf(scope: TextDocumentScope, rest: string, what: ApiAction): Promise<Response> {
   const res = await apiFetch(door(scope, rest), {
     headers: await apiHeaders(scope.ownerId, { share: scope.shareCode }),
   });

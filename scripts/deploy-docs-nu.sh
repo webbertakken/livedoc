@@ -33,8 +33,8 @@ mapfile -t hosted_flags < <(cd apps/api && node scripts/hosted-vars.mjs flags)
 echo "[deploy-docs-nu] building $build_id with: ${build_env[*]}"
 env "${build_env[@]}" NEXT_PUBLIC_MCP_ORIGIN=https://mcp.docs.nu NEXT_PUBLIC_BUILD_ID="$build_id" pnpm build
 
-echo "[deploy-docs-nu] handing Reflex the words of this release"
-node --import ./scripts/ts-source-hooks.mjs scripts/hand-over-to-reflex.mts
+echo "[deploy-docs-nu] handing Reflex the words and the lines of this release"
+NEXT_PUBLIC_BUILD_ID="$build_id" node scripts/hand-over-to-reflex.mjs
 
 echo "[deploy-docs-nu] applying D1 migrations"
 (cd apps/api && pnpm exec wrangler d1 migrations apply DB --remote)

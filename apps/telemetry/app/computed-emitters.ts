@@ -17,6 +17,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   ALL_CTA_SOURCES,
+  apiErrorTypes,
+  KNOWN_ERROR_NAMES,
   ALL_TIMING_TYPES,
   LEVEL_TELEMETRY_TYPE,
   NOTICE_COMMENT_CHOICES,
@@ -30,6 +32,13 @@ import {
   placementDefaultTelemetryType,
 } from '@livedoc/api-schema';
 import { countedVerbs, SYNC_WATCH_TYPE } from '@livedoc/agent-verbs';
+import { SHAPE_KINDS, THEMES as THEME_CATALOGUE } from '@livedoc/document';
+import { helpPathTelemetryId } from '@livedoc/help-registry/telemetry';
+import { ITEM_TYPE_IDS } from '@livedoc/items';
+import { pagesOf } from '@livedoc/next-config/pages';
+import { FUNCTION_NAMES } from '@livedoc/sheets';
+import { TEMPLATES as TEMPLATE_CATALOGUE } from '@livedoc/templates';
+import { TEXT_DOCUMENT_TEMPLATES } from '@livedoc/text-documents/templates';
 import { FORM_STARTERS, QUESTION_TYPE_TELEMETRY } from '@livedoc/forms';
 import { MCP_TOOL_VERBS } from '@livedoc/agent-verbs/mcp';
 import { CANVAS_CONTROLS } from './event-vocab';
@@ -40,7 +49,9 @@ type ComputedValues = {
   open?: string;
 };
 
-const APPS = resolve(__dirname, '../..');
+const APPS = resolve(import.meta.dirname, '../..');
+// apps/live/lib/telemetry.ts titleCaseType.
+const titleCase = (id: string) => `${id.charAt(0).toUpperCase()}${id.slice(1)}`;
 const read = (path: string) => readFileSync(resolve(APPS, path), 'utf8');
 
 // A spreadsheet file's formats as telemetry names them, and File › Import's locations (apps/live
@@ -456,8 +467,7 @@ const AVATAR_TOUR_STEP_SOURCE: string[] = [
   );
 
 // Plan items name their type (titleCaseType of an item type id); set-up changes name the part.
-const PLAN_ITEM_TYPES = ['Task', 'Story', 'Bug', 'Epic', 'Note', 'Idea', 'Action', 'Risk'];
-const PLAN_TYPE_WHY = "titleCaseType(type): an item type's id, or a later type an agent made";
+const PLAN_ITEM_TYPES = [...ITEM_TYPE_IDS.map(titleCase), 'Other'];
 const PLAN_SETUP_PARTS = [
   'Title',
   'BoardSetUp',
@@ -481,22 +491,52 @@ const PLAN_SETUP_PARTS = [
   'VoteBudget',
   'HideWriting',
 ];
-const SLUGS = ['your-first-diagram', 'tips-format-painter', 'connect-ai-mcp'];
-const SLUG_WHY = "a help article's telemetry id, one per registered article";
-const THEMES = ['Default', 'Plum', 'Custom'];
-const THEME_WHY = "themeTelemetryLabel(themeId): a built-in theme's label, or Custom";
-const TEMPLATES = ['Flowchart', 'Mindmap', 'Event-storming'];
-const TEMPLATE_WHY = "titleCaseType(kind): a template's kind";
-const ELEMENT_KINDS = ['Square', 'Circle', 'Sticky', 'Icon', 'TechIcon', 'Banner', 'Video'];
-const ELEMENT_WHY = 'an element kind, as the palette catalogue spells it';
-const API_ERRORS = [
-  'Http403.LoadTab.Forbidden',
-  'Http500.SaveTab',
-  'Network.Put.Documents.Tabs',
-  'Auth.NoSessionToken',
-  'SaveFailed.TypeError',
+// Every page of the help centre by its telemetry id: its articles, and the landings between them.
+const SLUGS = [
+  ...new Set(
+    pagesOf(resolve(APPS, 'help/app'))
+      .map(helpPathTelemetryId)
+      .filter((id) => id !== ''),
+  ),
 ];
-const API_ERROR_WHY = 'a status or kind plus the request that failed, and the worker error token';
+// themeTelemetryLabel(themeId): a built-in theme's label, or Custom.
+const THEMES = [...THEME_CATALOGUE.map((theme) => theme.label), 'Custom', 'Unknown'];
+const TEMPLATES = TEMPLATE_CATALOGUE.map((template) => titleCase(template.kind));
+// Every element's name in telemetry: what elementTelemetryType names itself, and each shape.
+const ELEMENT_TELEMETRY = read('live/lib/element-telemetry.ts');
+const SHAPE_TOKENS = new Map(
+  [
+    ...ELEMENT_TELEMETRY.slice(ELEMENT_TELEMETRY.indexOf('const SHAPE_TOKENS'))
+      .split('\n};')[0]!
+      .matchAll(/^ {2}'?([a-z-]+)'?: '([A-Za-z]+)',$/gm),
+  ].map((m) => [m[1]!, m[2]!]),
+);
+const ELEMENT_KINDS = [
+  ...new Set([
+    ...[
+      ...ELEMENT_TELEMETRY.matchAll(
+        /return (?:[^;'\n]*\? )?'([A-Z][A-Za-z]+)'(?: : '([A-Z][A-Za-z]+)')?;/g,
+      ),
+    ].flatMap((m) => [m[1]!, m[2] ?? m[1]!]),
+    ...[...SHAPE_KINDS].map((kind) => SHAPE_TOKENS.get(kind) ?? titleCase(kind)),
+    ...tokensAfter(ELEMENT_TELEMETRY, 'export const COMPONENT_TELEMETRY', '};'),
+    'Icon',
+  ]),
+];
+// The parts of an error's type, each from its own list (packages/api-schema error-telemetry.ts).
+const ERROR_NAMES = [...KNOWN_ERROR_NAMES, 'NonError', 'Other'];
+const ERROR_AREAS = tokensAfter(
+  read('live/components/primitives/AreaErrorBoundary.tsx'),
+  'type ErrorArea =',
+  ';',
+);
+const API_ERRORS = [
+  ...apiErrorTypes(),
+  'Auth.NoSessionToken',
+  ...ERROR_NAMES.flatMap((name) => [`SaveFailed.${name}`, `LoadFailed.Sheets.${name}`]),
+];
+const API_ERROR_WHY =
+  "a rare status, a refusal's own code and a route below its resource, which reflexEvent leaves out";
 
 // Where a changeset came from, read off the front door's own type so the list cannot drift.
 const AGENT_FRONT_DOORS = tokensAfter(
@@ -504,6 +544,31 @@ const AGENT_FRONT_DOORS = tokensAfter(
   'export type FrontDoor =',
   ';',
 );
+
+// A Settings category's id (settings-icons.tsx), which names what its pane opened.
+const SETTINGS_ICONS = read('live/components/dialogs/settings/settings-icons.tsx');
+const SETTINGS_CATEGORY_IDS = ['type SettingsIconId =', 'type SettingsSubcategoryId ='].flatMap(
+  (marker) => tokensAfter(SETTINGS_ICONS, marker, ';'),
+);
+// The formatting commands of a note (useRichTextFormatActions.ts): each toggle of a run, and those it names itself.
+const RICH_TEXT_COMMANDS = [
+  ...tokensAfter(
+    read('../packages/document/src/rich-text.ts'),
+    'export type RunBoolKey =',
+    ';',
+  ).map(titleCase),
+  'Colour',
+  'Highlight',
+  'Link',
+  'List',
+  'Heading',
+  'TitleCaption',
+];
+const BACKGROUND_PATTERNS = tokensAfter(
+  read('../packages/document/src/index.ts'),
+  'export type BackgroundPattern =',
+  ';',
+).map(titleCase);
 
 export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   // A share link's access level (docs/specs/013-workspace/share-roles.md), from LEVEL_TELEMETRY_TYPE.
@@ -551,9 +616,9 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
 
   // The help centre.
-  'apps/help/components/ArticleShell.tsx Help·View': { values: SLUGS, open: SLUG_WHY },
-  'apps/help/components/useArticleVote.ts Help·Helpful': { values: SLUGS, open: SLUG_WHY },
-  'apps/help/components/useArticleVote.ts Help·Unhelpful': { values: SLUGS, open: SLUG_WHY },
+  'apps/help/components/ArticleShell.tsx Help·View': { values: SLUGS },
+  'apps/help/components/useArticleVote.ts Help·Helpful': { values: SLUGS },
+  'apps/help/components/useArticleVote.ts Help·Unhelpful': { values: SLUGS },
 
   // Shared packages.
   'packages/telemetry-client/src/index.ts Error·Client': {
@@ -568,7 +633,6 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   // The editor.
   'apps/live/app/document/[id]/useElementCreation.ts Element·Added': {
     values: ELEMENT_KINDS,
-    open: ELEMENT_WHY,
   },
   'apps/live/app/document/[id]/useSlideDeck.ts UI·Changed': { values: PRESENTATION_FIELDS },
   // A picture put in a text document, by where it came from (docs/specs/034-text-documents/objects.md "Inserting").
@@ -827,7 +891,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'ProductRoadmap',
       'ReviewTracker',
       'ProjectAssets',
-      'ContentLaunchTracker',
+      'LaunchTracker',
     ].map((block) => `TextDocumentBuildingBlock${block}`),
   },
   // A text document's table reshaped, by the change's name (tables.md "Telemetry").
@@ -900,12 +964,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
   'apps/live/app/document/[id]/useTemplateFlow.ts Template·Used': {
     values: TEMPLATES,
-    open: TEMPLATE_WHY,
   },
   // A text document made from the template gallery (docs/specs/034-text-documents/starting-and-finding.md).
   'apps/live/app/new/page.tsx Template·Used': {
-    values: ['TextLetter', 'TextProjectBrief', 'TextWorkingBackwards'],
-    open: "titleCaseType(id): a text document template's id",
+    values: TEXT_DOCUMENT_TEMPLATES.map((template) => titleCase(template.id)),
   },
   'apps/live/app/explorer/useTimelineFeed.ts Timeline·Selected': { values: TIMELINE_CATEGORIES },
   // A document's History chips (docs/specs/013-workspace/timeline.md §2.10): the same categories.
@@ -930,11 +992,9 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   // Plan mode (docs/specs/026-plan/plan-mode.md "Telemetry"): an item type, or a set-up part.
   'apps/live/hooks/plan/usePlanSlice.ts Plan·Added': {
     values: PLAN_ITEM_TYPES,
-    open: PLAN_TYPE_WHY,
   },
   'apps/live/hooks/plan/usePlanSlice.ts Plan·Deleted': {
     values: PLAN_ITEM_TYPES,
-    open: PLAN_TYPE_WHY,
   },
   'apps/live/components/plan/track-board-setup.ts Plan·Changed': { values: PLAN_SETUP_PARTS },
   // A Dashboard tab's layout change names its kind (usePlanTabActions.ts DashboardChange).
@@ -1007,8 +1067,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     ],
   },
   'apps/live/components/sheets/useSheetActions.ts Sheet·Used': {
-    values: ['SUM', 'AVERAGE', 'IF', 'VLOOKUP', 'CARDCOUNT'],
-    open: "a function's name, from the Sheet's closed function list (packages/sheets FUNCTION_NAMES)",
+    values: FUNCTION_NAMES,
   },
   // An item opened: `Item` from a board or a list, or how the item panel moved to it (item-trail.ts ItemOpenVia).
   'apps/live/hooks/plan/usePlanSlice.ts Plan·Opened': {
@@ -1044,25 +1103,21 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/components/drive/DriveOpen.tsx Drive·Opened': { values: DRIVE_OPEN_WITH_TYPES },
   'apps/live/lib/new-document/write-new-document.ts Theme·Changed': {
     values: THEMES,
-    open: THEME_WHY,
   },
   'apps/live/lib/new-document/write-new-document.ts Template·Used': {
     values: TEMPLATES,
-    open: TEMPLATE_WHY,
   },
   // The landing funnel (docs/specs/019-marketing/landing-funnel.md): the CTA a /new visit came from.
   'apps/live/app/new/useCtaAttribution.ts Cta·Opened': { values: ALL_CTA_SOURCES },
   'apps/live/app/new/useCtaAttribution.ts Cta·Created': { values: ALL_CTA_SOURCES },
   'apps/live/components/dialogs/SettingsDialog.tsx UI·Opened': {
-    values: ['SettingsAppearance', 'SettingsEditor', 'SettingsAccount', 'SettingsPrivacy'],
-    open: 'Settings<Category>, one per Settings category',
+    values: SETTINGS_CATEGORY_IDS.map((id) => `Settings${titleCase(id)}`),
   },
   'apps/live/components/dialogs/ShareCopyMenu.tsx UI·Copied': {
     values: ['EmbedCode', 'LiveImage'],
   },
   'apps/live/components/notes/useNoteRichTextSession.ts Note·Used': {
-    values: ['Bold', 'Italic', 'List', 'Heading'],
-    open: 'the rich-text command a note applied',
+    values: RICH_TEXT_COMMANDS,
   },
   'apps/live/components/palette/PaletteCategoryBrowser.tsx UI·Searched': {
     values: ['IconSearch', 'TechSearch', 'StickerSearch'],
@@ -1076,7 +1131,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/components/panels/inbox/InboxReader.tsx Activity·Selected': {
     values: INBOX_ROW_KINDS,
   },
-  'apps/live/components/panels/SearchPanel.tsx UI·Opened': { values: SLUGS, open: SLUG_WHY },
+  'apps/live/components/panels/SearchPanel.tsx UI·Opened': { values: SLUGS },
   'apps/live/components/panels/SearchPanel.tsx Search·Selected': {
     values: ['Document', 'Shared', 'Folder', 'Team', 'Tab', 'Element', 'Palette', 'Command'],
   },
@@ -1087,12 +1142,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: IMAGE_SEARCH_WARNINGS,
   },
   'apps/live/components/primitives/AreaErrorBoundary.tsx Error·Client': {
-    values: ['Render.Canvas.TypeError', 'Render.Header.Error'],
-    open: 'Render.<Area>.<ErrorName>',
+    values: ERROR_AREAS.flatMap((area) => ERROR_NAMES.map((name) => `Render.${area}.${name}`)),
   },
   'apps/live/components/primitives/HelpArticleLink.tsx UI·Opened': {
     values: SLUGS,
-    open: SLUG_WHY,
   },
   // Load recovery (docs/specs/007-editor/load-recovery.md): the watchdog's warnings, and a throw in
   // the load named by its error.
@@ -1112,8 +1165,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: ['TextDocument', 'Spreadsheet', 'PdfDocument'],
   },
   'apps/live/app/document/[id]/useIdentityBootstrap.ts Error·Client': {
-    values: ['DocumentLoad.TypeError', 'DocumentLoad.Error'],
-    open: 'DocumentLoad.<ErrorName>',
+    values: ERROR_NAMES.map((name) => `DocumentLoad.${name}`),
   },
   'apps/live/components/providers/ErrorTelemetryBoot.tsx Error·Warning': {
     values: ['OfflineStore.Unavailable', 'SessionToken.TimedOut'],
@@ -1142,25 +1194,22 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/components/tour/AvatarTourHost.tsx UI·View': { values: AVATAR_TOUR_STEP_SOURCE },
   'apps/live/components/tour/TourHost.tsx UI·View': { values: TOUR_STEP_SOURCE },
   'apps/live/hooks/canvas/commit-freehand.ts Element·Added': {
-    values: ['Square', 'Circle', 'Diamond', 'Triangle'],
-    open: 'the shape the Shape Pen recognised',
+    values: ELEMENT_KINDS,
   },
   'apps/live/hooks/editor/useDebouncedCanvasTelemetry.ts Canvas·Changed': {
     values: Object.keys(CANVAS_CONTROLS),
   },
   'apps/live/hooks/editor/usePhotoDraft.ts AI·Used': { values: PHOTO_DETECTORS },
   'apps/live/hooks/canvas/useShapeDrawing.ts Element·Added': {
-    values: ['Banner', 'Callout', 'Image', 'Video', 'LinkCard'],
-    open: 'a drawn component or media kind',
+    values: ELEMENT_KINDS,
   },
   'apps/live/hooks/editor/useTabCanvas.ts Tab·Aligned': {
     values: ['Smart', 'FlowchartDown', 'FlowchartRight', 'Tree', 'Mindmap'],
   },
   'apps/live/hooks/editor/useTabCanvas.ts Canvas·Changed': {
-    values: ['Blank', 'Grid', 'Dots', 'Graph'],
-    open: 'titleCaseType(pattern): a background pattern',
+    values: BACKGROUND_PATTERNS,
   },
-  'apps/live/hooks/editor/useTabTheme.ts Theme·Changed': { values: THEMES, open: THEME_WHY },
+  'apps/live/hooks/editor/useTabTheme.ts Theme·Changed': { values: THEMES },
   'apps/live/hooks/canvas/useStylePreview.ts Element·Changed': {
     // The types the element menu's generic style ops pass through it (apps/live/lib/element-style-ops.ts): the
     // accent edge, card slots and chip looks.
@@ -1197,11 +1246,9 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
   'apps/live/hooks/canvas/useWhiteboard.ts Draw·Selected': {
     values: ['Main', 'Second', 'Third'],
-    open: 'penTelemetryType: the place of the pen in the dock, never its colour',
   },
   'apps/live/hooks/canvas/useWebComponentSetters.ts Element·Changed': {
-    values: ['Banner', 'Callout', 'StatRow'],
-    open: 'elementTelemetryType of the web component a row was added to',
+    values: ELEMENT_KINDS,
   },
   'apps/live/hooks/ui/useAppearance.ts UI·Toggled': { values: APPEARANCE_LABELS },
   // A new link's level (LEVEL_TELEMETRY_TYPE) and its expiry, the file's two computed sites.
@@ -1214,7 +1261,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     ],
   },
   'apps/live/lib/element-telemetry.ts Element·Duplicated': { values: [null, 'ShiftDrag'] },
-  'apps/live/lib/element-telemetry.ts Element·Added': { values: ELEMENT_KINDS, open: ELEMENT_WHY },
+  'apps/live/lib/element-telemetry.ts Element·Added': { values: ELEMENT_KINDS },
   // Timings (docs/specs/017-telemetry/timing-telemetry.md): every editor timing and every app's Web
   // Vitals go through the one reportTiming, so this one site sends every metric in every bucket.
   'packages/telemetry-client/src/timing.ts Timing·Measured': { values: ALL_TIMING_TYPES },

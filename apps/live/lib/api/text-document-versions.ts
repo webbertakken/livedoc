@@ -1,5 +1,6 @@
 // A text document's versions (docs/specs/034-text-documents/live-editing-and-storage.md "The api"): the list, one read
 // whole with the one before it, naming the current one or any, and restoring one. Editors only; the room refuses others.
+import type { ApiAction } from '@livedoc/api-schema';
 import type {
   TextDocumentLastEditDto,
   TextDocumentVersionDto,
@@ -21,7 +22,7 @@ const versions = (scope: TextDocumentScope, versionId?: string) =>
 async function call<T>(
   scope: TextDocumentScope,
   url: string,
-  what: string,
+  what: ApiAction,
   method: 'GET' | 'POST' | 'PUT' = 'GET',
   body?: unknown,
 ): Promise<T> {

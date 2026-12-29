@@ -12,6 +12,7 @@ import {
   type PlanViewRef,
 } from '@livedoc/document';
 import {
+  ITEM_TYPE_IDS,
   normaliseBoardSetup,
   TRASHED_FROM_FIELD,
   TRASH_STATUS,
@@ -57,6 +58,11 @@ import { moveStatusRefusal } from './status-refusal';
 // changed through `commit` on the active tab.
 // Deletes in flight at once while the Trash empties (the store holds at most ITEMS_MAX).
 const EMPTY_TRASH_BATCH = 8;
+
+// Someone may name an item type of their own, so only a built-in one is ever named (docs/specs/017-telemetry/telemetry.md
+// "Event schema").
+const itemTypeToken = (type: string): string =>
+  ITEM_TYPE_IDS.some((id) => id === type) ? titleCaseType(type) : 'Other';
 
 export function usePlanSlice(opts: {
   planItems: PlanItems;
@@ -230,7 +236,7 @@ export function usePlanSlice(opts: {
           },
         ],
       });
-      track('Plan', 'Added', titleCaseType(input.type));
+      track('Plan', 'Added', itemTypeToken(input.type));
       return made;
     },
     [write],
@@ -261,7 +267,7 @@ export function usePlanSlice(opts: {
       const type = planItems.items.get(itemId)?.type ?? 'item';
       void write({ kind: 'delete', id: itemId });
       setOpenItemId((open) => (open === itemId ? null : open));
-      track('Plan', 'Deleted', titleCaseType(type));
+      track('Plan', 'Deleted', itemTypeToken(type));
     },
     [write, planItems.items],
   );

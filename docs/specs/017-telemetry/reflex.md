@@ -19,10 +19,30 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 | pages, parts    | the page by its pattern, such as `/document/[id]`, and its first folder                |
 | uncaught errors | the part, the page, the browser with its version, and the line of our code             |
 | caught errors   | an editor area that failed to render, a page that failed as a whole, a load that threw |
-| known sentences | which of the sentences of browsers, React and packers an error said                    |
+| known sentences | which sentence of browsers, React, packers or our own api client an error said         |
+| events          | every event that a page tells our own count, in the same words                         |
 
 - Visits are counted, and visitors are not: that needs a cookie, and counting sets none (default).
-- `Page·View` stays with our own events, for a visit tells its pages by itself.
+- Reflex counts an event once in each page that loads, and our own count takes each time that it happens.
+  So a square added three times is three in D1 and one there.
+
+## Events
+
+- `packages/api-schema/src/reflex-events.ts` gives each of our events the words that Reflex takes.
+- An event without a type is told with the type `Plain`, for Reflex wants a type wherever an action has some.
+- `Page·View` is left out, for a visit tells its pages by itself.
+- An uncaught error, a failed area and a load that threw are left out as events, for each is told as an error.
+- A failed request keeps its status and what was asked, such as `Http403.SaveTab`.
+  It loses the worker's own code, and a route loses the words below its resource, because neither can be listed.
+- An item type that somebody made is `Other` in both counts, never its own name.
+
+## Errors
+
+- A failed request is an error as well when it is ours to repair: a status of 500 and above, or 400, 405, 415 or 422.
+  Any other refusal is an answer, such as signed out, gone or too much, and is an event alone.
+  So is 503, with which the api says that its database is away for now: else each request would be a problem (default).
+- Its sentence is `save tab failed: [status]`, one for each request in `packages/api-schema/src/api-actions.ts`.
+- A save or a load that failed without a request is told as what was thrown.
 
 ## Never told
 
@@ -35,9 +55,18 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 
 - Reflex takes only what is in the words that it was handed; one other word loses the whole message.
 - `packages/telemetry-client/src/reflex/words.ts` writes them, for the pages and for the release alike.
+- The events are read off the code itself, by the scan that the dashboard's tests use (`apps/telemetry/app/every-event.ts`).
+  Every value that a page can send is in it, and a test fails for a list that is only sampled.
 - The pages are read off the folders of each app (`packages/next-config/pages.js`), so nobody keeps a list.
-- A deploy hands them over before it goes live (`scripts/hand-over-to-reflex.mts`).
+- A deploy hands them over before it goes live (`scripts/hand-over-to-reflex.mjs`).
 - When Reflex is away the deploy goes on, with a warning in its log.
+
+## Lines of our code
+
+- A build that tells Reflex makes source maps, and any other build makes none.
+- Before a deploy goes live its maps go to Reflex, without the code in them, and are taken out of what is served.
+- So an error of a visitor leads to a line such as `apps/live/lib/a.ts:42` in the commit that was live.
+- The editor's first scripts get [one line in front](../016-platform/web-performance.md), and their maps move along.
 
 ## The small address
 
