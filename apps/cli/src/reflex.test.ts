@@ -62,10 +62,7 @@ describe('a run that tells Reflex', () => {
   it('uses the real package and the words of the real commands', async () => {
     vi.stubEnv('REFLEX_TELEMETRY', '0');
 
-    const run = await tellOfRun(
-      ['document', 'ls'],
-      fakeIo({ env: { LIVEDOC_TELEMETRY: '1' } }),
-    );
+    const run = await tellOfRun(['document', 'ls'], fakeIo({ env: { LIVEDOC_TELEMETRY: '1' } }));
 
     expect(() => run.fault(new Error('x'))).not.toThrow();
   });
