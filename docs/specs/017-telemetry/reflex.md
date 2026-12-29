@@ -75,6 +75,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - Somebody at a terminal is asked once, and nothing is told before a yes. An empty answer is a no.
 - A pipeline tells, and its log says so with the way to turn it off. An agent that nobody answered for tells nothing.
 - It asks nothing under `--json` or `--quiet`, in a hook of git, or for `telemetry on` and `off`.
+  Help and `--version` neither ask nor tell.
 - Whatever turns [our own count](../015-api/cli.md#telemetry) off turns this off, and so does `REFLEX_TELEMETRY=0`.
 - Only what `cli-publish.yml` publishes from our repository tells anything, and only for a command to docs.nu.
   A command to another host tells nothing, and neither does the source or a build of anybody else.

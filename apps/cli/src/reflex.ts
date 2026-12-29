@@ -38,8 +38,9 @@ async function toldRun(argv: readonly string[], io: CliIo) {
   // Whoever hosts LiveDoc themselves is no concern of ours.
   if (resolveProfile(globals, io, config).host !== DEFAULT_HOST) return null;
   const routed = route(words);
-  const verb = routed.kind === 'verb' ? routed.verb.id : null;
-  const turns = verb === null ? null : (SWITCH[verb] ?? null);
+  // Help and the version are read before anybody decides to use it.
+  if (routed.kind !== 'verb' || globals.help || globals.version) return null;
+  const turns = SWITCH[routed.verb.id] ?? null;
   if (globals.noTelemetry || (turns === null && telemetryOffReason(io, config))) return null;
   // A script reads the output, or git waits for its hook: nobody is there to answer.
   const isForAPerson = !globals.mode.json && !globals.mode.quiet && !words.includes('--hook');

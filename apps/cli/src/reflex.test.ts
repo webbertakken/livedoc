@@ -86,6 +86,9 @@ describe('a run that tells nothing', () => {
     ['LIVEDOC_TELEMETRY=0', 'document ls', { env: { LIVEDOC_TELEMETRY: '0' } }],
     ['telemetry off', 'document ls', configured('telemetry = false')],
     ['a line that is no command', 'documnt ls', {}],
+    ['no command', 'document', {}],
+    ['help', 'document ls --help', {}],
+    ['the version', 'sync --version', {}],
   ])('is one with %s', async (_why, line, given) => {
     await told(line, given);
 
