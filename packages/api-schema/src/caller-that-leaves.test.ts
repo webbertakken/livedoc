@@ -72,7 +72,7 @@ describe('a write whose caller leaves', () => {
 
   it('goes on as it came when it is long, says no length, or is a read', async () => {
     const held = holding();
-    const ask = vi.fn(done);
+    const ask = vi.fn<(request: Request) => Promise<Response>>(done);
     const asIs = [
       write('a', CLOSING_PAGE_MAX_BYTES + 1),
       write('a'),
