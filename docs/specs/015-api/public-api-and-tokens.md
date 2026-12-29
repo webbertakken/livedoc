@@ -194,7 +194,7 @@ scopes system.
 
 - The methods that read are named: `GET`, `HEAD` and `OPTIONS`, the preflight, which is answered before any gate.
 - Every other method is a write, one that no route answers included.
-- One module says so (`apps/api/src/request-method.ts`), and everything that asks reads it there: the read-only
+- One module says so (`packages/api-schema/src/request-method.ts`), and everything that asks reads it there: the read-only
   refusal, the write limit, the outer cap on a body's size, and a view session's refusal
   ([Workbench embeds](../013-workspace/workbench-embeds.md)).
 - A read-only token may still revoke itself (`DELETE /api/tokens/current`), and open or pair a workbench, whose frame

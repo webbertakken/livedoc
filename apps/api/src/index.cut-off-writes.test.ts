@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// A write is finished though its caller leaves (docs/specs/015-api/api.md "A caller that leaves"): the runtime stops
-// whatever a closed connection asked for, except what `waitUntil` was handed before.
+// The api holds a write whose caller may leave (docs/specs/015-api/api.md "A caller that leaves"): the runtime stops
+// whatever a closed connection asked for, except what `waitUntil` was handed.
 
 const { insertTelemetryEvents } = vi.hoisted(() => ({ insertTelemetryEvents: vi.fn() }));
 vi.mock('./auth/session-token', () => ({ getAccountSession: async () => null }));
@@ -18,29 +18,32 @@ const ask = (path: string, init?: RequestInit) => {
   const answer = worker.fetch(new Request(`https://docs.test${path}`, init), env, {
     waitUntil,
   } as unknown as ExecutionContext);
-  // Read before anything is awaited: a caller may leave at any later moment.
-  return { answer, heldAtOnce: waitUntil.mock.calls.map(([work]) => work) };
+  return { answer, waitUntil };
 };
 
-const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
+const post = (body: unknown): RequestInit => {
+  const text = JSON.stringify(body);
+  return { method: 'POST', body: text, headers: { 'Content-Length': String(text.length) } };
+};
 
 beforeEach(() => {
   insertTelemetryEvents.mockReset();
 });
 
 describe('a write whose caller leaves', () => {
-  it('is held from the start until it is stored', async () => {
+  it('is held until it is stored', async () => {
     let store = () => {};
     insertTelemetryEvents.mockReturnValue(new Promise<void>((stored) => (store = stored)));
-    const { heldAtOnce } = ask(
+    const { waitUntil } = ask(
       '/api/events',
       post({ events: [{ category: 'Page', action: 'View', type: '/about' }] }),
     );
-    expect(heldAtOnce).toHaveLength(1);
+    await vi.waitFor(() => expect(insertTelemetryEvents).toHaveBeenCalledOnce());
+    expect(waitUntil).toHaveBeenCalledOnce();
 
     const settled = vi.fn();
-    void heldAtOnce[0]!.then(settled);
-    await vi.waitFor(() => expect(insertTelemetryEvents).toHaveBeenCalledOnce());
+    void waitUntil.mock.calls[0]![0].then(settled);
+    await new Promise((turn) => setTimeout(turn));
     expect(settled).not.toHaveBeenCalled();
 
     store();
@@ -48,14 +51,8 @@ describe('a write whose caller leaves', () => {
   });
 
   it('is held for the small address of Reflex too', async () => {
-    const { answer, heldAtOnce } = ask(REFLEX_PATH, post({}));
-    expect(heldAtOnce).toHaveLength(1);
+    const { answer, waitUntil } = ask(REFLEX_PATH, post({}));
     await answer;
-  });
-
-  it('holds nothing for a read', async () => {
-    const { answer, heldAtOnce } = ask('/api/capabilities');
-    expect(heldAtOnce).toEqual([]);
-    await answer;
+    expect(waitUntil).toHaveBeenCalledOnce();
   });
 });

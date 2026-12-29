@@ -43,6 +43,35 @@ function makeEnv() {
 const dispatch = (path: string, env: Env) =>
   router.fetch(new Request(`https://docs.nu${path}`), env);
 
+// docs/specs/015-api/api.md "A caller that leaves".
+describe('a caller that leaves', () => {
+  const ask = (env: Env, init?: RequestInit) => {
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>();
+    const answer = router.fetch(new Request('https://docs.nu/api/documents', init), env, {
+      waitUntil,
+    } as unknown as ExecutionContext);
+    return { answer, waitUntil };
+  };
+
+  it('holds a write, with its body in hand', async () => {
+    const { env, api } = makeEnv();
+    const { answer, waitUntil } = ask(env, {
+      method: 'POST',
+      body: '{"a":1}',
+      headers: { 'Content-Length': '7' },
+    });
+    await answer;
+    expect(waitUntil).toHaveBeenCalledOnce();
+    expect(await api.requests[0]!.text()).toBe('{"a":1}');
+  });
+
+  it('holds nothing for a read', async () => {
+    const { answer, waitUntil } = ask(makeEnv().env);
+    await answer;
+    expect(waitUntil).not.toHaveBeenCalled();
+  });
+});
+
 describe('production dispatch (service bindings)', () => {
   it('forwards /api/* to the api worker with the prefix KEPT', async () => {
     const { env, api } = makeEnv();

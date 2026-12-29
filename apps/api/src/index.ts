@@ -39,7 +39,9 @@ import {
 import {
   apiRouteLabel,
   bearerTokenOf,
+  finishThoughCallerLeaves,
   isAccountIdShape,
+  isWriteMethod,
   TIMELINE_RETENTION_MS,
 } from '@livedoc/api-schema';
 import {
@@ -148,7 +150,6 @@ import { backgroundWaitUntil } from './background';
 import type { Env } from './types';
 import { SCHEDULE } from '@livedoc/worker-reflex';
 import { telling } from './telling';
-import { isWriteMethod } from './request-method';
 import { isCallerLimited } from './caller-limit';
 import { bodyCapOf, withCountedBody } from './request-body';
 import { discardUnreadBody } from './unread-body';
@@ -643,15 +644,12 @@ async function answerApiRequest(
 const worker = {
   async fetch(request: Request, env: Env, executionCtx?: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
-    const answer =
+    return finishThoughCallerLeaves(request, executionCtx, (whole) =>
       pathname === REFLEX_PATH
         ? // Beside the api, not part of it: no identity, no database (docs/specs/017-telemetry/reflex.md).
-          answerReflex(request, env)
-        : telling.answering(pathname, () => answerApiRequest(request, env, executionCtx));
-    // The runtime stops a request whose caller has gone, unless it is held (docs/specs/015-api/api.md "A caller that
-    // leaves"): a page tells its last events, and saves its last change, just as it closes.
-    if (isWriteMethod(request.method)) executionCtx?.waitUntil(answer);
-    return answer;
+          answerReflex(whole, env)
+        : telling.answering(pathname, () => answerApiRequest(whole, env, executionCtx)),
+    );
   },
 
   // Scheduled handler. Wired to the cron schedule in wrangler.toml.
