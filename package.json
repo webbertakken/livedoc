@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261007.1",
+    "@jridgewell/sourcemap-codec": "^1.6.0",
     "@livedoc/oxlint-config": "workspace:*",
     "@livedoc/prettier-config": "workspace:*",
     "@types/node": "^26.6.4",

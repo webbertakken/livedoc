@@ -1,6 +1,9 @@
 // `cloudflare:workers` for node tests (aliased in vitest.config.ts): the Durable Object and entrypoint base classes
 // keep the state and env they were built with, as the runtime's do. Not a `.test.ts` file, so vitest doesn't collect
 // it as a suite.
+/** The bindings of the Worker: none, so nothing that reads them at its top finds docs.nu's. */
+export const env = {};
+
 export class DurableObject<Env = unknown> {
   protected ctx: DurableObjectState;
   protected env: Env;

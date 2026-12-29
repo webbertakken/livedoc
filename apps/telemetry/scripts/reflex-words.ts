@@ -5,6 +5,7 @@
 import { join, resolve } from 'node:path';
 import { pagesOf } from '@livedoc/next-config/pages';
 import { siteWords } from '@livedoc/telemetry-client/reflex-words';
+import { workerWords } from '@livedoc/worker-reflex/words';
 import { reflexEvents } from '../app/every-event';
 
 const APPS = resolve(import.meta.dirname, '../..');
@@ -17,6 +18,6 @@ const pages = Object.entries(SERVED_AT).flatMap(([app, path]) =>
 );
 const ofAVisit = siteWords([...new Set(pages)]);
 
-console.log(
-  JSON.stringify({ ...ofAVisit, events: { ...ofAVisit.events, ...reflexEvents() } }, null, 2),
-);
+const ofThePages = { ...ofAVisit, events: { ...ofAVisit.events, ...reflexEvents() } };
+
+console.log(JSON.stringify(workerWords(ofThePages), null, 2));

@@ -19,6 +19,7 @@ import type { McpToolVerb } from '@livedoc/agent-verbs/mcp';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { pascalToken } from '@livedoc/api-schema';
 import { apiRefusalOf } from '@livedoc/agent-verbs';
+import { ApiError } from './api';
 import { errorResult, ToolInputError } from './tool-helpers';
 import { postTelemetry } from './api';
 import type { Env } from './env';
@@ -108,6 +109,8 @@ async function answered(run: () => unknown): Promise<unknown> {
     if (err instanceof ToolInputError) return errorResult(err.message);
     const refusal = apiRefusalOf(err);
     if (refusal) return errorResult(refusal.message);
+    // The SDK hands it to the caller as words, so this log is the only trace of it here. An api that broke logged it.
+    if (!(err instanceof ApiError)) console.error('[mcp] tool failed', err);
     throw err;
   }
 }

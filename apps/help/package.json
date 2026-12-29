@@ -27,6 +27,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@jridgewell/sourcemap-codec": "^1.6.0",
     "@livedoc/next-config": "workspace:*",
     "@livedoc/oxlint-config": "workspace:*",
     "@livedoc/source-ast": "workspace:*",

@@ -218,6 +218,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261007.1
         version: 5.20261223.1
+      '@jridgewell/sourcemap-codec':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@livedoc/oxlint-config':
         specifier: workspace:*
         version: link:packages/oxlint-config
@@ -311,6 +314,9 @@ importers:
       '@livedoc/text-documents':
         specifier: workspace:*
         version: link:../../packages/text-documents
+      '@livedoc/worker-reflex':
+        specifier: workspace:*
+        version: link:../../packages/worker-reflex
       '@webbertakken/reflex':
         specifier: ^0.7.0
         version: 0.7.0
@@ -473,6 +479,9 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@10.2.2)
     devDependencies:
+      '@jridgewell/sourcemap-codec':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@livedoc/next-config':
         specifier: workspace:*
         version: link:../../packages/next-config
@@ -988,6 +997,9 @@ importers:
       '@livedoc/templates':
         specifier: workspace:*
         version: link:../../packages/templates
+      '@livedoc/worker-reflex':
+        specifier: workspace:*
+        version: link:../../packages/worker-reflex
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.1
         version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
@@ -1125,6 +1137,9 @@ importers:
       '@livedoc/vitest-config':
         specifier: workspace:*
         version: link:../../packages/vitest-config
+      '@livedoc/worker-reflex':
+        specifier: workspace:*
+        version: link:../../packages/worker-reflex
       '@tailwindcss/postcss':
         specifier: ^4.3.3
         version: 4.3.5
@@ -2516,6 +2531,40 @@ importers:
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      vitest:
+        specifier: ^5.0.5
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
+
+  packages/worker-reflex:
+    dependencies:
+      '@livedoc/api-schema':
+        specifier: workspace:*
+        version: link:../api-schema
+      '@webbertakken/reflex':
+        specifier: ^0.7.0
+        version: 0.7.0
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261007.1
+        version: 5.20261223.1
+      '@livedoc/oxlint-config':
+        specifier: workspace:*
+        version: link:../oxlint-config
+      '@livedoc/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
+      '@types/node':
+        specifier: ^26.6.4
+        version: 26.6.12
+      '@vitest/coverage-v8':
+        specifier: ^5.0.5
+        version: 5.1.2(vitest@5.1.2)
+      oxlint:
+        specifier: ^1.88.0
+        version: 1.99.0(oxlint-tsgolint@7.1.2000)
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.0.5
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))

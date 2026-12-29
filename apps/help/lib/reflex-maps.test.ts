@@ -1,8 +1,14 @@
-import { existsSync, globSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dropMaps, gatherMaps } from '../../../scripts/reflex-maps.mjs';
+import { decode, encode } from '@jridgewell/sourcemap-codec';
+import {
+  dropMaps,
+  gatherMaps,
+  gatherWorkerMaps,
+  linesOfOurs,
+} from '../../../scripts/reflex-maps.mjs';
 
 // docs/specs/017-telemetry/reflex.md "Lines of our code".
 
@@ -51,5 +57,58 @@ describe('the source maps of a release', () => {
   it('are none where an app was not built', () => {
     expect(gatherMaps([{ out: '/nowhere/out', servedAt: '' }], exportOf())).toBe(0);
     expect(dropMaps('/nowhere/out')).toBe(0);
+  });
+});
+
+describe('the source map of a packed Worker', () => {
+  const PACKED = {
+    version: 3,
+    sources: ['../src/a.ts', '../node_modules/hono/b.js'],
+    sourcesContent: ['our code', 'their code'],
+    names: ['aName'],
+    mappings: encode([
+      [
+        [0, 0, 4, 2, 0],
+        [9, 0, 4, 8],
+        [12, 0, 5, 0],
+        [20, 1, 7, 0],
+        [30, 1, 8, 0],
+        [40, 0, 5, 0],
+      ],
+      [],
+      [[3]],
+    ]),
+  };
+
+  it('keeps the line of our own code, and that a package begins', () => {
+    const { mappings } = linesOfOurs(PACKED, (source) => source);
+
+    expect(decode(mappings)).toEqual([[[0, 0, 4, 0], [12, 0, 5, 0], [20], [40, 0, 5, 0]], [], []]);
+  });
+
+  it('holds none of the code, and names our files alone', () => {
+    const map = linesOfOurs(PACKED, (source) => source.replace('../', 'apps/api/'));
+
+    expect(map.sources).toEqual(['apps/api/src/a.ts', '']);
+    expect(Object.keys(map).sort()).toEqual(['mappings', 'sources', 'version']);
+  });
+
+  it('lies beside those of the apps, with paths of the repository', () => {
+    const root = exportOf('apps/api/dist/index.js');
+    writeFileSync(join(root, 'apps/api/dist/index.js.map'), JSON.stringify(PACKED));
+    const into = exportOf();
+
+    const scripts = ['api/dist/index.js', 'mcp/dist/mcp-worker.js'];
+    const maps = gatherWorkerMaps(
+      scripts.map((script) => join(root, 'apps', script)),
+      root,
+      into,
+    );
+
+    expect(maps).toBe(1);
+    expect(existsSync(join(into, 'index.js'))).toBe(true);
+    expect(JSON.parse(readFileSync(join(into, 'index.js.map'), 'utf8'))).toMatchObject({
+      sources: ['apps/api/src/a.ts', ''],
+    });
   });
 });

@@ -30,6 +30,7 @@ interface HostedVarsModule {
   ) => { name: string; expected: string; actual: string | null }[];
   clientIdBuildDrift: (texts: string[], expected: string | null, others: string[]) => string[];
   wranglerVarFlags: (vars: Record<string, string>) => string[];
+  mcpVars: (vars: Record<string, string>) => Record<string, string>;
   buildEnv: (vars: Record<string, string>) => string[];
   activeVersionIds: (status: unknown) => string[];
   setVars: (view: unknown) => Record<string, string>;
@@ -131,6 +132,13 @@ describe('hosted-vars script', () => {
     expect(buildEnv({ REFLEX_URL: 'https://reflex.example/mona/harbour' })).toEqual([
       'NEXT_PUBLIC_REFLEX_ENABLED=true',
     ]);
+  });
+
+  it('hands the mcp worker where Reflex is, and nothing else of the api', async () => {
+    const { mcpVars } = await load();
+    const REFLEX_URL = 'https://reflex.example/mona/harbour';
+    expect(mcpVars({ REFLEX_URL, IMAGE_MAX_PER_OWNER: '1' })).toEqual({ REFLEX_URL });
+    expect(mcpVars({ IMAGE_MAX_PER_OWNER: '1' })).toEqual({});
   });
 
   it('hands the Google client id to the frontends (docs/specs/022-drive-mirror/drive-mirror.md)', async () => {
