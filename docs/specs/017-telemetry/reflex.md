@@ -101,6 +101,16 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - A deploy hands them over before it goes live (`scripts/hand-over-to-reflex.mjs`).
 - When Reflex is away the deploy goes on, with a warning in its log.
 
+## The names
+
+- Reflex calls each event as the public [dashboard](telemetry.md#dashboard-app-appstelemetry) does.
+  Its charts give their titles, their sentences and whether more is good, and its stacks are the groups.
+- An event with a sentence of its own has a name of its own as well, such as `Draw · Changed · Pen Width`.
+  All others of an action share one with a blank, such as `Element · Added · [type]`.
+- `apps/telemetry/app/reflex-names.ts` makes them, so a chart that is added or reworded there is so at Reflex too.
+- A chart of what Reflex is told in another way has no name there: page views, crashes of the api, and our count of the CLI.
+- A deploy hands them over right after the words, and a test fails for an event without a name.
+
 ## Lines of our code
 
 - A build that tells Reflex makes source maps, and any other build makes none.

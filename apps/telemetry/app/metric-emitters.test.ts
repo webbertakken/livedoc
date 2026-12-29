@@ -7,7 +7,7 @@ import { COMPUTED_EMITTERS, TOUR_STEP_SOURCE } from './computed-emitters';
 import { COMPUTED, scanEmitters, type Emit } from './emitter-scan';
 import { GROUPS as EXCEPTIONS, RECOVERY_GROUPS, RECOVERY_TYPES } from './ExceptionsView';
 import { GROUPS as HELP } from './HelpView';
-import { GROUPS as DASHBOARD } from './DashboardView';
+import { GROUPS as DASHBOARD } from './dashboard-groups';
 import { GROUPS as TIMINGS } from './TimingsView';
 import { GROUPS as PAGES } from './PagesView';
 import { CONNECTIONS_GROUPS, FACILITATION_GROUPS } from './FeaturesView';

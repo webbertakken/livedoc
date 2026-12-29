@@ -27,11 +27,15 @@ const WORKERS = ['apps/api/dist/index.js', 'apps/mcp/dist/mcp-worker.js'];
 /** @param {string} app */
 const outOf = (app) => join(ROOT, 'apps', app, 'out');
 
-/** What the pages of this release may tell, as JSON: apps/telemetry/scripts/reflex-words.ts. */
-function words() {
+/**
+ * What a script of apps/telemetry writes of this release, as JSON.
+ *
+ * @param {string} script
+ */
+function writtenBy(script) {
   const { status, stdout } = spawnSync(
     process.execPath,
-    ['--import', join(ROOT, 'scripts/ts-source-hooks.mjs'), 'scripts/reflex-words.ts'],
+    ['--import', join(ROOT, 'scripts/ts-source-hooks.mjs'), script],
     {
       cwd: join(ROOT, 'apps/telemetry'),
       encoding: 'utf8',
@@ -39,7 +43,7 @@ function words() {
       stdio: ['ignore', 'pipe', 'inherit'],
     },
   );
-  if (status !== 0) throw new Error('the words of this release could not be written');
+  if (status !== 0) throw new Error(`${script} could not write`);
   return stdout;
 }
 
@@ -71,9 +75,13 @@ function handOver() {
   }
 
   const folder = mkdtempSync(join(tmpdir(), 'reflex-'));
-  const file = join(folder, 'words.json');
-  writeFileSync(file, words());
-  reflex('the words', ['vocabulary', project, file], origin);
+  const words = join(folder, 'words.json');
+  writeFileSync(words, writtenBy('scripts/reflex-words.ts'));
+  reflex('the words', ['vocabulary', project, words], origin);
+  // After the words, for Reflex refuses a name for an event that it does not know.
+  const names = join(folder, 'names.json');
+  writeFileSync(names, writtenBy('scripts/reflex-names.ts'));
+  reflex('the names', ['names', project, names], origin);
 
   const version = process.env.NEXT_PUBLIC_BUILD_ID;
   const site = join(folder, 'site');

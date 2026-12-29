@@ -4,7 +4,7 @@ import { countedVerbs, SYNC_WATCH_TYPE } from '@livedoc/agent-verbs';
 import { pascalToken } from '@livedoc/api-schema';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GROUPS as DASHBOARD } from './DashboardView';
+import { GROUPS as DASHBOARD } from './dashboard-groups';
 import {
   CLI_COMMAND_METRICS,
   EMAIL_KIND_METRICS,

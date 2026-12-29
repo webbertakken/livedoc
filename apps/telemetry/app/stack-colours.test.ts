@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUPS as DASHBOARD } from './DashboardView';
+import { GROUPS as DASHBOARD } from './dashboard-groups';
 import { GROUPS as EDITING } from './EditingView';
 import { GROUPS as EXCEPTIONS } from './ExceptionsView';
 import { GROUPS as HELP } from './HelpView';

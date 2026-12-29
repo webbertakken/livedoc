@@ -48,10 +48,10 @@ export const everyEvent = (): readonly Sent[] =>
     },
   );
 
-type Types = Record<string, Record<string, string[]>>;
+export type ReflexTypes = Record<string, Record<string, string[]>>;
 
 /** What Reflex may be told of our events: category, action, and every type of it. */
-export function reflexEvents(events: readonly Sent[] = everyEvent()): Types {
+export function reflexEvents(events: readonly Sent[] = everyEvent()): ReflexTypes {
   const words = new Map<string, Map<string, Set<string>>>();
   for (const { category, action, type, path } of events) {
     const isTold = path !== TOLD_AS_AN_ERROR && TOLD_BY.some((from) => path.startsWith(from));
