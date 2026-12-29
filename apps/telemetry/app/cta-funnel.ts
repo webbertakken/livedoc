@@ -18,12 +18,12 @@ import {
 
 export type FunnelCounts = { views: number; arrived: number; created: number };
 
-/** What each step is called, in order, wherever the funnel shows. */
+/** What its steps are called, here and at Reflex (reflex-steps.ts). */
+export const PUBLIC_PAGE_VIEWS = 'Public page views';
 export const FUNNEL_STEPS = {
-  views: 'Page views',
   arrived: 'Reached the editor',
   created: 'Created a document',
-} as const satisfies Record<keyof FunnelCounts, string>;
+} as const satisfies Partial<Record<keyof FunnelCounts, string>>;
 
 export type FunnelSlot = {
   source: CtaSource;

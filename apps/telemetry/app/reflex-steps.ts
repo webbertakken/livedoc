@@ -2,7 +2,7 @@
 // the landing funnel, read off the lists that the dashboard draws both from.
 
 import { CTA_SURFACES, ctaSourcesOf, ctaSurfaceOfPath, type CtaSurface } from '@livedoc/api-schema';
-import { FUNNEL_STEPS, type FunnelCounts } from './cta-funnel';
+import { FUNNEL_STEPS, PUBLIC_PAGE_VIEWS, type FunnelCounts } from './cta-funnel';
 import type { ReflexTypes } from './every-event';
 import { eventExplanation } from './event-explanation';
 import type { Group, Name, Told } from './reflex-names';
@@ -24,7 +24,7 @@ const inOrder = (name: string, means: string, names: readonly Name[]): Steps => 
 
 const tour = (): Steps =>
   inOrder(
-    'The Diagram Tour, Step by Step',
+    'Steps of the Diagram Tour',
     `${TOUR_STEPS_SUBTITLE}.`,
     TOUR_STEP_TYPES.map((type) => ({
       events: [['UI', 'View', type]],
@@ -36,15 +36,15 @@ const tour = (): Steps =>
 
 type Funnel = {
   readonly name: string;
-  readonly place: string;
+  readonly views: string;
   readonly from: string;
   readonly events: Readonly<Record<keyof FunnelCounts, readonly Told[]>>;
 };
 
-function funnel({ name, place, from, events }: Funnel): Steps {
-  const step = (key: keyof FunnelCounts, means: string): Name => ({
-    events: events[key],
-    name: `${place}: ${FUNNEL_STEPS[key]}`,
+function funnel({ name, views, from, events }: Funnel): Steps {
+  const step = (told: readonly Told[], called: string, means: string): Name => ({
+    events: told,
+    name: called,
     means,
     more: 'good',
   });
@@ -52,9 +52,17 @@ function funnel({ name, place, from, events }: Funnel): Steps {
     name,
     `How many views of ${from} led to the editor, and how many of those to a document. Each step is counted by itself and never linked to a person.`,
     [
-      step('views', `Someone saw ${from}.`),
-      step('arrived', `Someone followed a button on ${from} and reached the New Document page.`),
-      step('created', `Someone who came by a button on ${from} went on to create a document.`),
+      step(events.views, views, `Someone saw ${from}.`),
+      step(
+        events.arrived,
+        `${FUNNEL_STEPS.arrived} from ${from}`,
+        `Someone followed a button on ${from} and reached the New Document page.`,
+      ),
+      step(
+        events.created,
+        `${FUNNEL_STEPS.created} from ${from}`,
+        `Someone who came by a button on ${from} went on to create a document.`,
+      ),
     ],
   );
 }
@@ -72,7 +80,7 @@ export const reflexSteps = (words: ReflexTypes): readonly Steps[] => [
   tour(),
   funnel({
     name: 'From a Public Page to a Document',
-    place: 'Public Pages',
+    views: PUBLIC_PAGE_VIEWS,
     from: 'a public page',
     events: {
       views: viewsOf(words, CTA_SURFACES),
@@ -82,7 +90,7 @@ export const reflexSteps = (words: ReflexTypes): readonly Steps[] => [
   }),
   funnel({
     name: 'From the Landing Page to a Document',
-    place: 'Landing Page',
+    views: 'Landing page views',
     from: 'the landing page',
     events: {
       views: viewsOf(words, ['Home']),

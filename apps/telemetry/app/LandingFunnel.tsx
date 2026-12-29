@@ -3,6 +3,7 @@ import { EmptyState } from '@livedoc/ui';
 import { CardColumns } from './CardColumns';
 import {
   FUNNEL_STEPS,
+  PUBLIC_PAGE_VIEWS,
   SURFACE_LABELS,
   formatRate,
   landingFunnel,
@@ -91,7 +92,7 @@ function Headline({
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Stat
-        label="Public page views"
+        label={PUBLIC_PAGE_VIEWS}
         count={total.views}
         before={before?.views}
         against={against}

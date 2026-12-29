@@ -128,10 +128,28 @@ describe('the steps that Reflex shows in order', () => {
 
   it('are the tour and the landing funnel, for all public pages and for the landing page', () => {
     expect(inOrder.map(({ name }) => name)).toEqual([
-      'The Diagram Tour, Step by Step',
+      'Steps of the Diagram Tour',
       'From a Public Page to a Document',
       'From the Landing Page to a Document',
     ]);
+  });
+
+  it('are called apart, by what somebody did', () => {
+    expect(inOrder[1]!.holds).toEqual([
+      'Public page views',
+      'Reached the editor from a public page',
+      'Created a document from a public page',
+    ]);
+    expect(inOrder[2]!.holds).toEqual([
+      'Landing page views',
+      'Reached the editor from the landing page',
+      'Created a document from the landing page',
+    ]);
+  });
+
+  // Reflex lists the names of groups and timings in one sentence, with commas between them.
+  it('have no comma in what a sentence lists them by', () => {
+    expect([...inOrder, ...timings].filter(({ name }) => name.includes(','))).toEqual([]);
   });
 
   it('count those who came to the first one', () => {

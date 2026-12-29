@@ -40,7 +40,7 @@ export function FunnelSurfaceCard({
 
       <ol className="mt-4 flex flex-col">
         <FunnelStep
-          label={FUNNEL_STEPS.views}
+          label="Page views"
           count={surface.views}
           width={pct(surface.views, widest)}
           color={viewColor}
