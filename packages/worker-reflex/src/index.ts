@@ -104,7 +104,7 @@ export function tellOfWorker(around: WorkerSurroundings) {
 
   // The list of our events is far too long for a Worker, so the release alone holds it
   // (scripts/hand-over-to-reflex.mjs), and its test holds what a Worker can send to it.
-  const tellEvent = reflex.event as (category: string, action: string, type: string) => void;
+  const tellEvent: (category: string, action: string, type: string) => void = reflex.event;
 
   return {
     during,
