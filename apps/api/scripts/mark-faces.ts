@@ -1,5 +1,5 @@
 // The mark faces the api serves (docs/specs/035-pdf-documents/files-print-and-sync.md "Repository sync", The mark
-// faces): every face `MARK_FACE_HASHES` names, written as `<sha256>.woff` into the worker's static assets
+// faces): every face `MARK_FACE_HASHES` names, written as `<sha256>.woff2` into the worker's static assets
 // (`.mark-faces/`, wrangler.toml `[assets]`), each read from the Fontsource package the editor ships it from and held
 // to its hash. Run by wrangler before every build, deploy and dev start (`[build] command`); a file already written
 // with the right bytes is left as it is, so a run that changes nothing writes nothing.
@@ -22,7 +22,7 @@ mkdirSync(out, { recursive: true });
 const wanted = new Set<string>();
 let written = 0;
 for (const [file, key] of Object.entries(MARK_FACE_HASHES)) {
-  const name = `${key}.woff`;
+  const name = `${key}.woff2`;
   wanted.add(name);
   const target = join(out, name);
   if (existsSync(target) && sha256(readFileSync(target)) === key) continue;

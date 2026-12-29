@@ -1,15 +1,15 @@
 // Generates mark-face-data.ts and mark-font-data.ts (docs/specs/035-pdf-documents/marks.md "Laying out"): each mark
 // face's and each chosen font's face's advance for each
-// character it has within its subset's range, read from the very WOFF files LiveDoc serves, so the surface and the
+// character it has within its subset's range, read from the very WOFF2 files LiveDoc serves, so the surface and the
 // bake measure a mark's words alike with no font loaded. `read` answers a file within the Fontsource packages. And
 // mark-face-urls.ts ("Loading"): each face's file as an asset of the app that bundles the engine.
 import {
   MARK_FACE_FAMILIES,
   markFaceFile,
   markFaceId,
-  markFaceRange,
   type MarkFaceFamily,
 } from '../mark-face-families';
+import { faceRange, fontsourceFaces, rangesOf } from '../fontsource-css';
 import { MARK_FONT_FAMILIES } from '../mark-fonts';
 import {
   BOX_FACE_SUBSETS,
@@ -20,16 +20,13 @@ import {
 import { BOX_FACE_RANGES } from '../box-face-ranges';
 import { DocumentFonts } from '@livedoc/document';
 import { Sfnt } from './sfnt';
-import { woffTables } from './woff';
+import { woff2Tables } from './woff2';
 
 type Read = (file: string) => Promise<Uint8Array<ArrayBuffer>>;
 
-/** A CSS unicode-range's code points, as inclusive pairs. */
-export const rangesOf = (range: string): (readonly [number, number])[] =>
-  range.split(',').map((part) => {
-    const [first, last] = part.trim().replace(/^U\+/i, '').split('-');
-    return [parseInt(first!, 16), parseInt(last ?? first!, 16)] as const;
-  });
+/** The faces a package's stylesheet of one style declares (`400`, `700-italic`), each with its range. */
+export const facesDeclared = async (read: Read, pkg: string, style: string | number) =>
+  fontsourceFaces(new TextDecoder().decode(await read(`${pkg}/${style}.css`)));
 
 /** Code points and their advances as runs: each a first code point, then the advance of it and each that follows. */
 function runsOf(advances: ReadonlyMap<number, number>): number[][] {
@@ -44,7 +41,7 @@ function runsOf(advances: ReadonlyMap<number, number>): number[][] {
 }
 
 async function faceOf(read: Read, pkg: string, subset: string, weight: number, range: string) {
-  const tables = await woffTables(await read(markFaceFile(pkg, subset, weight)));
+  const tables = await woff2Tables(await read(markFaceFile(pkg, subset, weight)));
   const { unitsPerEm } = Sfnt.metrics(tables);
   const glyphAdvances = Sfnt.advances(tables);
   const per = (units: number) => Math.round((units * 1000) / unitsPerEm);
@@ -66,14 +63,15 @@ async function faceOf(read: Read, pkg: string, subset: string, weight: number, r
 async function facesOf(read: Read, families: readonly MarkFaceFamily[]) {
   const faces = [];
   for (const { package: pkg, subsets, weights, family } of families) {
-    const ranges = JSON.parse(
-      new TextDecoder().decode(await read(`${pkg}/unicode.json`)),
-    ) as Record<string, string>;
-    for (const weight of weights)
+    for (const weight of weights) {
+      const declared = await facesDeclared(read, pkg, weight);
       for (const subset of subsets) {
-        const range = markFaceRange(ranges, subset);
+        const whole = declared.get(`${pkg}-${subset}-${weight}-normal`);
+        if (!whole) throw new Error(`no face of ${pkg} for the subset ${subset} at ${weight}`);
+        const range = faceRange(subset, whole);
         faces.push({ family, subset, ...(await faceOf(read, pkg, subset, weight, range)), range });
       }
+    }
   }
   return faces.map(
     (face) =>
@@ -142,16 +140,17 @@ export const markFaceFilesOf = (boxRanges: BoxFaceRanges = BOX_FACE_RANGES): str
 
 /**
  * Each served document font's Latin and Latin Extended ranges, those its package has (editing-text.md "Missing
- * glyphs"), from its package's own list, so the engine fetches a face only for a character its subset covers.
+ * glyphs"), from its package's own stylesheet, so the engine fetches a face only for a character its subset covers.
  */
 export async function boxFaceRangesOf(read: Read): Promise<BoxFaceRanges> {
   const out: Record<string, Partial<Record<BoxFaceSubset, string>>> = {};
   for (const { served } of DocumentFonts.served()) {
-    const ranges = JSON.parse(
-      new TextDecoder().decode(await read(`${served.id}/unicode.json`)),
-    ) as Record<string, string>;
+    const declared = await facesDeclared(read, served.id, 400);
     out[served.id] = Object.fromEntries(
-      BOX_FACE_SUBSETS.flatMap((subset) => (ranges[subset] ? [[subset, ranges[subset]]] : [])),
+      BOX_FACE_SUBSETS.flatMap((subset) => {
+        const range = declared.get(`${served.id}-${subset}-400-normal`);
+        return range ? [[subset, faceRange(subset, range)]] : [];
+      }),
     );
   }
   return out;

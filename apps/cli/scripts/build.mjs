@@ -59,6 +59,27 @@ const result = await build({
         }));
       },
     },
+    // Node decompresses Brotli itself: the JavaScript decoder a browser needs for a PDF's WOFF2 faces, and its
+    // dictionary, are a stub (CLI54).
+    {
+      name: 'native-brotli',
+      setup(builder) {
+        builder.onResolve({ filter: /^brotli\/decompress$/ }, () => ({
+          path: join(app, 'scripts/brotli-stub.mjs'),
+        }));
+      },
+    },
+    // It speaks English, which zod loads by itself: zod's list of every other language is a stub (CLI54).
+    {
+      name: 'one-language',
+      setup(builder) {
+        builder.onResolve({ filter: /^\.\.\/locales\/index\.js$/ }, ({ importer }) =>
+          /\/node_modules\/zod\//.test(importer)
+            ? { path: join(app, 'scripts/one-language-stub.mjs') }
+            : undefined,
+        );
+      },
+    },
     // Nor does it redact a PDF or remove what one hides: a person's acts, which no agent runs (CLI54).
     {
       name: 'person-only',

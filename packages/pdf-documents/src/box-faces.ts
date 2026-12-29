@@ -66,7 +66,7 @@ export const rangePairs = (range: string): (readonly [number, number])[] =>
 
 /** A face's file within the Fontsource packages. */
 export const boxFaceFile = (pkg: string, subset: string, style: DocumentFontStyle): string =>
-  `${pkg}/files/${pkg}-${subset}-${style}.woff`;
+  `${pkg}/files/${pkg}-${subset}-${style}.woff2`;
 
 /** Every document font face a box may be set in: each served family's styles, each style's subsets it has. */
 export const boxFaceFiles = (ranges: BoxFaceRanges = BOX_FACE_RANGES): string[] =>

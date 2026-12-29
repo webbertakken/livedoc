@@ -120,6 +120,14 @@ describe('the usage count', () => {
     expect(events).toEqual([]);
   });
 
+  it('counts nothing of a run with --no-telemetry, and says nothing of it', async () => {
+    const { events, route } = host();
+    const io = fakeIo({ env: on(), routes: [capabilities, route] });
+    expect(await run(['document', 'ls', '--no-telemetry'], io)).toBe(0);
+    expect(events).toEqual([]);
+    expect(io.err()).toBe('');
+  });
+
   it('turns off after telling the host, and on before telling it, neither counted as a command', async () => {
     const { events, route } = host();
     const io = fakeIo({

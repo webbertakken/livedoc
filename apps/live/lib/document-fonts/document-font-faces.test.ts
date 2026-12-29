@@ -7,9 +7,9 @@ import {
   DOCUMENT_FONT_FILES,
   documentFontFaceCss,
   documentFontFilesSource,
-  documentFontWoff,
+  documentFontFile,
 } from './document-font-faces';
-import { DOCUMENT_FONT_FILES_WOFF } from './document-font-files';
+import { DOCUMENT_FONT_FILE_URLS } from './document-font-files';
 
 const DEMO_FONT: DocumentFont = {
   name: 'Demo Sans',
@@ -27,7 +27,7 @@ const SHEET = `/* demo-latin-ext-400-normal */
 @font-face {
   font-family: 'Demo';
   src: url(./files/demo-latin-ext-400-normal.woff2) format('woff2');
-  unicode-range: U+0100-02BA;
+  unicode-range: U+0020, U+0100-02BA;
 }
 
 /* demo-cyrillic-400-normal */
@@ -62,7 +62,8 @@ describe('documentFontFaceCss', () => {
     expect(css).toContain(
       `url("${DOCUMENT_FONT_FILES}/demo/files/demo-latin-ext-400-normal.woff2")`,
     );
-    expect(css).toContain('unicode-range: U+0100-02BA;');
+    // Latin's block is the Latin face's alone.
+    expect(css).toContain('unicode-range: U+100-2BA;');
     expect(css).not.toContain('cyrillic');
     expect(css).not.toContain('Arial');
   });
@@ -89,14 +90,14 @@ describe('documentFontFaceCss', () => {
 });
 
 describe('documentFontFilesSource', () => {
-  it('names each served face’s WOFF files, both subsets, only where the packages hold them', () => {
+  it('names each served face’s files, both subsets, only where the packages hold them', () => {
     const source = documentFontFilesSource([DEMO_FONT], (path) => !path.includes('latin-ext-700'));
     expect(source).toContain(
-      "'demo/files/demo-latin-400-normal.woff': () => new URL('@fontsource/demo/files/demo-latin-400-normal.woff', import.meta.url),",
+      "'demo/files/demo-latin-400-normal.woff2': () => new URL('@fontsource/demo/files/demo-latin-400-normal.woff2', import.meta.url),",
     );
-    expect(source).toContain('demo-latin-ext-400-normal.woff');
-    expect(source).toContain('demo-latin-700-normal.woff');
-    expect(source).not.toContain('demo-latin-ext-700-normal.woff');
+    expect(source).toContain('demo-latin-ext-400-normal.woff2');
+    expect(source).toContain('demo-latin-700-normal.woff2');
+    expect(source).not.toContain('demo-latin-ext-700-normal.woff2');
   });
 
   it('is the committed table, every file it names installed', () => {
@@ -105,9 +106,9 @@ describe('documentFontFilesSource', () => {
     expect(readFileSync(join(APP, 'lib/document-fonts/document-font-files.ts'), 'utf8')).toBe(
       source,
     );
-    expect(Object.keys(DOCUMENT_FONT_FILES_WOFF).length).toBeGreaterThan(100);
-    expect(documentFontWoff('lora', 'latin', '700-italic')).toBe(
-      'lora/files/lora-latin-700-italic.woff',
+    expect(Object.keys(DOCUMENT_FONT_FILE_URLS).length).toBeGreaterThan(100);
+    expect(documentFontFile('lora', 'latin', '700-italic')).toBe(
+      'lora/files/lora-latin-700-italic.woff2',
     );
   });
 });

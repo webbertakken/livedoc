@@ -1,14 +1,14 @@
 // The faces laid-out pages are set in (docs/specs/035-pdf-documents/files-print-and-sync.md "One writer"; plan 0019
-// blueprint "PR 14f1"): a page's own fonts, each a list of WOFF files (a family's subsets for one weight and style),
+// blueprint "PR 14f1"): a page's own fonts, each a list of WOFF2 files (a family's subsets for one weight and style),
 // read once; each character set in the first of its face's files that has it whole, and every character none has in
 // the mark faces, in their order (marks.md "Words in every script"). A face whose files do not load is set in the
 // mark faces alone.
 import { MarkFaces, type MarkRun } from '../mark-faces';
 import { Sfnt } from './sfnt';
 import type { MarkFaceSource } from './typesetter';
-import { woffTables } from './woff';
+import { woff2Tables } from './woff2';
 
-/** A font the pages name: its id, and its files within the Fontsource packages (`lora/files/…woff`), in order. */
+/** A font the pages name: its id, and its files within the Fontsource packages (`lora/files/…woff2`), in order. */
 export type LaidOutFace = {
   readonly id: string;
   readonly files: readonly string[];
@@ -46,7 +46,7 @@ export async function readFaces(
     const read = await Promise.all(
       face.files.map(async (file, at): Promise<FacePart | null> => {
         try {
-          const tables = await woffTables(await source(file));
+          const tables = await woff2Tables(await source(file));
           return { id: partId(face.id, at), file, holds: new Set(Sfnt.characters(tables).keys()) };
         } catch {
           return null;

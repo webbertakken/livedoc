@@ -98,6 +98,13 @@ function orderOf(region: MarkFaceRegion, font: string | undefined): Order {
 
 /** A character of no script of its own: a space, punctuation, a digit, a combining mark. */
 const SHARED = /[\p{Script=Common}\p{Script=Inherited}]/u;
+/** A digit, `#` or `*` alone: the emoji face holds them for its keycaps only, so none stays in it. */
+const KEYCAP_BASE = /^[0-9#*]$/;
+const EMOJI_FACE = 'noto-emoji-';
+
+/** Whether a shared character may stay in the face before it. */
+const stays = (face: string, part: string): boolean =>
+  !(KEYCAP_BASE.test(part) && face.startsWith(EMOJI_FACE));
 
 /** The face a character is set in: bold where a bold face has it, else regular; none has it, Noto Sans's. */
 function faceOf({ first, missing }: Order, code: number, bold: boolean): string {
@@ -168,7 +175,7 @@ export const MarkFaces = {
       const before = runs.at(-1);
       const shared = characters.every((character) => SHARED.test(character));
       const face =
-        before && shared && hasAll(before.face, codes)
+        before && shared && stays(before.face, cluster) && hasAll(before.face, codes)
           ? before.face
           : codes.length === 1
             ? faceOf(order, codes[0]!, bold)
@@ -179,7 +186,10 @@ export const MarkFaces = {
           const code = character.codePointAt(0)!;
           const last = runs.at(-1);
           put(
-            last && SHARED.test(character) && hasAll(last.face, [code])
+            last &&
+              SHARED.test(character) &&
+              stays(last.face, character) &&
+              hasAll(last.face, [code])
               ? last.face
               : faceOf(order, code, bold),
             character,

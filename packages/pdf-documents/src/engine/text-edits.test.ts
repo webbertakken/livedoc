@@ -327,7 +327,7 @@ describe('a character the file’s font lacks', () => {
     expect(laid!.missing).toBe(2);
     expect(laid!.answered).toEqual({ none: 2 });
     expect(laid!.substitutes).toEqual([{ font: 'Helvetica', family: null }]);
-    expect(logs).toContain('[pdf] faces-failed face=arimo/files/arimo-latin-ext-400-normal.woff');
+    expect(logs).toContain('[pdf] faces-failed face=arimo/files/arimo-latin-ext-400-normal.woff2');
     expect(logs).toContain('[pdf] glyph-missing count=2 answered=none');
     await engine.close();
   });

@@ -12,7 +12,7 @@ import { MarkFaceSlices } from '../mark-face-slices';
 import { MarkWords } from '../mark-words';
 import { Sfnt, type FaceMetrics, type SfntTables } from './sfnt';
 import { sliceIndex, splitRun } from './region-slices';
-import { woffTables } from './woff';
+import { woff2Tables } from './woff2';
 
 /** Answers a mark face's file, as a path within the Fontsource packages (`noto-sans/files/…`). */
 export type MarkFaceSource = (file: string) => Promise<Uint8Array<ArrayBuffer>>;
@@ -132,8 +132,8 @@ export type TypesetterLoad =
 async function readFace(id: string, file: string | undefined, source: MarkFaceSource) {
   if (!file) return null;
   try {
-    const woff = await source(file);
-    const tables = await woffTables(woff);
+    const bytes = await source(file);
+    const tables = await woff2Tables(bytes);
     const metrics = Sfnt.metrics(tables);
     const per = 1000 / metrics.unitsPerEm;
     const face: LoadedFace = {
@@ -142,7 +142,7 @@ async function readFace(id: string, file: string | undefined, source: MarkFaceSo
       metrics,
       advances: Sfnt.advances(tables).map((units) => units * per),
     };
-    return { face, per, bytes: woff.byteLength };
+    return { face, per, bytes: bytes.byteLength };
   } catch {
     return null;
   }

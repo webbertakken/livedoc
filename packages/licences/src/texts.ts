@@ -51,6 +51,15 @@ export const TEXT_SOURCES: readonly TextSource[] = [
     sha256: '7c5139e697ee315479a9240cf92f626f90b1999388f8a794196feb4d9488381a',
   },
   {
+    file: 'brotli-2.2.0-LICENSE.txt',
+    sources: [
+      'https://unpkg.com/brotli@2.2.0/readme.md',
+      'https://unpkg.com/brotli@2.2.0/dec/decode.js',
+      'https://www.apache.org/licenses/LICENSE-2.0.txt',
+    ],
+    sha256: '7d07f62f4c315d7dd39b3f9aa6576d918133b51bbbd1038c1f0b23dd9fe3ae0e',
+  },
+  {
     file: 'saxes-6.0.0-LICENSE.txt',
     sources: ['https://raw.githubusercontent.com/lddubeau/saxes/v6.0.0/LICENSE'],
     sha256: '0fac2374380621b22e6b50451057721a9c52935b02d16d106a9f04897f061d0e',

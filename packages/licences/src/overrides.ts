@@ -45,6 +45,13 @@ export const OVERRIDES: readonly Override[] = [
     ],
   },
   {
+    // The package says MIT and ships no licence file; its decoder is a port of Google's, under Apache-2.0.
+    package: 'brotli',
+    version: '2.2.0',
+    licence: 'MIT AND Apache-2.0',
+    texts: [{ label: 'LICENSE (brotli 2.2.0)', file: 'brotli-2.2.0-LICENSE.txt' }],
+  },
+  {
     // ISC; the npm package ships only its package.json's licence field. The repository's LICENSE at the tag.
     package: 'saxes',
     version: '6.0.0',

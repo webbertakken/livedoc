@@ -7,7 +7,7 @@ export type MarkFaceFamily = {
   readonly family: string;
   /** Its Fontsource package, `@fontsource/<package>`. */
   readonly package: string;
-  /** Its subsets, in the order a character is looked for; Fontsource's numbered slices by their number. */
+  /** Its subsets, in the order a character is looked for. */
   readonly subsets: readonly string[];
   /** Its weights: regular, and bold where a stamp's name is set in it. */
   readonly weights: readonly (400 | 700)[];
@@ -70,7 +70,7 @@ export const MARK_FACE_FAMILIES: readonly MarkFaceFamily[] = [
   {
     family: 'Noto Emoji',
     package: 'noto-emoji',
-    subsets: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+    subsets: ['emoji'],
     weights: [400],
   },
 ];
@@ -79,21 +79,17 @@ export const MARK_FACE_FAMILIES: readonly MarkFaceFamily[] = [
 export const markFaceId = (pkg: string, subset: string, weight: number): string =>
   `${pkg}-${subset}-${weight}`;
 
-/** A face's file, within the Fontsource packages: the WOFF 1.0 both the engine and the surface load. */
+/** A face's file, within the Fontsource packages: the WOFF2 both the engine and the surface load. */
 export const markFaceFile = (pkg: string, subset: string, weight: number): string =>
-  `${pkg}/files/${pkg}-${subset}-${weight}-normal.woff`;
-
-/** A subset's unicode range within Fontsource's `unicode.json`, which keys a numbered slice as `[n]`. */
-export const markFaceRange = (ranges: Readonly<Record<string, string>>, subset: string): string => {
-  const range = ranges[subset] ?? ranges[`[${subset}]`];
-  if (range === undefined) throw new Error(`no unicode range for the subset ${subset}`);
-  return range;
-};
+  `${pkg}/files/${pkg}-${subset}-${weight}-normal.woff2`;
 
 /** A region of Chinese, Japanese and Korean: Simplified Chinese, Japanese or Korean. */
 export type MarkFaceRegion = 'sc' | 'jp' | 'kr';
 
-/** A region's family: Fontsource's numbered slices of it, regular only, one face a region in the table. */
+/**
+ * A region's family: Fontsource's numbered slices of its script, then its `extra` face of the characters the slices
+ * leave out, regular only, one face a region in the table.
+ */
 export type MarkFaceRegionFamily = {
   readonly region: MarkFaceRegion;
   readonly family: string;

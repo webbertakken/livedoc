@@ -35,11 +35,11 @@ describe('GET /api/pdf/faces/{key}', () => {
     const res = await ask(KEY, faces);
     expect(res.status).toBe(200);
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
-    expect(res.headers.get('Content-Type')).toBe('font/woff');
+    expect(res.headers.get('Content-Type')).toBe('font/woff2');
     expect(res.headers.get('Cache-Control')).toBe(FACE_CACHE_CONTROL);
     expect(res.headers.get('ETag')).toBe(`"${KEY}"`);
     expect(faces.fetch).toHaveBeenCalledWith(
-      expect.objectContaining({ url: `https://mark-faces/${KEY}.woff` }),
+      expect.objectContaining({ url: `https://mark-faces/${KEY}.woff2` }),
     );
   });
 

@@ -152,7 +152,7 @@ describe('rewriting edited text boxes', () => {
       ...OPTIONS,
       log: (line) => logs.push(line),
     });
-    expect(written.faces).toEqual(['arimo/files/arimo-latin-ext-400-normal.woff']);
+    expect(written.faces).toEqual(['arimo/files/arimo-latin-ext-400-normal.woff2']);
     expect(logs.filter((line) => line.startsWith('[pdf] font-subset'))).toEqual([
       expect.stringMatching(/^\[pdf\] font-subset bytes=\d+ glyphs=2$/),
     ]);
@@ -175,14 +175,14 @@ describe('rewriting edited text boxes', () => {
     const written = await rewritten(stored, [
       { page: page!, edit: TextBoxEntry.of(box.lines, text) },
     ]);
-    expect(written.faces).toEqual(['lora/files/lora-latin-400-normal.woff']);
+    expect(written.faces).toEqual(['lora/files/lora-latin-400-normal.woff2']);
     expect(textOf(written.bytes, 0)).toContain('Hello');
   });
 
   it('sets a character no document font holds in the mark faces', async () => {
     const stored = await textPdf(1);
     const written = await rewritten(stored, [await edited(stored, 'aΩb')]);
-    expect(written.faces).toEqual(['noto-sans/files/noto-sans-greek-400-normal.woff']);
+    expect(written.faces).toEqual(['noto-sans/files/noto-sans-greek-400-normal.woff2']);
     expect(textOf(written.bytes, 0)).toContain('aΩb');
   });
 
@@ -195,10 +195,10 @@ describe('rewriting edited text boxes', () => {
     expect(
       await rewriteTextBoxes(pdfium, stored, [box], { password: null, faces: failing }),
     ).toEqual({
-      faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff',
+      faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff2',
     });
     expect(await rewriteTextBoxes(pdfium, stored, [box], { password: null, faces: null })).toEqual({
-      faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff',
+      faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff2',
     });
   });
 
@@ -212,10 +212,10 @@ describe('rewriting edited text boxes', () => {
       log: (line) => logs.push(line),
       subsetMaxBytes: 100,
     });
-    expect(answer).toEqual({ faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff' });
+    expect(answer).toEqual({ faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff2' });
     expect(logs).toContainEqual(
       expect.stringMatching(
-        /^\[pdf\] font-subset-refused face=arimo\/files\/arimo-latin-ext-400-normal\.woff bytes=\d+$/,
+        /^\[pdf\] font-subset-refused face=arimo\/files\/arimo-latin-ext-400-normal\.woff2 bytes=\d+$/,
       ),
     );
     expect('faceFailed' in (await rewritten(stored, [box]))).toBe(false);
