@@ -19,10 +19,23 @@ describe('the events that Reflex is told', () => {
     expect(WORDS['Timing']!['Measured']!.length).toBeGreaterThan(20);
   });
 
-  it('are none that only a server, a tool or the dashboard sends', () => {
-    expect(WORDS['Email']).toBeUndefined();
-    expect(WORDS['Mcp']).toBeUndefined();
+  it('are all that the Workers count themselves', () => {
+    expect(WORDS['Email']!['Sent']!.length).toBeGreaterThan(3);
+    expect(WORDS['Mcp']!['Used']).toContain('CreateDocument');
+    expect(WORDS['Error']!['Api']).toEqual(
+      expect.arrayContaining([
+        'Http429.SendEmail',
+        'Http503.UpdateDocument',
+        'Internal.ReadDocument',
+      ]),
+    );
+  });
+
+  it('are none that Reflex is told in another way', () => {
+    // A run of the CLI, a page of a visit, and an error of the api itself.
+    expect(WORDS['Cli']).toBeUndefined();
     expect(WORDS['Page']).toBeUndefined();
+    expect(WORDS['Error']!['Api']).not.toContain('Internal.Get.Documents');
   });
 
   it('stay within what Reflex takes: 5,000 types of one action, and 1 MB in all', () => {
@@ -38,11 +51,13 @@ describe('the events that Reflex is told', () => {
   it('come from closed lists, but for what reflexEvent leaves out', () => {
     const open = Object.entries(COMPUTED_EMITTERS)
       .filter(
-        ([site, { open }]) => open && /^(?:apps\/(?:live|help|marketing)|packages)\//.test(site),
+        ([site, { open }]) =>
+          open && /^(?:apps\/(?:live|help|marketing|api|mcp)|packages)\//.test(site),
       )
       .map(([site]) => site);
 
     expect(open).toEqual([
+      'apps/api/src/request-failure.ts Error·Api',
       'packages/telemetry-client/src/index.ts Error·Client',
       'packages/ui/src/PageViewTracker.tsx Page·View',
       'apps/live/components/providers/ErrorTelemetryBoot.tsx Error·Api',

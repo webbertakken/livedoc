@@ -14,8 +14,18 @@ import { COMPUTED, scanEmitters } from './emitter-scan';
 
 const REPO = resolve(import.meta.dirname, '../../..');
 
-/** Whose events reach Reflex: the pages, and the packages they are made of. */
-const TOLD_BY = ['apps/live/', 'apps/help/', 'apps/marketing/', 'packages/'];
+/** Whose events reach Reflex: the pages, the packages they are made of, and the Workers. A run of the CLI is told by itself. */
+const TOLD_BY = [
+  'apps/live/',
+  'apps/help/',
+  'apps/marketing/',
+  'packages/',
+  'apps/api/',
+  'apps/mcp/',
+];
+
+/** Told as the error itself, with the line it arose at (docs/specs/017-telemetry/reflex.md "The Workers"). */
+const TOLD_AS_AN_ERROR = 'apps/api/src/request-failure.ts';
 
 type Sent = Required<TelemetryEvent> & { readonly path: string };
 
@@ -44,9 +54,8 @@ type Types = Record<string, Record<string, string[]>>;
 export function reflexEvents(events: readonly Sent[] = everyEvent()): Types {
   const words = new Map<string, Map<string, Set<string>>>();
   for (const { category, action, type, path } of events) {
-    const event = TOLD_BY.some((from) => path.startsWith(from))
-      ? reflexEvent(category, action, type)
-      : null;
+    const isTold = path !== TOLD_AS_AN_ERROR && TOLD_BY.some((from) => path.startsWith(from));
+    const event = isTold ? reflexEvent(category, action, type) : null;
     if (!event) continue;
     const actions = words.get(event[0]) ?? new Map<string, Set<string>>();
     words.set(event[0], actions.set(event[1], (actions.get(event[1]) ?? new Set()).add(event[2])));

@@ -152,6 +152,24 @@ describe('a line in the log', () => {
   });
 });
 
+describe('an event that the Worker counts itself', () => {
+  it('is told in the words of Reflex', async () => {
+    const worker = workerWith();
+
+    worker.event('Email', 'Sent', 'SignInCode');
+    worker.event('Session', 'SignedUp');
+    worker.event('Page', 'View', '/document');
+
+    await told();
+    expect(sent.map((message) => (JSON.parse(message) as { events: unknown }).events)).toEqual([
+      [
+        ['Email', 'Sent', 'SignInCode'],
+        ['Session', 'SignedUp', 'Plain'],
+      ],
+    ]);
+  });
+});
+
 describe('a Durable Object', () => {
   class Room {
     kept = 'kept';
@@ -216,6 +234,7 @@ describe('a Worker that nobody told where Reflex is', () => {
 
     await worker.answering('/api/documents', broken);
     worker.during(SCHEDULE, () => log.error('failed'));
+    worker.event('Email', 'Sent', 'SignInCode');
 
     expect(worker.hearing(Room)).toBe(Room);
     expect(log.error).toBe(written);

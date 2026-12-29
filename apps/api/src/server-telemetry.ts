@@ -11,6 +11,7 @@
 
 import type { TelemetryAction, TelemetryCategory } from '@livedoc/api-schema';
 import { insertTelemetryEvents } from './db/telemetry';
+import { telling } from './telling';
 import type { Env } from './types';
 
 export function telemetryEnabled(env: Env): boolean {
@@ -23,6 +24,7 @@ export async function reportServerEvent(
   action: TelemetryAction,
   type: string | null = null,
 ): Promise<void> {
+  telling.event(category, action, type);
   if (!telemetryEnabled(env)) return;
   await insertTelemetryEvents(env, [{ category, action, type }], Date.now()).catch((err: unknown) =>
     console.error(`[telemetry] server event failed category=${category} action=${action}`, err),

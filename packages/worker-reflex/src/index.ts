@@ -3,6 +3,7 @@
 // `catch` that logs needs no second line that somebody could forget.
 
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { reflexEvent, type TelemetryAction, type TelemetryCategory } from '@livedoc/api-schema';
 import { tellReflex } from '@webbertakken/reflex/worker';
 import { ROOM, workerWords } from './words';
 
@@ -101,8 +102,18 @@ export function tellOfWorker(around: WorkerSurroundings) {
 
   if (isTelling) listen();
 
+  // The list of our events is far too long for a Worker, so the release alone holds it
+  // (scripts/hand-over-to-reflex.mjs), and its test holds what a Worker can send to it.
+  const tellEvent: (category: string, action: string, type: string) => void = reflex.event;
+
   return {
     during,
+
+    /** One of our own events that this Worker counts itself (docs/specs/017-telemetry/telemetry.md). */
+    event(category: TelemetryCategory, action: TelemetryAction, type?: string | null): void {
+      const event = isTelling ? reflexEvent(category, action, type) : null;
+      if (event) tellEvent(...event);
+    },
 
     /** Answers a request, and tells that it was answered. The path itself is never told, only its route. */
     async answering(path: string, answer: () => Promise<Response>): Promise<Response> {

@@ -18,6 +18,8 @@ import { resolve } from 'node:path';
 import {
   ALL_CTA_SOURCES,
   apiErrorTypes,
+  errorTypeToken,
+  httpErrorTypes,
   KNOWN_ERROR_NAMES,
   ALL_TIMING_TYPES,
   LEVEL_TELEMETRY_TYPE,
@@ -580,8 +582,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: ['One', 'TwoToFive', 'SixPlus'],
   },
   'apps/api/src/email/client.ts Error·Api': {
-    values: ['Http500.SendEmail', 'Http429.SendEmail'],
-    open: 'Http<status>.SendEmail, any status Resend answers',
+    values: httpErrorTypes(['SendEmail']),
   },
   // Agent changesets (docs/specs/024-agents/agent-changesets.md), typed by the front door
   // (apps/api/src/changesets/front-door.ts).
@@ -611,8 +612,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   // The MCP worker.
   'apps/mcp/src/tool-annotations.ts Mcp·Used': { values: MCP_TOOLS },
   'apps/mcp/src/api.ts Error·Api': {
-    values: ['Http503.CreateDocument', 'Internal.ReadDocument'],
-    open: 'a status or Internal, plus the tool that failed',
+    values: [
+      ...httpErrorTypes(MCP_TOOLS),
+      ...MCP_TOOLS.map((tool) => errorTypeToken('Internal', tool)),
+    ],
   },
 
   // The help centre.
