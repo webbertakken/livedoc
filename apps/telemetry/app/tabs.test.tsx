@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TelemetrySummary } from '@livedoc/api-schema';
 import { ActiveView, prefetchViews } from './ActiveView';
-import { GROUPS as DASHBOARD } from './DashboardView';
+import { GROUPS as DASHBOARD } from './dashboard-groups';
 import { FeaturesView } from './FeaturesView';
 import { HealthView } from './HealthView';
 import * as CATALOGUE from './metric-catalogue';
