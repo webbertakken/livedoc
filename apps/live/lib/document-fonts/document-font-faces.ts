@@ -4,7 +4,7 @@
 // each with its unicode range, so a browser downloads only the files the text uses. Each face goes by its served name,
 // so a face of the same name from elsewhere never mixes in. Pure: the caller reads the files.
 import type { DocumentFont, DocumentFontStyle } from '@livedoc/document';
-import { fontsourceFaces } from '@livedoc/pdf-documents/fontsource-css';
+import { faceRange, fontsourceFaces } from '@livedoc/pdf-documents/fontsource-css';
 
 /** The subsets served; Fontsource names each face `<id>-<subset>-<weight>-<style>`. */
 export const DOCUMENT_FONT_SUBSETS = ['latin-ext', 'latin'] as const;
@@ -31,8 +31,10 @@ export function documentFontFaceCss(
       const [weight, slant] = style.split('-') as [string, string];
       for (const subset of DOCUMENT_FONT_SUBSETS) {
         const face = `${id}-${subset}-${style}`;
-        const range = declared.get(face);
-        if (range === undefined) continue;
+        const whole = declared.get(face);
+        if (whole === undefined) continue;
+        // Latin Extended leaves Latin's block to the Latin face, so a space never asks for both.
+        const range = faceRange(subset, whole);
         rules.push(
           [
             '@font-face {',

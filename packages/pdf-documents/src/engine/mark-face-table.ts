@@ -9,7 +9,7 @@ import {
   markFaceId,
   type MarkFaceFamily,
 } from '../mark-face-families';
-import { fontsourceFaces } from '../fontsource-css';
+import { faceRange, fontsourceFaces, rangesOf } from '../fontsource-css';
 import { MARK_FONT_FAMILIES } from '../mark-fonts';
 import {
   BOX_FACE_SUBSETS,
@@ -27,41 +27,6 @@ type Read = (file: string) => Promise<Uint8Array<ArrayBuffer>>;
 /** The faces a package's stylesheet of one style declares (`400`, `700-italic`), each with its range. */
 export const facesDeclared = async (read: Read, pkg: string, style: string | number) =>
   fontsourceFaces(new TextDecoder().decode(await read(`${pkg}/${style}.css`)));
-
-/** A CSS unicode-range's code points, as inclusive pairs. */
-export const rangesOf = (range: string): (readonly [number, number])[] =>
-  range.split(',').map((part) => {
-    const [first, last] = part.trim().replace(/^U\+/i, '').split('-');
-    return [parseInt(first!, 16), parseInt(last ?? first!, 16)] as const;
-  });
-
-/** The last code point of Latin's own block, Basic Latin and Latin-1. */
-const LATIN_BLOCK_END = 0xff;
-/** The spaces of that block: the carriage return, the space and the no-break space. */
-const BLOCK_SPACES: readonly number[] = [0x0d, 0x20, 0xa0];
-
-const hex = (code: number) => code.toString(16).toUpperCase();
-
-/**
- * A face's range as LiveDoc takes it (marks.md "Words in every script"). A package repeats Latin's block in its other
- * subsets' faces, and only `latin` answers for it, so a space or a digit after another script's letter stays Latin's.
- * Emoji keep the block but its spaces: a keycap is a digit and the marks round it, in one face.
- */
-export function faceRange(subset: string, declared: string): string {
-  if (subset === 'latin') return declared;
-  const kept = rangesOf(declared).flatMap(([first, last]) => {
-    if (first > LATIN_BLOCK_END) return [[first, last] as const];
-    if (subset !== 'emoji')
-      return last > LATIN_BLOCK_END ? [[LATIN_BLOCK_END + 1, last] as const] : [];
-    const codes = Array.from({ length: last - first + 1 }, (_, n) => first + n);
-    return codes
-      .filter((code) => !BLOCK_SPACES.includes(code))
-      .map((code) => [code, code] as const);
-  });
-  return kept
-    .map(([first, last]) => (first === last ? `U+${hex(first)}` : `U+${hex(first)}-${hex(last)}`))
-    .join(',');
-}
 
 /** Code points and their advances as runs: each a first code point, then the advance of it and each that follows. */
 function runsOf(advances: ReadonlyMap<number, number>): number[][] {
@@ -184,7 +149,7 @@ export async function boxFaceRangesOf(read: Read): Promise<BoxFaceRanges> {
     out[served.id] = Object.fromEntries(
       BOX_FACE_SUBSETS.flatMap((subset) => {
         const range = declared.get(`${served.id}-${subset}-400-normal`);
-        return range ? [[subset, range]] : [];
+        return range ? [[subset, faceRange(subset, range)]] : [];
       }),
     );
   }

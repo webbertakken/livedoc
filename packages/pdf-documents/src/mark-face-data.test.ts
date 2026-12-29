@@ -4,13 +4,13 @@ import { markFaceRegionDataSource, markFaceSlicesSource } from './engine/mark-fa
 import {
   boxFaceRangesOf,
   boxFaceRangesSource,
-  faceRange,
   markFaceDataSource,
   markFaceFilesOf,
   markFaceHashesSource,
   markFaceUrlsSource,
   markFontDataSource,
 } from './engine/mark-face-table';
+import { faceRange } from './fontsource-css';
 import { MARK_FACE_DATA } from './mark-face-data';
 import { MARK_FACE_REGIONS } from './mark-face-families';
 import { MARK_FONT_DATA } from './mark-font-data';

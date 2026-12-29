@@ -27,7 +27,7 @@ const SHEET = `/* demo-latin-ext-400-normal */
 @font-face {
   font-family: 'Demo';
   src: url(./files/demo-latin-ext-400-normal.woff2) format('woff2');
-  unicode-range: U+0100-02BA;
+  unicode-range: U+0020, U+0100-02BA;
 }
 
 /* demo-cyrillic-400-normal */
@@ -62,7 +62,8 @@ describe('documentFontFaceCss', () => {
     expect(css).toContain(
       `url("${DOCUMENT_FONT_FILES}/demo/files/demo-latin-ext-400-normal.woff2")`,
     );
-    expect(css).toContain('unicode-range: U+0100-02BA;');
+    // Latin's block is the Latin face's alone.
+    expect(css).toContain('unicode-range: U+100-2BA;');
     expect(css).not.toContain('cyrillic');
     expect(css).not.toContain('Arial');
   });

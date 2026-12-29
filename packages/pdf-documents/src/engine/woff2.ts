@@ -2,6 +2,7 @@
 // are served as WOFF2, their tables one Brotli stream and their outlines transformed, and a PDF embeds the plain
 // TrueType. Runs where a browser, a Worker or Node does: not every browser decompresses Brotli, so the decompressor is
 // JavaScript, loaded with the first face read. Only what LiveDoc's faces hold is read: one font, TrueType outlines.
+import { styledByWeight } from './face-style';
 import { Sfnt, TRUETYPE, type SfntTables } from './sfnt';
 import { glyphsOfTransformed, NotWoff2, type MissingBox } from './woff2-glyf';
 
@@ -108,7 +109,7 @@ export async function woff2Tables(woff2: Uint8Array<ArrayBuffer>): Promise<SfntT
     const { glyf, loca } = glyphsOfTransformed(tables.get('glyf')!, missingBox(tables));
     tables.set('glyf', glyf).set('loca', loca);
   }
-  return tables;
+  return styledByWeight(tables);
 }
 
 /** A WOFF2 file as the TrueType font it wraps. */

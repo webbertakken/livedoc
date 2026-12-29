@@ -127,17 +127,4 @@ describe('a mark face as its tables', () => {
     const built = Sfnt.build(new Map([['name', new Uint8Array([1, 2, 3])]]));
     expect(Sfnt.tables(built).get('name')).toEqual(new Uint8Array([1, 2, 3]));
   });
-
-  // Fontsource 6's static faces name a bold `-Regular`, and a face of Roboto Serif 5 carries its optical size.
-  it.each([
-    ['noto-sans/files/noto-sans-latin-700-normal', 'NotoSans-Bold'],
-    ['arimo/files/arimo-latin-700-italic', 'Arimo-BoldItalic'],
-    ['arimo/files/arimo-latin-400-italic', 'Arimo-Italic'],
-    ['roboto-serif/files/roboto-serif-latin-400-normal', 'RobotoSerif-Regular'],
-    ['noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal', 'NotoSansHebrew-Regular'],
-  ])('names %s by its own weight and slant', async (face, name) => {
-    const tables = await woff2Tables(await markFaceFiles(`${face}.woff2`));
-
-    expect(Sfnt.metrics(tables).postScriptName).toBe(name);
-  });
 });

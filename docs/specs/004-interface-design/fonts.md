@@ -267,6 +267,8 @@ Fontsource packages, as Liberation is not (default).
 - Each served family's regular, italic, bold and bold italic (those it has), Latin and Latin Extended subsets, WOFF2,
   from its Fontsource package (`@fontsource/<family>`), bundled by the editor as its own static assets: no outside
   service, offline and self-hosted alike. Each family's licence (OFL-1.1) is checked and listed on the licences page.
+- The Latin Extended face leaves Latin's block (U+0000 to U+00FF) to the Latin face, so a space or a digit never
+  asks for both.
 - The faces are declared (`@font-face`, `font-display: swap`) in one stylesheet that loads with the text document's
   and the spreadsheet's surfaces, never on other pages; a browser downloads a face only when text uses it.
 - A face that has not arrived yet draws in its fallback and the text re-lays when it lands.
