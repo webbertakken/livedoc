@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Sfnt, type SfntTables } from '@livedoc/pdf-documents/sfnt';
-import { woffTables } from '@livedoc/pdf-documents/woff';
+import { woff2Tables } from '@livedoc/pdf-documents/woff2';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -51,8 +51,8 @@ function advancesOf(faces: readonly SfntTables[]): number[][] {
 async function servedFace(family: string, weight: 400 | 700): Promise<SfntTables[]> {
   const id = family.toLowerCase();
   const file = (subset: string) =>
-    require.resolve(`@fontsource/${id}/files/${id}-${subset}-${weight}-normal.woff`);
-  return Promise.all(['latin', 'latin-ext'].map(async (s) => woffTables(bytes(file(s)))));
+    require.resolve(`@fontsource/${id}/files/${id}-${subset}-${weight}-normal.woff2`);
+  return Promise.all(['latin', 'latin-ext'].map(async (s) => woff2Tables(bytes(file(s)))));
 }
 
 const faces: Record<string, { regular: number[][]; bold: number[][] }> = {

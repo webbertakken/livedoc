@@ -110,20 +110,30 @@ describe('the faces a mark is set in', () => {
       { face: 'noto-sans-symbols-symbols-400', text: '🜁' },
     ]);
     const [face] = MarkFaces.runs(regular('🙂'));
-    expect(face!.face).toMatch(/^noto-emoji-\d+-400$/);
+    expect(face!.face).toBe('noto-emoji-emoji-400');
+  });
+
+  it('keeps a digit after an emoji out of the emoji face, which holds digits for keycaps', () => {
+    expect(MarkFaces.runs(regular('🙂1#'))).toEqual([
+      { face: 'noto-emoji-emoji-400', text: '🙂' },
+      { face: 'noto-sans-latin-400', text: '1#' },
+    ]);
+    expect(MarkFaces.runs(regular('1\uFE0F\u20E3'))).toEqual([
+      { face: 'noto-emoji-emoji-400', text: '1\uFE0F\u20E3' },
+    ]);
   });
 
   it('sets a cluster whole in the first face that has all of it, so it is shaped as one', () => {
-    // Each of these is in an earlier emoji slice alone than the one holding the sequence.
+    // Each of these is a sequence the emoji face draws whole.
     expect(MarkFaces.runs(regular('Hi 👍🏽'))).toEqual([
       { face: 'noto-sans-latin-400', text: 'Hi ' },
-      { face: 'noto-emoji-9-400', text: '👍🏽' },
+      { face: 'noto-emoji-emoji-400', text: '👍🏽' },
     ]);
-    expect(MarkFaces.runs(regular('👨‍👩‍👧'))).toEqual([{ face: 'noto-emoji-8-400', text: '👨‍👩‍👧' }]);
-    expect(MarkFaces.runs(regular('🇳🇱'))).toEqual([{ face: 'noto-emoji-0-400', text: '🇳🇱' }]);
+    expect(MarkFaces.runs(regular('👨‍👩‍👧'))).toEqual([{ face: 'noto-emoji-emoji-400', text: '👨‍👩‍👧' }]);
+    expect(MarkFaces.runs(regular('🇳🇱'))).toEqual([{ face: 'noto-emoji-emoji-400', text: '🇳🇱' }]);
     // A keycap: Latin has the digit but not the keycap.
     expect(MarkFaces.runs(regular('1\uFE0F\u20E3'))).toEqual([
-      { face: 'noto-emoji-2-400', text: '1\uFE0F\u20E3' },
+      { face: 'noto-emoji-emoji-400', text: '1\uFE0F\u20E3' },
     ]);
   });
 
@@ -145,7 +155,7 @@ describe('the faces a mark is set in', () => {
       { face: 'noto-sans-cyrillic-700', text: 'и\u0301' },
     ]);
     expect(MarkFaces.runs({ text: '👍🏽', bold: true })).toEqual([
-      { face: 'noto-emoji-9-400', text: '👍🏽' },
+      { face: 'noto-emoji-emoji-400', text: '👍🏽' },
     ]);
   });
 

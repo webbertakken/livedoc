@@ -58,10 +58,10 @@ describe('the mark faces on the surface', () => {
       descriptors: {
         weight: '700',
         display: 'swap',
-        unicodeRange: expect.stringContaining('U+0370'),
+        unicodeRange: expect.stringMatching(/U\+37/),
       },
     });
-    expect(greek!.source).toMatch(/^url\(".+\.woff"\) format\("woff"\)$/);
+    expect(greek!.source).toMatch(/^url\(".+\.woff2"\) format\("woff2"\)$/);
   });
 
   it('adds a region slices once, the first time a mark in it is drawn', async () => {
@@ -110,7 +110,7 @@ describe('a chosen font on the surface', () => {
       family: 'LiveDoc Lora',
       descriptors: { weight: '400', display: 'swap', unicodeRange: lora[0]!.range },
     });
-    expect(added(add)[0]!.source).toMatch(/lora-latin-400-normal.*\.woff"\) format\("woff"\)$/);
+    expect(added(add)[0]!.source).toMatch(/lora-latin-400-normal.*\.woff2"\) format\("woff2"\)$/);
     addMarkFont('Caveat', fonts);
     expect(added(add).at(-1)!.family).toBe('LiveDoc Caveat');
   });

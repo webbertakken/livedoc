@@ -267,17 +267,21 @@ Fontsource packages, as Liberation is not (default).
 - Each served family's regular, italic, bold and bold italic (those it has), Latin and Latin Extended subsets, WOFF2,
   from its Fontsource package (`@fontsource/<family>`), bundled by the editor as its own static assets: no outside
   service, offline and self-hosted alike. Each family's licence (OFL-1.1) is checked and listed on the licences page.
+- The Latin Extended face leaves Latin's block (U+0000 to U+00FF) to the Latin face, so a space or a digit never
+  asks for both.
 - The faces are declared (`@font-face`, `font-display: swap`) in one stylesheet that loads with the text document's
   and the spreadsheet's surfaces, never on other pages; a browser downloads a face only when text uses it.
 - A face that has not arrived yet draws in its fallback and the text re-lays when it lands.
-- **In a PDF**: the same faces' WOFF files (the same subsets), assets of the editor too, are fetched only when a text
+- **In a PDF**: the same faces' files (the same subsets), assets of the editor too, are fetched only when a text
   document's PDF is written and embedded in it as subsets ([Files and print](../034-text-documents/files-and-print.md#downloading));
   `pnpm fonts:document` writes their list beside the stylesheet.
-- **In a PDF document's text box**: every served face's WOFF files stand in for a file's font that lacks a character
+- **In a PDF document's text box**: every served face's files stand in for a file's font that lacks a character
   ([Missing glyphs](../035-pdf-documents/editing-text.md#missing-glyphs)), listed with the mark faces so the room and
   the command line hold them too.
 - The maths font: STIX Two Math (OFL-1.1, `@fontsource/stix-two-math`, its OpenType MATH table kept), the one face
   equations draw in ([Objects](../034-text-documents/objects.md#equations-in-the-editor)); never in the font menu.
+- Roboto Serif stays at Fontsource 5 `(default)`: version 6 cuts it at another optical size, with other advance
+  widths, so text set in it would wrap differently.
 
 ### Substitution
 

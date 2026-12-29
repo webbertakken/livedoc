@@ -1,29 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { markFaceFiles } from '../testing/fixtures';
 import { checksum, Sfnt, TRUETYPE } from './sfnt';
-import { NotWoff, sfntOfWoff, woffTables } from './woff';
+import { sfntOfWoff2, woff2Tables } from './woff2';
 
-const LATIN = 'noto-sans/files/noto-sans-latin-400-normal.woff';
-const GREEK = 'noto-sans/files/noto-sans-greek-700-normal.woff';
+const LATIN = 'noto-sans/files/noto-sans-latin-400-normal.woff2';
+const GREEK = 'noto-sans/files/noto-sans-greek-700-normal.woff2';
 
-// marks.md "Words in every script": the mark faces are served as WOFF 1.0 and embedded as the TrueType they wrap.
+// marks.md "Words in every script": the mark faces are served as WOFF2 and embedded as the TrueType they wrap.
 describe('a mark face as its tables', () => {
-  it('reads a WOFF file as the tables of the TrueType it wraps', async () => {
-    const tables = await woffTables(await markFaceFiles(LATIN));
+  it('reads a WOFF2 file as the tables of the TrueType it wraps', async () => {
+    const tables = await woff2Tables(await markFaceFiles(LATIN));
     expect([...tables.keys()]).toEqual(
       expect.arrayContaining(['cmap', 'glyf', 'head', 'hhea', 'hmtx', 'loca', 'maxp', 'name']),
     );
-    expect(Sfnt.glyphCount(tables)).toBe(281);
-  });
-
-  it('refuses a file that is no WOFF 1.0 by name', async () => {
-    await expect(woffTables(new Uint8Array(64))).rejects.toBeInstanceOf(NotWoff);
-    await expect(woffTables(new Uint8Array(8))).rejects.toThrow('not a WOFF 1.0 file');
+    expect(Sfnt.glyphCount(tables)).toBe(301);
   });
 
   it('builds an sfnt whose tables read back as they were, its head adjusted to the whole', async () => {
-    const tables = await woffTables(await markFaceFiles(LATIN));
-    const sfnt = await sfntOfWoff(await markFaceFiles(LATIN));
+    const tables = await woff2Tables(await markFaceFiles(LATIN));
+    const sfnt = await sfntOfWoff2(await markFaceFiles(LATIN));
     expect(new DataView(sfnt.buffer).getUint32(0)).toBe(TRUETYPE);
     const again = Sfnt.tables(sfnt);
     for (const [tag, bytes] of tables) if (tag !== 'head') expect(again.get(tag)).toEqual(bytes);
@@ -32,18 +27,18 @@ describe('a mark face as its tables', () => {
   });
 
   it('reads each character a face has, and its advance', async () => {
-    const tables = await woffTables(await markFaceFiles(LATIN));
+    const tables = await woff2Tables(await markFaceFiles(LATIN));
     const characters = Sfnt.characters(tables);
     const advances = Sfnt.advances(tables);
     expect(advances[characters.get(0x41)!]).toBe(639);
     expect(advances[characters.get(0x20)!]).toBe(260);
     expect(characters.has(0x3b1)).toBe(false);
-    const greek = Sfnt.characters(await woffTables(await markFaceFiles(GREEK)));
+    const greek = Sfnt.characters(await woff2Tables(await markFaceFiles(GREEK)));
     expect(greek.has(0x3b1)).toBe(true);
   });
 
   it('reads what a font descriptor says of a face', async () => {
-    const metrics = Sfnt.metrics(await woffTables(await markFaceFiles(LATIN)));
+    const metrics = Sfnt.metrics(await woff2Tables(await markFaceFiles(LATIN)));
     expect(metrics).toMatchObject({ unitsPerEm: 1000, postScriptName: 'NotoSans-Regular' });
     expect(metrics.ascent).toBeGreaterThan(700);
     expect(metrics.descent).toBeLessThan(-200);

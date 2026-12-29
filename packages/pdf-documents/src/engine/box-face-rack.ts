@@ -11,7 +11,7 @@ import type { ReaderFile } from './reader-file';
 import { Sfnt, type SfntTables } from './sfnt';
 import { subsetFace } from './subset-face';
 import type { MarkFaceSource } from './typesetter';
-import { woffTables } from './woff';
+import { woff2Tables } from './woff2';
 
 /** FPDF_FONT_TRUETYPE. */
 const FONT_TRUETYPE = 2;
@@ -63,7 +63,7 @@ export class BoxFaceRack {
       wanted.map(async (file) => {
         try {
           if (!this.source) throw new Error('no faces');
-          const tables = await woffTables(await this.source(file));
+          const tables = await woff2Tables(await this.source(file));
           this.faces.set(file, { tables, characters: Sfnt.characters(tables) });
         } catch {
           this.failures.add(file);

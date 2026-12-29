@@ -463,7 +463,7 @@ export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
   },
   // The document fonts the editor serves (docs/specs/004-interface-design/fonts.md "Served from LiveDoc"), each a
   // family's Latin faces from its Fontsource package (apps/live/app/document-fonts.css), as WOFF2; and the regular
-  // faces of the menu families a PDF's Text and Callout may take, as the WOFF its PDF engine embeds
+  // faces of the menu families a PDF's Text and Callout may take, which its PDF engine embeds
   // (docs/specs/035-pdf-documents/marks.md "Words in every script").
   ...DOCUMENT_FONT_WORKS.map((work): EmbeddedWork => ({
     id: `fontsource-${work.id}`,
@@ -473,12 +473,14 @@ export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
     carrier: 'the editor (font)',
     homepage: `https://fontsource.org/fonts/${work.id}`,
     trigger: {
-      assets: new RegExp(`^${work.id}-latin(-ext)?-[47]00-(normal|italic)\\.[\\w-]+\\.woff2?$`),
+      assets: new RegExp(
+        `^${work.id}-(latin(-ext)?|math)-[47]00-(normal|italic)\\.[\\w-]+\\.woff2?$`,
+      ),
     },
     texts: [{ label: 'LICENSE', file: work.file }],
   })),
   // The mark faces a PDF's marks are set in (docs/specs/035-pdf-documents/marks.md "Words in every script"): each
-  // family's subsets, WOFF, from its Fontsource package, drawn by the editor and embedded by its PDF engine.
+  // family's subsets, WOFF2, from its Fontsource package, drawn by the editor and embedded by its PDF engine.
   ...MARK_FACE_WORKS.map((work): EmbeddedWork => ({
     id: `fontsource-${work.id}`,
     name: work.name,
@@ -488,7 +490,7 @@ export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
     homepage: `https://fontsource.org/fonts/${work.id}`,
     trigger: {
       assets: new RegExp(
-        `^${work.id}-(${work.subsets.join('|')})-(${work.weights.join('|')})-normal\\.[\\w-]+\\.woff$`,
+        `^${work.id}-(${work.subsets.join('|')})-(${work.weights.join('|')})-normal(-\\d+)?\\.[\\w-]+\\.woff2$`,
       ),
     },
     texts: [{ label: 'LICENSE', file: work.file }],

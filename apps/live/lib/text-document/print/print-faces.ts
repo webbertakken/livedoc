@@ -1,11 +1,11 @@
 // The faces a text document's PDF sets its words in (docs/specs/034-text-documents/files-and-print.md "Downloading",
 // PDF): the served document font the page drew them in (fonts.md "Served from LiveDoc"), read from its computed
-// `font-family` as the first `LiveDoc <name>` the catalogue serves, at the nearest style it has; its WOFF files,
+// `font-family` as the first `LiveDoc <name>` the catalogue serves, at the nearest style it has; its WOFF2 files,
 // Latin then Latin Extended, are the app's own assets. Words in no served family are set in the mark faces.
 import { DocumentFonts, type DocumentFontStyle } from '@livedoc/document';
 import type { LaidOutFace } from '@livedoc/pdf-documents/laid-out';
-import { DOCUMENT_FONT_FILES_WOFF } from '@/lib/document-fonts/document-font-files';
-import { DOCUMENT_FONT_SUBSETS, documentFontWoff } from '@/lib/document-fonts/document-font-faces';
+import { DOCUMENT_FONT_FILE_URLS } from '@/lib/document-fonts/document-font-files';
+import { DOCUMENT_FONT_SUBSETS, documentFontFile } from '@/lib/document-fonts/document-font-faces';
 
 /** Weights from this up are set bold. */
 const BOLD_FROM = 600;
@@ -37,7 +37,7 @@ export function printFaceOf(fontFamily: string, weight: number, italic: boolean)
   const subsets = [...DOCUMENT_FONT_SUBSETS].reverse();
   return {
     id: `${served.id}-${style}`,
-    files: subsets.map((subset) => documentFontWoff(served.id, subset, style)),
+    files: subsets.map((subset) => documentFontFile(served.id, subset, style)),
     bold,
   };
 }
@@ -51,7 +51,7 @@ export function printFaceSource(
   markFace: (file: string) => Promise<Uint8Array<ArrayBuffer>>,
 ): (file: string) => Promise<Uint8Array<ArrayBuffer>> {
   return async (file) => {
-    const url = DOCUMENT_FONT_FILES_WOFF[file];
+    const url = DOCUMENT_FONT_FILE_URLS[file];
     if (!url) return markFace(file);
     const answer = await fetchUrl(url().href);
     if (!answer.ok) throw new Error(`the face did not load: ${answer.status}`);

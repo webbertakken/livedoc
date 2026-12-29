@@ -85,7 +85,7 @@ The spike is kept beside plan 0022 (`plans/assets/0022/spikes/noto-embedding.pro
 
 ## Since
 
-- Fontsource serves each Noto family as static TrueType subsets by script (WOFF, its tables zlib-compressed), with
+- Fontsource serves each Noto family as static TrueType subsets by script (WOFF2 from version 6, its outlines transformed), with
   their layout tables, and Chinese, Japanese and Korean as about a hundred slices of about 45 KB each (verified:
   `@fontsource/noto-sans` 5.3.0 and `@fontsource/noto-sans-sc` 5.3.1, their files' table lists).
 - So LiveDoc serves those files, subsets them itself (glyph ids kept, only `glyf` and `loca` cut) and loads

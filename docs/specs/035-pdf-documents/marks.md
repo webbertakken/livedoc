@@ -566,7 +566,11 @@ question mark. The research is [Every script in a mark's words](../../research/p
 - **Otherwise the whole mark is set in the mark faces**, so one mark never mixes Helvetica with another face
   `(default)`; a stamp's name in their bold.
 - **The mark faces** are Noto's, under the SIL Open Font Licence 1.1, as Fontsource serves them: each family split
-  into subsets by script, each subset a file of its own, regular and, for Noto Sans, bold.
+  into subsets by script, each subset a WOFF2 file of its own, regular and, for Noto Sans, bold.
+- LiveDoc reads a WOFF2 file itself: its Brotli in JavaScript, as not every browser decompresses it, and its
+  transformed outlines back to TrueType's.
+- A face of another script leaves Latin's block (U+0000 to U+00FF) to the Latin face; an emoji face keeps it but
+  its spaces, so a keycap is set whole.
 - They are looked through in this order, a character set in the first that has it `(default)`:
   1. **Noto Sans**: Latin, Latin Extended, Vietnamese, Greek, Greek Extended, Cyrillic, Cyrillic Extended and
      Devanagari.
@@ -575,17 +579,18 @@ question mark. The research is [Every script in a mark's words](../../research/p
      only, a bold line in them set regular.
   3. **Chinese, Japanese and Korean**: Noto Sans SC, JP or KR, by the region the mark's words show: kana Japanese,
      else Hangul Korean, otherwise Simplified Chinese `(default)`; one region a mark, its other two never looked
-     through; regular only `(default)`, a bold line in it set regular.
+     through; Fontsource's numbered slices, then its `extra` face of the characters they leave out; regular only `(default)`, a bold line in it set regular.
   4. **Symbols and emoji**: Noto Sans Symbols, Noto Sans Symbols 2 (its symbols and maths subsets `(default)`) and
-     Noto Emoji in Fontsource's numbered slices, in one colour, the mark's.
+     Noto Emoji, in one colour, the mark's.
 - **A cluster**, the characters read as one (a letter and its accents, an emoji and its modifiers, a flag, a keycap),
   is set whole in the first face that has all of it, so it is shaped as one; one no face has whole is set character
   by character.
 - A cluster of no script of its own (a space, a digit, punctuation) stays in the face before it where that face has
-  it, so a space does not change the font.
+  it, so a space does not change the font; a digit, `#` or `*` never stays in the emoji face.
 - Words are composed first (Unicode NFC), so a letter typed with its accent apart is one glyph where it can be.
 - **A character no mark face has** is set as Noto Sans's missing-glyph box, never as a question mark, and kept whole
   in `Contents`; each bake counts them: `[pdf] glyphs-missing count=<n>`.
+- A face that leaves `.notdef` empty is given the box as it is read, within that glyph's advance.
 
 ### Laying out
 
@@ -623,6 +628,8 @@ question mark. The research is [Every script in a mark's words](../../research/p
 - **Each face a bake uses is embedded once**, a chosen font's as a mark face's, as a subset of only the glyphs its marks use, glyph ids kept: a
   `Type0` font, `Identity-H`, over a `CIDFontType2` with its `FontFile2`, its `W` the glyphs' advances, and its
   `BaseFont` the face's name behind a six-letter tag made from the face and the glyphs it holds.
+- **A face's name** is its family as the file writes it, then its style from its weight and slant
+  (`NotoSans-Bold`), since a static face may keep the style words of the variable font it was cut from.
 - **Its `ToUnicode` maps each glyph back to the characters it was shaped from**, a ligature to all of them, so
   copying, search and a screen reader read the words.
 - A few kilobytes a face: twenty Greek and Cyrillic characters add about 4 KB to the file.
@@ -633,8 +640,8 @@ question mark. The research is [Every script in a mark's words](../../research/p
   surface's browser fetches a subset when a line on screen uses its characters; the engine fetches the subsets a
   bake's marks use, and the shaper, as it bakes.
 - Every file is a hashed static asset of LiveDoc's own origin, cached for good, there for a self-hosted LiveDoc as
-  for docs.nu; each well under Cloudflare Pages' 25 MiB a file. Chinese, Japanese and Korean, and Noto Emoji, come in
-  Fontsource's numbered slices, so a few words fetch a few slices.
+  for docs.nu; each well under Cloudflare Pages' 25 MiB a file. Chinese, Japanese and Korean come in Fontsource's
+  numbered slices, so a few words fetch a few slices; Noto Emoji is one file of about 450 KB.
 - **A face that does not load stops the bake by name** (`faces-unavailable`), never a silent question mark: "Some of
   this PDF's marks need a font that didn't load. Check your connection, then try again. Your changes are safe."
   with **Try again**.
@@ -643,7 +650,8 @@ question mark. The research is [Every script in a mark's words](../../research/p
   browser's own; a region's face where its table of slices does not load), `[pdf] glyphs-missing count=<n>`,
   `[pdf] faces-shown count=<n>` (the surface adds the faces, once a page, and a region's slices, once a region).
 - **A slice that does not load** stops the bake as any face does, named by its id (`noto-sans-jp-42-400`); a bake
-  shows no progress of its own for them `(default)`: a few words fetch a few slices of about 10 to 60 KB.
+  shows no progress of its own for them `(default)`: a few words fetch a few slices of about 10 to 60 KB, a rare
+  character the region's `extra` face, up to about 2.5 MB.
 - **Status**: built, every group above.
 
 ## In the file

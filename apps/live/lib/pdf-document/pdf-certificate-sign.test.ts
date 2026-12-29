@@ -193,7 +193,7 @@ describe('signStoredFile', () => {
   // signing.md "The signed file is checked by the room": a rewrite the live changes ask for is the room's bake too.
   // editing-text.md "Missing glyphs": the faces its text boxes were set in are stored for the room too.
   it('signs a Participant’s rewrite where the live changes edit a text box, its faces stored', async () => {
-    const arimo = 'arimo/files/arimo-latin-ext-400-normal.woff';
+    const arimo = 'arimo/files/arimo-latin-ext-400-normal.woff2';
     const face = Uint8Array.from([4, 5, 6]);
     const edited = signing(
       { participant: true, readFace: vi.fn(async () => face) },

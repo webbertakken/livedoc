@@ -206,7 +206,7 @@ describe('a run set bold or italic', () => {
     const italic = await engine.layTextBox(edit);
     await engine.close();
     expect(italic!.answered).toBeUndefined();
-    expect(await embedded(edit)).toEqual(['lora/files/lora-latin-400-italic.woff']);
+    expect(await embedded(edit)).toEqual(['lora/files/lora-latin-400-italic.woff2']);
   });
 
   it('draws bold of a family LiveDoc cannot ship in its stand-in’s bold', async () => {
@@ -214,7 +214,7 @@ describe('a run set bold or italic', () => {
     const edit = await boxOf(engine, 'A heading in Helvetica', 'Bold', { bold: true });
     expect((await engine.layTextBox(edit))!.answered).toBeUndefined();
     await engine.close();
-    expect(await embedded(edit)).toEqual(['arimo/files/arimo-latin-700-normal.woff']);
+    expect(await embedded(edit)).toEqual(['arimo/files/arimo-latin-700-normal.woff2']);
   });
 
   it('draws a bold fragment set regular in the page’s regular face', async () => {
@@ -232,6 +232,6 @@ describe('a run set bold or italic', () => {
     const engine = await opened();
     const edit = await boxOf(engine, LORA_LINE, 'Lot', { font: 'Lobster', bold: true });
     await engine.close();
-    expect(await embedded(edit)).toEqual(['lobster/files/lobster-latin-400-normal.woff']);
+    expect(await embedded(edit)).toEqual(['lobster/files/lobster-latin-400-normal.woff2']);
   });
 });

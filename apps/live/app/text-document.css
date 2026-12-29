@@ -725,7 +725,7 @@ div.text-document-kept {
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../node_modules/@fontsource/stix-two-math/files/stix-two-math-latin-400-normal.woff2')
+  src: url('../node_modules/@fontsource/stix-two-math/files/stix-two-math-math-400-normal.woff2')
     format('woff2');
 }
 .text-document-equation {

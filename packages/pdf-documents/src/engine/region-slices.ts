@@ -3,7 +3,7 @@
 // stretches of the slice that holds each character. Pure.
 import type { MarkFaceSlice } from '../mark-face-families';
 import type { MarkRun } from '../mark-faces';
-import { rangesOf } from './mark-face-table';
+import { rangesOf } from '../fontsource-css';
 
 /** Which slice holds each character: the first whose range holds it. */
 export function sliceIndex<Slice extends Pick<MarkFaceSlice, 'range'>>(

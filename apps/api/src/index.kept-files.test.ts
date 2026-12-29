@@ -89,10 +89,11 @@ describe('files sent at the same moment', () => {
     );
     expect(begun.filter((a) => a.status === 201)).toHaveLength(3);
     expect((await send(guest, 99)).json).toMatchObject({ error: 'usage_exceeded' });
-    // Beginning again resumes, though the room left is none.
-    const first = await blobKeyOf(file(0));
+    // Beginning again resumes, though the room left is none. Which three of the eight began is not ordered.
+    const held = begun.findIndex((a) => a.status === 201);
+    const first = await blobKeyOf(file(held));
     const again = await ask(guest, 'POST', `/files/${first}/uploads?size=${FILE_PART_BYTES}`);
-    expect(again).toMatchObject({ status: 200, json: { upload: begun[0]!.json.upload } });
+    expect(again).toMatchObject({ status: 200, json: { upload: begun[held]!.json.upload } });
   });
 
   it('are of one size for one key: a second upload cannot name another', async () => {

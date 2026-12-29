@@ -13,8 +13,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const CLI_PACKAGE_MAX_BYTES = 12 * 1024 * 1024;
 // The most the bundle may weigh (CLI54): 7.2 MiB measured with the bake a sync makes, the certificate libraries left
 // out; 8.3 MiB once `pdf view` reads a PDF past the server's cap with the whole engine here (2026-12-21, +0.4 MiB).
-// The headroom is a warning before the package's own limit, never a target. Safe range: 7.5 to 9 MiB.
-const CLI_BUNDLE_MAX_BYTES = 8.5 * 1024 * 1024;
+// 8.6 MiB with the Fontsource 6 face tables, which cover 17,000 more Chinese and 5,500 more Korean characters
+// (2026-12-29). The headroom is a warning before the package's own limit, never a target. Safe range: 7.5 to 9 MiB.
+const CLI_BUNDLE_MAX_BYTES = 8.75 * 1024 * 1024;
 const BUILD_TIMEOUT_MS = 60_000;
 
 const build = join(dirname(fileURLToPath(import.meta.url)), 'build.mjs');
@@ -57,6 +58,12 @@ describe('the built CLI package', () => {
       `${bundle.split('\n')[1]}\nconsole.log(typeof require('node:crypto').webcrypto);`,
     ]);
     expect(stdout.trim()).toBe('object');
+  });
+
+  it('reads Brotli with Node’s own decoder, never the JavaScript one a browser needs', async () => {
+    const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
+    expect(bundle).toContain('brotliDecompressSync(');
+    expect(bundle).not.toContain('brotli/dec/');
   });
 
   it('ships exactly its allowlist: the bundle, the wasm, the fonts, the licences and the README', async () => {
