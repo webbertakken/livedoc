@@ -643,9 +643,15 @@ async function answerApiRequest(
 const worker = {
   async fetch(request: Request, env: Env, executionCtx?: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
-    // Beside the api, not part of it: it reads no identity and asks no database (docs/specs/017-telemetry/reflex.md).
-    if (pathname === REFLEX_PATH) return answerReflex(request, env);
-    return telling.answering(pathname, () => answerApiRequest(request, env, executionCtx));
+    const answer =
+      pathname === REFLEX_PATH
+        ? // Beside the api, not part of it: no identity, no database (docs/specs/017-telemetry/reflex.md).
+          answerReflex(request, env)
+        : telling.answering(pathname, () => answerApiRequest(request, env, executionCtx));
+    // The runtime stops a request whose caller has gone, unless it is held (docs/specs/015-api/api.md "A caller that
+    // leaves"): a page tells its last events, and saves its last change, just as it closes.
+    if (isWriteMethod(request.method)) executionCtx?.waitUntil(answer);
+    return answer;
   },
 
   // Scheduled handler. Wired to the cron schedule in wrangler.toml.

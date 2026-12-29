@@ -243,7 +243,7 @@ Telemetry drifts silently and there is no runtime signal when it does: emitting 
 
 Pairs are pinned but `type` values generally are not — types are open-ended by design (a shape kind, a template id, an article slug) and pinning them all would fail on every new shape. The palette tokens are the exception because that is where drift is both invisible and costly.
 
-## Delivery losses, and the two that were worth fixing
+## Delivery losses, and those that were worth fixing
 
 Emitting is fire-and-forget, so a dropped batch is invisible by construction. Audited alongside the coverage work; the losses split into ones we accept and ones we didn't.
 
@@ -260,6 +260,8 @@ The bounds matter more than the retry:
 **Fixed — `sendBeacon`'s return value is no longer ignored.** It returns `false` when the UA's queue is full, and that batch was simply gone, at exactly the moment it mattered (page-hide, the tail of a session). It now falls through to the `keepalive` fetch, which is the same "outlive the page" guarantee by another route.
 
 **Fixed — internal callers no longer share one rate-limit bucket.** Our own workers reach `/api/events` over a service binding, which carries no `CF-Connecting-IP`, so `clientIp` fell back to the literal `'anonymous'` and every internal caller worldwide contended for a single 120/min key, with the overflow dropped as a 204 nobody could observe. Since the MCP worker posts one request per tool call, that ceiling was roughly two tool calls per second globally — enough to make a growing integration look flat. A matching `INTERNAL_EVENTS_KEY` (a worker secret on both sides, compared in constant time) now exempts them from the per-IP limiter, which exists to stop _anonymous_ abuse of a public endpoint and was never aimed at us. Unset on either side means nobody is exempt, exactly as before, so self-hosting needs no configuration.
+
+**Fixed — a batch is stored though its page has closed.** A page sends its last batch as it closes, and the runtime stopped the request with the connection, before D1 had it. The api now [finishes every write](../015-api/api.md#a-caller-that-leaves). The lost batches were the last of a visit, so visits that ended within ten seconds, and the timings that are only final at the end (INP, CLS), were counted too low.
 
 **Still accepted:** client errors, and the editor's api errors, cap at 10 per kind per page load (an error loop must not flood the pipeline, and the dashboard reads presence and order of magnitude, not exact storm size); events buffered when a tab is hard-killed are gone (nothing is persisted, deliberately: telemetry must not own storage); and a second consecutive failure discards the batch, per the one-retry bound above. All of these under-count rather than over-count, which is the safer direction for a usage chart.
 
