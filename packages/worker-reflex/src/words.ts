@@ -10,6 +10,19 @@ export const SCHEDULE = '/schedule';
 /** Where a document's room goes wrong, or another Durable Object. */
 export const ROOM = '/room';
 
+type PlaceName = {
+  readonly steps: readonly string[];
+  readonly name: string;
+  /** What fails there answers no request, so Reflex says no share of those. */
+  readonly outsideRuns: true;
+};
+
+/** What Reflex calls the places that no request belongs to, with "in" before each. */
+export const PLACE_NAMES: readonly PlaceName[] = [
+  { steps: [SCHEDULE], name: 'the work that runs by the clock', outsideRuns: true },
+  { steps: [ROOM], name: 'the room of a document', outsideRuns: true },
+];
+
 /** The first word after `/api/` alone: what comes below it may be somebody's. */
 const API_ROUTES = [...API_ROUTE_RESOURCES].sort().map((resource) => `/api/${resource}`);
 

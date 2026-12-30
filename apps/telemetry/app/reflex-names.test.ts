@@ -6,6 +6,7 @@ import {
   TIMING_METRICS,
   WEB_VITAL_THRESHOLDS,
 } from '@livedoc/api-schema';
+import { ROOM, SCHEDULE, workerWords } from '@livedoc/worker-reflex/words';
 import { describe, expect, it } from 'vitest';
 import { eventExplanation } from './event-explanation';
 import { reflexEvents, type ReflexTypes } from './every-event';
@@ -21,7 +22,7 @@ const WORDS: ReflexTypes = {
   ...wordsOfVisits().events,
   ...cliWords().events,
 };
-const { names, groups, timings } = reflexNames(WORDS);
+const { names, groups, timings, steps, changesAt } = reflexNames(WORDS);
 const named = (name: string) => names.find((one) => one.name === name);
 const isTold = ([category, action, type]: ReflexNames['names'][number]['events'][number]) =>
   type === undefined
@@ -190,6 +191,18 @@ describe('the steps that Reflex shows in order', () => {
     expect(viewed).not.toContainEqual(['visit', 'page', '/about/faq']);
     expect(arrived).toEqual(CTA_SOURCES.Home.map((slot) => ['Cta', 'Opened', `Home.${slot}`]));
     expect(created).toEqual(CTA_SOURCES.Home.map((slot) => ['Cta', 'Created', `Home.${slot}`]));
+  });
+});
+
+describe('the places in which something goes wrong', () => {
+  it('have a name where no request belongs to them, and say so', () => {
+    expect(steps.flatMap((one) => one.steps)).toEqual([SCHEDULE, ROOM]);
+    expect(steps.every(({ outsideRuns }) => outsideRuns)).toBe(true);
+    expect(workerWords(wordsOfVisits()).steps).toEqual(expect.arrayContaining([SCHEDULE, ROOM]));
+  });
+
+  it('lead to what changed between two versions', () => {
+    expect(changesAt).toMatch(/^https:\/\/\S+\{from\}\.\.\.\{to\}$/);
   });
 });
 
