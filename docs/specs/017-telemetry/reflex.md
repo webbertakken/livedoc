@@ -111,6 +111,9 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 - `apps/telemetry/app/reflex-names.ts` makes them, so a chart that is added or reworded there is so at Reflex too.
 - The pages of a visit have the names of our page views, and the runs of the CLI have two of their own.
 - A crash of the api has no name there, for Reflex is told of it as an error.
+- A job on a schedule and a document's room have a name in `packages/worker-reflex/src/words.ts`, for a problem is called by it.
+  Both say `outsideRuns`, for no request belongs to them, so Reflex says no share of the requests there.
+- `changesAt` says where GitHub compares two commits, for Reflex leads there from errors that stopped.
 - A deploy hands them over right after the words, and a test fails for an event without a name.
 
 ## The steps

@@ -2,6 +2,7 @@
 // titles and sentences, its stacks as groups, its steps in order and its timings. A chart that is added or reworded here is so there as well.
 
 import { NO_TYPE } from '@livedoc/api-schema';
+import { PLACE_NAMES } from '@livedoc/worker-reflex/words';
 import type { ReflexTypes } from './every-event';
 import { GROUPS } from './dashboard-groups';
 import { eventExplanation } from './event-explanation';
@@ -36,6 +37,9 @@ export type ReflexNames = {
   readonly names: readonly Name[];
   readonly groups: readonly Group[];
   readonly timings: readonly Timing[];
+  readonly steps: typeof PLACE_NAMES;
+  /** Where anybody sees what changed between two versions, which are commits here. */
+  readonly changesAt: string;
 };
 
 const ofOurs = (type: string): string | null => (type === NO_TYPE ? null : type);
@@ -196,5 +200,7 @@ export function reflexNames({ run: _run, ...told }: ReflexTypes): ReflexNames {
       ...steps.map(({ group }) => group),
     ],
     timings: reflexTimings(),
+    steps: PLACE_NAMES,
+    changesAt: 'https://github.com/webbertakken/livedoc/compare/{from}...{to}',
   };
 }
