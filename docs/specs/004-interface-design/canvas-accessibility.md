@@ -11,7 +11,7 @@ delete, undo, label edit via Space) that already work on a selection.
 
 - The canvas `<main>` joins the tab order (`tabIndex=0`) with an
   `aria-label` ("Canvas") and a keyboard focus ring
-  (`focus-visible` only, so pointer users see nothing new). It keeps its
+  (`focus-visible` only, so pointer users see nothing new; [drawn over it](../008-canvas/canvas-performance.md#the-rules)). It keeps its
   main-landmark role rather than `role="application"`: the floating
   panels (Palette or Toolbar strip, Explorer, Map) render inside it, and an
   application role would strip them of normal screen-reader navigation.

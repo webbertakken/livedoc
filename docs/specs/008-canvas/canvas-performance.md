@@ -50,6 +50,10 @@ A gesture's cost scales with what it changes and what is on screen, never with t
   arrow's SVG was laid out again, paths and all, whenever the board was: at a press, a release and
   in a resize's frames, on the reference board 301 SVGs each time. It looks, paints and takes the
   pointer exactly as before.
+- **The canvas's focus ring.** The ring a keyboard-focused canvas shows is a border drawn over it
+  (a pseudo-element), never an outline on the canvas itself: Chromium repaints an outlined box in
+  full whenever anything inside it moves, so every frame of a drag rastered the whole view (54 raster
+  tiles a move on the reference board, against 12).
 - **A rule across the page keys on a mark.** A style rule that depends on something elsewhere on
   the page (a mode's message showing, the isometric scene being up) keys on a `data-` mark the
   body carries while it holds (`useBodyMark`), never on `:root:has(…)` or `body:has(…)`. A

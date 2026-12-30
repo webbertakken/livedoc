@@ -486,13 +486,15 @@ function CanvasView(props: CanvasProps) {
             }}
             // A finger's double-tap on an element too small to work on frames it before it edits (useSmallElementDoubleTap).
             onDoubleClickCapture={smallElementTap.onDoubleClickCapture}
-            // focus-visible ring only: pointer focus stays outline-free, but a
-            // keyboard user Tabbing to the canvas sees where they landed.
+            // focus-visible ring only: pointer focus stays ring-free, but a keyboard user Tabbing to
+            // the canvas sees where they landed. The ring is a border on an `::after` over the canvas,
+            // never the canvas's own outline: Chromium repaints an outlined box in full as anything
+            // inside it moves (docs/specs/008-canvas/canvas-performance.md "The canvas's focus ring").
             // overflow-clip, not overflow-hidden: a hidden box still scrolls (focus revealing a label
             // editor past the bottom edge, a scrollIntoView), and the corner chrome positioned in it (the
             // tools group, the Map) rode up the screen by every scroll and stayed there. A
             // clipped box clips the same and can never scroll (docs/specs/008-canvas/canvas-and-palette.md).
-            className={`relative flex-1 touch-none select-none overflow-clip outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-400/70 [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${
+            className={`relative flex-1 touch-none select-none overflow-clip outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-brand-400/70 [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${
               pendingDraw ? '' : cursorClass
             }`}
             style={{
