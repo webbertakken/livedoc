@@ -70,6 +70,8 @@ const runName = ownStack ? `-${ownStack.name}` : budgetRun ? '-budget' : '';
 // The guest specs that time the app against a wall-clock budget (docs/specs/003-system-architecture/e2e-smoke.md
 // "Timing budgets"): the `budget` project's alone, never a smoke shard's.
 const GUEST_TIMING_BUDGETS = /\/e2e\/new-document-open-budget\.spec\.ts$/;
+// The office specs that do the same: the `office-budget` project's alone, never an office shard's.
+const OFFICE_TIMING_BUDGETS = /\/e2e\/office\/[\w-]+-budget\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './e2e',
@@ -151,6 +153,15 @@ export default defineConfig({
       name: 'office',
       use: { ...devices['Desktop Chrome'], colorScheme: 'dark' as const },
       testMatch: /\/e2e\/office\/.*\.spec\.ts/,
+      testIgnore: OFFICE_TIMING_BUDGETS,
+    },
+    // As `budget` above, for the office specs: CI runs it with `test:e2e:office-budget` (--no-deps) after a shard.
+    {
+      name: 'office-budget',
+      use: { ...devices['Desktop Chrome'], colorScheme: 'dark' as const },
+      testMatch: OFFICE_TIMING_BUDGETS,
+      dependencies: ['office'],
+      fullyParallel: false,
     },
     // Opt-in (pnpm --filter @livedoc/live test:e2e:drive): the Google Drive mirror against the fake
     // Google, signed in for real (docs/specs/022-drive-mirror/drive-mirror.md, "Testing"). Kept

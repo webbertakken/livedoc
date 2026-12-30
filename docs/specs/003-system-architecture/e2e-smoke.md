@@ -269,8 +269,10 @@ them as much as the app. In the signed-in run it is its own project, `account-bu
 starts once every other signed-in spec has finished, and runs its tests one at a time, so no other browser shares the
 runner's CPU while it measures. `test:e2e:account` names both projects. The guest budgets are the `budget` project,
 which depends on `chromium` and is never part of a smoke shard: CI runs it with `test:e2e:budget` (`--no-deps`, its
-report and results under `-budget`) on shard 1's build once that shard has finished, whatever its outcome. Their
-budgets and assertions are the specs' own; only when they run differs.
+report and results under `-budget`) on shard 1's build once that shard has finished, whatever its outcome.
+The office specs' budgets (`office/*-budget.spec.ts`) are the `office-budget` project, run the same way by
+`test:e2e:office-budget` after Office files shard 1.
+Their budgets and assertions are the specs' own; only when they run differs.
 
 A smoke spec that guards against a held-up page never reads the time on the clock.
 It asserts the order things happen in, holding back what it must not wait on (`held-sheet-engine.ts`).
@@ -324,6 +326,7 @@ saved again and opened back unchanged. LibreOffice's Writer and Calc are the one
 install needs; every other job keeps its no-install image. Each call to `soffice` has its own profile, so the specs
 run in parallel.
 
+- A timing budget among them runs alone, after shard 1's specs ([Timing budgets](#timing-budgets)).
 - The specs run in 3 shards (`Office files shard N/3`), each installing LibreOffice and building the app; the first
   also checks the written files (about 9 minutes with its setup). One shard ran 529 specs in about 31 minutes
   (2026-12-19), past its 40-minute guard once the setup was counted, which is why they are sharded.
