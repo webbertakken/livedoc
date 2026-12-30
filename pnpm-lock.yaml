@@ -5793,8 +5793,8 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  tar@8.2.1:
-    resolution: {integrity: sha512-UEFA/1FvBZJDftJjqng+aNGmjCOno9kKg2dpKeXDFwn08CwPCfkPOsVj1ChABiMDs/BMPvRMo11KAsKAxh+C5A==}
+  tar@8.2.2:
+    resolution: {integrity: sha512-SD0n5qq4mQyn/g6I2TpxzUPzMiCquZOH2E6dRmJ/E9PfV6XFz9Al2lKnGjFIBEVG69k8xnkBCmw+RmD1y7M90w==}
     engines: {node: '>=22'}
 
   tesseract.js-core@7.0.0:
@@ -8659,7 +8659,7 @@ snapshots:
     dependencies:
       global-agent: 4.1.11
       onnxruntime-common: 1.21.0
-      tar: 8.2.1
+      tar: 8.2.2
 
   onnxruntime-web@1.22.0-dev.20250409-89f8206ba4:
     dependencies:
@@ -9190,7 +9190,7 @@ snapshots:
 
   tapable@2.3.6: {}
 
-  tar@8.2.1: {}
+  tar@8.2.2: {}
 
   tesseract.js-core@7.0.0: {}
 
