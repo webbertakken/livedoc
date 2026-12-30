@@ -329,14 +329,19 @@ jobs:
       - name: Run office specs
         run: pnpm --filter @livedoc/live test:e2e:office --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
+      # As the guest budgets after smoke shard 1: once the shard has finished, one test at a time, whatever its outcome.
+      - name: Run office timing budgets
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        run: pnpm --filter @livedoc/live test:e2e:office-budget
+
       - name: Upload report with traces
-        if: always() && hashFiles('apps/live/test-results/**/trace.zip', 'apps/live/playwright-report/data/*.zip') != ''
+        if: always() && hashFiles('apps/live/test-results*/**/trace.zip', 'apps/live/playwright-report*/data/*.zip') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-office-${{ matrix.shard }}
           path: |
-            apps/live/playwright-report
-            apps/live/test-results
+            apps/live/playwright-report*
+            apps/live/test-results*
           retention-days: 7
 
   # The required check: green only where every Office files shard passed. A skipped or cancelled shard fails it.

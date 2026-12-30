@@ -25,7 +25,11 @@ async function toSuggesting(page: Page) {
   await expect(page.getByRole('button', { name: 'Mode: Suggesting' })).toBeVisible();
 }
 
-const topOf = async (locator: Locator) => (await locator.boundingBox())!.y;
+// Waits for it to be drawn: a card or a note shows a moment after what it stands for is counted.
+const topOf = async (locator: Locator) => {
+  await expect(locator).toBeVisible();
+  return (await locator.boundingBox())!.y;
+};
 
 test('a story’s suggestions have cards beside its text, and are gone to and settled', async ({
   page,
