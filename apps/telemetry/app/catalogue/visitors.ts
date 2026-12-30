@@ -755,6 +755,7 @@ export const ALL_VISITORS: MetricStack = {
   members: [NEW_VISITORS, RETURNING_VISITORS, RETURNING_GUESTS, RETURNING_SIGNED_IN],
   // The split is part of Returning Visitors, so it stays out of the total.
   headline: [NEW_VISITORS, RETURNING_VISITORS],
+  counts: ['visitor', 'visitors'],
 };
 
 export const PAGE_VIEWS_BY_APP: MetricStack = {

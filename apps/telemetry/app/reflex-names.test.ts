@@ -110,7 +110,7 @@ describe('the groups that Reflex shows', () => {
   });
 
   it('begin as the dashboard does', () => {
-    expect(groups[0]).toMatchObject({ name: 'All Visitors' });
+    expect(groups[0]).toMatchObject({ name: 'All Visitors', called: ['visitor', 'visitors'] });
   });
 
   it('hold only names that are there, and total only what they hold', () => {

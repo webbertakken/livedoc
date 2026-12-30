@@ -105,6 +105,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 
 - Reflex calls each event as the public [dashboard](telemetry.md#dashboard-app-appstelemetry) does.
   Its charts give their titles, their sentences and whether more is good, and its stacks are the groups.
+- The stack All Visitors says that its number counts visitors, so Reflex shows that number as what LiveDoc is there for.
 - An event with a sentence of its own has a name of its own as well, such as `Draw · Changed · Pen Width`.
   All others of an action share one with a blank, such as `Element · Added · [type]`.
 - `apps/telemetry/app/reflex-names.ts` makes them, so a chart that is added or reworded there is so at Reflex too.
