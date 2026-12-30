@@ -51,6 +51,9 @@ export type MetricStack = {
   // How the head's number going up reads. Unset means good; a stack that
   // mixes good and bad members (sign-ups beside deletions) says neutral.
   rising?: Rising;
+  // What the head's number counts, for one and for more. Reflex shows the
+  // first stack that says so as what the product is there for.
+  counts?: readonly [one: string, more: string];
 };
 
 export type MetricGroupItem = Metric | MetricStack;

@@ -29,6 +29,8 @@ export type Group = {
   readonly total?: readonly string[];
   /** Whether each of its names follows on the one before it. */
   readonly inOrder?: boolean;
+  /** What its number counts, for one and for more. */
+  readonly called?: readonly [one: string, more: string];
 };
 export type ReflexNames = {
   readonly names: readonly Name[];
@@ -100,7 +102,10 @@ function namesOfEvents(words: ReflexTypes, isNamed: (event: Told) => boolean): r
   );
 }
 
-function groupOf({ title, blurb, members, headline }: MetricStack, names: ReadonlySet<string>) {
+function groupOf(
+  { title, blurb, members, headline, counts }: MetricStack,
+  names: ReadonlySet<string>,
+): Group {
   const titlesOf = (all: readonly Metric[]) =>
     all.map((one) => one.title).filter((one) => names.has(one));
   const total = headline === undefined ? [] : titlesOf([headline].flat());
@@ -109,6 +114,7 @@ function groupOf({ title, blurb, members, headline }: MetricStack, names: Readon
     means: blurb,
     holds: titlesOf(members),
     ...(total.length > 0 ? { total } : {}),
+    ...(counts === undefined ? {} : { called: counts }),
   };
 }
 
