@@ -618,3 +618,24 @@ its replay happen). An iPhone reported stutter on pan and zoom; desktop Chrome d
   (227-322 MB and 104-262 MB before; 249-295 MB and 95-300 MB with the display copies), so the
   memory win on an iPhone, which closed the tab, is not shown by a local measurement; what changed
   is the work handed to the browser: 12 URLs instead of 16, each 2048 x 1280 instead of 3200 x 2000.
+
+## The marquee's release at the budget
+
+Measured on the reference board at fit. The marquee row read 50 to 58 ms on a hosted runner: one task that
+rendered the selection, mounted the toolbar and the Quick Style panel, and laid the page out.
+
+- The builds before and after the first miss restyled and laid out the same counts
+  (408 elements and 303 layout objects on the whiteboard): the release did not grow, it had stood at the limit.
+- Local, unthrottled, one build switching by a flag, interleaved, medians of 40, longest task after the lift:
+
+| Variant                          | Whiteboard | Diagram |
+| -------------------------------- | ---------- | ------- |
+| As it was                        | 21.7 ms    | 24.7 ms |
+| Panel mounted after the paint    | 19.4 ms    | 23.1 ms |
+| And the selection in a next task | 19.3 ms    | 18.8 ms |
+| And the toolbar after the paint  | 18.7 ms    | 17.9 ms |
+
+- The first two changes ship. The toolbar stays in the selection's own frame: under 1 ms is not worth a toolbar
+  that arrives late.
+- Deferring the panel by `useDeferredValue` had made the release one long task (see above); a timer set from an
+  animation frame gives the mount a task of its own.
