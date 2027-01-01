@@ -56,7 +56,7 @@ CI is production's gate: a push to `main` whose CI passes triggers the productio
 
 `.github/workflows/codeql.yml` runs CodeQL (advanced setup) on every PR, every push to `main`, and weekly. A single `Analyze` job scans both `actions` and `javascript-typescript`, so it shows as one check. The repository's CodeQL default setup stays disabled: GitHub rejects advanced-setup uploads while it is on. GitHub Code Quality remains a separate, GitHub-managed check.
 
-`.github/workflows/canvas-perf.yml` runs the canvas performance probe nightly against `main` ([Canvas performance](../008-canvas/canvas-performance.md)), skipping a night `main` has not moved. It never blocks anything: the budget table goes to the job summary, traces and screenshots to a 14-day artefact, and a miss opens or comments on one issue, **Canvas performance budget**, which the first all-pass run closes. The probe's job needs no secrets, only `issues: write`; a job after it holds `REFLEX_KEY` and tells [Reflex](../017-telemetry/reflex.md#the-measurements) what was measured.
+`.github/workflows/canvas-perf.yml` runs the canvas performance probe nightly against `main` ([Canvas performance](../008-canvas/canvas-performance.md)), skipping a night `main` has not moved. It never blocks anything: the budget table goes to the job summary, traces and screenshots to a 14-day artefact. The probe's job needs no secrets; a job after it holds `REFLEX_KEY` and tells [Reflex](../017-telemetry/reflex.md#the-measurements) what was measured.
 
 `.github/workflows/mcp-registry.yml` publishes the root `server.json` to the official MCP Registry when that file changes on `main`, or on manual dispatch. It authenticates with GitHub OIDC, so it needs no secret. See [MCP server §4.16](../015-api/mcp-server.md#416-registry-listing).
 
@@ -72,8 +72,9 @@ The cost is runner time: a merge on `main` is about a dozen jobs (CI's six, E2E'
 
 Any failure on `main` is an issue, never only a red mark in the Actions tab. `.github/workflows/main-red.yml` follows
 every run on `main` of CI, E2E Smoke, CodeQL, Deploy Production, CLI publish, Publish MCP server to registry,
-Lucide re-vendor and Document Open Performance (`workflow_run`), whatever started it: a push, a schedule, a dispatch or the deploy's own trigger.
-Canvas Performance is left out; it reports through its own issue.
+Lucide re-vendor, Document Open Performance and Canvas Performance (`workflow_run`), whatever started it: a push, a
+schedule, a dispatch or the deploy's own trigger.
+A number over its budget turns no canvas run red; [Reflex](../017-telemetry/reflex.md#the-measurements) follows that.
 
 - **One issue per workflow**, titled `<workflow> on main is red` and labelled `main-red` (made on first use).
 - **A failure, a timeout or a startup failure** opens that issue, or comments on the one already open, naming the

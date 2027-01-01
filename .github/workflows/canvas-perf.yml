@@ -2,9 +2,9 @@ name: Canvas Performance
 
 # The nightly canvas performance probe (docs/specs/008-canvas/canvas-performance.md "Measuring"):
 # the reference board, every gesture traced at 4x CPU, judged against the budget. It reports and
-# never blocks: the table goes to the job summary, traces and screenshots to an artefact, and a miss
-# opens (or comments on) one issue, "Canvas performance budget", which the first all-pass run closes.
-# A run on main also tells Reflex what it measured, which keeps the history of each number.
+# never blocks: the table goes to the job summary, and traces and screenshots to an artefact.
+# A run on main also tells Reflex what it measured, which keeps the history of each number and hands
+# out the repair of one that stays over its budget.
 # A scheduled night with no new commit on main since the last successful run is skipped.
 on:
   schedule:
@@ -13,7 +13,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
   actions: read
 
 concurrency:
@@ -35,9 +34,6 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The commits since the previous run go in the issue.
-          fetch-depth: 0
 
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -51,7 +47,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           sha="$(node e2e/perf/nightly.mjs previous)"
-          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           if [ "${GITHUB_EVENT_NAME}" = "schedule" ] && [ "${sha}" = "${GITHUB_SHA}" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "main has not moved since ${sha}: nothing new to measure." >> "$GITHUB_STEP_SUMMARY"
@@ -94,9 +89,6 @@ jobs:
       - name: Report
         if: steps.previous.outputs.skip != 'true'
         working-directory: apps/live
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PREVIOUS_SHA: ${{ steps.previous.outputs.sha }}
         run: node e2e/perf/nightly.mjs report
 
       - name: Upload traces and screenshots

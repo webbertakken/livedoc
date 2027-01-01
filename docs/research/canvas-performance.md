@@ -134,7 +134,7 @@ spec's "Later".
   626-698 ms at 1.9-2.2x. A 100 ms step in drag between two nights is the runner, until a run at a
   similar throttle says otherwise; `calibration.json` in the run's artefact holds the rate.
 - Any branch can be measured on the runner by hand (`gh workflow run canvas-perf.yml --ref
-<branch>`); the run writes its job summary and leaves the budget issue alone. Runs queue one at a
+<branch>`); the run writes its job summary. Runs queue one at a
   time, about 40 minutes each.
 
 ## After the drag preview
