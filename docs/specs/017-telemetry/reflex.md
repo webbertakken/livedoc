@@ -171,6 +171,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 
 - The part on every page hears errors from the start and loads the rest once the page is idle, two seconds at the latest.
 - Somebody who leaves before that is not counted as a visit.
+- What a page has claimed with `preventDefault` is no error, before the rest has loaded as after.
 - When Reflex, the small address or the lazy part is away, the page goes on as it was.
 - Cloudflare's own snippet, which Trusted Types refuse by design, is kept out as in
   [our own error events](telemetry.md).

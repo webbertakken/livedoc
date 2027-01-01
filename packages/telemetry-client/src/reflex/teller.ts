@@ -96,10 +96,11 @@ export function createTeller(around: TellerSurroundings) {
       // Registered before the package's own listener, so what is stopped here never reaches it.
       window.addEventListener('error', (event) => {
         if (isOfTheEdge(event)) event.stopImmediatePropagation();
-        else if (!telling && isOfThisSite(event)) error(event.error ?? event.message);
+        else if (!telling && !event.defaultPrevented && isOfThisSite(event))
+          error(event.error ?? event.message);
       });
-      window.addEventListener('unhandledrejection', ({ reason }) => {
-        if (!telling && !isOfAnExtension(reason)) error(reason);
+      window.addEventListener('unhandledrejection', ({ reason, defaultPrevented }) => {
+        if (!telling && !defaultPrevented && !isOfAnExtension(reason)) error(reason);
       });
       if (isOn) whenIdle(() => void begin());
     },

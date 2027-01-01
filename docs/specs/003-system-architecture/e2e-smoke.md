@@ -43,7 +43,7 @@ spread over parallel jobs so the wall time is the slowest job, not the sum:
 | ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Smoke shard i/6** | live                  | `test:e2e:smoke --shard=i/6`: a sixth of the `chromium` project's tests; shard 1 then runs `test:e2e:budget` ([Timing budgets](#timing-budgets)) |
 | **Sites audit**     | live, help, telemetry | `test:e2e:sites` but the marketing site: the `sites` project, `optical-audit-sites.spec.ts`; then the `armed` and `self-hosted` projects         |
-| **Marketing audit** | live, then marketing  | `test:e2e:sites` for the marketing site alone                                                                                                    |
+| **Marketing audit** | live, then marketing  | `test:e2e:sites` for the marketing site alone: its optical audit and `site-view-transitions.spec.ts`                                             |
 | **Signed-in specs** | live                  | the `account` project ([Signed-in specs](#signed-in-specs)), then the `workbench` project                                                        |
 | **Office files**    | live                  | `test:e2e:office`: the `office` project, the specs in `apps/live/e2e/office/`, in 3 shards ([Office files](#office-files))                       |
 

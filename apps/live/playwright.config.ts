@@ -125,6 +125,7 @@ export default defineConfig({
         /\/e2e\/perf\//,
         /\/e2e\/office\//,
         /optical-audit-sites\.spec\.ts/,
+        /site-view-transitions\.spec\.ts/,
         /workbench-(embed|workspace)(-[a-z-]+)?\.spec\.ts/,
         GUEST_TIMING_BUDGETS,
       ],
@@ -145,7 +146,7 @@ export default defineConfig({
     {
       name: 'sites',
       use: { ...devices['Desktop Chrome'] },
-      testMatch: /optical-audit-sites\.spec\.ts/,
+      testMatch: /(optical-audit-sites|site-view-transitions)\.spec\.ts/,
     },
     // Office files against LibreOffice (docs/specs/020-import-export/office-packages.md "Validation"): the specs that
     // hand a downloaded file to `soffice`, so CI gives them a job with LibreOffice installed (`test:e2e:office`).
