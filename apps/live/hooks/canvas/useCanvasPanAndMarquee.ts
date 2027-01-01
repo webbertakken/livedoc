@@ -10,6 +10,7 @@ import {
 } from '@livedoc/document';
 import { pointerToCanvas } from '@/lib/canvas';
 import { beginCanvasGesture } from '@/lib/canvas-gesture';
+import { afterRelease } from '@/lib/release-task';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { isPressableControl } from '@livedoc/ui';
 import { anyModalOpen } from '@/lib/modal-guard';
@@ -331,7 +332,9 @@ export function useCanvasPanAndMarquee(deps: Deps): Api {
           }
         }
         if (m.additive) for (const id of d.currentSelection?.() ?? []) hits.add(id);
-        d.onSelectMarquee(hits);
+        // The release takes the box away; the selection lands in the next task (canvas-performance.md "A release
+        // lands in a task of its own").
+        afterRelease(() => depsRef.current.onSelectMarquee(hits));
       }
       setMarquee(null);
     };

@@ -7,6 +7,8 @@ edge of the canvas offers the handful of style choices people reach for most: st
 background, text colour (for text elements), stroke width, stroke style, text alignment and icon
 alignment, plus a Clear Styles action. What you choose there
 (or in the context menu) is remembered for the next shape of the same kind you draw.
+The panel arrives a frame after the selection it styles shows
+([Canvas performance](canvas-performance.md#the-rules)).
 
 ## Why
 

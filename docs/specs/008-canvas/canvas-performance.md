@@ -94,6 +94,11 @@ A gesture's cost scales with what it changes and what is on screen, never with t
   it makes places it again in the same frame. The Quick style panel, placed clear of the chrome as a
   selection shows it, read the chrome and the canvas in that commit too: about 22 ms of the release
   that ends a marquee and of a press on a selection.
+- **The Quick style panel arrives a frame after what it styles.** A change that brings the panel in (a selection made,
+  a drawing tool armed in Draw mode) mounts it in a task of its own, once the frame showing that change has painted,
+  never in the change's task. A panel already showing follows a changed selection at once, and it leaves at once.
+  Mounting its rows was about half of what a marquee's release restyled and laid out on the reference board (210 of
+  408 elements, 178 of 303 layout objects), in a task that stood at the 50 ms budget.
 - **A render never asks the browser for layout.** What a render would read from the browser
   that brings style and layout up to date (a media query's match, the visual viewport a dialog
   fits above the keyboard) is read once, shared by everything that reads it, and kept up to date
@@ -175,11 +180,10 @@ A gesture's cost scales with what it changes and what is on screen, never with t
   whiteboard stroke's release on the reference board). A whiteboard pen's lift hands the stroke's
   landing to the next task (`afterRelease`): the release's task stays short, the landing renders in a
   task of its own, and its layout runs in the frame that shows it. The live stroke shows until the
-  landed one replaces it, in one commit. A press, a move, a key or a wheel lands whatever is pending
+  landed one replaces it, in one commit. A marquee's release hands its selection on the same way, and
+  only its box leaves in the release's task. A press, a move, a key or a wheel lands whatever is pending
   before anything else hears of it, so the next stroke always starts after the last one landed, and
-  a stroke lands once even when the tab leaves Draw mode in between. A release whose landing mounts
-  chrome that measures itself in the next frame (a marquee's selection: the toolbar and the Quick
-  Style panel) keeps its landing: the frame would then lay out and run that script together.
+  a stroke lands once even when the tab leaves Draw mode in between.
 - **A break stays local.** An arrow broken where it runs behind a box is masked over its own extent (its path's
   points, control points included, grown for its heads), never a vast region: a mask's region is what the browser
   repaints when its holes change, and a vast one repainted the whole screen for every arrow a dragged box crossed.

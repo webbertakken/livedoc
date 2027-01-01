@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canvasGestureNow, resetCanvasGesturesForTests } from '@/lib/canvas-gesture';
 import { resetPenPresenceForTests, watchPenPresence } from '@/lib/pen-presence';
+import { landReleases } from '@/lib/release-task';
 import { useCanvasPanAndMarquee } from './useCanvasPanAndMarquee';
 
 // Held Space turns a canvas drag into a pan (docs/specs/008-canvas/canvas-and-palette.md). The pointerdown reads the
@@ -77,6 +78,17 @@ describe('useCanvasPanAndMarquee additive marquee', () => {
       window.dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y }));
     });
 
+  // docs/specs/008-canvas/canvas-performance.md "A release lands in a task of its own".
+  it('takes the box away at the release and selects in the next task', () => {
+    const { deps, hook } = additive();
+    act(() => hook.result.current.setMarquee({ startX: 0, startY: 0, currentX: 0, currentY: 0 }));
+    up(100, 100);
+    expect(hook.result.current.marquee).toBeNull();
+    expect(deps.onSelectMarquee).not.toHaveBeenCalled();
+    act(() => landReleases());
+    expect(deps.onSelectMarquee).toHaveBeenCalledWith(new Set(['a']));
+  });
+
   it('adds what the box encloses to the selection', () => {
     const { deps, hook } = additive();
     act(() =>
@@ -89,6 +101,7 @@ describe('useCanvasPanAndMarquee additive marquee', () => {
       }),
     );
     up(100, 100);
+    act(() => landReleases());
     expect(deps.onSelectMarquee).toHaveBeenCalledWith(new Set(['z', 'a']));
   });
 
@@ -164,6 +177,7 @@ describe('useCanvasPanAndMarquee rotated elements', () => {
       window.dispatchEvent(new PointerEvent('pointermove', { clientX: to[0], clientY: to[1] }));
       window.dispatchEvent(new PointerEvent('pointerup', { clientX: to[0], clientY: to[1] }));
     });
+    act(() => landReleases());
     return deps.onSelectMarquee.mock.calls[0]![0] as Set<string>;
   }
 
