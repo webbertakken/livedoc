@@ -34,12 +34,19 @@ function page(over: Partial<TellerSurroundings> = {}) {
     teller,
     telling,
     beginTelling,
-    throwIn: (error: unknown, filename = `${ORIGIN}/live/_next/a.js`) => {
-      const event = { error, message: String(error), filename, stopImmediatePropagation: vi.fn() };
+    throwIn: (error: unknown, filename = `${ORIGIN}/live/_next/a.js`, defaultPrevented = false) => {
+      const event = {
+        error,
+        message: String(error),
+        filename,
+        defaultPrevented,
+        stopImmediatePropagation: vi.fn(),
+      };
       heard['error']?.(event as never);
       return event;
     },
-    reject: (reason: unknown) => heard['unhandledrejection']?.({ reason } as never),
+    reject: (reason: unknown, defaultPrevented = false) =>
+      heard['unhandledrejection']?.({ reason, defaultPrevented } as never),
     becomeIdle: async () => {
       idle();
       await settle();
@@ -123,6 +130,17 @@ describe('a teller of Reflex', () => {
     throwIn('ResizeObserver loop completed with undelivered notifications.');
     throwIn(ofAnExtension);
     reject(ofAnExtension);
+    await becomeIdle();
+
+    expect(telling.error).not.toHaveBeenCalled();
+  });
+
+  it('leaves out early errors that the page has claimed, as the package does', async () => {
+    const { teller, telling, throwIn, reject, becomeIdle } = page();
+
+    teller.start();
+    throwIn(new Error('x'), `${ORIGIN}/_next/a.js`, true);
+    reject(new Error('y'), true);
     await becomeIdle();
 
     expect(telling.error).not.toHaveBeenCalled();
