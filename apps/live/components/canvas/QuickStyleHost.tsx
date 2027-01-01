@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, type ComponentProps } from 'react';
 import dynamic from 'next/dynamic';
 import type { QuickStylePanel as QuickStylePanelComponent } from '@/components/canvas/QuickStylePanel';
 import { loadQuickStylePanel } from '@/lib/editor-deferred-code';
+import { useAfterPaint } from '@/hooks/ui/useAfterPaint';
 import { useSelectionOf } from '@/hooks/canvas/useSelectionStore';
 import { useQuickStyle, type QuickStyleDeps } from '@/hooks/canvas/useQuickStyle';
 import { sameMembers, selectionIds, type Selection } from '@/lib/selection-store';
@@ -43,5 +44,8 @@ export function QuickStyleHost({
     });
     return () => publishClearStyles(null);
   }, [targetsKey]);
-  return <QuickStylePanel {...panel} quickStyle={quickStyle} />;
+  // Mounting the panel is not part of the task that made the selection (canvas-performance.md "The Quick style panel
+  // arrives a frame after what it styles").
+  const arrived = useAfterPaint(quickStyle.view !== null);
+  return <QuickStylePanel {...panel} hidden={panel.hidden || !arrived} quickStyle={quickStyle} />;
 }
