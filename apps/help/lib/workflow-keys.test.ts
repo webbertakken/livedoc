@@ -99,6 +99,7 @@ describe('the keys of the workflows', () => {
     const keyed = files.filter(({ source }) => readsSecrets(parse(source)));
 
     expect(keyed.map(({ file }) => file.replaceAll('\\', '/')).sort()).toEqual([
+      'workflows/canvas-perf.yml',
       'workflows/deploy.yml',
       'workflows/preview-deploy.yml',
     ]);

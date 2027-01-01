@@ -318,8 +318,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/worker-reflex
       '@webbertakken/reflex':
-        specifier: ^0.11.0
-        version: 0.11.0
+        specifier: ^0.15.1
+        version: 0.15.1
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@types/react@19.3.4)(next@16.5.3(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
@@ -406,8 +406,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/storm-reading
       '@webbertakken/reflex':
-        specifier: ^0.11.0
-        version: 0.11.0
+        specifier: ^0.15.1
+        version: 0.15.1
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -1237,8 +1237,8 @@ importers:
         specifier: workspace:*
         version: link:../text-documents
       '@webbertakken/reflex':
-        specifier: ^0.11.0
-        version: 0.11.0
+        specifier: ^0.15.1
+        version: 0.15.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2298,8 +2298,8 @@ importers:
         specifier: workspace:*
         version: link:../api-schema
       '@webbertakken/reflex':
-        specifier: ^0.11.0
-        version: 0.11.0
+        specifier: ^0.15.1
+        version: 0.15.1
     devDependencies:
       '@livedoc/oxlint-config':
         specifier: workspace:*
@@ -2550,8 +2550,8 @@ importers:
         specifier: workspace:*
         version: link:../api-schema
       '@webbertakken/reflex':
-        specifier: ^0.11.0
-        version: 0.11.0
+        specifier: ^0.15.1
+        version: 0.15.1
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261007.1
@@ -4289,8 +4289,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@webbertakken/reflex@0.11.0':
-    resolution: {integrity: sha512-MeQtUlutXJ5tHm2hFoWH5gCHhhJsAVytw1yJcqp7JxCNad/Xmb59vZwncLNyf2fH36gCLmwJ0ZvvPa8lM9nRzA==}
+  '@webbertakken/reflex@0.15.1':
+    resolution: {integrity: sha512-AzWk/2vf/UZ2Nv2GwVvlkq1FCDktBXnfTnNQH1/jrd5EkMvxuIi0Wwh4oBDfQJ7S97pB0bO2u88sBOj7bmmtUg==}
     engines: {node: '>=22.1'}
     hasBin: true
 
@@ -7331,7 +7331,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@webbertakken/reflex@0.11.0': {}
+  '@webbertakken/reflex@0.15.1': {}
 
   '@webgpu/types@0.1.38': {}
 

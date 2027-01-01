@@ -24,6 +24,7 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
 | requests        | how many the api and the mcp answered                                                  |
 | Worker errors   | whatever either logs as an error, with its route and the line of our code              |
 | runs            | which command of the CLI ran and how it ended, after a yes or in a pipeline            |
+| measurements    | how fast the canvas is, as measured every night on a board of our own                  |
 
 - Visits are counted, and visitors are not: that needs a cookie, and counting sets none (default).
 - Reflex counts an event once in each page that loads, and our own count takes each time that it happens.
@@ -136,6 +137,16 @@ docs.nu tells it something beside its [own events](telemetry.md), which stay as 
   Both stand beside the dashboard's own title in `apps/telemetry/app/catalogue/timings.ts`.
 - `apps/telemetry/app/reflex-timings.ts` makes them, and a test fails for a timing event that is in no range.
 - They go with the names, for each set of names takes the place of all that was handed over before.
+
+## The measurements
+
+- Every night the [canvas probe](../008-canvas/canvas-performance.md#over-time) measures the reference board on `main`.
+- What it measured goes there as a round of 42 measurements, each with its budget and with how it is taken again.
+- Reflex keeps the history of each, says since which commit one is over its budget or moved, and hands out the repair.
+- `apps/live/e2e/perf/budget-round.ts` names them.
+  A measurement is known by its group and its name, so another word there starts a new history.
+- A branch that is measured by hand is not told (default).
+- A night that Reflex does not take is red, for its history has a hole then.
 
 ## Lines of our code
 

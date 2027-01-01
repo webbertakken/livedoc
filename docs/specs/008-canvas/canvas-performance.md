@@ -313,9 +313,21 @@ Taken up only when the rules above leave the budget unmet; each is a change to t
   run with a failing row opens one issue, **Canvas performance budget**, or comments on it if open,
   with the table and the commits since the previous run; the first all-pass run closes it. No
   one has to remember to run or read it.
+- **Reflex keeps what every night measured** ([Over time](#over-time)).
 - **A branch can be measured on demand**: the same workflow, started by hand on any branch, runs
   the same probe and writes the same job summary, and leaves the issue alone; only a run on `main`
   reports to it.
+
+## Over time
+
+- [Reflex](../017-telemetry/reflex.md#the-measurements) keeps what every night on `main` measured, for the makers alone.
+- Each limit of a row is a measurement of its own there, so a drag has two: its longest task and its median frame.
+- It is the number of the budget table, rounded up as there; no long task reads as under 50 ms.
+- Its speed is that of the machine before any throttle, beside the machine the budget was set on.
+- The issue stays beside it until both were compared (default).
+- The probe writes its round to `apps/live/test-results/perf/round.json`, so a run by hand can be told as well:
+  `reflex measured webber/livedoc apps/live/test-results/perf/round.json`.
+  Reflex counts it only for a commit of `main` with nothing changed after it.
 
 ## Observability
 

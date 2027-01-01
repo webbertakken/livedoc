@@ -37,7 +37,7 @@
     "@livedoc/templates": "workspace:*",
     "@livedoc/text-documents": "workspace:*",
     "@livedoc/worker-reflex": "workspace:*",
-    "@webbertakken/reflex": "^0.11.0",
+    "@webbertakken/reflex": "^0.15.1",
     "better-auth": "1.7.32",
     "jose": "^6.2.12",
     "yjs": "^13.6.33"

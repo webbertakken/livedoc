@@ -9,6 +9,7 @@ import {
   calibratedThrottle,
   type Calibration,
 } from './calibrate';
+import { budgetRound } from './budget-round';
 import {
   budgetTable,
   evaluateBudget,
@@ -547,6 +548,7 @@ test('canvas performance budget', async ({ browser, baseURL, page }) => {
   writeFileSync(`${OUT}/canvas-perf.json`, JSON.stringify(rows, null, 2));
   writeFileSync(`${OUT}/canvas-perf.md`, `${speed}\n\n${table}\n`);
   writeFileSync(`${OUT}/calibration.json`, JSON.stringify({ benchMs, ...calibration }, null, 2));
+  writeFileSync(`${OUT}/round.json`, JSON.stringify(budgetRound(measurements, benchMs), null, 2));
   process.stdout.write(
     `\n${speed}\n\n${table}\n\n${rows.filter((r) => !r.pass).length} of ${rows.length} rows over budget\n`,
   );

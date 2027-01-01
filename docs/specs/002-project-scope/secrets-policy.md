@@ -53,6 +53,7 @@ A key is a secret of an **environment**, never of the repository, and each envir
 | `deploy.yml`         | Deploy api               | Cloudflare, and the four synced worker secrets | `main`, after CI or by hand      | `production` |
 | `deploy.yml`         | Deploy mcp               | Cloudflare, `INTERNAL_EVENTS_KEY`              | `main`, after CI or by hand      | `production` |
 | `deploy.yml`         | The other five deploys   | Cloudflare                                     | `main`, after CI or by hand      | `production` |
+| `canvas-perf.yml`    | Tell Reflex              | `REFLEX_KEY`                                   | `main`, every night or by hand   | `production` |
 | `preview-deploy.yml` | Deploy or delete preview | Cloudflare                                     | `main`, after a Preview run      | `preview`    |
 | `preview-deploy.yml` | Sweep closed previews    | Cloudflare                                     | `main`, every night or by hand   | `preview`    |
 | `cli-publish.yml`    | Publish livedoc          | Identity, for npm                              | `main`, a new version or by hand | `production` |
