@@ -313,14 +313,12 @@ Taken up only when the rules above leave the budget unmet; each is a change to t
   no new commit on `main` since the last run is skipped, so it spends no CI minutes on an unchanged
   build. Each run writes the budget table to the job summary and keeps the raw traces as an
   artefact for 14 days.
-- **It reports, it never blocks**: timings on shared runners are too noisy to fail a build on. A
-  run with a failing row opens one issue, **Canvas performance budget**, or comments on it if open,
-  with the table and the commits since the previous run; the first all-pass run closes it. No
-  one has to remember to run or read it.
-- **Reflex keeps what every night measured** ([Over time](#over-time)).
+- **It reports, it never blocks**: timings on shared runners are too noisy to fail a build on.
+- **Reflex keeps what every night measured** and hands out the repair of what stays over its budget
+  ([Over time](#over-time)). No one has to remember to run or read it.
+- **A run on `main` that breaks is an issue** ([A red main](../016-platform/deployment.md#a-red-main)).
 - **A branch can be measured on demand**: the same workflow, started by hand on any branch, runs
-  the same probe and writes the same job summary, and leaves the issue alone; only a run on `main`
-  reports to it.
+  the same probe and writes the same job summary; only a run on `main` tells Reflex.
 
 ## Over time
 
@@ -328,7 +326,8 @@ Taken up only when the rules above leave the budget unmet; each is a change to t
 - Each limit of a row is a measurement of its own there, so a drag has two: its longest task and its median frame.
 - It is the number of the budget table, rounded up as there; no long task reads as under 50 ms.
 - Its speed is that of the machine before any throttle, beside the machine the budget was set on.
-- The issue stays beside it until both were compared (default).
+- Reflex alone keeps that history (Webber, 2027-01-01).
+  Over how many nights something has to be over its budget is its own rule.
 - The probe writes its round to `apps/live/test-results/perf/round.json`, so a run by hand can be told as well:
   `reflex measured webber/livedoc apps/live/test-results/perf/round.json`.
   Reflex counts it only for a commit of `main` with nothing changed after it.

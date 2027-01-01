@@ -4,8 +4,6 @@ name: Main red
 # green run of that workflow on `main` closes it. One issue per workflow, titled
 # "<workflow> on main is red" and labelled `main-red`, so each failure has one thread to follow.
 # See docs/specs/016-platform/deployment.md#a-red-main.
-#
-# Canvas Performance is left out: it already reports through its own issue (canvas-perf.yml).
 on:
   workflow_run:
     workflows:
@@ -17,6 +15,7 @@ on:
       - Publish MCP server to registry
       - Lucide re-vendor
       - Document Open Performance
+      - Canvas Performance
     types: [completed]
     branches: [main]
 

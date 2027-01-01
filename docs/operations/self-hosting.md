@@ -161,7 +161,7 @@ Or just push to `main` and use the bundled GitHub Actions workflows:
 
 - `.github/workflows/ci.yml` runs lint / format / typecheck / test / build on every PR and every push to `main`.
 - `.github/workflows/codeql.yml` runs CodeQL security scanning in one job; a fork needs CodeQL default setup off.
-- `.github/workflows/canvas-perf.yml` runs the canvas performance probe nightly and reports through one issue; optional, disable it in a fork that does not want it.
+- `.github/workflows/canvas-perf.yml` runs the canvas performance probe nightly and writes its table to the job summary; optional, disable it in a fork that does not want it.
 - `.github/workflows/deploy.yml` deploys **production**: build, then all seven workers (marketing, live, telemetry, help, api, mcp, router) in the right order. Provision the mcp worker's KV namespace first, or remove the `deploy-mcp` job. In `webbertakken/livedoc` every merge to `main` deploys once its CI passes; in a fork the automatic trigger stands down, so dispatch it from the Actions tab, or widen its repository guard once your secrets are set.
 - `.github/workflows/preview.yml` builds a preview of every pull request, without a key; `preview-deploy.yml` deploys it from `main`, and deletes it when the pull request closes.
 - `.github/workflows/main-red.yml` turns any red run on `main` into an issue per workflow (`main-red`), closed by the next green run; it needs only the default token ([Deployment](../specs/016-platform/deployment.md#a-red-main)).
